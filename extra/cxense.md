@@ -24,6 +24,7 @@ it is: the CCE half was read as source, not inferred.
 - [Their two stand-down guards, which this file uses](#their-two-stand-down-guards-which-this-file-uses)
 - [What the SDK actually does](#what-the-sdk-actually-does)
 - [What it publishes, and where each came from](#what-it-publishes-and-where-each-came-from)
+- [The five other globals it does not create](#the-five-other-globals-it-does-not-create)
 - [The calls a page can WAIT on](#the-calls-a-page-can-wait-on)
 - [What it refuses to do](#what-it-refuses-to-do)
 - [Their records](#their-records)
@@ -265,10 +266,27 @@ helpers        Array Object JSON isArray isObject isTopWindow isSafari
                postMessageToParent invoke
 ```
 
-Four underscore members are published too, because `cx.cce.js` reaches
-for them by name: `_renderTemplate`, `_domClosest`, `_domMatches` and
-`_encodeUrlEncodedNameValuePairs`. The other 43 are theirs-internal and
-nothing outside their own file calls them.
+Twelve of their 62 underscore members are published too, and the split is
+deliberate:
+
+- `_renderTemplate` and `_domClosest`, because `cx.cce.js` calls those two
+  by name - a cross-check of every `cX.*` and `cX.library.*` reference in
+  their CCE half resolves against this file, with `cX.options` the only
+  miss, and that one is the page's;
+- `_domMatches` and `_encodeUrlEncodedNameValuePairs`, the pure-helper
+  counterparts of two that are published, kept beside them;
+- `_getSessionAnnotations` and `_setSessionAnnotations`, which are the only
+  route to the annotation store now that it is a closure;
+- `_insertWidget` and their five `_default*CreativeRenderer` members,
+  because a widget template with a custom renderer falls back to one of
+  those, and `_insertWidget` is the alias their own `insertWidget` wraps.
+
+The remaining 50 are event handlers (`_onClickEvent`, `_onHIDEvent`,
+`_onPollActivity`), consent internals (`_doesNotHaveConsent`,
+`_cmpFunc`), clone helpers (`_clone`, `_cloneArray`, `_applyObject`), the
+client-storage iframe plumbing and the unload handlers. None is mirrored
+onto `cX` by their own bootstrap either, so the only route to one is
+`cX.library._x` from page code, and nothing was found taking it.
 
 The state lives **on the library**, as theirs does (`t.m_logs = []` where
 `t` is `e.library`). That is not cosmetic: `cx.cce.js` walks
@@ -276,6 +294,16 @@ The state lives **on the library**, as theirs does (`t.m_logs = []` where
 `_applyContext()`, and keeping the state in a closure variable left it
 `undefined` there. A test caught it, which is the second time in this repo
 that "where the state lives" was the bug rather than what it held.
+
+All **30** of their `m_*` properties are present, with their initialised
+values - `m_siteId` and `m_accountId` are `'0'` and not `undefined`,
+`m_previousPageViewReport` is `null`, `m_useCases` is `0`, and
+`m_activityState` and `m_clientStorage` carry their own shapes emptied.
+That set was checked both ways against `cx.js`, which found the one
+invention: the session annotations had an `m_sessionAnnotations` that is
+not theirs at all. Theirs keeps them in sessionStorage as `_cX_SA` and has
+no property for them, so they are a closure here and
+`_getSessionAnnotations` is the way in.
 
 `cX.CCE` gets all **48** non-underscore members of `cX.CCE.library`, plus
 19 underscore ones and `__cx-toolkit__`, and - as theirs does - every own
@@ -300,6 +328,65 @@ after calling `cX.CCE.setTestGroup()` sees the same thing it would have.
 own code only fills it when `cX.options.campaignReporting` is set.
 `window.cxTest` is set to `cX.CCE` if nothing else claimed it, as
 `cx.cce.js` does on its last.
+
+## The five other globals it does not create
+
+`cx.js` assigns seven globals. Two are its own, `cX` and `ari`. The other
+five all come out of `initCampaignReporting()` - their `nc()`, reached
+only when the page sets `cX.options.campaignReporting` - and all five are
+left alone:
+
+```js
+window.googletag = window.googletag || { cmd: [] },
+window.googletag.cmd.push(function () {
+    var e = window.googletag.pubads();
+    e.addEventListener("slotRenderEnded", Ja),
+    e.addEventListener("impressionViewable", Za),
+    e.addEventListener("slotVisibilityChanged", ec),
+    no(window, "message", tc)
+}),
+window.OBREvents = window.OBREvents || [],
+window.OBREvents.push({ name: "rendered", widgetId: "all", ... }),
+window.OBREvents.push({ name: "norecs",   widgetId: "all", ... }),
+window._taboola = window._taboola || [],
+window._taboola.push({ listenTo: "render", handler: ... }),
+window.ntv = window.ntv || {}, window.ntv.cmd = window.ntv.cmd || [],
+window.ntv.cmd.push(function () { window.ntv.events.on(
+    "adRenderingComplete", ... ) })
+```
+
+Google Publisher Tag, Outbrain, Taboola and Nativo. Four other vendors'
+globals, loaded by the page itself, and the only reason theirs touches
+them is to count ad impressions into `window.ari` - which is the tracking
+this file is removing. Creating them would mean standing in for four more
+vendors on a page that may not have any of them.
+
+The fifth is not a hook but a hand-off, from `Da()`:
+
+```js
+window.__pctx_connection__ = function (factory) {
+    if (factory) {
+        var c = factory("get-data");
+        cached = Object.assign({}, c.getCachedData());
+        c.terminate()
+    }
+    return "uvm42pas28m"
+}
+```
+
+Another Piano script calls it with a factory, this one drains that
+script's cached data and answers with a token. Not installed.
+
+A test calls `initializePage`, `initCampaignReporting` and
+`sendPageViewEvent` and asserts all five are still `undefined`, with a
+mutation per global - because "it does not create X" is the kind of claim
+that quietly stops being true.
+
+`cX.options` is in the same category from the other direction: both of
+their files READ it and neither creates it, so it stays the page's. Their
+own code guards it (`cX.options && cX.options.whiteLabel`, `e.options ||
+{}`), and a stub that invented an empty one would change which branch
+their CCE takes. The same test asserts it is absent.
 
 ## The calls a page can WAIT on
 
@@ -488,9 +575,33 @@ a queue the page left on the node is still drained.
 
 ## Is the coverage complete
 
-For `cX.library`, yes: all 124 non-underscore members of their `$c` table
-are present, none is invented, and every one is mirrored onto `cX` with
-the same function object. For `cX.CCE.library`, yes: all 48.
+Yes, and it was checked rather than asserted. The first count came from a
+brace-matching key extractor that silently stopped early on a regex
+literal in their source - `/Chrom[[e|ium]+/i`, whose unbalanced `[` ended
+the object as far as the scanner was concerned - and the tail was patched
+in by hand, which is exactly the kind of number that is right by luck. It
+was redone with a tokenizer that tells a regex literal from a division,
+and the three counts now agree:
+
+```
+cx.js       $c              186 keys   124 public   62 underscore
+cx.cce.js   cX.CCE.library   68 keys    48 public   20 underscore
+cx.js       m_* state        30 properties
+```
+
+- all **124** public members of `cX.library`, none invented, and every one
+  of the 117 that is a function mirrored onto `cX` as the same function
+  object. The seven that are objects - `consent`, `consentClasses`,
+  `consentClassesV2`, `denyWithoutConsent`, `Array`, `Object`, `JSON` -
+  are not mirrored, because their bootstrap mirrors only functions and
+  then assigns four of those seven by hand. So `cX.denyWithoutConsent` is
+  undefined in their build too.
+- all **48** public and all **20** underscore members of
+  `cX.CCE.library`, and nothing invented.
+- all **30** `m_*` state properties, both directions checked.
+- **12 of the 62** underscore members of `cX.library`, for the reasons
+  above.
+- every `cX.*` reference in `cx.cce.js` resolves, bar `cX.options`.
 
 What is **reduced** rather than absent, and why:
 
@@ -539,7 +650,7 @@ their own code builds them.
 
 ## The mutation sweep
 
-`node tools/mutate.mjs cxense` - 56 mutations, 55 killed, 1 expected
+`node tools/mutate.mjs cxense` - 64 mutations, 63 killed, 1 expected
 survivor, recorded in `tools/mutations/cxense.json` with its reason.
 
 The suite also carries a reduction of `cx.cce.js` itself - its two guards,
@@ -586,8 +697,9 @@ thing it named:
   files: it is the page's, or another Piano product's.
 - **The campaign-reporting half of `window.ari` is empty.** It is filled
   only when `cX.options.campaignReporting` is set, and nothing was seen
-  setting it.
+  setting it. The five globals that path hooks are
+  [left alone](#the-five-other-globals-it-does-not-create).
 - **No site was field-tested.** The two builds were read, the behaviour
   was reproduced in jsdom against faithful copies of their own snippets,
-  and the 42 tests say what that covers. A field report on a publisher
+  and the 44 tests say what that covers. A field report on a publisher
   running the CCE widget layer would be the next thing worth having.

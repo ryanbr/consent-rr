@@ -284,6 +284,46 @@
             "name": "the CCE version it reports is not theirs",
             "from": "    const CCE_VERSION = '2.0.67';",
             "to": "    const CCE_VERSION = '9.9.9';"
+        },
+        {
+            "name": "initCampaignReporting hooks the google publisher tag",
+            "from": "        initCampaignReporting: noopfn,",
+            "to": "        initCampaignReporting: ( ) => { w.googletag = w.googletag || { cmd: [] }; },"
+        },
+        {
+            "name": "the piano data hand-off is installed",
+            "from": "        initializePage: noopfn,",
+            "to": "        initializePage: ( ) => { w.__pctx_connection__ = ( ) => 'uvm42pas28m'; },"
+        },
+        {
+            "name": "cX.options is invented rather than left to the page",
+            "from": "    cx.version = SDK_VERSION;",
+            "to": "    cx.version = SDK_VERSION;\n    cx.options = {};"
+        },
+        {
+            "name": "the state is not on the library",
+            "from": "        m_rawCustomParameters: {},",
+            "to": "        m_rawCustomParameterss: {},"
+        },
+        {
+            "name": "their account id default is not theirs",
+            "from": "        m_accountId: '0',",
+            "to": "        m_accountId: undefined,"
+        },
+        {
+            "name": "m_previousPageViewReport starts as a string, not their null",
+            "from": "        m_previousPageViewReport: null,",
+            "to": "        m_previousPageViewReport: '',"
+        },
+        {
+            "name": "requireOnlyFirstPartyIds does not clear their use-case bit",
+            "from": "            library.m_useCases &= ~(1 << 3);",
+            "to": "            void 0;"
+        },
+        {
+            "name": "the client storage state has no message contexts",
+            "from": "            messageContexts: {},",
+            "to": "            messageContextss: {},"
         }
     ]
 }

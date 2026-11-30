@@ -143,6 +143,29 @@ describe('cxense, what it must not do', ( ) => {
         assert.equal(w.cX.env.hasSessionStorage, false);
     });
 
+    it('creates none of the five other globals theirs hooks', ( ) => {
+        // initCampaignReporting() hooks Google Publisher Tag, Outbrain,
+        // Taboola and Nativo to measure ad impressions, and installs
+        // __pctx_connection__ so another Piano script can hand over its
+        // cached data. Four of those belong to other vendors and the page
+        // loads them itself; the fifth is a data hand-off.
+        // Every entry point of theirs that reaches nc() or Da(): the
+        // bootstrap, the campaign reporting it turns on, and the pageview
+        // that installs the hand-off.
+        const w = win();
+        w.cX.initializePage(true);
+        w.cX.initCampaignReporting();
+        w.cX.sendPageViewEvent();
+        w.cX.callQueue.push([ 'initCampaignReporting' ]);
+        for ( const name of [ 'googletag', 'OBREvents', '_taboola', 'ntv',
+            '__pctx_connection__' ] )
+        {
+            assert.equal(w[name], undefined, name);
+        }
+        // Their own options object is the page's, and stays the page's.
+        assert.equal(w.cX.options, undefined);
+    });
+
     it('claims no consent and installs no IAB api', ( ) => {
         const w = win();
         assert.equal(w.cX.hasConsent('pv'), false);
@@ -491,6 +514,25 @@ describe('cxense, the helpers a page and their templates call', ( ) => {
         assert.equal(w.cX.CCE.getDivId('cx-recs'), 'cx-recs-01');
         assert.equal(w.document.querySelector('.cx-recs').id, 'cx-recs-01');
         assert.equal(w.cX.CCE.getDivId('nothing-here'), null);
+    });
+
+    it('carries their state set, on the library where theirs lives', ( ) => {
+        // cx.cce.js reads cX.library.m_rawCustomParameters by that name,
+        // and a page can read any of them. Their initialised values.
+        const w = win();
+        const lib = w.cX.library;
+        assert.equal(lib.m_siteId, '0');
+        assert.equal(lib.m_accountId, '0');
+        assert.equal(lib.m_previousPageViewReport, null);
+        assert.equal(lib.m_useCases, 0);
+        assert.equal(typeof lib.m_rawCustomParameters, 'object');
+        assert.equal(Array.isArray(lib.m_customParameters), true);
+        assert.equal(typeof lib.m_activityState, 'object');
+        assert.equal(typeof lib.m_clientStorage.messageContexts, 'object');
+        // Their own bit 3, which requireOnlyFirstPartyIds clears.
+        lib.m_useCases = 15;
+        w.cX.requireOnlyFirstPartyIds();
+        assert.equal(lib.m_useCases, 7);
     });
 
     it('answers getUserId with their own denied-consent null', ( ) => {

@@ -81,6 +81,30 @@
 //   any is a lie a page can act on.
 //   The console line stays.
 // --
+// THE FIVE OTHER GLOBALS IT DOES NOT CREATE. initCampaignReporting() -
+// their nc(), reached only when the page sets cX.options.campaignReporting
+// - hooks four other vendors' globals to measure ad impressions:
+//   window.googletag = window.googletag || { cmd: [] }, then a cmd that
+//     subscribes to slotRenderEnded, impressionViewable and
+//     slotVisibilityChanged, plus a message listener for gptEvent=click
+//   window.OBREvents = window.OBREvents || [], two Outbrain callbacks
+//   window._taboola = window._taboola || [], a listenTo: "render" handler
+//   window.ntv = window.ntv || {}, a cmd subscribing to Nativo's
+//     adRenderingComplete
+// Those four belong to Outbrain, Taboola, Google Publisher Tag and Nativo,
+// and the page loads them itself. Creating them would mean standing in for
+// four more vendors, and the only reason theirs touches them is the
+// reporting this file is removing. initCampaignReporting is a no-op here.
+// The fifth is not a hook but a hand-off: Da() installs
+//   window.__pctx_connection__ = function (factory) {
+//       if (factory) { var c = factory("get-data");
+//           cached = Object.assign({}, c.getCachedData()); c.terminate() }
+//       return "uvm42pas28m" }
+// so another Piano script hands over its cached data and gets a token
+// back. Not installed, for the obvious reason.
+// cX.options is the PAGE's, read by both of their files and created by
+// neither, so it is left alone - their own code guards it.
+// --
 // WHAT IT MUST NOT ADOPT. A page element with id="cX" makes window.cX that
 // node, and their own snippet - window.cX = window.cX || {} - would hang
 // the SDK off it. This hangs nothing off a node: it salvages a queue
@@ -394,6 +418,9 @@
     const session = rand();
     const pageView = rand();
     let reported = false;
+    // Theirs keeps these in sessionStorage as _cX_SA and has no property
+    // for them, so this is a closure rather than an invented m_ member.
+    let annotations = {};
     // What a blocked widget request leaves a reader of the response with.
     // The shape, not undefined: a real cx.cce.js may be the reader, and it
     // goes straight to data.response.items.
@@ -417,18 +444,18 @@
     const library = {
         consentRR: VERSION,
         m_siteId: '0',
-        m_accountId: undefined,
+        m_accountId: '0',
         m_rnd: '',
         m_logs: [],
         m_timerIds: [],
+        m_useCases: 0,
         m_customParameters: [],
         m_rawCustomParameters: {},
         m_customEventAttributes: {},
         m_externalUserIds: [],
         m_previousSegmentReport: [],
-        m_previousPageViewReport: '',
+        m_previousPageViewReport: null,
         m_referrer: '',
-        m_sessionAnnotations: {},
         m_usesConsent: false,
         m_consentVersion: 1,
         m_hasSetConsent: false,
@@ -443,6 +470,32 @@
         m_widgetSpecs: {},
         m_maxCookieExpires: 395,
         m_scriptStartTime: Date.now(),
+        m_isSpaRecsDestination: false,
+        // Both shapes are theirs, emptied. Nothing walks them here, but a
+        // page that reads one gets an object rather than a throw.
+        m_activityState: {
+            parentMetrics: undefined,
+            prevActivityTime: Date.now(),
+            prevTime: Date.now(),
+            exitLink: '',
+            activeTime: 0,
+            prevScreenX: 0,
+            prevScreenY: 0,
+            maxViewLeft: 0,
+            maxViewTop: 0,
+            prevScrollLeft: 0,
+            prevScrollTop: 0,
+            currScrollLeft: 0,
+            currScrollTop: 0,
+        },
+        m_clientStorage: {
+            messageContexts: {},
+            messageQueue: [],
+            iframeEl: null,
+            iframeIsLoaded: false,
+            iframeOrigin: 'https://clientstorage.cxense.com',
+            iframePath: '/clientstorage_v2.html',
+        },
         shouldPoll: false,
         // Their helper namespaces.
         Array: cxArray,
@@ -489,7 +542,10 @@
         getAccountId: ( ) => library.m_accountId,
         setAccountId: value => { library.m_accountId = value; },
         setGeoPosition: noopfn,
-        requireOnlyFirstPartyIds: ( ) => { library.m_thirdPartyIds = false; },
+        requireOnlyFirstPartyIds: ( ) => {
+            library.m_thirdPartyIds = false;
+            library.m_useCases &= ~(1 << 3);
+        },
         requireSecureCookies: ( ) => { library.m_usesSecureCookies = true; },
         makeUrlEndpoint: (key, path) => 'https://' + HOSTS[key] + '/' + path,
         // null is their own answer when the pv class is denied.
@@ -561,17 +617,15 @@
         },
         // Theirs keeps these in sessionStorage as _cX_SA; in memory here.
         startSessionAnnotation: given => {
-            library.m_sessionAnnotations = combine(
-                library.m_sessionAnnotations, given
-            );
+            annotations = combine(annotations, given);
         },
         stopSessionAnnotation: given => {
             if ( given === null || typeof given !== 'object' ) { return; }
-            forEachObject(given, (value, key) => {
-                delete library.m_sessionAnnotations[key];
-            });
+            forEachObject(given, (value, key) => { delete annotations[key]; });
         },
-        stopAllSessionAnnotations: ( ) => { library.m_sessionAnnotations = {}; },
+        stopAllSessionAnnotations: ( ) => { annotations = {}; },
+        _getSessionAnnotations: ( ) => annotations,
+        _setSessionAnnotations: given => { annotations = combine({}, given); },
         // Reporting. None of it leaves the page.
         initializePage: noopfn,
         initCampaignReporting: noopfn,
@@ -681,6 +735,18 @@
         _renderTemplate: noopfn,
         renderContainedImage: ( ) => '',
         defaultAdRenderer: ( ) => '',
+        // The five their defaultAdRenderer delegates to, and the alias
+        // their own insertWidget wraps. Underscore members, but these are
+        // the only ones of the 62 a page has any route to: a template with
+        // a custom renderer falls back to one of them.
+        _defaultImageCreativeRenderer: ( ) => '',
+        _defaultTextCreativeRenderer: ( ) => '',
+        _defaultFlashCreativeRenderer: ( ) => '',
+        _defaultComboCreativeRenderer: ( ) => '',
+        _defaultThirdPartyCreativeRenderer: ( ) => '',
+        _insertWidget: (params, context) => {
+            library.insertWidget(params, context);
+        },
         // A tracking url, and this one goes nowhere - so the link is left
         // alone. The id is theirs in shape, because a template uses it as
         // an element id.
