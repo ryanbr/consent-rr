@@ -369,6 +369,21 @@
             "name": "a global the page already owns is overwritten",
             "from": "    if ( !w.ari ) {",
             "to": "    if ( usable(w.ari) === false ) {"
+        },
+        {
+            "name": "getTopLevelDomain loses its one-label answer",
+            "from": "            const host = locOf('hostname');\n            const parts = host.split('.');\n            return parts.length < 2 ? host : parts.slice(-2).join('.');",
+            "to": "            const parts = locOf('hostname').split('.');\n            return parts.slice(-2).join('.');"
+        },
+        {
+            "name": "the link id is not their shape",
+            "from": "    const linkId = ( ) => 'cXLinkId' + rand();",
+            "to": "    const linkId = ( ) => '';"
+        },
+        {
+            "name": "the release leaves the last parked entry behind",
+            "from": "        let left = cx._consentCallQueue.length;",
+            "to": "        let left = cx._consentCallQueue.length - 1;"
         }
     ]
 }

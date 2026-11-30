@@ -33,6 +33,7 @@ it is: the CCE half was read as source, not inferred.
 - [What it costs a page](#what-it-costs-a-page)
 - [The consent queue, which has to be released](#the-consent-queue-which-has-to-be-released)
 - [The cleanup pass](#the-cleanup-pass)
+- [What the re-review found](#what-the-re-review-found)
 - [The mutation sweep](#the-mutation-sweep)
 - [What is not done here](#what-is-not-done-here)
 
@@ -698,7 +699,7 @@ their own code builds them.
 
 ## The mutation sweep
 
-`node tools/mutate.mjs cxense` - 73 mutations, 72 killed, 1 expected
+`node tools/mutate.mjs cxense` - 76 mutations, 75 killed, 1 expected
 survivor, recorded in `tools/mutations/cxense.json` with its reason.
 
 The suite also carries a reduction of `cx.cce.js` itself - its two guards,
@@ -851,6 +852,43 @@ hoisting the string out of `setCustomParameters`' scan loop measured
 slower than leaving it. The file's cost is its byte count, not its
 instructions - an uncached compile of it is ~1 ms against ~28 us to run.
 
+## What the re-review found
+
+A read of the cleanup pass after it was committed, which is the habit this
+repo keeps because it keeps paying.
+
+**One real bug, shipped.** `getTopLevelDomain()` threw
+`ReferenceError: host is not defined` on any single-label host -
+`localhost`, an intranet name. The `locOf` refactor took the `let host`
+declaration and left the reference on the `parts.length < 2` branch.
+Nothing caught it: `tools/lint.mjs` compiles each resource with
+`vm.Script`, which checks syntax and not free variables, and no test
+called that member. It went through 49 tests, 73 mutations and a push
+clean.
+
+The guard that would have caught it is now a test: call every published
+member with benign arguments, on a one-label host so the short branches
+are taken. Five members throw and are excused by name, because each throws
+on the same input in their build too - `mi(e)` is `e || location.href`, so
+`getHashFragment({})` throws there as well, and `_domMatches` is
+`Element.prototype.matches.call(e, t)`.
+
+**`cce.clickTracker` was delegating with mismatched arguments.** Their CCE
+one takes `(item, callback, redirectParams)`; `library.clickTracker` takes
+`(url, element, callback)`. Harmless only because the body ignores all
+three, which means a function was sitting in the `element` position
+waiting for someone to use it. The id shape is shared through a `linkId()`
+helper now, not the call.
+
+**`release()` could have spun for ever.** A page that aliased
+`_consentCallQueue` to `callQueue` would have had it move one array into
+itself. The first fix was an `===` guard, which was wrong for a reason
+worth writing down: a guard on a termination condition can only be killed
+by a test that HANGS, and a non-terminating mutation is exactly what cost
+an afternoon of sweeps one level up. So the loop is bounded by the length
+it reads once, the mutation drops the last entry rather than removing a
+bound, and the aliased case is a test that cannot hang.
+
 ## What is not done here
 
 - **No filter list ships with this.** `extra/` resources are not wired
@@ -870,5 +908,5 @@ instructions - an uncached compile of it is ~1 ms against ~28 us to run.
   [left alone](#the-five-other-globals-it-does-not-create).
 - **No site was field-tested.** The two builds were read, the behaviour
   was reproduced in jsdom against faithful copies of their own snippets,
-  and the 49 tests say what that covers. A field report on a publisher
+  and the 52 tests say what that covers. A field report on a publisher
   running the CCE widget layer would be the next thing worth having.

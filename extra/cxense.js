@@ -442,7 +442,15 @@
     // any page call can reach this.
     const release = ( ) => {
         if ( Array.isArray(cx._consentCallQueue) === false ) { return; }
-        for ( ;; ) {
+        // Bounded by the length read once rather than by the queue
+        // emptying. A page that aliased its two queues would otherwise
+        // have this move one array into itself for ever, and a hang is the
+        // worst thing a resource can do to a page - a mutation written
+        // that way cost an afternoon of sweeps, which is the same bug one
+        // level up.
+        let left = cx._consentCallQueue.length;
+        while ( left > 0 ) {
+            left -= 1;
             const entry = cx._consentCallQueue.shift();
             if ( entry === undefined ) { return; }
             cx.callQueue.push(entry);
@@ -450,6 +458,9 @@
     };
     // Their no()/ro(): the element's own method, with their options
     // normalisation. One body, their two names.
+    // Both of their libraries publish a clickTracker, with different
+    // arguments and the same answer.
+    const linkId = ( ) => 'cXLinkId' + rand();
     const listenerFor = kind => (target, type, fn, options) => {
         if ( !target || !target[kind] ) { return; }
         target[kind](type, fn, isBag(options) ? options : !!options);
@@ -779,7 +790,7 @@
         // A tracking url, and this one goes nowhere - so the link is left
         // alone. The id is theirs in shape, because a template uses it as
         // an element id.
-        clickTracker: (url, element, callback) => 'cXLinkId' + rand(),
+        clickTracker: (url, element, callback) => linkId(),
         sendSpaRecsClick: (url, callback) => { answer(callback); },
         // Their client storage, which is an iframe on
         // clientstorage.cxense.com. There is nothing there to read.
@@ -809,7 +820,8 @@
         getCookie: name => undefined,
         deleteCookie: noopfn,
         getTopLevelDomain: ( ) => {
-            const parts = locOf('hostname').split('.');
+            const host = locOf('hostname');
+            const parts = host.split('.');
             return parts.length < 2 ? host : parts.slice(-2).join('.');
         },
         // Nothing here stores, so there is no storage to have.
@@ -1090,8 +1102,11 @@
         cXSendSpaRecsClick: (url, callback) => {
             library.sendSpaRecsClick(url, callback);
         },
+        // Their CCE one takes (item, callback, redirectParams), which is
+        // not library.clickTracker's (url, element, callback) - so the id
+        // is shared, not the call.
         clickTracker: function(item, callback, redirectParams) {
-            return library.clickTracker(item, callback, redirectParams);
+            return linkId();
         },
         // Theirs names a single matching element and returns the id, making
         // one up if it has none. A page uses what comes back.

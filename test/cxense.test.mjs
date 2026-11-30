@@ -391,6 +391,23 @@ describe('cxense, the call queue', ( ) => {
         assert.equal(w.freed, 1);
     });
 
+    it('terminates when a page has aliased its two queues', async ( ) => {
+        // Moving one array into itself never empties it, so the release is
+        // bounded by the length it read rather than by the queue going
+        // empty. If this regresses the test hangs rather than fails, which
+        // is why the bound is there and not a special case.
+        const w = win();
+        w.eval(
+            'window.freed = 0;' +
+            'cX._consentCallQueue = cX.callQueue;' +
+            'cX._consentCallQueue.push([ "invoke",' +
+            '  function() { window.freed += 1; } ]);'
+        );
+        w.cX.requireConsent(false);
+        await settle();
+        assert.equal(w.freed, 1);
+    });
+
     it('schedules one drain for a run of pushes, not one each', async ( ) => {
         const w = win();
         // Past the drain this file schedules at startup, so the count below
@@ -643,6 +660,72 @@ describe('cxense, the helpers a page and their templates call', ( ) => {
         lib.m_useCases = 15;
         w.cX.requireOnlyFirstPartyIds();
         assert.equal(lib.m_useCases, 7);
+    });
+
+    it('answers getTopLevelDomain on a host with one label too', ( ) => {
+        // A single-label host - localhost, an intranet name - takes the
+        // branch no other test did, and a refactor once left a free
+        // variable on it.
+        assert.equal(
+            win({ url: 'https://www.example.co.uk/p' }).cX.getTopLevelDomain(),
+            'co.uk'
+        );
+        assert.equal(
+            win({ url: 'https://example.com/p' }).cX.getTopLevelDomain(),
+            'example.com'
+        );
+        assert.equal(
+            win({ url: 'http://localhost/p' }).cX.getTopLevelDomain(),
+            'localhost'
+        );
+    });
+
+    it('answers every published member rather than throwing', ( ) => {
+        // The guard that would have caught the free variable above: call
+        // the whole surface with benign arguments, on a one-label host so
+        // the short branches are taken. The four exceptions each throw in
+        // their build too, on the same input - mi(e) is e || location.href,
+        // and _domMatches is Element.prototype.matches.call(e, t).
+        const args = {
+            getUserSegmentIds: [ { persistedQueryId: 'abcdefgh' } ],
+            getSegments: [ 'abcdefgh', ( ) => { } ],
+            run: [ { widgetId: 'abcdef' }, {}, ( ) => { } ],
+            runCxVersion: [ null, null, { widgetId: 'w' }, {}, ( ) => { } ],
+            render: [ 'content', { response: { items: [] } }, {}, ( ) => { } ],
+            _renderFunction: [ { response: { items: [] } }, {}, {}, ( ) => { } ],
+            _isIgnoredResponse: [ { response: { items: [] } } ],
+            displayResult: [ 'content', { response: { items: [] } }, {} ],
+            setSnapPoints: [ [ { min: 0, name: 'a' } ] ],
+            isTextNode: [ { nodeName: '#text', data: 'x' } ],
+            getNodeValue: [ { nodeName: '#text', data: 'x' } ],
+            setNodeValue: [ { nodeName: '#text', data: 'x' }, 'y' ],
+            getAllText: [ { a: 'x' } ],
+            makeUrlEndpoint: [ 'api', 'p' ],
+            getElementPosition: [ null ],
+            runMulti: [ [] ],
+            init: [ null, 'p', 'abcdefgh', 'timeHalf', ( ) => { } ],
+            sendPageViewEvent: [ {}, ( ) => { } ],
+            _executeCallback: [ ( ) => { }, {}, {} ],
+            invoke: [ ( ) => { } ],
+        };
+        // Theirs throws on the same input, so this file does too.
+        const theirs = new Set([ 'parseHashArgs', 'getHashFragment',
+            '_domMatches', '_domClosest', '_getElemLink' ]);
+        const w = win({ url: 'http://localhost/page' });
+        const threw = [];
+        for ( const obj of [ w.cX.library, w.cX.CCE.library ] ) {
+            for ( const name of Object.keys(obj) ) {
+                if ( typeof obj[name] !== 'function' ) { continue; }
+                if ( theirs.has(name) ) { continue; }
+                try { obj[name].apply(obj, args[name] || [ {}, {}, ( ) => { } ]); }
+                catch ( ex ) {
+                    // The three that validate are meant to throw on this.
+                    if ( /persistedQueryId|widgetId/.test(ex.message) ) { continue; }
+                    threw.push(name + ': ' + ex.message);
+                }
+            }
+        }
+        assert.deepEqual(threw, []);
     });
 
     it('answers getUserId with their own denied-consent null', ( ) => {
