@@ -636,6 +636,27 @@ describe('cxense, the helpers a page and their templates call', ( ) => {
         assert.ok(context.context.categories.testgroup.length !== 0);
     });
 
+    it('does not grow the utm parameters on every pageview', async ( ) => {
+        // Their init() pushes without looking and CCE.sendPageViewEvent
+        // calls init() each time, so an SPA reporting per route grew this
+        // by three a call - and _applyContext copies all of them into
+        // every widget context.
+        const w = win({
+            url: 'https://www.example.com/p?utm_source=a&utm_medium=b' +
+                '&utm_campaign=c',
+        });
+        await settle();
+        for ( let i = 0; i < 5; i++ ) {
+            w.cX.CCE.sendPageViewEvent('recs', 'abcdefgh', {}, ( ) => { });
+        }
+        await settle();
+        assert.equal(w.cX.CCE.library.utmParams.length, 3);
+        const context = w.cX.CCE.library._applyContext({}, { widgetId: 'w' });
+        const utm = context.context.parameters
+            .filter(param => param.key.indexOf('utm_') === 0);
+        assert.equal(utm.length, 3);
+    });
+
     it('names an element for getDivId and gives the id back', ( ) => {
         const w = win({ body: '<div class="cx-recs"></div>' });
         assert.equal(w.cX.CCE.getDivId('cx-recs'), 'cx-recs-01');

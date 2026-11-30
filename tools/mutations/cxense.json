@@ -384,6 +384,11 @@
             "name": "the release leaves the last parked entry behind",
             "from": "        let left = cx._consentCallQueue.length;",
             "to": "        let left = cx._consentCallQueue.length - 1;"
+        },
+        {
+            "name": "the utm parameters grow on every init",
+            "from": "                const had = cxArray.some(this.utmParams, param =>\n                    param.key === key && param.value === value);\n                if ( had ) { return; }",
+            "to": "                void key;"
         }
     ]
 }

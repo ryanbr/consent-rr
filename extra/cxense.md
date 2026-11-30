@@ -34,6 +34,7 @@ it is: the CCE half was read as source, not inferred.
 - [The consent queue, which has to be released](#the-consent-queue-which-has-to-be-released)
 - [The cleanup pass](#the-cleanup-pass)
 - [What the re-review found](#what-the-re-review-found)
+- [Leaks and reentrancy](#leaks-and-reentrancy)
 - [The mutation sweep](#the-mutation-sweep)
 - [What is not done here](#what-is-not-done-here)
 
@@ -699,7 +700,7 @@ their own code builds them.
 
 ## The mutation sweep
 
-`node tools/mutate.mjs cxense` - 76 mutations, 75 killed, 1 expected
+`node tools/mutate.mjs cxense` - 77 mutations, 76 killed, 1 expected
 survivor, recorded in `tools/mutations/cxense.json` with its reason.
 
 The suite also carries a reduction of `cx.cce.js` itself - its two guards,
@@ -902,6 +903,66 @@ an afternoon of sweeps one level up. So the loop is bounded by the length
 it reads once, the mutation drops the last entry rather than removing a
 bound, and the aliased case is a test that cannot hang.
 
+## Leaks and reentrancy
+
+Measured, because "no leaks" is not a claim worth making from a reading.
+Over a full lifecycle - boot, a queued call, a pageview, a widget, a CCE
+run, a segment lookup:
+
+```
+setTimeout             7   every one a one-shot
+setInterval            0
+requestAnimationFrame  0
+window events       none
+document events     none
+MutationObserver       0
+```
+
+Nothing is installed, so nothing survives the page. The only DOM value in
+scope is `held` - what `window.cX` is on a page carrying `<div id="cX">` -
+and it is referenced by top-level statements only, never from a function
+that outlives boot, so no closure retains the node. The queue it is
+relieved of IS retained, which is the point of taking it.
+
+**One real growth path, and it is fixed.** `cce.utmParams` grew three
+entries per `CCE.sendPageViewEvent`, because their `init()` pushes without
+looking and `sendPageViewEvent` calls `init()` every time - and
+`_applyContext` then copied all of them into every widget context:
+
+```
+before   3 -> 6 -> 9 -> 12 -> 15      widget context: 17 parameters
+after    3 -> 3 -> 3 -> 3 -> 3        widget context:  5 parameters
+```
+
+An SPA reporting a pageview per route would have grown that for the life
+of the tab. The dedupe is a deliberate divergence: for them the duplicates
+appear in the request, and nothing is ever sent from here, so they were
+growth and nothing else.
+
+**Two bounded paths left alone**, both theirs and both driven by what the
+page does rather than by time: `m_customParameters` takes one entry per
+distinct key, and `_prebidCallQueue` fills and is never drained because a
+prebid module takes it over in their build. `m_externalUserIds` caps at
+five as theirs does, and `m_timerIds`, `m_logs` and
+`m_previousSegmentReport` stay empty here.
+
+**Reentrancy.** Two paths could bite and neither does:
+
+- `requireConsent` dispatched from INSIDE the drain releases the parked
+  queue mid-loop. The released entry appends to the tail and the same pass
+  picks it up, so the order is `before, after, parked` - which is their
+  `_i()` plus shift-loop ordering exactly. The length bound means even a
+  page that re-parks terminates.
+- `pump`'s pending flag clears BEFORE the drain runs, so a push from
+  inside a handler schedules the next drain rather than being swallowed.
+
+**A known limit, not a regression.** A page that replaces a queue array
+outright - `cX.callQueue = []` rather than their documented
+`cX.callQueue = cX.callQueue || []` - loses the push override, and nothing
+drains for either queue. Their own bootstrap binds its override to the
+array that existed then and breaks the same way, so this is left rather
+than made an accessor the vendor does not have.
+
 ## What is not done here
 
 - **No filter list ships with this.** `extra/` resources are not wired
@@ -921,5 +982,5 @@ bound, and the aliased case is a test that cannot hang.
   [left alone](#the-five-other-globals-it-does-not-create).
 - **No site was field-tested.** The two builds were read, the behaviour
   was reproduced in jsdom against faithful copies of their own snippets,
-  and the 53 tests say what that covers. A field report on a publisher
+  and the 54 tests say what that covers. A field report on a publisher
   running the CCE widget layer would be the next thing worth having.

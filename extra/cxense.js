@@ -989,6 +989,16 @@
                 if ( /utm_(source|medium|content|campaign|term)/i.test(key) === false ) {
                     return;
                 }
+                // Theirs pushes without looking, and init() runs again on
+                // every CCE.sendPageViewEvent, so an SPA reporting a
+                // pageview per route grew this by three a time and
+                // _applyContext copied every one of them into every widget
+                // context. A divergence, deliberately: the parameters are
+                // never sent from here, so the duplicates were growth and
+                // nothing else.
+                const had = cxArray.some(this.utmParams, param =>
+                    param.key === key && param.value === value);
+                if ( had ) { return; }
                 this.utmParams.push({ key: key, value: value });
             });
             this.testVariant = args.testVariant;
