@@ -17,6 +17,7 @@ on:
       # matrix - five of them in a row, each cancelling the last.
       - 'extra/*.js'
       - 'test/adobe-launch.test.mjs'
+      - 'test/cxense.test.mjs'
       - 'test/vwo.test.mjs'
       - 'test/application-insights.test.mjs'
       - 'test/fingerprint-probe.test.mjs'
@@ -34,6 +35,7 @@ on:
       # matrix - five of them in a row, each cancelling the last.
       - 'extra/*.js'
       - 'test/adobe-launch.test.mjs'
+      - 'test/cxense.test.mjs'
       - 'test/vwo.test.mjs'
       - 'test/application-insights.test.mjs'
       - 'test/fingerprint-probe.test.mjs'
@@ -69,7 +71,7 @@ jobs:
       # whether optimizely is still clean.
       fail-fast: false
       matrix:
-        resource: [adobe-launch, application-insights, fingerprint-probe, optimizely, perimeterx, tealium, vwo]
+        resource: [adobe-launch, application-insights, cxense, fingerprint-probe, optimizely, perimeterx, tealium, vwo]
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-node@v7

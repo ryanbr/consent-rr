@@ -33,7 +33,10 @@ pointed at it. The notes below are the things that have actually gone wrong.
   load() config asks for it.
 - `extra/` - hand-maintained resources that are not consent managers and are
   not built: `tealium.js`, `perimeterx.js`, `optimizely.js`,
-  `adobe-launch.js`, `vwo.js`, `application-insights.js`. Plus two
+  `adobe-launch.js`, `vwo.js`, `application-insights.js`, `cxense.js`.
+  `cxense.js` stands in for BOTH of that vendor's start scripts, `cx.js`
+  and `cx.cce.js`, because each of them loads the other - so it has to
+  survive being loaded twice, and a test asserts it does. Plus two
   diagnostics that are NOT for a filter list: `fingerprint-probe.js`,
   which reports the fingerprinting surfaces a page touches and changes no
   answer, and `adobe-launch-probe.js`, which is NOT for a filter
@@ -45,7 +48,7 @@ pointed at it. The notes below are the things that have actually gone wrong.
   **uBO strips a comment only at column zero**, so an indented comment is
   shipped to every user, and the long form of the notes lives in a sibling
   `extra/<name>.md` rather than in the file - `tealium.md`, `perimeterx.md`,
-  `optimizely.md` and `adobe-launch.md`, one per resource. The header carries the filter
+  `optimizely.md`, `adobe-launch.md` and `cxense.md`, one per resource. The header carries the filter
   rules and the load-bearing decisions; the `.md` carries the evidence for
   them, the builds that were read, and the member-by-member detail. Keep it
   that way: `tealium.js` was once 75% header, and the notes are easier to
@@ -53,7 +56,7 @@ pointed at it. The notes below are the things that have actually gone wrong.
 - `tools/build.mjs` - bundles, substitutes, and refuses to ship what uBO cannot
   parse. `npm run build`.
 - `tools/mutate.mjs` + `tools/mutations/*.json` - mutation testing for the
-  three in `extra/`. `npm run mutate` sweeps all of them, `npm run mutate --
+  eight in `extra/` that have a list. `npm run mutate` sweeps all of them, `npm run mutate --
   optimizely` one, and a second argument filters by mutation name. Each entry
   is one substitution whose `from` must occur exactly once; `expected` names
   the mutations that cannot be killed, with the reason, and every other

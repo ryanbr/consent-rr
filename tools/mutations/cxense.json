@@ -1,0 +1,289 @@
+{
+    "resource": "extra/cxense.js",
+    "test": "test/cxense.test.mjs",
+    "expected": {
+        "a test runs the widget arm instead of the control": "With nothing to render, the two arms of their A/B test are the same thing: runCxVersion reaches insertWidget, which answers an empty response, and the callback runs either way. The control arm is kept because it is the honest description of what a page without this vendor gets, not because the two are distinguishable here."
+    },
+    "mutations": [
+        {
+            "name": "no library at all",
+            "from": "    cx.library = library;",
+            "to": "    void 0 && (cx.library = library);"
+        },
+        {
+            "name": "the library is not mirrored onto cX",
+            "from": "    forEachObject(library, (value, name) => {\n        if ( typeof value !== 'function' ) { return; }",
+            "to": "    forEachObject({}, (value, name) => {\n        if ( typeof value !== 'function' ) { return; }"
+        },
+        {
+            "name": "an underscore member is mirrored too",
+            "from": "        if ( name.indexOf('_') === 0 ) { return; }",
+            "to": "        if ( name.indexOf('_') === 999 ) { return; }"
+        },
+        {
+            "name": "jsonpRequest is missing, so their cce.js fetches cx.js",
+            "from": "        jsonpRequest: (url, callback, options) => { },",
+            "to": "        jsonpRequestt: (url, callback, options) => { },"
+        },
+        {
+            "name": "cX.CCE.library is not set, so their cce.js redefines it",
+            "from": "    ccetop.library = cce;",
+            "to": "    void 0 && (ccetop.library = cce);"
+        },
+        {
+            "name": "the CCE library is not mirrored onto cX.CCE",
+            "from": "    forEachObject(cce, (value, name) => { ccetop[name] = value; });",
+            "to": "    forEachObject({}, (value, name) => { ccetop[name] = value; });"
+        },
+        {
+            "name": "loadScript loads",
+            "from": "        loadScript: noopfn,",
+            "to": "        loadScript: url => { const tag = doc.createElement('script'); tag.src = url; doc.head.appendChild(tag); },"
+        },
+        {
+            "name": "jsonpRequest fetches",
+            "from": "        jsonpRequest: (url, callback, options) => { },",
+            "to": "        jsonpRequest: (url, callback, options) => { const tag = doc.createElement('script'); tag.src = url; doc.head.appendChild(tag); },"
+        },
+        {
+            "name": "sync pings its partners",
+            "from": "        sync: noopfn,",
+            "to": "        sync: ( ) => { const pixel = new w.Image(); pixel.src = 'https://csyn.cxense.com/'; },"
+        },
+        {
+            "name": "their records are left where they are",
+            "from": "    taken = forget();",
+            "to": "    taken = { cleared: 0, storage: 0 };"
+        },
+        {
+            "name": "every record goes, not only theirs",
+            "from": "    const mine = name => name.indexOf('cX_') === 0 ||\n        name.indexOf('_cX_') === 0;",
+            "to": "    const mine = name => typeof name === 'string';"
+        },
+        {
+            "name": "the two of theirs that are not prefixed are missed",
+            "from": "    const BY_NAME = [ '_cookie_test', 'gckp' ];",
+            "to": "    const BY_NAME = [ ];"
+        },
+        {
+            "name": "the storage walk removes while it walks",
+            "from": "                        names.push(name);",
+            "to": "                        store_.removeItem(name);"
+        },
+        {
+            "name": "the queue drains on push instead of on a timer",
+            "from": "        const count = push.apply(this, args);\n        later(drain);",
+            "to": "        const count = push.apply(this, args);\n        drain();"
+        },
+        {
+            "name": "what the page queued before this ran is never drained",
+            "from": "    later(drain);\n    // cX.CCE, the same way",
+            "to": "    // cX.CCE, the same way"
+        },
+        {
+            "name": "a later push is never drained",
+            "from": "        const count = push.apply(this, args);\n        later(drain);",
+            "to": "        const count = push.apply(this, args);"
+        },
+        {
+            "name": "an entry that is not a call strands the drain",
+            "from": "            if ( Array.isArray(entry) === false ) { continue; }\n            const name = entry[0];\n            if ( name === 'prebid' ) {",
+            "to": "            if ( Array.isArray(entry) === false ) { return; }\n            const name = entry[0];\n            if ( name === 'prebid' ) {"
+        },
+        {
+            "name": "a member that is not there strands the drain",
+            "from": "            if ( typeof fn !== 'function' ) { continue; }",
+            "to": "            if ( typeof fn !== 'function' ) { return; }"
+        },
+        {
+            "name": "one throwing entry strands the rest",
+            "from": "            try { fn.apply(library, entry.slice(1)); } catch ( ex ) { }",
+            "to": "            fn.apply(library, entry.slice(1));"
+        },
+        {
+            "name": "a prebid call is dispatched rather than parked",
+            "from": "            if ( name === 'prebid' ) {\n                cx._prebidCallQueue.push(entry);\n                continue;\n            }",
+            "to": "            if ( name === 'prebid' ) { }"
+        },
+        {
+            "name": "the CCE queue is never drained",
+            "from": "    later(cceDrain);\n    forEachObject(cce,",
+            "to": "    forEachObject(cce,"
+        },
+        {
+            "name": "getUserSegmentIds does not validate first",
+            "from": "                throw new Error('A valid persistedQueryId is required');\n            }\n            const out = Array.isArray(options.defaultValue)",
+            "to": "                return [];\n            }\n            const out = Array.isArray(options.defaultValue)"
+        },
+        {
+            "name": "getUserSegmentIds ignores the caller defaultValue",
+            "from": "            const out = Array.isArray(options.defaultValue)\n                ? options.defaultValue\n                : [];",
+            "to": "            const out = [];"
+        },
+        {
+            "name": "getUserSegmentIds never answers",
+            "from": "            answer(options.callback, out);\n            return out;",
+            "to": "            return out;"
+        },
+        {
+            "name": "getSegments does not validate",
+            "from": "            if ( typeof id !== 'string' || id.length < 5 ) {\n                throw new Error('A valid persistedQueryId is required');\n            }",
+            "to": "            if ( typeof id !== 'string' || id.length < 5 ) { return; }"
+        },
+        {
+            "name": "getSegments misses a positional callback",
+            "from": "            if ( typeof callback !== 'function' && typeof body === 'function' ) {\n                callback = body;\n            }",
+            "to": "            if ( false ) { callback = body; }"
+        },
+        {
+            "name": "getSegments never answers",
+            "from": "            answer(callback, []);",
+            "to": "            void 0;"
+        },
+        {
+            "name": "sendPageViewEvent never answers",
+            "from": "            answer(callback, { url: '', context: context, isAnonymous: true });",
+            "to": "            void 0;"
+        },
+        {
+            "name": "sendPageViewEvent does not record that it happened",
+            "from": "            reported = true;",
+            "to": "            reported = false;"
+        },
+        {
+            "name": "insertWidget answers with undefined",
+            "from": "                const data = empty();",
+            "to": "                const data = undefined;"
+        },
+        {
+            "name": "the empty response carries no items",
+            "from": "        response: { items: [], template: '', style: '', head: '' },",
+            "to": "        response: {},"
+        },
+        {
+            "name": "insertWidget does not report the impression",
+            "from": "                    if ( typeof spec.onImpressionResult === 'function' ) {\n                        spec.onImpressionResult({}, data, spec);\n                    }",
+            "to": "                    void 0;"
+        },
+        {
+            "name": "a CCE widget never reaches insertWidget",
+            "from": "            library.insertWidget(\n                widgetParams, this._applyContext(context, widgetParams)\n            );",
+            "to": "            void 0;"
+        },
+        {
+            "name": "a CCE widget with no widgetId is accepted",
+            "from": "            if ( !widgetParams || !widgetParams.widgetId ) {\n                throw \"Please provide 'widgetId'\";\n            }",
+            "to": "            widgetParams = widgetParams || { widgetId: 'x' };"
+        },
+        {
+            "name": "a test runs the widget arm instead of the control",
+            "from": "            this.runCtrlVersion(testId, divId, callback);",
+            "to": "            this.runCxVersion(testId, divId, params, context, callback);"
+        },
+        {
+            "name": "displayResult renders their template and runs their head",
+            "from": "        displayResult: noopfn,",
+            "to": "        displayResult: (divId, data, context) => { const tag = doc.createElement('script'); tag.text = data.response.head; doc.head.appendChild(tag); },"
+        },
+        {
+            "name": "a callback handed over as a string is evaluated",
+            "from": "            if ( typeof callback !== 'function' ) { return; }\n            callback(data, context);",
+            "to": "            if ( typeof callback === 'string' ) { w.eval('(' + callback + ')()'); return; }\n            if ( typeof callback !== 'function' ) { return; }\n            callback(data, context);"
+        },
+        {
+            "name": "hasConsent claims consent",
+            "from": "        hasConsent: falsefn,",
+            "to": "        hasConsent: truefn,"
+        },
+        {
+            "name": "setupTcfApi installs a tcf api",
+            "from": "        setupTcfApi: noopfn,",
+            "to": "        setupTcfApi: ( ) => { w.__tcfapi = ( ) => { }; },"
+        },
+        {
+            "name": "hasLocalStorage claims storage it does not use",
+            "from": "        hasLocalStorage: falsefn,",
+            "to": "        hasLocalStorage: truefn,"
+        },
+        {
+            "name": "env claims storage it does not use",
+            "from": "        hasLocalStorage: false,",
+            "to": "        hasLocalStorage: true,"
+        },
+        {
+            "name": "getUserId invents an id",
+            "from": "        getUserId: ( ) => null,",
+            "to": "        getUserId: ( ) => 'cxidcxidcxidcxid',"
+        },
+        {
+            "name": "getCookie answers with something",
+            "from": "        getCookie: name => undefined,",
+            "to": "        getCookie: name => '',"
+        },
+        {
+            "name": "the session id is a new one every call",
+            "from": "        getSessionId: ( ) => session,",
+            "to": "        getSessionId: ( ) => rand(),"
+        },
+        {
+            "name": "their random string is not sixteen characters",
+            "from": "        return out.slice(0, 16);",
+            "to": "        return out;"
+        },
+        {
+            "name": "the raw custom parameters are not kept",
+            "from": "                library.m_rawCustomParameters[name] = value;",
+            "to": "                void name;"
+        },
+        {
+            "name": "the widget context drops the custom parameters",
+            "from": "            forEachObject(library.m_rawCustomParameters, (value, key) => {",
+            "to": "            forEachObject({}, (value, key) => {"
+        },
+        {
+            "name": "the widget context carries no test group",
+            "from": "            out.context.categories.testgroup = '' + this.testGroup;",
+            "to": "            void 0;"
+        },
+        {
+            "name": "getDivId does not name the element it found",
+            "from": "            if ( !(div.id && div.id.length) ) { div.id = className + '-01'; }",
+            "to": "            void div;"
+        },
+        {
+            "name": "an element that shadows the global is built on",
+            "from": "    const cx = usable(held) ? held : {};",
+            "to": "    const cx = held !== null && held !== undefined ? held : {};"
+        },
+        {
+            "name": "a queue on the shadowing element is dropped",
+            "from": "                cx.callQueue = held.callQueue;",
+            "to": "                void held;"
+        },
+        {
+            "name": "it does not stand down for anything",
+            "from": "    if ( usable(standing) ) {",
+            "to": "    if ( false ) {"
+        },
+        {
+            "name": "cxTest is not published",
+            "from": "    if ( w.cxTest === undefined ) { w.cxTest = ccetop; }",
+            "to": "    void 0;"
+        },
+        {
+            "name": "window.ari is not published",
+            "from": "    if ( usable(w.ari) === false ) {\n        try { w.ari = {}; } catch ( ex ) { }\n    }",
+            "to": "    void 0;"
+        },
+        {
+            "name": "the version it reports is not theirs",
+            "from": "    const SDK_VERSION = '3.6.1';",
+            "to": "    const SDK_VERSION = '9.9.9';"
+        },
+        {
+            "name": "the CCE version it reports is not theirs",
+            "from": "    const CCE_VERSION = '2.0.67';",
+            "to": "    const CCE_VERSION = '9.9.9';"
+        }
+    ]
+}
