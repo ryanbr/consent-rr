@@ -126,9 +126,20 @@
     const falsefn = ( ) => false;
     let from = 'fresh';
     let taken = { cleared: 0, storage: 0 };
+    // One guarded read, because a detached or cross-origin window throws on
+    // any of them. Six call sites wanted their own copy of this.
+    const locOf = key => {
+        try { return String(w.location[key] || ''); } catch ( ex ) { }
+        return '';
+    };
+    // A bag is an options or params object. Not the same question as
+    // usable() below, which also refuses a DOM node, and not the same as
+    // the published library.isObject, which also refuses an array -
+    // setCustomParameters([ ... ]) relies on an array being a bag.
+    const isBag = value => value !== null && typeof value === 'object';
+    const bag = value => isBag(value) ? value : {};
     const report = took => {
-        let where = '';
-        try { where = String(w.location.href || ''); } catch ( ex ) { }
+        const where = locOf('href');
         try {
             if ( typeof console !== 'object' ) { return; }
             if ( typeof console.info !== 'function' ) { return; }
@@ -154,20 +165,24 @@
     let held;
     try { held = w.cX; } catch ( ex ) { }
     const cx = usable(held) ? held : {};
-    if ( cx !== held ) {
-        // An element, a string, or nothing at all. The page's snippet may
-        // still have put a queue on it, and that queue is the point.
-        from = held === null || held === undefined ? 'fresh' : 'shadowed';
+    if ( cx === held ) {
+        from = 'adopted';
+    } else if ( held !== null && held !== undefined ) {
+        // An element, or a string. The page's snippet may still have put
+        // its queues on it, and those queues are the point - all four of
+        // them, because cX.CCE is reached through the same refused value.
+        from = 'shadowed';
         try {
-            if ( held !== null && held !== undefined &&
-                Array.isArray(held.callQueue) )
+            for ( const name of [ 'callQueue', '_consentCallQueue',
+                '_prebidCallQueue' ] )
             {
-                cx.callQueue = held.callQueue;
+                if ( Array.isArray(held[name]) ) { cx[name] = held[name]; }
+            }
+            if ( isBag(held.CCE) && Array.isArray(held.CCE.callQueue) ) {
+                cx.CCE = { callQueue: held.CCE.callQueue };
             }
         } catch ( ex ) {
         }
-    } else {
-        from = 'adopted';
     }
     // Their own stand-down test is cX.library.jsonpRequest, from
     // cx.cce.js. consentRR tells this file apart from their SDK, because
@@ -199,8 +214,7 @@
     const BY_NAME = [ '_cookie_test', 'gckp' ];
     const suffixes = ( ) => {
         const out = [ '' ];
-        let host = '';
-        try { host = String(w.location.hostname || ''); } catch ( ex ) { }
+        const host = locOf('hostname');
         if ( host === '' ) { return out; }
         const parts = host.split('.');
         while ( parts.length >= 2 ) {
@@ -276,14 +290,19 @@
             fn.call(scope, object[key], key, object);
         }
     };
+    // Their some() accumulates and does NOT stop early - or.some and
+    // cr.some are both `r = r || t.call(...)` inside their forEach - so a
+    // page's predicate runs for every element even after a true. Faithful,
+    // and written once here rather than twice.
+    const someOf = each => (target, fn, scope) => {
+        let out = false;
+        each(target, (value, key) => {
+            out = out || fn.call(scope, value, key, target);
+        });
+        return out;
+    };
     const cxArray = {
-        some: (array, fn, scope) => {
-            let out = false;
-            forEachArray(array, (value, at) => {
-                out = out || fn.call(scope, value, at, array);
-            });
-            return out;
-        },
+        some: someOf(forEachArray),
         forEach: forEachArray,
         remove: (array, value) => {
             const at = array.indexOf(value);
@@ -293,25 +312,17 @@
     };
     const cxObject = {
         forEach: forEachObject,
-        some: (object, fn, scope) => {
-            let out = false;
-            forEachObject(object, (value, key) => {
-                out = out || fn.call(scope, value, key, object);
-            });
-            return out;
-        },
-        keys: object => {
-            const out = [];
-            forEachObject(object, (value, key) => { out.push(key); });
-            return out;
-        },
+        some: someOf(forEachObject),
+        // Their keys() is for-in plus hasOwnProperty, which is what
+        // Object.keys answers; the guard keeps their no-throw on null.
+        keys: object => object ? Object.keys(object) : [],
     };
     const cxJSON = { stringify: JSON.stringify, parse: JSON.parse };
     const combine = function() {
         const out = {};
         for ( let i = 0; i < arguments.length; i++ ) {
             const from_ = arguments[i];
-            if ( from_ === null || typeof from_ !== 'object' ) { continue; }
+            if ( isBag(from_) === false ) { continue; }
             forEachObject(from_, (value, key) => {
                 if ( key === '__proto__' || key === 'prototype' ) { return; }
                 if ( key === 'constructor' ) { return; }
@@ -373,16 +384,9 @@
         return out;
     };
     const hashOf = text => {
-        const from_ = text || (( ) => {
-            try { return String(w.location.href || ''); } catch ( ex ) { }
-            return '';
-        })();
+        const from_ = text || locOf('href');
         const at = from_.indexOf('#');
         return at > -1 ? from_.slice(at + 1) : '';
-    };
-    const searchOf = ( ) => {
-        try { return String(w.location.search || ''); } catch ( ex ) { }
-        return '';
     };
 /******************************************************************************/
     // Their endpoint table, from ei: makeUrlEndpoint() is a string builder a
@@ -399,6 +403,9 @@
     // Their consent classes, which a page reads to build its own ui, and
     // the map from a call name to the class that gates it.
     const CLASSES = [ 'pv', 'segment', 'ad', 'recs' ];
+    // Their _isEmptyType list, hoisted like the rest rather than rebuilt
+    // on every call.
+    const EMPTY_TYPES = [ 'noImpact', 'noVisual', 'free', 'abTest', 'piano' ];
     const CLASSES_V2 = [ 'geo', 'device' ];
     const GATED = {
         sendPageViewEvent: 'pv',
@@ -429,6 +436,23 @@
     });
     const later = fn => {
         try { return w.setTimeout(fn, 1); } catch ( ex ) { }
+    };
+    // Their _i(): the consent queue empties into the main one, through
+    // push, so the drain is scheduled by it. Both queues exist by the time
+    // any page call can reach this.
+    const release = ( ) => {
+        if ( Array.isArray(cx._consentCallQueue) === false ) { return; }
+        for ( ;; ) {
+            const entry = cx._consentCallQueue.shift();
+            if ( entry === undefined ) { return; }
+            cx.callQueue.push(entry);
+        }
+    };
+    // Their no()/ro(): the element's own method, with their options
+    // normalisation. One body, their two names.
+    const listenerFor = kind => (target, type, fn, options) => {
+        if ( !target || !target[kind] ) { return; }
+        target[kind](type, fn, isBag(options) ? options : !!options);
     };
     const answer = (fn, ...args) => {
         if ( typeof fn !== 'function' ) { return; }
@@ -516,13 +540,22 @@
         requireConsent: value => {
             library.m_usesConsent = typeof value === 'number' || value !== false;
             library.m_consentVersion = typeof value === 'number' ? value : 1;
+            // Their Ii(): m_usesConsent || _i(). The parked queue is
+            // released when consent stops being required, and a page that
+            // put calls there is waiting on exactly this.
+            if ( library.m_usesConsent === false ) { release(); }
         },
         isConsentRequired: ( ) => !!library.m_usesConsent,
         setConsent: (given, options) => {
-            library.m_consentParameters = combine(
-                library.m_consentParameters, given
-            );
+            const merged = combine(library.m_consentParameters, given);
+            library.m_consentParameters = merged;
             library.m_hasSetConsent = true;
+            // Their Ai(): t && r && o && _i() - something given, their
+            // runCallQueue option, and at least one consent granted.
+            const granted = cxObject.some(merged, value => !!value);
+            if ( isBag(given) && bag(options).runCallQueue && granted ) {
+                release();
+            }
         },
         allUserConsents: ( ) => ({}),
         hasConsent: falsefn,
@@ -558,16 +591,13 @@
         getPageContext: ( ) => ({
             pageViewRandom: pageView,
             userId: null,
-            location: (( ) => {
-                try { return String(w.location.href || ''); } catch ( ex ) { }
-                return '';
-            })(),
+            location: locOf('href'),
         }),
         clearIds: ( ) => { forget(); },
         onClearIds: noopfn,
         // Theirs caps this at five ids of its own; nothing leaves the page.
         addExternalId: id => {
-            if ( id === null || typeof id !== 'object' ) { return; }
+            if ( isBag(id) === false ) { return; }
             if ( library.m_externalUserIds.length >= 5 ) { return; }
             library.m_externalUserIds.push(id);
         },
@@ -575,14 +605,14 @@
         // capped at ten, sorted and joined - a page that reads the raw map
         // back sees what theirs would have put there.
         setCustomParameters: (given, prefix) => {
-            if ( given === null || typeof given !== 'object' ) { return; }
+            if ( isBag(given) === false ) { return; }
             const head = prefix === undefined ? '' : prefix;
             forEachObject(given, (value, key) => {
                 if ( value === undefined ) { return; }
                 let name = '' + key;
                 name = head + (name.length > 20 ? name.slice(0, 20) : name);
                 library.m_rawCustomParameters[name] = value;
-                let flat = value;
+                let flat;
                 if ( Array.isArray(value) ) {
                     flat = value.slice(0, 10).map(each => '' + each)
                         .sort().join(',');
@@ -620,7 +650,7 @@
             annotations = combine(annotations, given);
         },
         stopSessionAnnotation: given => {
-            if ( given === null || typeof given !== 'object' ) { return; }
+            if ( isBag(given) === false ) { return; }
             forEachObject(given, (value, key) => { delete annotations[key]; });
         },
         stopAllSessionAnnotations: ( ) => { annotations = {}; },
@@ -634,26 +664,21 @@
         // is true here because nothing was sent at all.
         sendPageViewEvent: (args, callback) => {
             reported = true;
-            const context = args !== null && typeof args === 'object'
-                ? args
-                : {};
+            const context = bag(args);
             answer(callback, { url: '', context: context, isAnonymous: true });
         },
         sendActivityEvent: noopfn,
         sendARIEvent: noopfn,
         // Theirs calls back with the jsonp response and the request it made.
         sendEvent: (type, params, options) => {
-            const opts = options !== null && typeof options === 'object'
-                ? options
-                : {};
-            answer(opts.callback, {}, { url: '', request: {} });
+            answer(bag(options).callback, {}, { url: '', request: {} });
         },
         // Their validation comes BEFORE the consent check, so a bad
         // persistedQueryId still throws here. defaultValue is what theirs
         // answers with when the segment class is denied.
         getUserSegmentIds: (options, body) => {
             if (
-                options === null || typeof options !== 'object' ||
+                isBag(options) === false ||
                 typeof options.persistedQueryId !== 'string' ||
                 options.persistedQueryId.length < 5
             ) {
@@ -666,15 +691,12 @@
             return out;
         },
         getSegments: (options, body, timeout) => {
-            const id = options !== null && typeof options === 'object'
-                ? options.persistedQueryId
-                : options;
+            const asBag = isBag(options);
+            const id = asBag ? options.persistedQueryId : options;
             if ( typeof id !== 'string' || id.length < 5 ) {
                 throw new Error('A valid persistedQueryId is required');
             }
-            let callback = options !== null && typeof options === 'object'
-                ? options.callback
-                : undefined;
+            let callback = asBag ? options.callback : undefined;
             if ( typeof callback !== 'function' && typeof body === 'function' ) {
                 callback = body;
             }
@@ -685,12 +707,16 @@
         cint: noopfn,
         prebid: noopfn,
         decrypt: (options, body) => {
-            if ( options === null || typeof options !== 'object' ) { return; }
+            if ( isBag(options) === false ) { return; }
             answer(options.callback, '');
         },
         // Activity polling - time on screen, scroll depth, mouse movement.
         reportActivity: noopfn,
         requireActivityEvents: noopfn,
+        // Theirs writes BOTH: shouldPollActivity:function(t){
+        //   e.shouldPoll=t, e.library.shouldPoll=t }
+        // so this is the one data property that reaches cX, and the mirror
+        // loop at the end - functions only - cannot be what puts it there.
         shouldPollActivity: value => {
             library.shouldPoll = value;
             cx.shouldPoll = value;
@@ -703,10 +729,13 @@
         // The widget and ad-space surface. Theirs answers the page's
         // renderFunction with the jsonp body and then onImpressionResult
         // with the counts; both run here, on nothing.
+        // Hand-rolled rather than two answer() calls, for two reasons
+        // that would not survive a tidy-up: both callbacks must share one
+        // tick in their order, and theirs calls renderFunction with the
+        // widget spec as the receiver, which answer()'s apply(w, ...)
+        // would change.
         insertWidget: (params, context) => {
-            const spec = params !== null && typeof params === 'object'
-                ? params
-                : {};
+            const spec = bag(params);
             later(( ) => {
                 const data = empty();
                 try {
@@ -754,17 +783,16 @@
         sendSpaRecsClick: (url, callback) => { answer(callback); },
         // Their client storage, which is an iframe on
         // clientstorage.cxense.com. There is nothing there to read.
+        // One answer, three vendor arities. answer() drops a non-function,
+        // so the bag need not be guarded separately.
         getClientStorageVariable: (namespace, name, options) => {
-            if ( options === null || typeof options !== 'object' ) { return; }
-            answer(options.success, null);
+            answer(bag(options).success, null);
         },
         setClientStorageVariable: (namespace, name, value, options) => {
-            if ( options === null || typeof options !== 'object' ) { return; }
-            answer(options.success, null);
+            answer(bag(options).success, null);
         },
         removeClientStorageVariable: (namespace, name, options) => {
-            if ( options === null || typeof options !== 'object' ) { return; }
-            answer(options.success, null);
+            answer(bag(options).success, null);
         },
         startLocalStats: noopfn,
         getLocalStats: ( ) => ({
@@ -781,9 +809,7 @@
         getCookie: name => undefined,
         deleteCookie: noopfn,
         getTopLevelDomain: ( ) => {
-            let host = '';
-            try { host = String(w.location.hostname || ''); } catch ( ex ) { }
-            const parts = host.split('.');
+            const parts = locOf('hostname').split('.');
             return parts.length < 2 ? host : parts.slice(-2).join('.');
         },
         // Nothing here stores, so there is no storage to have.
@@ -829,7 +855,7 @@
         },
         decodeUrlEncodedNameValuePairs: decodePairs,
         _encodeUrlEncodedNameValuePairs: encodePairs,
-        parseUrlArgs: text => decodePairs(text || searchOf()),
+        parseUrlArgs: text => decodePairs(text || locOf('search')),
         parseHashArgs: text => decodePairs(hashOf(text)),
         getHashFragment: hashOf,
         parseMargins: text => {
@@ -837,19 +863,15 @@
             if ( typeof text !== 'string' ) { return out; }
             const parts = text.trim().replace(/\s+/g, ' ').split(' ')
                 .map(each => parseInt(each, 10));
-            if ( parts.length === 1 ) {
-                out.top = parts[0]; out.right = parts[0];
-                out.bottom = parts[0]; out.left = parts[0];
-            } else if ( parts.length === 2 ) {
-                out.top = parts[0]; out.right = parts[1];
-                out.bottom = parts[0]; out.left = parts[1];
-            } else if ( parts.length === 3 ) {
-                out.top = parts[0]; out.right = parts[1];
-                out.bottom = parts[2]; out.left = parts[1];
-            } else if ( parts.length >= 4 ) {
-                out.top = parts[0]; out.right = parts[1];
-                out.bottom = parts[2]; out.left = parts[3];
-            }
+            // Their four shorthand forms as the index table they are:
+            // 1 value all round, 2 vertical/horizontal, 3 with the left
+            // taken from the right, 4 clockwise.
+            const take = [ [ 0, 0, 0, 0 ], [ 0, 1, 0, 1 ],
+                [ 0, 1, 2, 1 ], [ 0, 1, 2, 3 ] ][Math.min(parts.length, 4) - 1];
+            out.top = parts[take[0]];
+            out.right = parts[take[1]];
+            out.bottom = parts[take[2]];
+            out.left = parts[take[3]];
             return out;
         },
         getAllText: function text(node) {
@@ -874,29 +896,17 @@
             Element.prototype.matches.call(node, selector),
         _domClosest: (node, selector) =>
             Element.prototype.closest.call(node, selector),
-        addEventListener: (target, type, fn, options) => {
-            if ( !target || !target.addEventListener ) { return; }
-            target.addEventListener(type, fn,
-                options !== null && typeof options === 'object'
-                    ? options
-                    : !!options);
-        },
-        removeEventListener: (target, type, fn, options) => {
-            if ( !target || !target.removeEventListener ) { return; }
-            target.removeEventListener(type, fn,
-                options !== null && typeof options === 'object'
-                    ? options
-                    : !!options);
-        },
+        addEventListener: listenerFor('addEventListener'),
+        removeEventListener: listenerFor('removeEventListener'),
         getElementPosition: node => {
             const out = { left: 0, top: 0 };
-            let at = node;
-            if ( at && at.offsetParent ) {
-                do {
-                    out.left += at.offsetLeft;
-                    out.top += at.offsetTop;
-                    at = at.offsetParent;
-                } while ( at );
+            // Theirs contributes nothing for a node with no offsetParent,
+            // which the entry test keeps.
+            let at = node && node.offsetParent ? node : null;
+            while ( at ) {
+                out.left += at.offsetLeft;
+                out.top += at.offsetTop;
+                at = at.offsetParent;
             }
             return out;
         },
@@ -1032,9 +1042,7 @@
         // Theirs also scrapes the target element's links into ctrlUrl
         // parameters, which is measurement for a request that is not made.
         _applyContext: function(context, widgetParams) {
-            const out = context !== null && typeof context === 'object'
-                ? context
-                : {};
+            const out = bag(context);
             if ( !out.context ) { out.context = {}; }
             if ( !out.context.categories ) { out.context.categories = {}; }
             if ( !out.context.parameters ) { out.context.parameters = []; }
@@ -1083,7 +1091,7 @@
             library.sendSpaRecsClick(url, callback);
         },
         clickTracker: function(item, callback, redirectParams) {
-            return 'cXLinkId' + rand();
+            return library.clickTracker(item, callback, redirectParams);
         },
         // Theirs names a single matching element and returns the id, making
         // one up if it has none. A page uses what comes back.
@@ -1097,9 +1105,7 @@
             if ( !(div.id && div.id.length) ) { div.id = className + '-01'; }
             return div.id;
         },
-        _isEmptyType: type =>
-            [ 'noImpact', 'noVisual', 'free', 'abTest', 'piano' ]
-                .indexOf(type) >= 0,
+        _isEmptyType: type => EMPTY_TYPES.indexOf(type) >= 0,
         _isIgnoredResponse: function(data) {
             try {
                 const items = data.response.items;
@@ -1132,18 +1138,12 @@
             if ( !widgetParams || !widgetParams.widgetId ) {
                 throw "Please provide 'widgetId'";
             }
-            const self = this;
-            widgetParams.renderFunction = function(data, ctx) {
-                self._renderFunction(data, ctx, widgetParams, callback);
-            };
-            library.insertWidget(
-                widgetParams, this._applyContext(context, widgetParams)
-            );
+            // Past the guard this is runCxVersion exactly: same receiver,
+            // same spec, same context. displayWidget already delegates.
+            this.runCxVersion(null, null, widgetParams, context, callback);
         },
         runCxVersion: function(testId, divId, widgetParams, context, callback) {
-            const spec = widgetParams !== null && typeof widgetParams === 'object'
-                ? widgetParams
-                : {};
+            const spec = bag(widgetParams);
             const self = this;
             spec.renderFunction = function(data, ctx) {
                 self._renderFunction(data, ctx, spec, callback);
@@ -1189,10 +1189,7 @@
         // comcluster.cxense.com/cce/push. Theirs calls back with the jsonp
         // response, the url and the request body.
         sendConversionEvent: function(conversionParams, options) {
-            const opts = options !== null && typeof options === 'object'
-                ? options
-                : {};
-            answer(opts.callback, {}, { url: '', request: {} });
+            answer(bag(options).callback, {}, { url: '', request: {} });
         },
     };
     cce['__cx-toolkit__'] = { isShown: false, data: [] };
@@ -1222,19 +1219,38 @@
                 cx._prebidCallQueue.push(entry);
                 continue;
             }
-            const fn = library[name];
+            // Own members only: Object.prototype has functions too, and
+            // ['toString'] is a name a page can put on the queue. combine()
+            // makes the same decision for its own keys.
+            const fn = Object.prototype.hasOwnProperty.call(library, name)
+                ? library[name]
+                : undefined;
             if ( typeof fn !== 'function' ) { continue; }
             try { fn.apply(library, entry.slice(1)); } catch ( ex ) { }
         }
     };
-    // Asynchronously, because theirs is - see the header.
-    const push = cx.callQueue.push;
-    cx.callQueue.push = function(...args) {
-        const count = push.apply(this, args);
-        later(drain);
-        return count;
+    // Asynchronously, because theirs is - see the header. One scheduled
+    // drain at a time: a page that pushes twenty entries used to register
+    // twenty timers, nineteen of which found an empty queue. The flag
+    // clears before the drain runs, so a push from inside a handler still
+    // schedules, and an entry pushed during a drain is picked up by the
+    // loop it is already in.
+    const pump = (queue, fn) => {
+        let pending = false;
+        const schedule = ( ) => {
+            if ( pending ) { return; }
+            pending = true;
+            later(( ) => { pending = false; fn(); });
+        };
+        const push = queue.push;
+        queue.push = function(...args) {
+            const count = push.apply(this, args);
+            schedule();
+            return count;
+        };
+        schedule();
     };
-    later(drain);
+    pump(cx.callQueue, drain);
     // cX.CCE, the same way: their library, then every own property mirrored
     // onto cX.CCE itself.
     const ccetop = usable(cx.CCE) ? cx.CCE : {};
@@ -1251,19 +1267,15 @@
             // Through the main queue, as theirs does, so a CCE call and a
             // cX call pushed in that order still happen in it.
             cx.callQueue.push([ 'invoke', function() {
-                const fn = cce[name];
+                const fn = Object.prototype.hasOwnProperty.call(cce, name)
+                    ? cce[name]
+                    : undefined;
                 if ( typeof fn !== 'function' ) { return; }
                 fn.apply(cce, args);
             } ]);
         }
     };
-    const ccePush = queued.push;
-    queued.push = function(...args) {
-        const count = ccePush.apply(this, args);
-        later(cceDrain);
-        return count;
-    };
-    later(cceDrain);
+    pump(queued, cceDrain);
     forEachObject(cce, (value, name) => { ccetop[name] = value; });
     cx.CCE = ccetop;
     // Theirs, and it is how a page's debug code finds the CCE object.
@@ -1281,21 +1293,26 @@
     cx.Array = library.Array;
     cx.Object = library.Object;
     cx.version = SDK_VERSION;
+    // '' is what locOf answers on a throw, where theirs defaults to true.
+    const scheme = locOf('protocol');
     cx.env = {
         nodeEnv: 'production',
         canSetSameSite: true,
         isSafari: library.isSafari(),
         isFirefox: library.isFirefox(),
-        isSecureProtocol: (( ) => {
-            try { return w.location.protocol === 'https:'; } catch ( ex ) { }
-            return true;
-        })(),
-        hasHistory: true,
-        hasLocalStorage: false,
-        hasSessionStorage: false,
+        isSecureProtocol: scheme === '' || scheme === 'https:',
+        // Through the library, not restated: one answer, one place to
+        // change it. The two above derive the same way.
+        hasHistory: library.hasHistory(),
+        hasLocalStorage: library.hasLocalStorage(),
+        hasSessionStorage: library.hasSessionStorage(),
     };
     // Theirs is created empty and filled only by campaign reporting.
-    if ( usable(w.ari) === false ) {
+    // Theirs is window.ari = window.ari || {} on its first line - the same
+    // form the header quotes for the four sibling globals - so a page that
+    // owns the name keeps it. usable() is the other question, may this be
+    // built on, and is not the one being asked here.
+    if ( !w.ari ) {
         try { w.ari = {}; } catch ( ex ) { }
     }
     cx.loaded = true;

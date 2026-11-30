@@ -72,18 +72,18 @@
         },
         {
             "name": "the queue drains on push instead of on a timer",
-            "from": "        const count = push.apply(this, args);\n        later(drain);",
-            "to": "        const count = push.apply(this, args);\n        drain();"
+            "from": "            later(( ) => { pending = false; fn(); });",
+            "to": "            fn();"
         },
         {
             "name": "what the page queued before this ran is never drained",
-            "from": "    later(drain);\n    // cX.CCE, the same way",
-            "to": "    // cX.CCE, the same way"
+            "from": "        schedule();\n    };\n    pump(cx.callQueue, drain);",
+            "to": "    };\n    pump(cx.callQueue, drain);"
         },
         {
             "name": "a later push is never drained",
-            "from": "        const count = push.apply(this, args);\n        later(drain);",
-            "to": "        const count = push.apply(this, args);"
+            "from": "            const count = push.apply(this, args);\n            schedule();",
+            "to": "            const count = push.apply(this, args);"
         },
         {
             "name": "an entry that is not a call strands the drain",
@@ -107,8 +107,8 @@
         },
         {
             "name": "the CCE queue is never drained",
-            "from": "    later(cceDrain);\n    forEachObject(cce,",
-            "to": "    forEachObject(cce,"
+            "from": "    pump(queued, cceDrain);",
+            "to": "    void cceDrain;"
         },
         {
             "name": "getUserSegmentIds does not validate first",
@@ -167,8 +167,8 @@
         },
         {
             "name": "a CCE widget never reaches insertWidget",
-            "from": "            library.insertWidget(\n                widgetParams, this._applyContext(context, widgetParams)\n            );",
-            "to": "            void 0;"
+            "from": "            this.runCxVersion(null, null, widgetParams, context, callback);",
+            "to": "            void callback;"
         },
         {
             "name": "a CCE widget with no widgetId is accepted",
@@ -207,7 +207,7 @@
         },
         {
             "name": "env claims storage it does not use",
-            "from": "        hasLocalStorage: false,",
+            "from": "        hasLocalStorage: library.hasLocalStorage(),",
             "to": "        hasLocalStorage: true,"
         },
         {
@@ -257,8 +257,8 @@
         },
         {
             "name": "a queue on the shadowing element is dropped",
-            "from": "                cx.callQueue = held.callQueue;",
-            "to": "                void held;"
+            "from": "                if ( Array.isArray(held[name]) ) { cx[name] = held[name]; }",
+            "to": "                void name;"
         },
         {
             "name": "it does not stand down for anything",
@@ -272,7 +272,7 @@
         },
         {
             "name": "window.ari is not published",
-            "from": "    if ( usable(w.ari) === false ) {\n        try { w.ari = {}; } catch ( ex ) { }\n    }",
+            "from": "    if ( !w.ari ) {\n        try { w.ari = {}; } catch ( ex ) { }\n    }",
             "to": "    void 0;"
         },
         {
@@ -324,6 +324,51 @@
             "name": "the client storage state has no message contexts",
             "from": "            messageContexts: {},",
             "to": "            messageContextss: {},"
+        },
+        {
+            "name": "the consent queue is never released",
+            "from": "            if ( library.m_usesConsent === false ) { release(); }",
+            "to": "            void 0;"
+        },
+        {
+            "name": "setConsent releases without their runCallQueue",
+            "from": "            if ( isBag(given) && bag(options).runCallQueue && granted ) {\n                release();\n            }",
+            "to": "            if ( isBag(given) ) { release(); }"
+        },
+        {
+            "name": "setConsent releases with nothing granted",
+            "from": "            const granted = cxObject.some(merged, value => !!value);",
+            "to": "            const granted = true;"
+        },
+        {
+            "name": "the release drops what it takes off the consent queue",
+            "from": "            cx.callQueue.push(entry);",
+            "to": "            void entry;"
+        },
+        {
+            "name": "the CCE queue on the shadowing element is dropped",
+            "from": "            if ( isBag(held.CCE) && Array.isArray(held.CCE.callQueue) ) {\n                cx.CCE = { callQueue: held.CCE.callQueue };\n            }",
+            "to": "            void held;"
+        },
+        {
+            "name": "the drain reaches an inherited member",
+            "from": "            const fn = Object.prototype.hasOwnProperty.call(library, name)\n                ? library[name]\n                : undefined;",
+            "to": "            const fn = library[name];"
+        },
+        {
+            "name": "parseMargins takes the left from the wrong value",
+            "from": "                [ 0, 1, 2, 1 ], [ 0, 1, 2, 3 ] ][Math.min(parts.length, 4) - 1];",
+            "to": "                [ 0, 1, 2, 3 ], [ 0, 1, 2, 3 ] ][Math.min(parts.length, 4) - 1];"
+        },
+        {
+            "name": "isSecureProtocol answers for the wrong scheme",
+            "from": "        isSecureProtocol: scheme === '' || scheme === 'https:',",
+            "to": "        isSecureProtocol: scheme === 'http:',"
+        },
+        {
+            "name": "a global the page already owns is overwritten",
+            "from": "    if ( !w.ari ) {",
+            "to": "    if ( usable(w.ari) === false ) {"
         }
     ]
 }

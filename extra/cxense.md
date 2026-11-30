@@ -31,6 +31,8 @@ it is: the CCE half was read as source, not inferred.
 - [The element that shadows the global](#the-element-that-shadows-the-global)
 - [Is the coverage complete](#is-the-coverage-complete)
 - [What it costs a page](#what-it-costs-a-page)
+- [The consent queue, which has to be released](#the-consent-queue-which-has-to-be-released)
+- [The cleanup pass](#the-cleanup-pass)
 - [The mutation sweep](#the-mutation-sweep)
 - [What is not done here](#what-is-not-done-here)
 
@@ -329,6 +331,51 @@ own code only fills it when `cX.options.campaignReporting` is set.
 `window.cxTest` is set to `cX.CCE` if nothing else claimed it, as
 `cx.cce.js` does on its last.
 
+## The consent queue, which has to be released
+
+Their drain parks a gated call rather than running it when the class it
+needs has no consent:
+
+```js
+if (eo(bi[r]) && or.some(n, function (e) { return r === e }))
+    e._consentCallQueue.push(t)
+```
+
+and `_i()` is what lets it go again:
+
+```js
+function _i() { for (var t; t = e._consentCallQueue.shift();)
+    e.callQueue.push(t) }
+```
+
+It is called from exactly two places, and this file now reproduces both:
+
+```js
+function Ii(t) {                                  // requireConsent
+    e.library.m_usesConsent = $n(t) || nr(t); ...
+    e.library.m_usesConsent || _i(); ...
+}
+function Ai(t, n) {                               // setConsent
+    var r = !Qn(n) && n.runCallQueue; ...
+    var o = cr.some(i, function (e) { return e });
+    t && r && o && _i(); ...
+}
+```
+
+So `setConsent(given, { runCallQueue: true })` releases the queue only
+when something was given AND the option was asked for AND at least one
+consent came out granted; `requireConsent(false)` releases it because
+consent has stopped being required. Both conditions are copied, and three
+mutations hold each clause.
+
+This file never parks anything there itself - nothing is sent, so there is
+nothing to gate - so the queue only fills when a page pushes into
+`cX._consentCallQueue` directly. That is a page reaching for an internal,
+but the queue exists in their build and a page that uses it would
+otherwise wait for ever, which is the breakage class this resource is for.
+It was missed on the first pass and found by the review in
+[the cleanup pass](#the-cleanup-pass).
+
 ## The five other globals it does not create
 
 `cx.js` assigns seven globals. Two are its own, `cX` and `ari`. The other
@@ -406,6 +453,7 @@ the callback never comes:
 | `CCE.sendConversionEvent(params, opts)` | `cce/push` | `opts.callback({}, {url: '', request: {}})` |
 | `CCE.run(params, ctx, cb)` | through `insertWidget` | the same route, so `cb` gets the empty response |
 | `CCE.runTest(...)` | the cx arm or the ctrl arm, by bucket | the ctrl arm, always |
+| `requireConsent(false)` / `setConsent(given, {runCallQueue: true})` | their `_i()`, which empties `_consentCallQueue` into `callQueue` | the same, under the same two conditions |
 
 Two details that are easy to get wrong:
 
@@ -650,7 +698,7 @@ their own code builds them.
 
 ## The mutation sweep
 
-`node tools/mutate.mjs cxense` - 64 mutations, 63 killed, 1 expected
+`node tools/mutate.mjs cxense` - 73 mutations, 72 killed, 1 expected
 survivor, recorded in `tools/mutations/cxense.json` with its reason.
 
 The suite also carries a reduction of `cx.cce.js` itself - its two guards,
@@ -682,6 +730,127 @@ thing it named:
    `undefined`, because the state was a closure variable rather than a
    property of the library. `cx.cce.js` reads it by that name.
 
+## The cleanup pass
+
+`/simplify` over the finished file, four reviewers on reuse,
+simplification, efficiency and altitude. What it changed, and what it
+did not.
+
+**The one behaviour gap:** the consent queue, above. Everything else was
+either a reduction with no observable effect or a fidelity correction.
+
+**Reductions.** Each of these was one decision written out two to twenty
+times:
+
+- `isBag` / `bag` - the "is this an options object" test appeared twenty
+  times in two spellings. It is NOT `usable()`, which also refuses a DOM
+  node, and NOT the published `library.isObject`, which also refuses an
+  array - `setCustomParameters([ ... ])` relies on an array being a bag.
+  All three now exist with that difference stated where they are defined.
+- `locOf(key)` - six guarded `w.location` reads, two of them inside an
+  IIFE used as a default argument.
+- `pump(queue, fn)` - the push override, written twice. It also fixed
+  something measured: the override scheduled a drain on EVERY push, so a
+  page pushing twenty entries registered twenty-one timers and twenty of
+  them found an empty queue. One pending flag coalesces them, and a test
+  counts the timers.
+- `someOf(each)` - `cxArray.some` and `cxObject.some`, the same six lines
+  twice. Worth recording what was NOT changed: neither short-circuits,
+  because neither of theirs does (`or.some` and `cr.some` are both
+  `r = r || t.call(...)` inside their own forEach), and a page's predicate
+  can see the difference.
+- `listenerFor(kind)` - `addEventListener` and `removeEventListener`, one
+  body with their options normalisation in one place.
+- `cxObject.keys` is `Object.keys` with their no-throw guard, rather than
+  a hand-rolled accumulator over the same `for...in`.
+- `parseMargins` is their four CSS shorthand forms as the index table they
+  are. The 3-value case taking `left` from `right` is the off-by-one a
+  table makes visible.
+- The three client-storage members, `cce.run` (which past its guard IS
+  `runCxVersion`), `cce.clickTracker`, `getElementPosition`, the `from`
+  assignment and `_isEmptyType`'s table all lost a copy of something.
+
+**Fidelity corrections.** `cX.env`'s `hasHistory`, `hasLocalStorage` and
+`hasSessionStorage` were literals beside two that called through to the
+library - so the claim "`hasLocalStorage()` and `cX.env` say the same"
+lived in two places and the mutation list needed two entries to say one
+thing. All five derive now.
+
+**`window.ari` is published their way.** Theirs is
+`window.ari = window.ari || {}` on its first line - the same form the
+header quotes for the four sibling globals - so a page carrying
+`<div id="ari">` keeps the node. This file was asking `usable()` instead,
+which refuses a node, and so replaced a global the page owned. `usable()`
+answers a different question - may this be built on - and that question is
+only asked of `cX`.
+
+**The queue salvage got the other three queues.** A page with
+`<div id="cX">` has its queues on the node, and only `callQueue` was being
+lifted off it; `_consentCallQueue`, `_prebidCallQueue` and - because
+`cX.CCE` is reached through the same refused value - `cX.CCE.callQueue`
+were dropped. The test now seeds all four.
+
+**The drain dispatches to an own member only.** `library['toString']` and
+`library['constructor']` are functions, so `cX.callQueue.push(['toString'])`
+was applied. Harmless in effect, but `combine()` already makes exactly
+that decision for its own keys, and now the drain does too.
+
+**Rejected, with the reason.** Three proposals would have made this file
+diverge from the vendor, and one would have cost something the file
+depends on:
+
+- *Move the `prebid` parking into `library.prebid` so the direct call
+  parks too.* Their `prebid` is `prebid: yr` - a no-op member - and their
+  drain parks the queued form. Two answers for two routes is theirs, so
+  both are kept and the asymmetry is now stated where the drain parks.
+- *Share one function value for the seven `( ) => ''` renderers, the two
+  `( ) => null` id getters, and the two `invoke`s.* It would make
+  `cX.invoke === cX.CCE.invoke` and
+  `cX.defaultAdRenderer === cX.library._defaultImageCreativeRenderer`
+  true, where the vendor has distinct function objects. This file treats
+  function identity as load-bearing elsewhere - the mirror loop exists so
+  `cX.getUserId === cX.library.getUserId` holds as it does in their build -
+  so it is not going to be casual about it here.
+- *Make `cX.CCE` a view over `cX.CCE.library` instead of a snapshot.*
+  Their own copy loop re-runs afterwards and would overwrite a view with
+  snapshots anyway, and a page assigning `cX.CCE.testGroup` would start
+  writing through where theirs keeps the two separate.
+- *Replace the `store_.key(i)` walk in `forget()` with `Object.keys`.*
+  Measured 11x faster in jsdom at 2000 keys and no faster in Chrome or
+  Firefox, both of which cache the key list. It is a privacy-critical
+  clear path; it is not being touched for a win that is zero where it
+  ships.
+- *Drop `cce.getTestGroup`'s user-id branch, which cannot be reached
+  because `getUserId` always answers null.* Kept: it records their
+  bucketing arithmetic, which is the same reason the five
+  `_default*CreativeRenderer` members are published.
+
+**Three of the new mutations survived the first sweep**, all for the same
+reason: the test could not see what it named. The three-value form of
+`parseMargins` was never asserted, `cX.env.isSecureProtocol` was never
+asserted, and the own-member dispatch could not be tested with `toString`
+or `constructor` because applying either is harmless - it takes a member
+planted on `Object.prototype` to see whether the lookup walks the chain.
+
+**And one of them hung the sweep for twenty minutes.** The mutation written
+for `release()` replaced its `shift()` with `[0]`, which never empties the
+queue, so `release()` span for ever; `MUTATE_RUN_TIMEOUT` had been raised
+to 20 minutes for a slow machine, so nothing cut it off and fifty test
+processes stacked up behind it. The mutation now drops what it takes off
+the queue instead of never taking it, which fails the same tests and
+terminates. Two lessons worth keeping: a mutation must terminate, and the
+run timeout is the only thing standing between a non-terminating one and
+the afternoon. `tools/mutate.mjs` also refuses a `MUTATE_TEST_TIMEOUT`
+larger than the run timeout, which is how the first re-run failed.
+
+**Measured and left alone**, so the next reader does not re-measure:
+the two mirror loops cost 7.9 us of a 28 us execution and an indexed form
+saves 2.3 us; `rand()` twice at startup is 0.40 us; `cX.env`'s two UA
+regexes are 0.037 us; `report()` runs once per page and costs 0.006 us;
+hoisting the string out of `setCustomParameters`' scan loop measured
+slower than leaving it. The file's cost is its byte count, not its
+instructions - an uncached compile of it is ~1 ms against ~28 us to run.
+
 ## What is not done here
 
 - **No filter list ships with this.** `extra/` resources are not wired
@@ -701,5 +870,5 @@ thing it named:
   [left alone](#the-five-other-globals-it-does-not-create).
 - **No site was field-tested.** The two builds were read, the behaviour
   was reproduced in jsdom against faithful copies of their own snippets,
-  and the 44 tests say what that covers. A field report on a publisher
+  and the 49 tests say what that covers. A field report on a publisher
   running the CCE widget layer would be the next thing worth having.

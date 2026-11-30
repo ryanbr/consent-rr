@@ -98,6 +98,15 @@ describe('cxense, the surface it publishes', ( ) => {
         assert.equal(w.cxTest, w.cX.CCE);
     });
 
+    it('leaves a global the page already owns, as their own line does', ( ) => {
+        // Theirs is window.ari = window.ari || {}, so an id on the page
+        // keeps the node. Refusing to BUILD on a node is a different
+        // question, and it is only asked of cX.
+        const w = win({ before: '<div id="ari"></div>' });
+        assert.equal(w.ari, w.document.getElementById('ari'));
+        assert.equal(typeof w.cX.library, 'object');
+    });
+
 });
 
 describe('cxense, what it must not do', ( ) => {
@@ -141,6 +150,12 @@ describe('cxense, what it must not do', ( ) => {
         assert.equal(w.cX.hasSessionStorage(), false);
         assert.equal(w.cX.env.hasLocalStorage, false);
         assert.equal(w.cX.env.hasSessionStorage, false);
+        // Their Hr(): "https:" === protocol. The fixture is https.
+        assert.equal(w.cX.env.isSecureProtocol, true);
+        assert.equal(
+            win({ url: 'http://www.example.com/page' }).cX.env.isSecureProtocol,
+            false
+        );
     });
 
     it('creates none of the five other globals theirs hooks', ( ) => {
@@ -332,6 +347,96 @@ describe('cxense, the call queue', ( ) => {
         assert.equal(w.cX.CCE.callQueue.length, 0);
     });
 
+    it('releases the consent queue when consent stops being required',
+    async ( ) => {
+        // Their _i(), from Ii(): m_usesConsent || _i(). A page that parked
+        // calls there is waiting on exactly this.
+        const w = win();
+        w.eval(
+            'window.freed = 0;' +
+            'cX.requireConsent(true);' +
+            'cX._consentCallQueue.push([ "invoke",' +
+            '  function() { window.freed += 1; } ]);'
+        );
+        await settle();
+        assert.equal(w.freed, 0, 'it ran before consent changed');
+        w.cX.requireConsent(false);
+        await settle();
+        assert.equal(w.freed, 1);
+        assert.equal(w.cX._consentCallQueue.length, 0);
+    });
+
+    it('releases the consent queue on their setConsent runCallQueue',
+    async ( ) => {
+        // Their Ai(): t && r && o && _i() - something given, the
+        // runCallQueue option, and at least one consent granted.
+        const w = win();
+        w.eval(
+            'window.freed = 0;' +
+            'cX._consentCallQueue.push([ "invoke",' +
+            '  function() { window.freed += 1; } ]);'
+        );
+        await settle();
+        assert.equal(w.freed, 0);
+        // No option: still parked, as theirs leaves it.
+        w.cX.setConsent({ pv: true });
+        await settle();
+        assert.equal(w.freed, 0, 'runCallQueue was not asked for');
+        // Granted nothing: still parked.
+        w.cX.setConsent({ pv: false }, { runCallQueue: true });
+        await settle();
+        assert.equal(w.freed, 0, 'no consent was granted');
+        w.cX.setConsent({ pv: true }, { runCallQueue: true });
+        await settle();
+        assert.equal(w.freed, 1);
+    });
+
+    it('schedules one drain for a run of pushes, not one each', async ( ) => {
+        const w = win();
+        // Past the drain this file schedules at startup, so the count below
+        // is only what the pushes cost.
+        await settle();
+        let timers = 0;
+        const real = w.setTimeout;
+        w.setTimeout = function(...args) {
+            timers += 1;
+            return real.apply(w, args);
+        };
+        w.eval(
+            'window.ran = 0;' +
+            'for ( var i = 0; i < 20; i++ ) {' +
+            '  cX.callQueue.push([ "invoke", function() { window.ran += 1; } ]);' +
+            '}'
+        );
+        assert.equal(timers, 1, 'one timer per push rather than one in all');
+        await settle();
+        assert.equal(w.ran, 20);
+        // The flag clears before the drain runs, so the next push schedules.
+        w.cX.callQueue.push([ 'invoke', ( ) => { } ]);
+        assert.equal(timers, 2);
+    });
+
+    it('dispatches only to an own member, not an inherited one', async ( ) => {
+        // toString and constructor are reached but do nothing observable,
+        // so the test has to plant a member on the prototype chain to see
+        // whether the lookup walks it.
+        const w = win();
+        w.eval(
+            'window.inherited = 0;' +
+            'window.after = false;' +
+            'Object.prototype.plantedByTest = function() {' +
+            '  window.inherited += 1; };' +
+            'cX.callQueue.push([ "plantedByTest" ]);' +
+            'cX.callQueue.push([ "toString" ]);' +
+            'cX.callQueue.push([ "invoke", function() { window.after = true; } ]);'
+        );
+        await settle();
+        w.eval('delete Object.prototype.plantedByTest;');
+        assert.equal(w.inherited, 0, 'the drain walked the prototype chain');
+        assert.equal(w.after, true, 'and it stranded the rest');
+        assert.equal(w.cX.callQueue.length, 0);
+    });
+
     it('parks a prebid call and never drains it, as theirs does', async ( ) => {
         const w = win();
         w.cX.callQueue.push([ 'prebid', 'setConfig', {} ]);
@@ -489,6 +594,11 @@ describe('cxense, the helpers a page and their templates call', ( ) => {
         same(w.cX.combineKeywordsIntoArray('a', [ 'a', 'b' ]), [ 'a', 'b' ]);
         same(w.cX.parseMargins('1 2 3 4'),
             { left: 4, top: 1, right: 2, bottom: 3 });
+        // Their shorthand: one value all round, two vertical/horizontal,
+        // and three takes the left from the right.
+        same(w.cX.parseMargins('5'), { left: 5, top: 5, right: 5, bottom: 5 });
+        same(w.cX.parseMargins('1 2'), { left: 2, top: 1, right: 2, bottom: 1 });
+        same(w.cX.parseMargins('1 2 3'), { left: 2, top: 1, right: 2, bottom: 3 });
         assert.equal(w.cX.getRandomString().length, 16);
         assert.equal(w.cX.getSessionId(), w.cX.getSessionId());
         assert.equal(w.cX.makeUrlEndpoint('api', 'public/widget/data'),
@@ -586,15 +696,30 @@ describe('cxense, standing down', ( ) => {
         assert.equal(w.document.getElementById('cX').library, undefined);
     });
 
-    it('takes a queue off the shadowing element, because the page used it',
+    it('takes every queue off the shadowing element, not only the first',
     async ( ) => {
+        // cX.CCE is reached through the same refused value, so their cce
+        // snippet's queue is on the node too.
         const w = win({
             before: '<div id="cX"></div><script>' +
+                'window.ran = [];' +
                 'window.cX.callQueue = [ [ "setSiteId", "7777777777777777" ] ];' +
+                'window.cX._consentCallQueue = [ [ "invoke",' +
+                '  function() { window.ran.push("consent"); } ] ];' +
+                'window.cX._prebidCallQueue = [ [ "prebid", "parked" ] ];' +
+                'window.cX.CCE = { callQueue: [ [ "invoke",' +
+                '  function() { window.ran.push("cce"); } ] ] };' +
                 '</script>',
         });
         await settle();
         assert.equal(w.cX.getSiteId(), '7777777777777777');
+        assert.deepEqual([ ...w.ran ], [ 'cce' ], 'the CCE queue was dropped');
+        // Theirs never drains either of these two; both must survive.
+        assert.equal(w.cX._consentCallQueue.length, 1);
+        assert.equal(w.cX._prebidCallQueue.length, 1);
+        w.cX.requireConsent(false);
+        await settle();
+        assert.deepEqual([ ...w.ran ], [ 'cce', 'consent' ]);
     });
 
 });
