@@ -866,12 +866,25 @@ Nothing caught it: `tools/lint.mjs` compiles each resource with
 called that member. It went through 49 tests, 73 mutations and a push
 clean.
 
-The guard that would have caught it is now a test: call every published
-member with benign arguments, on a one-label host so the short branches
-are taken. Five members throw and are excused by name, because each throws
+And the sweep had the better version of the finding: the mutation that
+deleted the short branch could not be killed, because
+`[ 'localhost' ].slice(-2).join('.')` is already `'localhost'`. The branch
+the ReferenceError lived on was dead logic, and the first fix had repaired
+it rather than removed it. `getTopLevelDomain` is one expression now, with
+no `host` binding to dangle, and the mutation tests the label count.
+
+The guard that would have caught the original throw is now a test: call
+every published member with benign arguments, on a one-label host so the
+short branches are taken. Five members throw and are excused by name, because each throws
 on the same input in their build too - `mi(e)` is `e || location.href`, so
 `getHashFragment({})` throws there as well, and `_domMatches` is
 `Element.prototype.matches.call(e, t)`.
+
+**The link id's shape was never asserted**, so `linkId: ( ) => ''`
+survived the sweep. A widget template uses what comes back as an element
+id, which makes the shape the contract: `cXLinkId` plus their sixteen
+base-36 characters, now asserted on both libraries' `clickTracker`, along
+with two calls giving two ids.
 
 **`cce.clickTracker` was delegating with mismatched arguments.** Their CCE
 one takes `(item, callback, redirectParams)`; `library.clickTracker` takes
@@ -908,5 +921,5 @@ bound, and the aliased case is a test that cannot hang.
   [left alone](#the-five-other-globals-it-does-not-create).
 - **No site was field-tested.** The two builds were read, the behaviour
   was reproduced in jsdom against faithful copies of their own snippets,
-  and the 52 tests say what that covers. A field report on a publisher
+  and the 53 tests say what that covers. A field report on a publisher
   running the CCE widget layer would be the next thing worth having.

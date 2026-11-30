@@ -371,9 +371,9 @@
             "to": "    if ( usable(w.ari) === false ) {"
         },
         {
-            "name": "getTopLevelDomain loses its one-label answer",
-            "from": "            const host = locOf('hostname');\n            const parts = host.split('.');\n            return parts.length < 2 ? host : parts.slice(-2).join('.');",
-            "to": "            const parts = locOf('hostname').split('.');\n            return parts.slice(-2).join('.');"
+            "name": "getTopLevelDomain takes the wrong number of labels",
+            "from": "        getTopLevelDomain: ( ) => locOf('hostname').split('.')\n            .slice(-2).join('.'),",
+            "to": "        getTopLevelDomain: ( ) => locOf('hostname').split('.')\n            .slice(-3).join('.'),"
         },
         {
             "name": "the link id is not their shape",

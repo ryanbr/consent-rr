@@ -819,11 +819,14 @@
         setCookie: noopfn,
         getCookie: name => undefined,
         deleteCookie: noopfn,
-        getTopLevelDomain: ( ) => {
-            const host = locOf('hostname');
-            const parts = host.split('.');
-            return parts.length < 2 ? host : parts.slice(-2).join('.');
-        },
+        // slice(-2) answers the whole of a one-label hostname by itself,
+        // so there is no short branch - which is what the sweep said after
+        // a ReferenceError had been fixed ON that branch rather than by
+        // removing it. Theirs reaches the Piano data layer's public-suffix
+        // list; this only picks the domains a cookie is cleared at, and
+        // every suffix is tried anyway.
+        getTopLevelDomain: ( ) => locOf('hostname').split('.')
+            .slice(-2).join('.'),
         // Nothing here stores, so there is no storage to have.
         hasLocalStorage: falsefn,
         hasSessionStorage: falsefn,

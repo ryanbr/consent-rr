@@ -662,6 +662,23 @@ describe('cxense, the helpers a page and their templates call', ( ) => {
         assert.equal(lib.m_useCases, 7);
     });
 
+    it('answers a click tracker with their own id shape', ( ) => {
+        // A template uses what comes back as an element id, so the shape
+        // is the contract: cXLinkId plus their sixteen base-36 characters.
+        const w = win();
+        for ( const id of [
+            w.cX.clickTracker('https://c.example/1', null, ( ) => { }),
+            w.cX.CCE.clickTracker({ click_url: 'https://c.example/1' },
+                ( ) => { }, {}),
+        ] ) {
+            assert.equal(typeof id, 'string');
+            assert.ok(id.startsWith('cXLinkId'), id);
+            assert.equal(id.length, 'cXLinkId'.length + 16, id);
+        }
+        // Two calls, two ids - a template can place more than one link.
+        assert.notEqual(w.cX.clickTracker('u'), w.cX.clickTracker('u'));
+    });
+
     it('answers getTopLevelDomain on a host with one label too', ( ) => {
         // A single-label host - localhost, an intranet name - takes the
         // branch no other test did, and a refactor once left a free
