@@ -886,6 +886,75 @@ const THEIR_CCE = '<script>' +
     '} catch (e) {}' +
     '</script>';
 
+describe('cxense, a real page call sequence', ( ) => {
+
+    // Reconstructed from a widget request a live publisher page made:
+    //   context.parameters  userState=anon, hasSubThisMarket=no,
+    //                       newsMarket=sanfrancisco, testgroup=37
+    //   context.categories  testgroup "37"
+    //   user.ids            usi=<16 base36>, acb=<30 hex>
+    //   widgetId 8d0ab3f9..., resizeToContentSize, useSecureUrls
+    // So the page calls setSiteId, setCustomParameters, addExternalId,
+    // sendPageViewEvent, CCE.setTestGroup and CCE.run - and reads
+    // getUserId back inside its own invoke.
+    const THEIR_PAGE = '<script>' +
+        'window.cX = window.cX || {}; cX.callQueue = cX.callQueue || [];' +
+        'cX.callQueue.push([ "setSiteId", "1136312745665585376" ]);' +
+        'cX.callQueue.push([ "setCustomParameters", {' +
+        '  userState: "anon", hasSubThisMarket: "no",' +
+        '  newsMarket: "sanfrancisco" } ]);' +
+        'cX.callQueue.push([ "addExternalId",' +
+        '  { id: "cbdb51309a6977cdcfd84f6c7d6752", type: "acb" } ]);' +
+        'cX.callQueue.push([ "sendPageViewEvent" ]);' +
+        'cX.CCE = cX.CCE || {}; cX.CCE.callQueue = cX.CCE.callQueue || [];' +
+        'cX.CCE.callQueue.push([ "setTestGroup", 37 ]);' +
+        'window.out = { threw: [], read: [], segments: null, items: null };' +
+        'cX.callQueue.push([ "invoke", function() {' +
+        '  try {' +
+        '    window.out.read.push(String(cX.getUserId()));' +
+        '    window.out.read.push(cX.getSiteId());' +
+        '    cX.getUserSegmentIds({ persistedQueryId: "abcdefghij",' +
+        '      defaultValue: [ "anon" ],' +
+        '      callback: function(s) { window.out.segments = s.join(","); } });' +
+        '    cX.CCE.run({ widgetId: "8d0ab3f9", targetElementId: "cx-recs",' +
+        '      resizeToContentSize: true, useSecureUrls: true },' +
+        '      { context: { categories: { testgroup: "37" } } },' +
+        '      function(data) { window.out.items = data.response.items.length; });' +
+        '  } catch ( ex ) { window.out.threw.push(String(ex)); }' +
+        '} ]);' +
+        '</script>';
+
+    it('runs it end to end, and asks for nothing', async ( ) => {
+        const w = win({
+            before: THEIR_PAGE,
+            body: '<div id="cx-recs"></div><p id="content">article</p>',
+            url: 'https://www.example.com/sanfrancisco/news/x.html',
+        });
+        await settle(60);
+        assert.deepEqual([ ...w.out.threw ], []);
+        // Their own fo() answers Fi("cX_P"), which is undefined before the
+        // cookie exists, so a page that survives a first visit survives
+        // this answer too.
+        assert.equal(w.out.read[0], 'null');
+        assert.equal(w.out.read[1], '1136312745665585376');
+        assert.equal(w.out.segments, 'anon', 'the page got its own default');
+        assert.equal(w.out.items, 0, 'the widget callback never ran');
+        assert.equal(w.cX.isPageViewReported(), true);
+        assert.equal(
+            w.cX.library.m_rawCustomParameters.newsMarket, 'sanfrancisco');
+        assert.equal(w.cX.library.m_externalUserIds.length, 1);
+        assert.equal(w.cX.library.m_externalUserIds[0].type, 'acb');
+        // And the whole point: nothing left the page, nothing was stored,
+        // and their container is untouched.
+        assert.equal(w.document.cookie, '');
+        assert.equal(w.localStorage.length, 0);
+        assert.equal(
+            w.document.querySelectorAll('script[src],iframe,img').length, 0);
+        assert.equal(w.document.getElementById('cx-recs').innerHTML, '');
+    });
+
+});
+
 describe('cxense, a real cx.cce.js arriving after it', ( ) => {
 
     const after = ( ) => win({ after: THEIR_CCE });

@@ -35,6 +35,7 @@ it is: the CCE half was read as source, not inferred.
 - [The cleanup pass](#the-cleanup-pass)
 - [What the re-review found](#what-the-re-review-found)
 - [Leaks and reentrancy](#leaks-and-reentrancy)
+- [Web compatibility, and where it is thin](#web-compatibility-and-where-it-is-thin)
 - [The mutation sweep](#the-mutation-sweep)
 - [What is not done here](#what-is-not-done-here)
 
@@ -676,6 +677,68 @@ What is **reduced** rather than absent, and why:
   nothing. Theirs sets `linkElem.href` to the tracking URL on mousedown;
   there is no tracking URL.
 
+## Web compatibility, and where it is thin
+
+The question is not whether the members exist - they all do - but whether
+a page that USES their answers still works. Two things were done for it.
+
+**A real call sequence, replayed.** The widget request a live publisher
+page made encodes what that page called: `userState=anon`,
+`hasSubThisMarket=no`, `newsMarket=sanfrancisco` as custom parameters,
+`testgroup=37`, `eit0=acb` which is an `addExternalId` of type `acb`, the
+widget id, `resizeToContentSize` and `useSecureUrls`. Reconstructed from
+it and run against this file, with the page reading `getUserId()` back
+inside its own `invoke`:
+
+```
+threw             nothing
+read back         getUserId=null, siteId=1136312745665585376
+segments          anon            the page's own defaultValue
+widget items      0, and the callback ran
+custom params     all three, in m_rawCustomParameters
+external ids      one, type acb
+pageview flagged  true
+requests          0        cookies  none        their div  untouched
+```
+
+That is test 55, so it stays true.
+
+**The answers that actually differ.** A first audit listed 89 members
+answering empty, which was misleading: nearly all of them are void in
+their build too - `setSiteId`, `sync`, every sender. The real list is
+short:
+
+| | here | theirs |
+| --- | --- | --- |
+| `getUserId`, `getCxenseUserId` | `null` | the id - but `undefined` on a first visit |
+| `getCookie(name)` | `undefined` | the value, `undefined` when absent |
+| `getUserSegmentIds`, `getSegments` | the caller's `defaultValue`, `[]` | the segments; identical when consent is denied |
+| `defaultAdRenderer`, `renderContainedImage` | `''` | ad markup |
+| `hasConsent` | `false` | mostly false by default anyway |
+
+The first row carries the argument. Their `fo()` is
+
+```js
+function fo(t) {
+    if (eo("pv")) return null;
+    ... window.cXNative ...
+    var r = Fi("cX_P");
+    if (!nr(t)) return r;      // undefined when the cookie is not there yet
+```
+
+so a first-time visitor gets a falsy answer from the real SDK. A page that
+does not break on a first visit does not break on this one, and a page
+that does `cX.getUserId().slice(...)` was already broken before anyone
+blocked anything.
+
+**Where it is thin: there is still no field test.** Four publishers known
+for this vendor were fetched to find real call sites and none carries it
+in served HTML any more - `vg.no`, `aftonbladet.se`, `nzherald.co.nz` -
+and `bizjournals.com` answered 403. So the single real-world call site on
+record is the one reconstructed above. A HAR from a live Cxense page is
+the thing that would change that, and until there is one this section is
+reasoning from their source plus one reconstruction, not from a browser.
+
 ## What it costs a page
 
 - **Recommendation widgets do not appear.** That is the visible loss, and
@@ -982,5 +1045,8 @@ than made an accessor the vendor does not have.
   [left alone](#the-five-other-globals-it-does-not-create).
 - **No site was field-tested.** The two builds were read, the behaviour
   was reproduced in jsdom against faithful copies of their own snippets,
-  and the 54 tests say what that covers. A field report on a publisher
-  running the CCE widget layer would be the next thing worth having.
+  and the 55 tests say what that covers - including one replay of a real
+  page's call sequence, reconstructed from a widget request rather than
+  observed in a browser. See
+  [web compatibility](#web-compatibility-and-where-it-is-thin). A HAR from
+  a publisher running the CCE widget layer is the next thing worth having.
