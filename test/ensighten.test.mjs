@@ -899,6 +899,17 @@ describe('ensighten, the consent answers', ( ) => {
         // And a bookkeeping name is not learned as a category by asking.
         assert.equal(Array.from(B.gateway.getCookieTypes())
             .includes('LOCALE'), false);
+        // Nor is junk. Theirs throws on a non-string, because
+        // _parseCookieSuffix calls replace on it; this answers absent and
+        // learns nothing, where an earlier version answered '0' and listed
+        // "undefined" as one of the tenant's categories.
+        for ( const junk of [ undefined, null, 7, '', {} ] ) {
+            assert.equal(B.gateway.getCookie(junk), undefined,
+                String(junk));
+        }
+        // The two real names asked for above are there and nothing else is.
+        assert.deepEqual(Array.from(B.gateway.getCookieTypes()),
+            [ 'Analytics', 'Strictly Necessary Cookies' ]);
     });
 
     // Their record is <CLIENT>_ENSIGHTEN_PRIVACY_<type>, spaces to
@@ -978,14 +989,51 @@ describe('ensighten, the consent answers', ( ) => {
         const list = g.getList();
         assert.deepEqual(Array.from(list.CUSTOM_ALLOW), []);
         assert.deepEqual(Array.from(list.CUSTOM_BLOCK), []);
-        assert.equal(list.Analytics, undefined);
+        // A category nobody has named is not a KEY of the list, which is
+        // what keeps the list honest - and it still answers, which is what
+        // keeps a page that indexes it working.
+        assert.equal(Object.keys(list).includes('Analytics'), false);
+        assert.deepEqual(Array.from(list.Analytics), []);
         B.gateway.getCookie('Analytics');
-        assert.deepEqual(Array.from(B.gateway.getList().Analytics), []);
+        assert.equal(Object.keys(B.gateway.getList()).includes('Analytics'),
+            true);
         assert.equal(g.allowTag('a.example'), 'a.example');
         assert.equal(g.blockTag('b.example'), 'b.example');
         assert.deepEqual(Array.from(g.getList().CUSTOM_ALLOW), []);
         assert.equal(g.addCustomReportingEvent({ name: 'x' }), undefined);
         assert.equal(g.enableBotAndFraudProtectionReason, undefined);
+    });
+
+    it('answers a category nobody has named, by any of the map calls', ( ) => {
+        // The access their own docs read like -
+        // getConsentStatus().<category>.categoryEnabled - threw on a first
+        // visit once the invented six-name list went, which the superset had
+        // been hiding on the three of eight tenants whose categories were in
+        // it. The map forms answer for any category now, for every tenant,
+        // while their key lists stay honest.
+        const { B } = boot();
+        const g = B.gateway;
+        for ( const name of [
+            'Analytics', 'Targeting Cookies', 'Analytics and Customization',
+            'Advertising and Targeting', 'Preference',
+        ] ) {
+            assert.equal(g.getConsentStatus()[name].categoryEnabled, false,
+                name);
+            assert.equal(g.getUserPreferences()[name], '0', name);
+            assert.deepEqual(Array.from(g.getList()[name]), [], name);
+            assert.equal(g.getActiveEnvironment().optVals[name], 0, name);
+        }
+        // Their bookkeeping is still not a category, by any of them.
+        assert.equal(g.getConsentStatus().LOCALE, undefined);
+        assert.equal(g.getUserPreferences().MODAL_VIEWED, undefined);
+        // Nothing was learned by being asked through a map, so the lists
+        // are still empty and Object.keys still tells the truth.
+        assert.deepEqual(Array.from(g.getCookieTypes()), []);
+        assert.deepEqual(Object.keys(g.getUserPreferences()), []);
+        // And the object still behaves like an object.
+        assert.equal(typeof g.getUserPreferences().hasOwnProperty, 'function');
+        assert.deepEqual(
+            JSON.parse(JSON.stringify(g.getConsentStatus())), {});
     });
 
     it('answers an environment a page can read back', ( ) => {
@@ -1059,8 +1107,17 @@ describe('ensighten, the consent answers', ( ) => {
         // filtering decision is being made.
         const { B } = boot();
         const list = B.gateway.getList();
-        assert.equal(Array.isArray(list['default']), true);
+        // The KEY is the assertion: the map answers for any category name,
+        // so a value test here would pass with the bucket missing.
+        assert.equal(Object.keys(list).includes('default'), true);
         assert.deepEqual(Array.from(list['default']), []);
+        // And it is not a category: it is in none of the thirteen
+        // cookieTypes lists, so asking about it does not learn it and the
+        // consent map does not carry it.
+        assert.equal(B.gateway.getCookie('default'), undefined);
+        assert.equal(B.gateway.getConsentStatus()['default'], undefined);
+        assert.equal(Array.from(B.gateway.getCookieTypes())
+            .includes('default'), false);
     });
 
     it('takes a template by their enum number as well as by name', ( ) => {

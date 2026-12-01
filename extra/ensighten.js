@@ -241,28 +241,36 @@
     // url - cq_powtoon's path says cq_powtoon and its own configuration
     // says cq-powtoon - so the jar is read by the prefix alone.
     const PREFIX = '_ENSIGHTEN_PRIVACY_';
-    // Their own bookkeeping, kept under that same prefix. These are the
-    // names that are not a category, and the only ones answered as absent.
+    // Their own bookkeeping, kept under that same prefix, plus the name of
+    // their always-allowed bucket. These are the names that are NOT a
+    // category: none of them is in any of the thirteen cookieTypes lists,
+    // and theirs answers a name with no cookie as absent.
     const BOOKKEEPING = [
         'LOCALE', 'BANNER_VIEWED', 'BANNER_LOADED',
         'MODAL_VIEWED', 'MODAL_LOADED', 'GPC', 'GPCC',
         'GPC_NOTIFICATION_VIEWED', 'GPC_NOTIFICATION_LOADED',
+        // Their defaultCategory, which is a bucket in getList and not
+        // something a visitor consents to.
+        'default',
     ];
     const cookieTypes = [];
     const optVals = {};
     const isCategory = type => {
-        const name = String(type);
-        if ( name === '' ) { return false; }
-        return BOOKKEEPING.includes(name) === false;
+        // A non-string is not a category name. Theirs throws on one -
+        // _parseCookieSuffix does type.replace(/ /g, "_") - and an earlier
+        // version of this answered '0' for getCookie() with no argument at
+        // all and then LISTED "undefined" as one of the tenant's
+        // categories, which is the one thing the list is for.
+        if ( typeof type !== 'string' || type === '' ) { return false; }
+        return BOOKKEEPING.includes(type) === false;
     };
     // A category is known once a record names it or the page asks about it,
     // and the answers that list categories list those.
     const learn = type => {
         if ( isCategory(type) === false ) { return false; }
-        const name = String(type);
-        if ( cookieTypes.includes(name) === false ) {
-            cookieTypes.push(name);
-            optVals[name] = 0;
+        if ( cookieTypes.includes(type) === false ) {
+            cookieTypes.push(type);
+            optVals[type] = 0;
         }
         return true;
     };
@@ -277,12 +285,34 @@
         if ( BOOKKEEPING.includes(suffix) ) { continue; }
         learn(suffix.replace(/_/g, ' '));
     }
-    // Three of the answers are a map over what is known, differing only in
+    // Four of the answers are a map over what is known, differing only in
     // what each entry is worth.
     const perCategory = make => {
         const out = {};
         for ( const type of cookieTypes ) { out[type] = make(); }
         return out;
+    };
+    // And the map forms answer for a category nobody has named yet, which
+    // is the same policy the calls that TAKE a name already have. Without
+    // it, getConsentStatus().Analytics.categoryEnabled throws on a first
+    // visit - and it did, which is a regression the superset used to hide
+    // on the three of eight tenants whose categories were in it. The key
+    // list stays honest: Object.keys answers what is known and nothing
+    // more, so a page rendering a preference UI off it still renders
+    // nothing rather than something invented.
+    const tolerant = (base, make) => {
+        if ( typeof Proxy !== 'function' ) { return base; }
+        try {
+            return new Proxy(base, {
+                get: (target, key) => {
+                    if ( key in target ) { return target[key]; }
+                    if ( isCategory(key) === false ) { return undefined; }
+                    return make();
+                },
+            });
+        } catch ( ex ) {
+        }
+        return base;
     };
     // THE RULE ENGINE, theirs. A rule is registered with a list of
     // predicates and runs when every one of them answers true; testAll
@@ -1003,7 +1033,7 @@
         // every configuration read carries one. There is one environment
         // here, so nothing selects it.
         condition: null,
-        optVals: optVals,
+        optVals: tolerant(optVals, ( ) => 0),
         whitelist: { default: [] },
         translation: {},
         enablePrivacyNotice: false,
@@ -1151,7 +1181,7 @@
             );
             out.CUSTOM_ALLOW = [];
             out.CUSTOM_BLOCK = [];
-            return out;
+            return tolerant(out, ( ) => []);
         },
         isWhitelist: ( ) => true,
         resetEnvironment: ( ) => Promise.resolve(),
@@ -1183,12 +1213,13 @@
         flushReports: ( ) => [],
         getInteractedTags: ( ) => [],
         getConsentStatus: (type, tagName) => {
-            if ( !type ) { return perCategory(statusOf); }
+            if ( !type ) { return tolerant(perCategory(statusOf), statusOf); }
             if ( tagName ) { return undefined; }
             learn(type);
             return statusOf();
         },
-        getUserPreferences: ( ) => perCategory(( ) => '0'),
+        getUserPreferences: ( ) =>
+            tolerant(perCategory(( ) => '0'), ( ) => '0'),
         getUserPreference: type => {
             warn('The getUserPreference api is deprecated - use the ' +
                 'getConsentStatus APIs instead');

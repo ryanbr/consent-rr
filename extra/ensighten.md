@@ -127,6 +127,57 @@ Four things come out of it:
   `window[dataLayer] = window[dataLayer] || []` and pushes, which is exactly
   what the page's own two lines then adopt.
 
+## The regression the superset was hiding
+
+A pass asking the other question - not what is missing, but what got worse -
+and the honest answer is that removing the invented category list broke
+something the invented list had been covering up.
+
+**`getConsentStatus().<category>.categoryEnabled` threw on a first visit.**
+That access is how their own API reads, and with the six-name superset in
+place it answered `false` for any of those six, which covered three of the
+eight tenants that have a gateway. Dropping the list left the map empty, so
+the same access became `Cannot read properties of undefined`. Measured by
+booting the resource and making the call, not by reading the diff.
+
+The fix is neither of the two previous versions. The map forms -
+`getConsentStatus()`, `getUserPreferences()`, `getList()` and the
+environment's `optVals` - now answer for a category nobody has named, which
+is the policy the calls that TAKE a name already had, while
+`Object.keys` on them stays honest and lists only what a record or the page
+has named. So:
+
+    getConsentStatus()['Targeting Cookies'].categoryEnabled  ->  false
+    Object.keys(getConsentStatus())                          ->  []
+
+A page that indexes the map works on every tenant, including the five whose
+categories the superset never contained; a page that iterates it still
+renders nothing rather than something invented. It is a `Proxy` with a `get`
+trap, falling back to the plain object where `Proxy` is missing, and `key in
+target` is checked first so `hasOwnProperty` and the rest of
+`Object.prototype` still behave.
+
+**And the learned list could be poisoned with junk.** `getCookie()` with no
+argument answered `'0'` and then `getCookieTypes()` listed `"undefined"` as
+one of the tenant's categories - as did `null`, `7` and anything else
+`String()` could stringify. Theirs throws on a non-string, because
+`_parseCookieSuffix` calls `.replace` on it. A category name is a non-empty
+string now, junk answers absent, and nothing is learned from it. That one
+was worse than the first finding, because it corrupted the honest list that
+had just replaced the dishonest one.
+
+Both are regressions this file introduced in its own earlier commits, which
+is the point of asking the question separately from "what is missing".
+
+**And the fix for the first one hid a test.** The mutation that drops their
+always-allowed `default` bucket from `getList()` survived the sweep, because
+a tolerant map answers `[]` for `default` whether the key is there or not.
+The test was asserting the value; it asserts the key now. That also settled
+what `default` is: it is in none of the thirteen `cookieTypes` lists, so it
+is not a category - it joins their bookkeeping names, which means asking
+about it does not learn it, `getCookie('default')` is absent as theirs is,
+and the consent map does not carry it while `getList()` still does.
+
 ## Completeness, measured
 
 Booted and diffed against the unions extracted from all thirteen builds:
@@ -134,6 +185,7 @@ Booted and diffed against the unions extracted from all thirteen builds:
 | surface | published | measured union | gap |
 | --- | --- | --- | --- |
 | `window.Bootstrapper` | 71 | 73 | `context`, `calculateCookieDomain` |
+| the map answers | any category | per tenant | none, see the section above |
 | `Bootstrapper.gateway` | 55 | 55 | none |
 | `ensightenOptions` | 16 | 16 | none |
 | `ensClientConfig` | 11 | 10 + `ensCreateElement` | none |
@@ -167,7 +219,7 @@ What completeness does not fix, and none of it is a missing member:
 
 - the gateway is published on all thirteen tenants though five have none
 - the calls that LIST categories answer what is known rather than a list
-  this file made up
+  this file made up, while the calls that INDEX one answer for any name
 - there is no IAB layer, because no build carries one
 - `ensEvent` and `data` are not invented, because they live in the `code/`
   files nothing here fetches
@@ -621,10 +673,12 @@ categories - and the cost is named in the gaps.
 
 The only names that are **not** categories are their own bookkeeping, kept
 under the same prefix and measured from their reporting beacon and their
-template enum: `LOCALE`, `BANNER_VIEWED`, `BANNER_LOADED`, `MODAL_VIEWED`,
+template enum - `LOCALE`, `BANNER_VIEWED`, `BANNER_LOADED`, `MODAL_VIEWED`,
 `MODAL_LOADED`, `GPC`, `GPCC`, `GPC_NOTIFICATION_VIEWED`,
-`GPC_NOTIFICATION_LOADED`. Those answer as absent, which is what theirs
-answers for a name with no cookie, and asking about one does not make it a
+`GPC_NOTIFICATION_LOADED` - plus `default`, the name of their always-allowed
+bucket, which is a key of `getList()` and appears in none of the thirteen
+`cookieTypes` lists. Those answer as absent, which is what theirs answers
+for a name with no cookie, and asking about one does not make it a
 category.
 
 **And their per-category default is not always a refusal.** Eight

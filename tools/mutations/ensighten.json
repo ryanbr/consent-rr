@@ -85,8 +85,8 @@
         },
         {
             "name": "two of their bookkeeping names are left off the list",
-            "from": "        'GPC_NOTIFICATION_VIEWED', 'GPC_NOTIFICATION_LOADED',",
-            "to": "    "
+            "from": "        'GPC_NOTIFICATION_VIEWED', 'GPC_NOTIFICATION_LOADED',\n",
+            "to": ""
         },
         {
             "name": "a category only the visitor's record names is dropped",
@@ -110,8 +110,8 @@
         },
         {
             "name": "the preferences answer consented",
-            "from": "        getUserPreferences: ( ) => perCategory(( ) => '0'),",
-            "to": "        getUserPreferences: ( ) => perCategory(( ) => '1'),"
+            "from": "        getUserPreferences: ( ) =>\n            tolerant(perCategory(( ) => '0'), ( ) => '0'),",
+            "to": "        getUserPreferences: ( ) =>\n            tolerant(perCategory(( ) => '1'), ( ) => '1'),"
         },
         {
             "name": "an after-init callback is never called",
@@ -395,7 +395,7 @@
         },
         {
             "name": "their bookkeeping names are treated as categories",
-            "from": "        return BOOKKEEPING.includes(name) === false;",
+            "from": "        return BOOKKEEPING.includes(type) === false;",
             "to": "        return true;"
         },
         {
@@ -427,6 +427,31 @@
             "name": "the older generation's getFilteredList is not published",
             "from": "        getFilteredList: ( ) => gateway.getList(),",
             "to": "        getFilteredListGone: ( ) => gateway.getList(),"
+        },
+        {
+            "name": "a category nobody named is not answered by the map calls",
+            "from": "            return new Proxy(base, {\n                get: (target, key) => {\n                    if ( key in target ) { return target[key]; }\n                    if ( isCategory(key) === false ) { return undefined; }\n                    return make();\n                },\n            });",
+            "to": "            return base;"
+        },
+        {
+            "name": "the map calls answer for their bookkeeping names too",
+            "from": "                    if ( isCategory(key) === false ) { return undefined; }\n                    return make();",
+            "to": "                    return make();"
+        },
+        {
+            "name": "the map calls hide what is actually known",
+            "from": "                    if ( key in target ) { return target[key]; }",
+            "to": "                    void target;"
+        },
+        {
+            "name": "junk is taken for a category name",
+            "from": "        if ( typeof type !== 'string' || type === '' ) { return false; }",
+            "to": "        if ( String(type) === '' ) { return false; }"
+        },
+        {
+            "name": "their always-allowed bucket is treated as a category",
+            "from": "        // Their defaultCategory, which is a bucket in getList and not\n        // something a visitor consents to.\n        'default',",
+            "to": "        'NOT_default',"
         }
     ]
 }
