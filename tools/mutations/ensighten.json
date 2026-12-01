@@ -185,7 +185,7 @@
         },
         {
             "name": "the data layer is replaced rather than kept",
-            "from": "            if ( Array.isArray(w[layerName]) === false ) { w[layerName] = []; }",
+            "from": "            if ( held === undefined || held === null ) { w[layerName] = []; }",
             "to": "            w[layerName] = [];"
         },
         {
@@ -337,6 +337,51 @@
             "name": "the console line is not said",
             "from": "            console.info(\n                '[consent-rr] ' + NAME + ' ' + VERSION +",
             "to": "            void console.info;\n            void (\n                '[consent-rr] ' + NAME + ' ' + VERSION +"
+        },
+        {
+            "name": "their always-allowed bucket is not a key of the list",
+            "from": "            const out = { 'default': [] };",
+            "to": "            const out = {};"
+        },
+        {
+            "name": "the record is looked for under the client in the url",
+            "from": "            const found = name.indexOf(PREFIX);\n            if ( found <= 0 ) { continue; }",
+            "to": "            const found = name.indexOf(client.toUpperCase() + PREFIX);\n            if ( found !== 0 ) { continue; }"
+        },
+        {
+            "name": "a template asked for by their enum number is not found",
+            "from": "                const name = typeof key === 'number'\n                    ? TEMPLATES[key]\n                    : key;",
+            "to": "                const name = key;"
+        },
+        {
+            "name": "their template enum is in the wrong order",
+            "from": "        'BANNER_CSS', 'BANNER_HTML',",
+            "to": "        'BANNER_HTML', 'BANNER_CSS',"
+        },
+        {
+            "name": "the member that throws their template error does not",
+            "from": "            getModalBannerError: ( ) => {\n                throw new Error(\n                    'Ensighten API error: Your modal template is not ' +\n                    'implemented.');\n            },",
+            "to": "            getModalBannerError: noopfn,"
+        },
+        {
+            "name": "a member of their consent manager is missing",
+            "from": "        retrievePartialGcm: (from, wanted) => {",
+            "to": "        retrievePartialGcmGone: (from, wanted) => {"
+        },
+        {
+            "name": "their setGTag hands back something that is not the pusher",
+            "from": "        setGTag: ( ) => gtag,",
+            "to": "        setGTag: noopfn,"
+        },
+        {
+            "name": "the consent manager's default is not the refusal",
+            "from": "    googleConsentManager.defaultConsent = gateway.getConsentStatus();",
+            "to": "    void gateway;"
+        },
+        {
+            "name": "their undeclared gateway global is created too",
+            "from": "    try { w[ensightenOptions.ns] = core; } catch ( ex ) { }",
+            "to": "    try { w[ensightenOptions.ns] = core; w.gateway = gateway; } catch ( ex ) { }"
         }
     ]
 }

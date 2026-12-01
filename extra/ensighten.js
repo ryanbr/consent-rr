@@ -42,6 +42,14 @@
 //   Bootstrapper.privacy - the hooks object a page may hang onBeforeInit,
 //     onAfterInit and the banner and modal callbacks off. It is created
 //     here because theirs is, and the hooks are called in their order.
+// Their other globals: ensBootstraps (their registry), ensClientConfig and
+// ensBrowserSupported, both of which they create by assigning with no
+// declaration at all. The fourth of those is window.gateway - theirs is
+// the INTERNAL gateway object, 53 members of which 21 are not on the
+// published copy - and it is deliberately not created here: nothing in
+// either build reads it, standing in for it would be mostly invention, and
+// the name is generic enough to collide on a page that is not a tenant's.
+// A test asserts its absence so the decision stays visible.
 // What it loses is the whole deployment: every tag, every rule, the banner,
 // the consent modal, the DSAR modals, the reporting beacons - and their
 // filtering, which is the one loss worth arguing about (see below).
@@ -56,7 +64,10 @@
 //     <CLIENT>_ENSIGHTEN_PRIVACY_<Category>, written by their own
 //     setDefaultConsent at every page load; none is written here, and an
 //     older one is left exactly as found, because with this file replaced
-//     nothing reads it.
+//     nothing reads it. The CLIENT there is their config's info.name and
+//     not the segment in the url - cq_powtoon's path says cq_powtoon and
+//     its own configuration says cq-powtoon - so the one thing that reads
+//     the jar keys on the prefix instead.
 //   The consent answers are a refusal, uniformly, and they do not read the
 //     jar. A tenant's own default is per environment - 0 on three of the
 //     four read and 1 on clickcease's US default - and a stale yes from
@@ -203,21 +214,23 @@
         'Performance', 'Functional', 'Social Media',
     ];
     // Theirs: <CLIENT>_ENSIGHTEN_PRIVACY_<type>, spaces to underscores. The
-    // name is built but never written - it is here so a category a visitor
+    // name is read but never written - it is here so a category a visitor
     // already has a record for is named in the answers, whatever the tenant
-    // calls it.
+    // calls it. Keyed on the prefix rather than on the client, because the
+    // client in their cookie is their config's info.name and NOT the
+    // segment in the url: cq_powtoon's path says cq_powtoon and its own
+    // configuration says cq-powtoon.
     const PREFIX = '_ENSIGHTEN_PRIVACY_';
     const categories = ( ) => {
         const out = CATEGORIES.slice();
-        if ( client === '' ) { return out; }
-        const head = client.toUpperCase() + PREFIX;
         let jar = '';
         try { jar = doc.cookie || ''; } catch ( ex ) { }
         for ( const part of jar.split(';') ) {
             const at = part.indexOf('=');
             const name = (at === -1 ? part : part.slice(0, at)).trim();
-            if ( name.indexOf(head) !== 0 ) { continue; }
-            const type = name.slice(head.length).replace(/_/g, ' ');
+            const found = name.indexOf(PREFIX);
+            if ( found <= 0 ) { continue; }
+            const type = name.slice(found + PREFIX.length).replace(/_/g, ' ');
             if ( type === '' ) { continue; }
             if ( out.includes(type) ) { continue; }
             out.push(type);
@@ -950,6 +963,17 @@
         allowPerTagOptOut: false,
         honorGlobalPrivacyControl: false,
     };
+    // Their template enum, in their order, which is what getTemplate is
+    // indexed by.
+    const TEMPLATES = [
+        'BANNER_CSS', 'BANNER_HTML',
+        'CONSENT_MODAL_CSS', 'CONSENT_MODAL_HTML',
+        'NO_TOGGLES_MODAL_HTML',
+        'CONSENT_WIDGET_CSS', 'CONSENT_WIDGET_HTML',
+        'CONTACT_INFO_CSS', 'CONTACT_INFO_HTML',
+        'COOKIE_MODAL_CSS', 'COOKIE_MODAL_HTML',
+        'REQUEST_CONFIRMATION_MODAL_HTML', 'REQUEST_CONFIRMATION_MODAL_CSS',
+    ];
     let cookieDomain = '';
     let cookieDomainPath = '/';
     let retention = RETENTION;
@@ -974,7 +998,15 @@
         // override it on Bootstrapper.privacy.templates - so that is where
         // this reads, and there is no built-in copy to fall back to.
         templateManager: {
-            getTemplate: name => {
+            // Their getTemplate takes the NUMBER their enum declares, not
+            // the name - their own callers pass ha.COOKIE_MODAL_CSS - and
+            // the constructor copies privacy.templates in under the name.
+            // Both forms are accepted here because a page reaching for this
+            // at all is likelier to have the name.
+            getTemplate: key => {
+                const name = typeof key === 'number'
+                    ? TEMPLATES[key]
+                    : key;
                 try {
                     const held = core.privacy.templates;
                     if ( isBag(held) && typeof held[name] === 'string' ) {
@@ -982,8 +1014,19 @@
                     }
                 } catch ( ex ) {
                 }
+                // Theirs throws getModalBannerError() here, on both tenants
+                // read, because featureToggles.useLocalTemplates is in
+                // neither configuration. An empty string is the kinder
+                // answer, and the member that only throws is published
+                // below for anything that wants theirs.
                 return '';
             },
+            getModalBannerError: ( ) => {
+                throw new Error(
+                    'Ensighten API error: Your modal template is not ' +
+                    'implemented.');
+            },
+            useLocalTemplates: false,
         },
         environment: undefined,
         environmentExists: locale => locale === environment.languageCode,
@@ -1040,7 +1083,12 @@
             });
         },
         getList: ( ) => {
-            const out = {};
+            // Their defaultCategory is the always-allowed bucket, and on a
+            // whitelist tenant their own code seeds it with the page's host
+            // and their two reporting hosts. It is a key here and nothing
+            // more: seeding it would claim a filtering decision that is
+            // not being made.
+            const out = { 'default': [] };
             for ( const type of cookieTypes ) { out[type] = []; }
             out.CUSTOM_ALLOW = [];
             out.CUSTOM_BLOCK = [];
@@ -1155,7 +1203,13 @@
         if ( known === false ) { return; }
         let layer = null;
         try {
-            if ( Array.isArray(w[layerName]) === false ) { w[layerName] = []; }
+            const held = w[layerName];
+            // Theirs is window[name] = window[name] || [], so a page value
+            // that is not an array is kept and their push then throws into
+            // a console.error. Nothing is pushed either way, and leaving a
+            // page's own object where it is beats replacing it.
+            if ( held === undefined || held === null ) { w[layerName] = []; }
+            if ( Array.isArray(w[layerName]) === false ) { return; }
             layer = w[layerName];
         } catch ( ex ) {
             return;
@@ -1174,6 +1228,8 @@
         gtag('consent', 'default', Object.assign({}, GCM_STATE));
         gcm = 'denied';
     };
+    // All sixteen members of their class, because a page reaching into this
+    // at all will reach for a name rather than for the seven that matter.
     const googleConsentManager = {
         isGcmEnabled: false,
         consentTypes: GCM_TYPES.slice(),
@@ -1181,12 +1237,41 @@
         // replaced; there is nothing honest to put here.
         gcm_options: null,
         gcmPreviousState: Object.assign({}, GCM_STATE),
+        // Their current and default consent maps, in the shape their
+        // setDefaultGcmOptions reads: category to a consent status. Nothing
+        // is consented, so the current one is empty - theirs skips its
+        // update call on exactly that test - and the default one is the
+        // refusal every category answers.
+        consent: {},
+        defaultConsent: {},
+        dataLayer: layerName,
         gtag: gtag,
+        setGTag: ( ) => gtag,
         getGCMState: ( ) => Object.assign({}, GCM_STATE),
+        retrievePartialGcm: (from, wanted) => {
+            const out = {};
+            if ( isBag(from) === false ) { return out; }
+            if ( typeof wanted !== 'function' ) { return out; }
+            for ( const name of Object.keys(from) ) {
+                if ( wanted(name) ) { out[name] = from[name]; }
+            }
+            return out;
+        },
+        // The push has happened by the time a page can call any of these,
+        // and their own manager is a singleton that inits once. Running it
+        // again would put a second default in the data layer, which consent
+        // mode ignores and a reader would have to explain.
+        init: noopfn,
+        initGoogleConsent: noopfn,
+        setDefaultGcmOptions: noopfn,
+        // Theirs only warns, about a Google tag that read consent state
+        // before the defaults were set.
+        checkCMP: noopfn,
         // Nothing updates: the refusal is the only state there is.
         updateGoogleConsent: noopfn,
     };
     gateway.googleConsentManager = googleConsentManager;
+    googleConsentManager.defaultConsent = gateway.getConsentStatus();
     // THE HOOKS. Theirs is created by the tenant's own code inside this
     // file - x.privacy = x.privacy || {} - and the gateway then calls
     // whatever it finds on it. It is created here for the same reason: a

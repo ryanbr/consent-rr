@@ -48,6 +48,18 @@ tenants' answers were fetched. They are two different protocols:
     Bootstrapper.callOnPageSpecificCompletion();
     Bootstrapper.setPageSpecificDataDefinitionIds([]);
 
+And that is only the core's own request. Everything else their file asks
+for is asked for by the gateway, so with the file replaced none of it is
+requested and none of it needs a rule of its own:
+`nexus/privacy/environments/<client>/<env>/<hash>.json` for an async
+environment, `.../banner/<hash>.html` and `.css` and the modal pair beside
+it, `data.privacy.ensighten.com` and `nexus/privacy/v1/b/b.rnc` and
+`/privacy/v1/c/b.rnc` for the consent and tag beacons, `nexus/error/e.gif`,
+`nexus/alerts/a.gif`, `nexus/<client>/<env>/TagAuditBeacon.rnc`,
+`nexus/<client>/<env>/perf.rnc`, `<client>/<env>/code/*.js` for the page
+files the server component names, and `t.nc0.co/pc/<client>/privacy` for the
+geolocation one tenant's tag reads its `Bootstrapper.privacy.gdpr` from.
+
 v14 `fetch`es JSON and hands it to a `process()`; v9 inserts the answer as a
 script and lets it call back into the core. That second one is worth keeping
 in view: it is a vendor shipping executable JavaScript as a configuration
@@ -104,11 +116,20 @@ both builds and diffed:
 - 3 in `v9` only: `_clientIP`, `_serverTime`, `dataDefintionIds`
 
 That last one is theirs, spelled that way: `v9` initialises
-`c.dataDefintionIds = []` and then pushes to `c.dataDefinitionIds`, which it
-never creates. So on that build a data definition throws
-`TypeError: Cannot read properties of undefined (reading 'indexOf')` - and
-their own server component's `setPageSpecificDataDefinitionIds([])` reaches
-`dataDefinitionIds.length` and throws as well. Both names are arrays here.
+`c.dataDefintionIds = []` and then pushes to `c.dataDefinitionIds`, which the
+factory never creates. It looks like a build that cannot register a data
+definition without throwing - and it is not, because the generated wrapper
+repairs it from outside. Both builds carry one line immediately after the
+core IIFE:
+
+    Bootstrapper.dataDefinitionIds = [];
+
+So `dataDefinitionIds` is an array on both and the typo'd name is a vestigial
+empty one. Both names are arrays here, which is what the two builds between
+them have. A first reading of this file had the v9 path throwing and said so
+in two places; it was found by scanning the whole file for
+`Bootstrapper.<name> =` rather than only the factory, which is also the only
+way the `timing` member below turns up.
 
 The union is 70 names. This file publishes 69 of them plus `gateway` and
 `privacy`, and a test compares the whole list both ways so neither an
@@ -127,6 +148,14 @@ exception constructors - `DependencyNotAvailableException` and
 so publishing one would be inventing API. `Bootstrapper.version` in
 particular looks like the obvious thing to answer and is not available on
 either build.
+
+One more their generated wrapper can set and this does not:
+`Bootstrapper.timing`, a query string of `performance.timing` deltas, built
+by the page-performance beacon and sent to `<nexus>/<client>/perf.rnc` as an
+image. The block is gated on `enablePagePerfBeacon`, which is the string
+`"false"` on both tenants, so it never runs on either - and the only thing
+the member exists for is the beacon, which is not sent from here. Published
+as absent, deliberately.
 
 Two more names their own code reads off the global and neither build ever
 assigns: `Bootstrapper.ensEvent` (the named-event module their and-groups
@@ -251,14 +280,34 @@ What each one answers, and why:
   `openModal` then call them. Theirs replaces its own opener with the page's
   and removes its default element, so a page that brought its own UI gets
   that UI opened. This is the one path on which the UI calls do something.
-- **`templateManager.getTemplate(name)`** - reads
-  `Bootstrapper.privacy.templates[name]`, which is where their own
-  `useLocalTemplates` path reads it, and answers `''` otherwise. Their
-  built-in copy is 40kB of banner and modal CSS and HTML in the file being
-  replaced, and there is nothing to put it in.
-- **`getList()`** - every category empty, plus `CUSTOM_ALLOW` and
-  `CUSTOM_BLOCK` empty. Theirs is the tenant's whitelist, several hundred
-  host patterns.
+- **`templateManager`** - three members, and the one that matters is keyed
+  in a way reading the command list would not tell you.
+  `getTemplate(key)` is indexed by the NUMBER their enum declares, not by a
+  name: their own callers pass `ha.COOKIE_MODAL_CSS`, and the enum is
+  `BANNER_CSS` 0, `BANNER_HTML` 1, `CONSENT_MODAL_CSS` 2,
+  `CONSENT_MODAL_HTML` 3, `NO_TOGGLES_MODAL_HTML` 4, `CONSENT_WIDGET_CSS` 5,
+  `CONSENT_WIDGET_HTML` 6, `CONTACT_INFO_CSS` 7, `CONTACT_INFO_HTML` 8,
+  `COOKIE_MODAL_CSS` 9, `COOKIE_MODAL_HTML` 10,
+  `REQUEST_CONFIRMATION_MODAL_HTML` 11, `REQUEST_CONFIRMATION_MODAL_CSS` 12.
+  Their constructor copies `Bootstrapper.privacy.templates` in under the
+  NAME and reads it back by the number. Both forms are accepted here.
+  What theirs actually does on these two tenants is throw: `getTemplate`
+  answers `useLocalTemplates ? templates[key] : getModalBannerError()`, and
+  `getModalBannerError` throws
+  `"Ensighten API error: Your modal template is not implemented."` -
+  `featureToggles.useLocalTemplates` is in neither tenant's configuration,
+  so it is `undefined` on both. This answers `''` instead, and publishes
+  `getModalBannerError` as the member whose only job is to throw theirs,
+  plus `useLocalTemplates: false`. Their built-in copy is 40kB of banner and
+  modal CSS and HTML in the file being replaced, and there is nothing to put
+  it in.
+- **`getList()`** - every category empty, their `default` bucket empty, and
+  `CUSTOM_ALLOW` / `CUSTOM_BLOCK` empty. Theirs is the tenant's whitelist,
+  several hundred host patterns, keyed by category plus the always-allowed
+  `default` their `defaultCategory` names - and on a whitelist tenant their
+  own code seeds that one with `location.hostname`, `info.nexus` and
+  `info.reporting`. The key is here and the entries are not: seeding it
+  would claim a filtering decision that is not being made.
 - **`allowTag` / `blockTag`** - answer the tag, store nothing. Theirs
   persists both to `localStorage` and re-runs its lists; there is no
   filtering to persist for, so `getList()` keeps both custom lists empty.
@@ -267,7 +316,18 @@ What each one answers, and why:
   `"Ensighten API: no active environment available"` without an environment.
 - **`getHistory()`** - `{ before: {}, complete: {} }`, their reporter's
   shape. **`flushReports()`** - `[]`, as theirs answers with reporting off.
-- **`googleConsentManager`** - below.
+- **`googleConsentManager`** - all sixteen members of their class, because
+  a page reaching into it will reach for a name rather than for the seven
+  that carry the answer: `isGcmEnabled`, `consentTypes`, `gcm_options`,
+  `gcmPreviousState`, `consent`, `defaultConsent`, `dataLayer`, `gtag`,
+  `setGTag`, `getGCMState`, `retrievePartialGcm`, `init`,
+  `initGoogleConsent`, `setDefaultGcmOptions`, `checkCMP`,
+  `updateGoogleConsent`. `retrievePartialGcm` is a pure filter and is
+  implemented; `gtag` is their pusher; `consent` is `{}`, which is the
+  value their own `init` tests before deciding not to send an update;
+  `defaultConsent` is the refusal map every category answers; and the four
+  lifecycle calls are no-ops, because the push has happened by the time a
+  page could call one and theirs is a singleton that inits once. See below.
 - **`singleton: true`**, which is also what theirs sets BEFORE constructing
   the gateway, as the guard against two of them initializing.
 
@@ -279,9 +339,13 @@ builds: `onBeforeInit`, `onAfterInitInternal`, `onAfterInit`, `templates`,
 and `banner` / `cookieModal` / `consentModal` each with `beforeLoad`,
 `afterLoad`, `beforeOpen`, `afterOpen`, `beforeClose`, `afterClose`. Plus
 the ones a tenant's own tag SETS for its rule conditions to read -
-`privacy.gdpr`, `privacy.country`, `privacy.isStaff`, `privacy.appNav` -
-with environment conditions in the configuration reading them back by name
-(`{ type: "jsVar", key: "Bootstrapper.privacy.gdpr", value: "1" }`).
+`privacy.gdpr`, `privacy.country`, `privacy.subdivision`,
+`privacy.isStaff`, `privacy.appNav` - with environment conditions in the
+configuration reading them back by name
+(`{ type: "jsVar", key: "Bootstrapper.privacy.gdpr", value: "1" }`). Every
+one of those five is tenant tag code: clickcease's sets `appNav` off
+`location.pathname` against its own list of routes, which is that site's
+routing and nothing a resource could derive.
 
 This file creates the object, because theirs does (`x.privacy = x.privacy ||
 {}` inside a tenant tag), and a page assigning
@@ -289,7 +353,15 @@ This file creates the object, because theirs does (`x.privacy = x.privacy ||
 `onBeforeInit`, `onAfterInitInternal` and `onAfterInit` in that order, each
 at most once, each in its own `try`.
 
-It does NOT set `gdpr`, `country` or `isStaff`. On powtoon those come from a
+The banner and modal hooks are never called, and that is faithful rather
+than a gap: theirs fires them from inside the banner and modal objects as
+they load, open and close, and none of those exists here. The one path
+where a page's own UI does open - `setOpenBanner` / `setOpenModal` - does
+not fire them in their build either, because the function the page supplies
+REPLACES the one that fired them.
+
+It does NOT set `gdpr`, `country`, `subdivision`, `isStaff` or `appNav`.
+On powtoon those come from a
 synchronous `XMLHttpRequest` to
 `t.nc0.co/pc/cq_powtoon/privacy?...&output=geo-is-eu,geo-country`, cached in
 `sessionStorage` under `privacy_geo`, with Iceland, Liechtenstein, Norway,
@@ -297,7 +369,8 @@ Switzerland and the United Kingdom added to the EU answer by hand - and a
 second synchronous request to the site's own `/api/v2/user/me/profile` to
 decide whether the visitor is staff. No request is made here, so the three
 are absent rather than guessed, which is also the only answer that cannot be
-wrong in a way that changes what a page does.
+wrong in a way that changes what a page does. Clickcease's does the same
+thing with a different endpoint, and sets `subdivision` from it as well.
 
 **The timing.** At `document_start` the page below the tag has not run, so a
 hook an inline script is about to define cannot be seen. The hooks are
@@ -317,6 +390,50 @@ publishing, so the page's hooks and `getExtraParams` survive. That is a
 deliberate divergence, and it can only make a page work where theirs would
 not have.
 
+## Every global their file creates
+
+Scanned for across both whole builds, by `window.<name> =`,
+`window[<expr>] =` and by assignment with no declaration at all:
+
+| global | theirs | here |
+| --- | --- | --- |
+| `Bootstrapper` | the core | published |
+| `ensBootstraps` | `{ Bootstrapper: <core> }`, their registry | published |
+| `ensClientConfig` | the whole tenant configuration, **undeclared**, and read back off `window` by their own element watcher | published, carrying only what the page can be asked for |
+| `ensBrowserSupported` | a boolean, **undeclared** | published |
+| `gateway` | the internal gateway object, **undeclared** | NOT published, see below |
+| `dataLayer` | created when Google consent mode is on | created to push the denial, gated |
+| `console` | their shim, where a browser has none | not touched |
+
+and four patched, every one of them part of their enforcement:
+`window.fetch`, `window.Request`, `window.Image`, `window.open`. Plus one
+that is not a global but is just as broad:
+`Object.defineProperty(Object.prototype, 'enswatch', ...)` - their element
+watcher puts a method on `Object.prototype`, in both builds, behind
+`Object.isExtensible(Object)` and a `hasOwnProperty` check and declared
+non-enumerable. It is how they intercept an element's `src` and `srcset`
+before the request goes out. None of the five is touched here, because none
+of them is doing anything for a page once the tags they police are gone.
+
+**`window.gateway`.** Their `gateway = new Gateway(ensClientConfig)` has no
+`var`, so the whole internal gateway lands on `window` on every page they
+run on. It is not published here, for three measured reasons. It is an
+undeclared assignment rather than API - nothing in either build reads
+`window.gateway`, and their own tenant code reads `Bootstrapper.gateway`.
+Its shape is the internal object, not the published copy: 53 direct
+members, 21 of which are not on `Bootstrapper.gateway` at all (`banner`,
+`consentCookies`, `environmentManager`, `cookieModal`, `modal`,
+`doNotSellModal`, `requestDataModal`, `deleteDataModal`, `gpcNotification`,
+`options`, `reporter`, `history`, `isInitialized`, `getLog`,
+`getPrivacyCookies`, `calculateCookieDomain`, `detectCookieDomain`,
+`getServiceWorkerVersion`, `gpcSignalMonitor`, `enableCSSMonitoring`,
+`monitorFormAction`, `monitorAnchorTags`), while 23 of the published copy's
+members are reached through those sub-objects there rather than directly -
+so standing in for it would be mostly invention. And `gateway` is a generic
+enough name that creating it on a page that is not a tenant's would be the
+louder mistake. A test asserts it is absent, so the decision is visible
+rather than forgotten.
+
 ## Their record, and who reads it
 
 Their consent cookie, from `consentCookies`:
@@ -326,7 +443,15 @@ Their consent cookie, from `consentCookies`:
 with `1` or `0` as the value, `path` from `cookieDomainPath`, `domain` from
 their probed registrable domain, `SameSite` and `Secure` by protocol, and a
 365-day expiry. So `CLICKCEASE_ENSIGHTEN_PRIVACY_Analytics=0`, and
-`..._Social_Media` for the category with a space in it. The same prefix also
+`..._Social_Media` for the category with a space in it.
+
+**The client in that name is their `info.name`, not the segment in the
+url**, and the two differ: powtoon's path is `/cq_powtoon/` and its own
+configuration says `"name":"cq-powtoon"`, so the record there is
+`CQ-POWTOON_ENSIGHTEN_PRIVACY_Analytics`. The first version of this file
+built the prefix out of the url segment and would have matched nothing on
+that tenant; it is keyed on `_ENSIGHTEN_PRIVACY_` alone now, which is
+tenant-name independent and right on both. The same prefix also
 carries their own bookkeeping, which their reporting beacon enumerates:
 `LOCALE`, `BANNER_VIEWED`, `BANNER_LOADED`, `MODAL_VIEWED`, `MODAL_LOADED`.
 A TLD-probe result is cached in `localStorage` under
@@ -395,23 +520,26 @@ The other three are more interesting, because what their own server
 component does with them was measured on both tenants and the answers
 disagree:
 
-- v9/powtoon's response calls `callOnPageSpecificCompletion()` - so
-  `conditionalRules` becomes true - and then
-  `setPageSpecificDataDefinitionIds([])`, which on that build reaches the
-  array their own typo left undefined and throws. So
-  `dataDefinitionComplete` never arrives there.
+- v9/powtoon's response calls `callOnPageSpecificCompletion()` and then
+  `setPageSpecificDataDefinitionIds([])`. With the empty array the second
+  one sets `pageSpecificDataDefinitionsSet`, runs their check over no ids at
+  all, and calls `callOnDataDefintionComplete()`. So **all five states
+  arrive on that tenant**, which is the whole argument for reaching them
+  here, made by their own server.
 - v14/clickcease's response is `{"pageFiles":[],"dataDefinitionIds":[]}`,
   and their `process()` only calls those two paths for a non-empty array.
-  So neither state arrives there.
+  So on that tenant neither `conditionalRules` nor
+  `dataDefinitionComplete` arrives.
 
-A stub that copied that would leave a `bindPageSpecificCompletion` or
-`bindDataDefinitionComplete` callback parked for ever on every tenant, and
-on a tenant that HAS page files or data definitions theirs does run them.
-So all three are reached here - and the mechanism is not invented: what this
-file does at the end of its boot is replay the body their own server returns
-for a tenant with nothing to add, including their `_serverTime` and
-`_clientIP`. The only difference is that `dataDefinitionIds` is an array
-here, so the replay does not throw.
+So one of the two tenants reaches every state and the other reaches one,
+and the difference is what the tenant has configured rather than anything
+about the page. A stub that copied the thinner of the two would leave a
+`bindPageSpecificCompletion` or `bindDataDefinitionComplete` callback parked
+for ever, and on a tenant that HAS page files or data definitions theirs
+does run them. So all three are reached here - and the mechanism is not
+invented: what this file does at the end of its boot is replay the body
+their own server returns for a tenant with nothing to add, `_serverTime`
+and `_clientIP` included.
 
 ## No interval
 
@@ -532,9 +660,51 @@ could have recorded.
   before taking the global as an object, which is the trap `zdconsent` and
   `datadome` each have a line about.
 
+## What the re-review found
+
+A second pass for missing API, run by scanning the whole of both builds
+rather than the core factory, found six things. Five were fixes; the sixth
+was a claim in these notes that was wrong.
+
+- **The record's client name is not the url's.** Their cookie prefix comes
+  from `ensClientConfig.info.name` and powtoon's is `cq-powtoon` where its
+  path says `cq_powtoon`. The prefix was being built from the url, so the
+  one feature that reads the jar - naming a category this file has never
+  seen - would have matched nothing on that tenant. Keyed on
+  `_ENSIGHTEN_PRIVACY_` now.
+- **`getTemplate` is indexed by a number.** Their enum, not the name, and
+  their own callers pass the enum member. Reading the member list told me
+  the call existed and nothing about how it is keyed, which is the
+  consentmanager lesson in a smaller shape. Both forms are taken now, and
+  the two other members of that class - `getModalBannerError`,
+  `useLocalTemplates` - are published.
+- **Nine of their consent manager's sixteen members were missing.** The
+  seven that carry the answer were there; `checkCMP`, `consent`,
+  `dataLayer`, `defaultConsent`, `init`, `initGoogleConsent`,
+  `retrievePartialGcm`, `setDefaultGcmOptions` and `setGTag` were not.
+- **`getList()` was missing their `default` key**, which is the one their
+  own filter asks for first.
+- **`window.gateway` is a global their file creates** and this one does not,
+  which is now a decision with a test on it rather than an oversight.
+- **And the correction.** These notes said v9's server-component response
+  throws on `setPageSpecificDataDefinitionIds([])`, because the factory
+  leaves `dataDefinitionIds` undefined behind a typo. It does not: their
+  generated wrapper assigns `Bootstrapper.dataDefinitionIds = []` one line
+  after the core, which repairs it. So that tenant reaches all five
+  execution states, and the argument for reaching them here is their own
+  server rather than a judgement call. Nothing in the code changed; two
+  paragraphs did.
+
+Also checked and found complete: every name their own code reads off
+`Bootstrapper` (eleven, all published or handled), every `window.<name> =`
+and undeclared global in both builds, every `Object.defineProperty` target,
+and the 54-member gateway list against both builds again. The only member
+their wrapper can set that this does not is `Bootstrapper.timing`, behind a
+toggle that is off on both tenants.
+
 ## The mutation sweep
 
-67 mutations, all killed. The ones worth naming, because each pins a
+76 mutations, all killed. The ones worth naming, because each pins a
 decision rather than a line:
 
 - the two that invent or hide a member (`version` published; a private
@@ -554,6 +724,12 @@ decision rather than a line:
 - the bounded poll removed, and the poll never re-armed after a change
 - a hook called twice, the hooks called in the wrong order, and a page's
   pre-set hooks thrown away
+- the record looked for under the client in the url rather than under their
+  prefix, which is the re-review's first finding
+- a template asked for by their enum number not being found, their enum in
+  the wrong order, and the member that throws their template error not
+  throwing
+- their undeclared `gateway` global created after all
 
 ## Gaps, stated rather than left to be found
 

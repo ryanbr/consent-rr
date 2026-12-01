@@ -834,12 +834,17 @@ describe('ensighten, the consent answers', ( ) => {
     // load - so a visitor who accepted before this file was in the way
     // still has one, and nothing reads it any more.
     it('reads a tenant category out of a record it finds', ( ) => {
+        // The client in their cookie is their configuration's info.name and
+        // not the segment in the url: cq_powtoon's path says cq_powtoon and
+        // its own config says cq-powtoon. So the record is found by their
+        // prefix, which is why the hyphen form below is the one tested.
         const { B, w } = boot({
+            src: 'https://nexus.ensighten.com/cq_powtoon/prod/Bootstrap.js',
             setup: win => {
                 win.document.cookie =
-                    'CLICKCEASE_ENSIGHTEN_PRIVACY_Analytics=1';
+                    'CQ-POWTOON_ENSIGHTEN_PRIVACY_Analytics=1';
                 win.document.cookie =
-                    'CLICKCEASE_ENSIGHTEN_PRIVACY_Paid_Media=1';
+                    'CQ-POWTOON_ENSIGHTEN_PRIVACY_Paid_Media=1';
             },
         });
         // The category the tenant named is added to the answers - and
@@ -852,7 +857,7 @@ describe('ensighten, the consent answers', ( ) => {
         assert.equal(B.gateway.getUserPreferences().Analytics, '0');
         // And the record is left exactly where it was.
         assert.match(w.document.cookie,
-            /CLICKCEASE_ENSIGHTEN_PRIVACY_Analytics=1/);
+            /CQ-POWTOON_ENSIGHTEN_PRIVACY_Analytics=1/);
     });
 
     it('grants nothing, and fires no change callback', async ( ) => {
@@ -962,6 +967,52 @@ describe('ensighten, the consent answers', ( ) => {
         B.privacy.templates = { BANNER_HTML: '<div id="ensNotifyBanner">' };
         assert.equal(B.gateway.templateManager.getTemplate('BANNER_HTML'),
             '<div id="ensNotifyBanner">');
+    });
+
+    it('carries their always-allowed bucket as a key of the list', ( ) => {
+        // Their defaultCategory is "default", and their own code pushes the
+        // page host and their two reporting hosts into it on a whitelist
+        // tenant. The key is here; the entries are not, because no
+        // filtering decision is being made.
+        const { B } = boot();
+        const list = B.gateway.getList();
+        assert.equal(Array.isArray(list['default']), true);
+        assert.deepEqual(Array.from(list['default']), []);
+    });
+
+    it('takes a template by their enum number as well as by name', ( ) => {
+        // Their getTemplate is indexed by the number their enum declares -
+        // their own callers pass ha.COOKIE_MODAL_CSS - while the templates
+        // a page supplies are keyed by name.
+        const { B } = boot();
+        B.privacy.templates = {
+            BANNER_CSS: '.ensNotifyBanner{}',
+            COOKIE_MODAL_HTML: '<div class="ensModal">',
+        };
+        assert.equal(B.gateway.templateManager.getTemplate(0),
+            '.ensNotifyBanner{}');
+        assert.equal(B.gateway.templateManager.getTemplate(10),
+            '<div class="ensModal">');
+        assert.equal(B.gateway.templateManager.getTemplate('BANNER_CSS'),
+            '.ensNotifyBanner{}');
+        assert.equal(B.gateway.templateManager.getTemplate(4), '');
+        assert.equal(B.gateway.templateManager.useLocalTemplates, false);
+        // The member whose only job is to throw theirs.
+        assert.throws(
+            ( ) => { B.gateway.templateManager.getModalBannerError(); },
+            /Your modal template is not implemented/
+        );
+    });
+
+    it('does not create their undeclared gateway global', ( ) => {
+        // Their own `gateway = new Gateway(...)` has no var, so window.gateway
+        // is a 53-member internal object on every page they run on - 21 of
+        // them not on the published copy, and the published copy's own
+        // members reached through sub-objects there instead. Nothing in
+        // either build reads it, the name is generic enough to collide, and
+        // standing in for it would be mostly invention.
+        const { w } = boot();
+        assert.equal(w.gateway, undefined);
     });
 
     it('says their deprecation warnings, and only on those calls', ( ) => {
@@ -1112,6 +1163,19 @@ describe('ensighten, google consent mode', ( ) => {
         assert.equal(layer[0].event, 'gtm.js');
     });
 
+    it('leaves a page data layer that is not an array alone', ( ) => {
+        // Theirs is window[name] = window[name] || [], so a page value that
+        // is not an array is kept and their own push throws into a
+        // console.error. Nothing is pushed either way; replacing the page's
+        // object would be the louder mistake.
+        const { w, lines } = boot({
+            before: '<script>window.dataLayer = { mine: true };</script>',
+        });
+        assert.equal(Array.isArray(w.dataLayer), false);
+        assert.equal(w.dataLayer.mine, true);
+        assert.match(lines[0][1], / gcm=off /);
+    });
+
     it('does not touch the data layer on a page that is not theirs', ( ) => {
         // The scriptlet delivery puts this on every page a list names, so a
         // page with no Ensighten tag has to be left alone.
@@ -1122,6 +1186,31 @@ describe('ensighten, google consent mode', ( ) => {
         // is why this exists.
         assert.equal(typeof w.Bootstrapper.bindImmediate, 'function');
         assert.equal(w.Bootstrapper.ensightenOptions.client, '');
+    });
+
+    it('publishes all sixteen of their consent manager members', ( ) => {
+        const { B } = boot();
+        const gcm = B.gateway.googleConsentManager;
+        assert.deepEqual(Object.keys(gcm).sort(), [
+            'checkCMP', 'consent', 'consentTypes', 'dataLayer',
+            'defaultConsent', 'gcmPreviousState', 'gcm_options',
+            'getGCMState', 'gtag', 'init', 'initGoogleConsent',
+            'isGcmEnabled', 'retrievePartialGcm', 'setDefaultGcmOptions',
+            'setGTag', 'updateGoogleConsent',
+        ]);
+        assert.equal(gcm.dataLayer, 'dataLayer');
+        assert.equal(gcm.setGTag(), gcm.gtag);
+        // Theirs skips its update call on an empty current consent, which
+        // is what there is.
+        assert.deepEqual(JSON.parse(JSON.stringify(gcm.consent)), {});
+        // And the default is the refusal every category answers.
+        assert.equal(gcm.defaultConsent.Analytics.categoryEnabled, false);
+        const partial = gcm.retrievePartialGcm(
+            { ad_storage_category: 'Marketing', ad_storage: '' },
+            name => name.includes('_category')
+        );
+        assert.deepEqual(JSON.parse(JSON.stringify(partial)),
+            { ad_storage_category: 'Marketing' });
     });
 
     it('publishes their consent manager, with its seven types', ( ) => {
