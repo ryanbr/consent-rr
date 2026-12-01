@@ -224,44 +224,66 @@ describe('datadome, what a person must not lose', ( ) => {
     const seeded = {
         before: '<script>' +
             'document.cookie = "datadome=PASSEDCHALLENGETOKEN; path=/";' +
-            'document.cookie = "ddSession=sessionpass; path=/";' +
-            'document.cookie = "ddSession_abc=morepass; path=/";' +
-            'document.cookie = "datadome-det-a=telemetry; path=/";' +
-            'document.cookie = "datadome-det-d=telemetry; path=/;' +
-            ' domain=example.com";' +
-            'document.cookie = "datadome-jstag-ch=telemetry; path=/";' +
-            'document.cookie = "_ga=GA1.2.3; path=/";' +
+            'document.cookie = "ddSession_shop=sessionpass; path=/";' +
             'sessionStorage.setItem("ddOriginalReferrer", "https://x/");' +
+            'sessionStorage.setItem("ddCookieCandidateDomain", ".example.com");' +
             'sessionStorage.setItem("keepme", "keep");' +
             '</script>',
     };
 
-    it('LEAVES the datadome cookie exactly as found', ( ) => {
-        // It is where a passed challenge lives. Clearing it costs a person
-        // their pass and sends them back to the captcha.
+    it('never assigns document.cookie at all', ( ) => {
+        // The guarantee is structural, not an allow-list. Their only
+        // cookies are the datadome verdict and ddSession_<name> under
+        // sessionByHeader, and both are a person's pass - so there is
+        // nothing of theirs to clear and no reason to hold the pen.
+        const dom = new JSDOM(
+            '<!DOCTYPE html><html><head>' +
+            '<script>window.wrote = [];' +
+            'var real = Object.getOwnPropertyDescriptor(' +
+            '  Document.prototype, "cookie");' +
+            'Object.defineProperty(document, "cookie", {' +
+            '  get: function() { return real.get.call(document); },' +
+            '  set: function(v) { window.wrote.push(v);' +
+            '    real.set.call(document, v); } });' +
+            '</script>' + seeded.before +
+            '<script>' + code + '</script></head><body></body></html>',
+            { runScripts: 'dangerously', url: 'https://shop.example.com/cart',
+              virtualConsole: new VirtualConsole() });
+        const w = dom.window;
+        // Only the fixture's own two writes, none from the resource.
+        assert.equal(w.wrote.length, 2, w.wrote.join(' | '));
+        assert.ok(w.wrote.every(v => v.startsWith('datadome=') ||
+            v.startsWith('ddSession_')), w.wrote.join(' | '));
+    });
+
+    it('leaves the datadome cookie and the session one as found', ( ) => {
         const w = win(seeded);
         const held = String(w.document.cookie);
         assert.ok(held.includes('datadome=PASSEDCHALLENGETOKEN'), held);
+        assert.ok(held.includes('ddSession_shop=sessionpass'), held);
     });
 
-    it('leaves ddSession and its prefixed copies, for the same reason', ( ) => {
+    it('takes their two sessionStorage keys and nothing else', ( ) => {
+        // Both are telemetry. ddCookieCandidateDomain is storage, not a
+        // cookie - theirs removes it with sessionStorage.removeItem.
         const w = win(seeded);
-        const held = String(w.document.cookie);
-        assert.ok(held.includes('ddSession=sessionpass'), held);
-        assert.ok(held.includes('ddSession_abc=morepass'), held);
-    });
-
-    it('takes their telemetry, and nothing of anybody else', ( ) => {
-        const w = win(seeded);
-        const held = String(w.document.cookie);
-        assert.equal(held.includes('datadome-det-a'), false, held);
-        // That one was set on .example.com, so clearing it needs the
-        // domain on the expiry - a path-only expiry leaves it.
-        assert.equal(held.includes('datadome-det-d'), false, held);
-        assert.equal(held.includes('datadome-jstag-ch'), false, held);
-        assert.ok(held.includes('_ga=GA1.2.3'), held);
         assert.equal(w.sessionStorage.getItem('ddOriginalReferrer'), null);
+        assert.equal(w.sessionStorage.getItem('ddCookieCandidateDomain'), null);
         assert.equal(w.sessionStorage.getItem('keepme'), 'keep');
+    });
+
+    it('does not chase the three names that are events, not cookies', ( ) => {
+        // datadome-det-a, datadome-det-d and datadome-jstag-ch are window
+        // event names in their build - the tag listens for det-d,
+        // dispatches jstag-ch and listens for that. They were in the
+        // clearing list until a re-review read the call sites.
+        const w = win({ before: '<script>' +
+            'document.cookie = "datadome-det-a=notacookie; path=/";' +
+            '</script>' });
+        // Left alone, because it is not theirs to take - and in a real
+        // page there is no such cookie to begin with.
+        assert.ok(String(w.document.cookie).includes('datadome-det-a'),
+            String(w.document.cookie));
     });
 
     it('says what it took on the console line', ( ) => {
@@ -274,8 +296,10 @@ describe('datadome, what a person must not lose', ( ) => {
         const line = String(dom.window.said || '');
         assert.ok(line.startsWith('[consent-rr] datadome '), line);
         assert.ok(line.includes('tag=5.12.0'), line);
-        assert.ok(line.includes('cleared=3'), line);
-        assert.ok(line.includes('storage=1'), line);
+        assert.ok(line.includes('storage=2'), line);
+        // There is no cleared= field any more: it counted cookies, and it
+        // never touches one.
+        assert.equal(line.includes('cleared='), false, line);
     });
 
 });

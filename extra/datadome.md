@@ -309,47 +309,61 @@ is fired on the honest occasion: see below.
 
 ## Their records, and which of them is a person's pass
 
-This is the part to get right, and it is the same shape as PerimeterX's
-`_px3`.
+Classified by reading every write, not by the shape of the name - which is
+how three of these were wrong in the first version of this file.
 
-**Left exactly as found:**
-
-```
-datadome          where a passed challenge lives
-ddSession         and anything prefixed with it - where the pass lives
-ddSession_<...>   when a tenant runs sessionByHeader
-```
-
-Clearing `datadome` costs a person their pass and sends them back to the
-captcha they already solved.
-
-**What actually protects it is that the list names its cookies one by
-one.** An explicit list cannot match what is not in it. A second guard
-was written first - a `KEEP` predicate spelling out `datadome` and
-`ddSession` - and the sweep proved it was dead code: forcing it to return
-false changed nothing, because neither name is in the taken list anyway.
-It is gone, and the two mutations in its place are the realistic
-mistakes - switching to a `datadome*` prefix match, or adding the cookie
-to the list - both of which really do clear the pass and are both killed.
-
-**Taken:**
+**Cookies theirs writes: two, and both are a person's pass.**
 
 ```
-cookies         datadome-det-a, datadome-det-d, datadome-jstag-ch,
-                ddCookieCandidateDomain
-web storage     ddOriginalReferrer, which their tag keeps in sessionStorage
+datadome            the verdict, and where a solved challenge lives
+ddSession_<name>    the session under sessionByHeader, from
+                    this.ddCookieSessionName = "ddSession_" + t.cookieName
 ```
 
-Cleared at every domain suffix of the host, as `tealium.js` does, because
-an expiry written without a domain does not remove a cookie set on
-`.example.com`.
+There is nothing else. The only cookie literal in 149KB is
 
-Named rather than prefixed, deliberately: a `datadome*` prefix sweep
-would take the `datadome` cookie itself, which is the one thing that must
-not go. The cookies are cleared at every domain suffix, and a test seeds
-one on `.example.com` so that the domain on the expiry is load-bearing
-rather than decorative - a path-only expiry leaves such a cookie exactly
-where it was.
+```js
+document.cookie = "datadome=1; Max-Age=0; Path=/;"
+```
+
+which is them expiring it as a capability probe, reported as `nddc`.
+
+So **this file never assigns `document.cookie` at all**, and that is the
+guarantee rather than an allow-list: it cannot cost anyone their pass
+because it has no path to. A test spies the `document.cookie` setter
+through the whole run and asserts the only writes are the fixture's own.
+That is a stronger property than the `KEEP` predicate it replaced, and
+stronger than the explicit list that replaced that.
+
+**Web storage theirs writes: two, both sessionStorage, both telemetry, and
+both taken.**
+
+```
+ddOriginalReferrer        their saved referrer
+ddCookieCandidateDomain   their cookie-domain fallback's working value
+```
+
+`ddCookieCandidateDomain` is storage and not a cookie, which their own
+code settles - `window.sessionStorage.removeItem(i)` with
+`i = "ddCookieCandidateDomain"` inside `setCookieWithFallback`.
+
+**Three names that are NOT records at all.** `datadome-det-a`,
+`datadome-det-d` and `datadome-jstag-ch` were in the clearing list as
+telemetry cookies. They are **window event names**: the tag does
+`addEventListener("datadome-det-d", ...)`, dispatches
+`datadome-jstag-ch` from inside it, and listens for that to start
+`processSyncRequest`. A re-review read the call sites. Nothing clears them
+now, because there is nothing there to clear, and a page firing one is
+firing at a tag that is no longer present.
+
+That also means `datadome-jstag-ch` is a thirteenth event name, outside
+their `eventNames` table - the twelve `dd_*` are the page-facing ones and
+this one is internal plumbing.
+
+**One cookie of somebody else's that their tag reads.** `correlation_id`,
+via `getCookie("correlation_id")`, reported as `uid`. It is the site's
+own, sitting in what looks like a per-customer integration block, and it
+is not touched here.
 
 ## What a page loses
 
@@ -374,16 +388,15 @@ page whose own code waits on it, and `fetch` is the page's own.
 
 ## The mutation sweep
 
-`node tools/mutate.mjs datadome` - 31 mutations, 22 tests. Two are the
+`node tools/mutate.mjs datadome` - 35 mutations, 28 tests. One is the
 failure this resource would be judged on:
 
 ```
-THE PASS GOES: the cookies are matched by prefix
-THE PASS GOES: the datadome cookie joins the list
+THE PASS GOES: it starts writing document.cookie
 ```
 
-Both are killed by tests that seed a solved challenge and assert it
-survives.
+It is killed by the test that spies the setter, which is the whole point
+of the resource not holding that pen.
 
 **The first sweep had four survivors and every one was a test that could
 not see what it named**, which is worth recording because two of them
@@ -412,7 +425,7 @@ were the pass:
   `enableServiceWorkerPlugin` is published as `false` and
   `DataDomeServiceWorkerConnected` as `false`; nothing registers a worker.
 - **No site was field-tested.** One build was read, the behaviour was
-  reproduced in jsdom against their own documented globals, and the 22
+  reproduced in jsdom against their own documented globals, and the 28
   tests say what that covers. A HAR from a site that challenges a visitor
   mid-session is the thing that would settle how much the lost in-page
   challenge actually costs.

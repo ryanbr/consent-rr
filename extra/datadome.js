@@ -93,7 +93,7 @@
     const TAG_VERSION = '5.12.0';
     const noopfn = ( ) => { };
     let from = 'fresh';
-    let taken = { cleared: 0, storage: 0 };
+    let taken = { storage: 0 };
     const report = took => {
         let where = '';
         try { where = String(w.location.href || ''); } catch ( ex ) { }
@@ -105,7 +105,6 @@
                 ' tag=' + TAG_VERSION +
                 ' from=' + from +
                 ' took=' + took +
-                ' cleared=' + taken.cleared +
                 ' storage=' + taken.storage +
                 (where !== '' ? ' on ' + where : '')
             );
@@ -136,31 +135,24 @@
     }
     const started = Date.now();
 /******************************************************************************/
-    // Their records, NAMED one by one and never matched by prefix. That
-    // is the whole protection for a person's pass: a datadome* sweep would
-    // take the datadome cookie itself, which is where a solved challenge
-    // lives, and a ddSession* sweep would take it under sessionByHeader.
-    // There is deliberately no second guard beside this list - one was
-    // written, and the sweep showed it was dead code, because an explicit
-    // list already cannot name what is not in it.
-    const MINE = [ 'datadome-det-a', 'datadome-det-d', 'datadome-jstag-ch',
-        'ddCookieCandidateDomain' ];
-    const STORED = [ 'ddOriginalReferrer' ];
-    const theirs = name => MINE.indexOf(name) !== -1;
-    const suffixes = ( ) => {
-        const out = [ '' ];
-        let host = '';
-        try { host = String(w.location.hostname || ''); } catch ( ex ) { }
-        if ( host === '' ) { return out; }
-        const parts = host.split('.');
-        while ( parts.length >= 2 ) {
-            out.push(parts.join('.'));
-            parts.shift();
-        }
-        return out;
-    };
+    // THEIR RECORDS, classified by reading every write rather than by the
+    // shape of the name - which is how three of these got it wrong once.
+    // Cookies theirs writes: datadome, which carries the verdict and a
+    //   passed challenge, and ddSession_<name> under sessionByHeader. Both
+    //   are a person's pass. There is NOTHING ELSE. The one cookie literal
+    //   in their build is document.cookie = "datadome=1; Max-Age=0; Path=/;"
+    //   which is them expiring it as a capability probe.
+    // So this file never writes document.cookie at all, and that is the
+    //   guarantee rather than an allow-list: it cannot cost anyone their
+    //   pass because it has no path to.
+    // datadome-det-a, datadome-det-d and datadome-jstag-ch are NOT cookies.
+    //   They are window event names - the tag listens for det-d, dispatches
+    //   jstag-ch, and listens for that to start its sync request. They were
+    //   in the clearing list until a re-review read the call sites.
+    // Web storage theirs writes, both in sessionStorage, and both telemetry:
+    const STORED = [ 'ddOriginalReferrer', 'ddCookieCandidateDomain' ];
     const forget = ( ) => {
-        const done = { cleared: 0, storage: 0 };
+        const done = { storage: 0 };
         for ( const store of [ 'localStorage', 'sessionStorage' ] ) {
             let store_;
             try { store_ = w[store]; } catch ( ex ) { continue; }
@@ -171,26 +163,6 @@
                 if ( had === null ) { continue; }
                 try { store_.removeItem(name); done.storage += 1; }
                 catch ( ex ) { }
-            }
-        }
-        let cookie = '';
-        try { cookie = String(doc.cookie || ''); } catch ( ex ) { return done; }
-        if ( cookie === '' ) { return done; }
-        const found = [];
-        for ( const part of cookie.split(';') ) {
-            const at = part.indexOf('=');
-            const name = (at === -1 ? part : part.slice(0, at)).trim();
-            if ( theirs(name) ) { found.push(name); }
-        }
-        if ( found.length === 0 ) { return done; }
-        const where = suffixes();
-        for ( const name of found ) {
-            done.cleared += 1;
-            for ( const domain of where ) {
-                const parts = [ name + '=', 'path=/',
-                    'expires=Thu, 01 Jan 1970 00:00:01 GMT' ];
-                if ( domain !== '' ) { parts.push('domain=' + domain); }
-                try { doc.cookie = parts.join('; '); } catch ( ex ) { }
             }
         }
         return done;
