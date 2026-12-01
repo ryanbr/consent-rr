@@ -18,13 +18,28 @@
 //   their two trusted origins - the list is theirs, from w.isTrustedOrigin
 //   - and they serve the page a real visitor needs in order to get past a
 //   block. Blocking either, or a served block page's own html, turns a
-//   solvable challenge into a dead end for a person.
-// And the trade this file cannot pay off, which belongs in any list that
-// carries the rule: tags.js is also the thing that renders an in-page
-// challenge when a background fetch comes back blocked. Replacing it means
-// that no longer happens. A top-level navigation block still works,
-// because that page is served as html by their edge, but a site that
-// challenges users mid-session is a site to leave alone.
+//   solvable challenge into a dead end for a person. Two hosts by name,
+//   read off live block pages from three sites: ct.captcha-delivery.com
+//   serves c.js, the challenge runtime, and geo.captcha-delivery.com is
+//   the host their inline config names.
+// WHICH SITES THIS IS SAFE ON, measured rather than assumed.
+// A NAVIGATION BLOCK IS NOT AFFECTED. Their block page is self-contained
+// server-served html - an inline var dd={ cid, hsh, t, s, e, host,
+// cookie } plus one script from ct.captcha-delivery.com/c.js - and it
+// does not reference tags.js at all. So the block, challenge and pass
+// flow works with this resource in place, or with tags.js blocked
+// outright. Checked on three sites; their block pages differ only in the
+// ids.
+// WHAT IS LOST IS THE MID-SESSION CHALLENGE: a background fetch that
+// comes back 403 while the page is already open. That path lives
+// entirely inside tags.js, which wraps fetch and XMLHttpRequest to
+// notice it and renders the response itself. With the tag replaced the
+// request simply fails and the page does whatever it does with a failed
+// request. Their default ajaxListenerPath is
+// [{ url: document.location.host }], so every same-host XHR is watched
+// by default - this is the default configuration, not an exotic one -
+// and whether it bites depends on whether a site answers 403 mid-session
+// at all, rather than only at navigation.
 // --
 // THE RULES
 //   ||js.datadome.co/tags.js$script,redirect=datadome.js

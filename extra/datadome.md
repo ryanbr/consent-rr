@@ -102,13 +102,54 @@ on a challenge path reaches it:
 On Chromium a redirect naming a user resource neither injects nor blocks,
 so pair it with `||js.datadome.co/tags.js`.
 
-**The trade this file cannot pay off, and which belongs in any list that
-carries the rule.** `tags.js` is also what renders an in-page challenge
-when a background fetch comes back blocked - it wraps `fetch` and
-`Request` to notice that. Replacing the tag means that no longer happens.
-A top-level navigation block still works, because their edge serves that
-as html, but a site that challenges people mid-session is a site to leave
-alone.
+**Which sites this is safe on, measured rather than assumed.**
+
+A **navigation block is not affected at all.** Three sites were asked for
+their front page and all three answered with a DataDome block, which is
+itself the evidence: the block page is self-contained server-served html -
+
+```html
+<p id="cmsg">Please enable JS and disable any ad blocker</p>
+<script data-cfasync="false">var dd={'rt':'c','cid':'...','hsh':'...',
+  't':'bv','qp':'','s':48621,'e':'...',
+  'host':'geo.captcha-delivery.com','cookie':'...'}</script>
+<script src="https://ct.captcha-delivery.com/c.js">
+```
+
+and it **does not reference `tags.js` anywhere**. The block, the
+challenge and the pass all run on `ct.captcha-delivery.com/c.js` against
+`geo.captcha-delivery.com`. So that whole flow works with this resource in
+place, or with `tags.js` blocked outright. The three differed only in
+their ids and in `t` - `bv` on two, `fe` on the third - and those two
+hosts are now named in the never-block note, because a list author who
+blocked `ct.captcha-delivery.com/c.js` specifically would break every
+challenge on every DataDome site at once.
+
+**What is lost is the mid-session challenge.** A background fetch that
+comes back 403 while the page is already open: that path lives entirely
+inside `tags.js`, which wraps `fetch` and `XMLHttpRequest` to notice it
+and renders the response itself. With the tag replaced the request simply
+fails, and the page does whatever it does with a failed request.
+
+Worth being honest about the scope of that: their default
+`ajaxListenerPath` is `[ { url: document.location.host } ]`, so **every
+same-host XHR is watched by default**. This is the default configuration
+and not an exotic one. What it does not tell you is whether a given site
+actually answers 403 mid-session, as opposed to only at navigation - and
+that is the thing that decides the risk, so it is the thing a HAR would
+settle.
+
+So, ranked:
+
+- **safest**: a site that blocks only at navigation. The block page is
+  untouched by this, and that is the common case on the three looked at.
+- **riskiest**: a site that 403s its own API mid-session and relies on the
+  tag to put a challenge in front of the person. Nothing here can stand in
+  for that, and no amount of api coverage changes it.
+- **separately**: all three block pages say *"Please enable JS and disable
+  any ad blocker"*, so on sites configured like these a person using a
+  blocker is already being challenged at navigation, before this resource
+  enters the picture at all.
 
 ## The whole page-facing api
 
