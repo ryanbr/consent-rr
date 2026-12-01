@@ -1,0 +1,162 @@
+{
+    "resource": "extra/datadome.js",
+    "test": "test/datadome.test.mjs",
+    "expected": {},
+    "mutations": [
+        {
+            "name": "the tag object is not published",
+            "from": "        if ( isBag(w.DataDomeJsTag) === false ) { w.DataDomeJsTag = {}; }",
+            "to": "        void 0;"
+        },
+        {
+            "name": "the tag object carries a member theirs does not",
+            "from": "        if ( isBag(w.DataDomeJsTag) === false ) { w.DataDomeJsTag = {}; }",
+            "to": "        if ( isBag(w.DataDomeJsTag) === false ) { w.DataDomeJsTag = { init: ( ) => {} }; }"
+        },
+        {
+            "name": "the options are not published",
+            "from": "    try { w.dataDomeOptions = options; } catch ( ex ) { }",
+            "to": "    void options;"
+        },
+        {
+            "name": "the page ddoptions are ignored",
+            "from": "    configure(asked);",
+            "to": "    void asked;"
+        },
+        {
+            "name": "check is not left callable",
+            "from": "    options.check = function(given) { configure(given); return this; };",
+            "to": "    options.check = ( ) => { };"
+        },
+        {
+            "name": "the endpoint is not derived from the tag src",
+            "from": "    if ( options.endpoint === 'https://api-js.datadome.co/js/' ) {\n        options.endpoint = endpointFrom(undefined);\n    }",
+            "to": "    void endpointFrom;"
+        },
+        {
+            "name": "a captcha page keeps its ajax listener path",
+            "from": "                options.ajaxListenerPath = null;",
+            "to": "                void 0;"
+        },
+        {
+            "name": "the ajax listener default is not their host",
+            "from": "        ajaxListenerPath: [ { url: host } ],",
+            "to": "        ajaxListenerPath: [ { url: '*' } ],"
+        },
+        {
+            "name": "the analytics exclusion is dropped",
+            "from": "        ajaxListenerPathExclusion: [ { url: 'https://www.google-analytics.com' } ],",
+            "to": "        ajaxListenerPathExclusion: null,"
+        },
+        {
+            "name": "their version is not theirs",
+            "from": "    const TAG_VERSION = '5.12.0';",
+            "to": "    const TAG_VERSION = '9.9.9';"
+        },
+        {
+            "name": "collectionEnabled answers the wrong way",
+            "from": "        collectionEnabled: true,",
+            "to": "        collectionEnabled: false,"
+        },
+        {
+            "name": "the session cookie name is not theirs",
+            "from": "        ddCookieSessionName: 'ddSession',",
+            "to": "        ddCookieSessionName: 'dd',"
+        },
+        {
+            "name": "the flags are not published",
+            "from": "            if ( w[name] === undefined ) { w[name] = flags[name]; }",
+            "to": "            void name;"
+        },
+        {
+            "name": "it does not say it processed the page",
+            "from": "        dataDomeProcessed: true,",
+            "to": "        dataDomeProcessed: false,"
+        },
+        {
+            "name": "it claims a captcha was displayed",
+            "from": "        DataDomeCaptchaDisplayed: false,",
+            "to": "        DataDomeCaptchaDisplayed: true,"
+        },
+        {
+            "name": "their telemetry is left behind",
+            "from": "    const MINE = [ 'datadome-det-a', 'datadome-det-d', 'datadome-jstag-ch',\n        'ddCookieCandidateDomain' ];",
+            "to": "    const MINE = [ ];"
+        },
+        {
+            "name": "every cookie goes, not only theirs",
+            "from": "    const theirs = name => MINE.indexOf(name) !== -1;",
+            "to": "    const theirs = name => typeof name === 'string';"
+        },
+        {
+            "name": "the stored referrer is left behind",
+            "from": "    const STORED = [ 'ddOriginalReferrer' ];",
+            "to": "    const STORED = [ ];"
+        },
+        {
+            "name": "the cookie clear forgets the domain",
+            "from": "                if ( domain !== '' ) { parts.push('domain=' + domain); }",
+            "to": "                void domain;"
+        },
+        {
+            "name": "the ready event goes to document instead of window",
+            "from": "            w.dispatchEvent(new w.CustomEvent(name, { detail: payload }));",
+            "to": "            doc.dispatchEvent(new w.CustomEvent(name,\n                { detail: payload, bubbles: true }));"
+        },
+        {
+            "name": "the event detail loses their context",
+            "from": "        payload.context = 'tags';",
+            "to": "        void payload;"
+        },
+        {
+            "name": "the ready event fires whether or not the page asked",
+            "from": "    if ( options.enableTagEvents === true ) {\n        fire(EVENTS.ready, {});\n    }",
+            "to": "    fire(EVENTS.ready, {});"
+        },
+        {
+            "name": "the ready event never fires",
+            "from": "    if ( options.enableTagEvents === true ) {\n        fire(EVENTS.ready, {});\n    }",
+            "to": "    void EVENTS;"
+        },
+        {
+            "name": "the captcha functions are exposed unasked",
+            "from": "    if ( options.exposeCaptchaFunction === true ) {",
+            "to": "    if ( options.exposeCaptchaFunction !== null ) {"
+        },
+        {
+            "name": "the captcha refusal reads as a success",
+            "from": "            fire(EVENTS.responseError, { reason: 'no-tag' });\n            return false;",
+            "to": "            return true;"
+        },
+        {
+            "name": "the captcha refusal is silent",
+            "from": "            fire(EVENTS.responseError, { reason: 'no-tag' });\n            return false;",
+            "to": "            return false;"
+        },
+        {
+            "name": "it walks over a tag that already ran",
+            "from": "    if ( processed ) {",
+            "to": "    if ( false ) {"
+        },
+        {
+            "name": "it wraps the page's fetch",
+            "from": "    taken = forget();",
+            "to": "    taken = forget();\n    try { const real = w.fetch; w.fetch = function(...a) { return real.apply(w, a); }; } catch ( ex ) { }"
+        },
+        {
+            "name": "it asks their endpoint for something",
+            "from": "    report(String(Date.now() - started) + 'ms');",
+            "to": "    try { const tag = doc.createElement('script'); tag.src = options.endpoint; doc.head.appendChild(tag); } catch ( ex ) { }\n    report(String(Date.now() - started) + 'ms');"
+        },
+        {
+            "name": "THE PASS GOES: the cookies are matched by prefix",
+            "from": "    const STORED = [ 'ddOriginalReferrer' ];\n    const theirs = name => MINE.indexOf(name) !== -1;",
+            "to": "    const STORED = [ 'ddOriginalReferrer' ];\n    const theirs = name => name.indexOf('datadome') === 0 ||\n        name.indexOf('ddSession') === 0;"
+        },
+        {
+            "name": "THE PASS GOES: the datadome cookie joins the list",
+            "from": "    const MINE = [ 'datadome-det-a', 'datadome-det-d', 'datadome-jstag-ch',\n        'ddCookieCandidateDomain' ];",
+            "to": "    const MINE = [ 'datadome', 'ddSession', 'datadome-det-a',\n        'datadome-det-d', 'datadome-jstag-ch', 'ddCookieCandidateDomain' ];"
+        }
+    ]
+}

@@ -1,0 +1,345 @@
+# extra/datadome.js
+
+Notes for the DataDome replacement. Read off one build, fetched
+2026-12-01:
+
+```
+js.datadome.co/tags.js    149075 bytes   version 5.12.0
+```
+
+Their own banner calls it "a cyberfraud solution to detect bot activity",
+and that is the thing to hold on to while reading the rest: this is an
+anti-bot client, so it is the same KIND of resource as
+[perimeterx](perimeterx.md) and not the same kind as
+[tealium](tealium.md).
+
+## Contents
+
+- [The two absolutes](#the-two-absolutes)
+- [What this is, and the rules](#what-this-is-and-the-rules)
+- [The whole page-facing api](#the-whole-page-facing-api)
+- [Their options, and where the defaults came from](#their-options-and-where-the-defaults-came-from)
+- [Their events](#their-events)
+- [Their records, and which of them is a person's pass](#their-records-and-which-of-them-is-a-persons-pass)
+- [What a page loses](#what-a-page-loses)
+- [The mutation sweep](#the-mutation-sweep)
+- [What is not done here](#what-is-not-done-here)
+
+## The two absolutes
+
+**Nothing is faked and no token is forged.** This answers their page-side
+api and collects nothing. It does not sign anything, does not solve
+anything, and does not try to look like a client that passed. There is no
+value anywhere in it that could stand in for a sensor payload or a pass -
+a test asserts the published surface carries no base64-shaped blob at all.
+A stub that tried to look like a passing client would be an evasion tool,
+and that is not what this is.
+
+**Never block the challenge.** `captcha-delivery.com` and `datado.me` are
+their two trusted origins, and the pair is theirs, read off
+`w.isTrustedOrigin`:
+
+```js
+c = [ "datado.me", "captcha-delivery.com" ]
+```
+
+Those hosts serve the page a real visitor needs in order to get past a
+block, and so does a served block page's own html. Blocking any of them
+turns a solvable challenge into a dead end for a person. A test walks
+every `||` rule in the resource header and fails if either name appears.
+
+## What this is, and the rules
+
+```
+||js.datadome.co/tags.js$script,redirect=datadome.js
+```
+
+A tenant can serve the same file from its own hostname, and their own
+`check()` says so - it reads `document.currentScript.src` and, when that
+is not under `js.datadome.co`, turns the `/tags.js` in it into `/js/` to
+find the collection endpoint. So a first-party host gets a line of its
+own, named:
+
+```
+||dd.example.com/tags.js$script,redirect=datadome.js
+```
+
+and there is deliberately no generic `/tags.js` form: that filename is far
+too common to wildcard, and a redirect that misfires replaces somebody
+else's script with this one.
+
+Their collection endpoint is a block rather than a redirect, and nothing
+on a challenge path reaches it:
+
+```
+||api-js.datadome.co/js/$xhr
+```
+
+On Chromium a redirect naming a user resource neither injects nor blocks,
+so pair it with `||js.datadome.co/tags.js`.
+
+**The trade this file cannot pay off, and which belongs in any list that
+carries the rule.** `tags.js` is also what renders an in-page challenge
+when a background fetch comes back blocked - it wraps `fetch` and
+`Request` to notice that. Replacing the tag means that no longer happens.
+A top-level navigation block still works, because their edge serves that
+as html, but a site that challenges people mid-session is a site to leave
+alone.
+
+## The whole page-facing api
+
+Smaller than it looks, and the first finding is the useful one:
+
+**`window.DataDomeJsTag` is an empty object.** Their bundle is
+`var DataDomeJsTag = (()=>{ ... return R })()` where `R` starts as `{}`
+and never has a property put on it - zero matches for `R.<name> =` in
+149KB. So no page can be calling a method on that global, and this file
+publishes `{}` to match. A mutation that gives it an `init` is killed,
+because inventing a member is as wrong as missing one.
+
+Everything therefore goes **in** through globals the page sets:
+
+```
+ddjskey             their client key
+ddoptions           the page's configuration
+ddCaptchaOptions    present only on their own challenge page
+ddCbh  ddm  _hsv    read by their tag, set by their own pages
+```
+
+and comes **out** through globals their tag sets:
+
+```
+DataDomeJsTag                               {} - see above
+dataDomeOptions                             the normalised configuration
+dataDomeProcessed                           their already-ran flag
+DataDomeCaptchaDisplayed                    false
+DataDomeResponseDisplayed                   false
+DataDomeServiceWorkerConnected              false
+dataDomeUnpartitionedCookieCleanupExecuted  true
+ddSbh                                       false
+ddShouldSkipFingerPrintReq                  true
+displayDataDomeCaptchaPage                  only when asked for
+displayDataDomeResponsePage                 only when asked for
+```
+
+plus the twelve `dd_*` events. `testJsData` is theirs too and is not
+published: it only exists on their own testing path.
+
+`fetch` and `Request` are **not** patched. Theirs wraps both; a
+replacement that wrapped them would be standing between a page and its own
+traffic for no gain. A test marks both globals before the resource runs
+and asserts the marks survive - jsdom has neither global, so comparing to
+`[native code]` would have asserted nothing.
+
+## Their options, and where the defaults came from
+
+Their `H()` constructor, property for property, in their order. Thirty of
+them:
+
+```js
+this.endpoint = "https://api-js.datadome.co/js/"
+this.version = v.version
+this.ajaxListenerPath = [ { url: document.location.host } ]
+this.ajaxListenerPathExclusion = [ { url: "https://www.google-analytics.com" } ]
+this.collectionPath = [ { url: "*" } ]
+this.collectionPathExclusion = null
+this.collectionEnabled = !0
+this.customParam = null
+this.exposeCaptchaFunction = !1
+this.abortAsyncOnChallengeDisplay = !0
+this.patternToRemoveFromReferrerUrl = null
+this.eventsTrackingEnabled = !0
+this.overrideAbortFetch = !0
+this.ddResponsePage = "origin"
+this.isSalesforce = !1
+this.disableAutoRefreshOnCaptchaPassed = !1
+this.enableTagEvents = !1
+this.withCredentials = !1
+this.overrideCookieDomain = !1
+this.dryRun = []
+this.sessionByHeader = !1
+this.ddCookieSessionName = "ddSession"
+this.enableServiceWorkerPlugin = !1
+this.deferSignals = !1
+this.replayAfterChallenge = !1
+this.enableCookieDomainFallback = !1
+this.readResponseHeadersByName = !1
+this.challengeLanguage = null
+this.challengeRoot = null
+this.profiling = I.DISABLED
+```
+
+All thirty are published at those values, `profiling` as the `0` their
+`Profiling.DISABLED` is. The page's `ddoptions` is taken over them, and
+`check()` is left on the object because theirs is and a page that
+reconfigures after load calls it.
+
+Two pieces of their `check()` are reproduced and one is not:
+
+- the endpoint derivation, above, because a page can read
+  `dataDomeOptions.endpoint` back;
+- dropping `ajaxListenerPath` to `null` when `window.ddCaptchaOptions`
+  exists and the page named no path of its own, which is their marker for
+  being on their own challenge page;
+- **not** `buildUrlPatternList`, their pattern normaliser. A list given as
+  a string, an object or an array is kept as the page wrote it. Nothing
+  here matches a url against it, and a page reading the value back sees
+  what it supplied.
+
+One addition that is not theirs: `dataDomeOptions.consentRR`, so a second
+copy of this file can tell itself from their tag. Their flag
+`dataDomeProcessed` is what both copies check first.
+
+## Their events
+
+From their own `dispatchEvent`:
+
+```js
+this.dispatchEvent = function (t, n) {
+    (n = n || {}).context = "tags",
+    t = "function" == typeof window.CustomEvent
+        ? new CustomEvent(t, { detail: n })
+        : ... initCustomEvent(t, !1, !1, n) ...,
+    t && window.dispatchEvent(t)
+}
+```
+
+So: **window**, a `CustomEvent`, `detail.context` always `"tags"`, and
+neither bubbling nor cancelable - the IE fallback passes `!1, !1` for
+exactly those two. A page listening on `document` hears nothing from
+theirs, and a test asserts it hears nothing from this either. That
+distinction is in CLAUDE.md for a reason: a test that listens on `window`
+cannot tell the two apart, so this one listens on both.
+
+The twelve names, from their `eventNames`:
+
+```
+ready               dd_ready
+posting             dd_post
+posted              dd_post_done
+blocked             dd_blocked
+responseDisplayed   dd_response_displayed
+responseError       dd_response_error
+responsePassed      dd_response_passed
+responseUnload      dd_response_unload
+captchaDisplayed    dd_captcha_displayed
+captchaError        dd_captcha_error
+captchaPassed       dd_captcha_passed
+replayRequest       dd_replay_request
+```
+
+Only `dd_ready` is fired, and only when the page set `enableTagEvents` -
+which is how theirs gates it, at the end of its bootstrap. The other
+eleven describe things that did not happen here, and firing one would be
+a lie a page can act on. `dd_response_error` is the one exception, and it
+is fired on the honest occasion: see below.
+
+## Their records, and which of them is a person's pass
+
+This is the part to get right, and it is the same shape as PerimeterX's
+`_px3`.
+
+**Left exactly as found:**
+
+```
+datadome          where a passed challenge lives
+ddSession         and anything prefixed with it - where the pass lives
+ddSession_<...>   when a tenant runs sessionByHeader
+```
+
+Clearing `datadome` costs a person their pass and sends them back to the
+captcha they already solved.
+
+**What actually protects it is that the list names its cookies one by
+one.** An explicit list cannot match what is not in it. A second guard
+was written first - a `KEEP` predicate spelling out `datadome` and
+`ddSession` - and the sweep proved it was dead code: forcing it to return
+false changed nothing, because neither name is in the taken list anyway.
+It is gone, and the two mutations in its place are the realistic
+mistakes - switching to a `datadome*` prefix match, or adding the cookie
+to the list - both of which really do clear the pass and are both killed.
+
+**Taken:**
+
+```
+cookies         datadome-det-a, datadome-det-d, datadome-jstag-ch,
+                ddCookieCandidateDomain
+web storage     ddOriginalReferrer, which their tag keeps in sessionStorage
+```
+
+Cleared at every domain suffix of the host, as `tealium.js` does, because
+an expiry written without a domain does not remove a cookie set on
+`.example.com`.
+
+Named rather than prefixed, deliberately: a `datadome*` prefix sweep
+would take the `datadome` cookie itself, which is the one thing that must
+not go. The cookies are cleared at every domain suffix, and a test seeds
+one on `.example.com` so that the domain on the expiry is load-bearing
+rather than decorative - a path-only expiry leaves such a cookie exactly
+where it was.
+
+## What a page loses
+
+- **An in-page challenge is no longer rendered.** The big one; see the
+  rules section. `displayDataDomeCaptchaPage` and
+  `displayDataDomeResponsePage` are published when
+  `exposeCaptchaFunction` asks for them, and they answer **`false`** and
+  fire `dd_response_error` rather than doing nothing. A no-op returning
+  `undefined` would read as success to a page that checks; answering
+  false and firing their own error event is the truthful report that
+  nothing was shown.
+- **No bot signal reaches them**, which is the point of blocking it, and
+  means a site relying on the tag for its own fraud decisions makes that
+  decision without it. That is a reason to be careful where the rule is
+  applied, not a defect in the file.
+- **Nothing is replayed after a challenge.** `replayAfterChallenge` is
+  published and honoured as a value; there is no request layer to replay.
+
+What a page KEEPS: every global exists with their value, `ddoptions` is
+read and normalised, `check()` still works, `dd_ready` still fires for a
+page whose own code waits on it, and `fetch` is the page's own.
+
+## The mutation sweep
+
+`node tools/mutate.mjs datadome` - 31 mutations, 22 tests. Two are the
+failure this resource would be judged on:
+
+```
+THE PASS GOES: the cookies are matched by prefix
+THE PASS GOES: the datadome cookie joins the list
+```
+
+Both are killed by tests that seed a solved challenge and assert it
+survives.
+
+**The first sweep had four survivors and every one was a test that could
+not see what it named**, which is worth recording because two of them
+were the pass:
+
+- the original pair of pass mutations were equivalents. They broke a
+  `KEEP` guard that an explicit allow-list had already made redundant, so
+  the tests passed with it and without it. The guard is gone and the
+  mutations now break the list itself.
+- the endpoint derivation could not be reached at all: an inline script
+  has no `src`, so `document.currentScript.src` was always the fallback.
+  The test now shadows `currentScript` and checks all three branches -
+  their host, a first-party host, and a page naming its own endpoint.
+- the domain on the cookie expiry did nothing in the fixture, because
+  every seeded cookie was host-only and `path=/` alone clears those. One
+  is now seeded on `.example.com`.
+
+## What is not done here
+
+- **No filter list ships with this.** `extra/` resources are not wired
+  into `filters/`; the rules above are for whoever adds them to a list.
+- **Their url-pattern matcher is not reproduced.** See the options
+  section. Nothing here matches a url, so the normaliser would be
+  machinery with no caller.
+- **The service worker plugin is not stood up.**
+  `enableServiceWorkerPlugin` is published as `false` and
+  `DataDomeServiceWorkerConnected` as `false`; nothing registers a worker.
+- **No site was field-tested.** One build was read, the behaviour was
+  reproduced in jsdom against their own documented globals, and the 22
+  tests say what that covers. A HAR from a site that challenges a visitor
+  mid-session is the thing that would settle how much the lost in-page
+  challenge actually costs.

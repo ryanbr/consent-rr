@@ -1,0 +1,372 @@
+/*******************************************************************************
+
+    consent-rr - cookie-consent resource replacements for uBlock Origin
+    Copyright (C) 2026-present ryanbr
+    SPDX-License-Identifier: GPL-3.0-or-later
+
+    extra/datadome.js is not a cookie-consent resource and is not built into
+    dist/, so it is read from extra/ - but still through parseResources, so
+    the uBO line rules that drop the header are exercised the way they ship.
+
+    Every expectation was read off one build: js.datadome.co/tags.js,
+    149075 bytes, version 5.12.0. See extra/datadome.md.
+
+*/
+
+import { strict as assert } from 'node:assert';
+import * as fs from 'node:fs/promises';
+import * as path from 'node:path';
+import { before, describe, it } from 'node:test';
+import { JSDOM, VirtualConsole } from 'jsdom';
+import { parseResources, settle } from './helpers.mjs';
+
+const HERE = path.join(import.meta.dirname, '..', 'extra', 'datadome.js');
+let code = '';
+
+before(async ( ) => {
+    code = parseResources(await fs.readFile(HERE, 'utf8')).get('datadome.js');
+    assert.ok(typeof code === 'string' && code.length !== 0);
+});
+
+const boot = (options = {}) => new JSDOM(
+    '<!DOCTYPE html><html><head>' + (options.before || '') +
+    '<script>' + code + '</script>' + (options.after || '') +
+    '</head><body>' + (options.body || '<p id="content">x</p>') +
+    '</body></html>',
+    {
+        runScripts: 'dangerously',
+        url: options.url || 'https://shop.example.com/cart',
+        virtualConsole: new VirtualConsole(),
+    }
+);
+const win = (options = {}) => boot(options).window;
+
+/******************************************************************************/
+
+describe('datadome, the surface it publishes', ( ) => {
+
+    it('publishes an EMPTY tag object, because theirs is empty', ( ) => {
+        // Their bundle returns the module registry R and never puts a
+        // property on it, so a page cannot be calling a method on it.
+        const w = win();
+        assert.equal(typeof w.DataDomeJsTag, 'object');
+        assert.equal(Object.keys(w.DataDomeJsTag).length, 0);
+    });
+
+    it('publishes their options, every default at their value', ( ) => {
+        const w = win();
+        const o = w.dataDomeOptions;
+        assert.equal(o.version, '5.12.0');
+        assert.equal(o.endpoint, 'https://api-js.datadome.co/js/');
+        assert.equal(o.collectionEnabled, true);
+        assert.equal(o.eventsTrackingEnabled, true);
+        assert.equal(o.overrideAbortFetch, true);
+        assert.equal(o.abortAsyncOnChallengeDisplay, true);
+        assert.equal(o.ddResponsePage, 'origin');
+        assert.equal(o.ddCookieSessionName, 'ddSession');
+        assert.equal(o.exposeCaptchaFunction, false);
+        assert.equal(o.enableTagEvents, false);
+        assert.equal(o.sessionByHeader, false);
+        assert.equal(o.enableServiceWorkerPlugin, false);
+        assert.equal(o.profiling, 0);
+        assert.equal(o.customParam, null);
+        assert.equal(o.challengeRoot, null);
+        assert.equal(o.dryRun.length, 0);
+        // Their two url-pattern defaults.
+        assert.equal(o.ajaxListenerPath[0].url, 'shop.example.com');
+        assert.equal(o.ajaxListenerPathExclusion[0].url,
+            'https://www.google-analytics.com');
+        assert.equal(o.collectionPath[0].url, '*');
+        assert.equal(o.collectionPathExclusion, null);
+    });
+
+    it('takes the page ddoptions over the defaults, and keeps check', ( ) => {
+        const w = win({ before: '<script>window.ddjskey = "ABCDEF";' +
+            'window.ddoptions = { enableTagEvents: true,' +
+            ' ddCookieSessionName: "mySession", withCredentials: true };' +
+            '</script>' });
+        assert.equal(w.dataDomeOptions.enableTagEvents, true);
+        assert.equal(w.dataDomeOptions.ddCookieSessionName, 'mySession');
+        assert.equal(w.dataDomeOptions.withCredentials, true);
+        // Theirs leaves check() on the object for a later reconfigure.
+        assert.equal(typeof w.dataDomeOptions.check, 'function');
+        w.dataDomeOptions.check({ dryRun: [ 1 ] });
+        assert.equal(w.dataDomeOptions.dryRun.length, 1);
+    });
+
+    it('derives the endpoint off the tag src, as their check does', ( ) => {
+        // Their rule: a src under js.datadome.co answers api-js, and any
+        // other host turns its own /tags.js into /js/. An inline script
+        // has no src, so currentScript is shadowed to exercise it - that
+        // branch is unreachable in this harness otherwise, and a mutation
+        // of it survived until this was written.
+        const firstParty = win({ before: '<script>' +
+            'Object.defineProperty(document, "currentScript", {' +
+            '  get: function() {' +
+            '    return { src: "https://dd.example.com/tags.js" }; } });' +
+            'window.ddoptions = {};</script>' });
+        assert.equal(firstParty.dataDomeOptions.endpoint,
+            'https://dd.example.com/js/');
+        // Their own host answers their collection endpoint.
+        const theirs = win({ before: '<script>' +
+            'Object.defineProperty(document, "currentScript", {' +
+            '  get: function() {' +
+            '    return { src: "https://js.datadome.co/tags.js" }; } });' +
+            'window.ddoptions = {};</script>' });
+        assert.equal(theirs.dataDomeOptions.endpoint,
+            'https://api-js.datadome.co/js/');
+        // And a page naming one keeps it.
+        const given = win({ before: '<script>window.ddoptions = {' +
+            ' endpoint: "https://dd.example.com/js/" };</script>' });
+        assert.equal(given.dataDomeOptions.endpoint,
+            'https://dd.example.com/js/');
+    });
+
+    it('drops ajaxListenerPath on a captcha page, as theirs does', ( ) => {
+        // ddCaptchaOptions is the marker for their own challenge page.
+        const w = win({ before: '<script>window.ddCaptchaOptions = {};' +
+            'window.ddoptions = {};</script>' });
+        assert.equal(w.dataDomeOptions.ajaxListenerPath, null);
+    });
+
+    it('publishes the flags their own code sets', ( ) => {
+        const w = win();
+        assert.equal(w.dataDomeProcessed, true);
+        assert.equal(w.DataDomeCaptchaDisplayed, false);
+        assert.equal(w.DataDomeResponseDisplayed, false);
+        assert.equal(w.DataDomeServiceWorkerConnected, false);
+        assert.equal(w.ddShouldSkipFingerPrintReq, true);
+        assert.equal(w.ddSbh, false);
+    });
+
+});
+
+describe('datadome, what a person must not lose', ( ) => {
+
+    const seeded = {
+        before: '<script>' +
+            'document.cookie = "datadome=PASSEDCHALLENGETOKEN; path=/";' +
+            'document.cookie = "ddSession=sessionpass; path=/";' +
+            'document.cookie = "ddSession_abc=morepass; path=/";' +
+            'document.cookie = "datadome-det-a=telemetry; path=/";' +
+            'document.cookie = "datadome-det-d=telemetry; path=/;' +
+            ' domain=example.com";' +
+            'document.cookie = "datadome-jstag-ch=telemetry; path=/";' +
+            'document.cookie = "_ga=GA1.2.3; path=/";' +
+            'sessionStorage.setItem("ddOriginalReferrer", "https://x/");' +
+            'sessionStorage.setItem("keepme", "keep");' +
+            '</script>',
+    };
+
+    it('LEAVES the datadome cookie exactly as found', ( ) => {
+        // It is where a passed challenge lives. Clearing it costs a person
+        // their pass and sends them back to the captcha.
+        const w = win(seeded);
+        const held = String(w.document.cookie);
+        assert.ok(held.includes('datadome=PASSEDCHALLENGETOKEN'), held);
+    });
+
+    it('leaves ddSession and its prefixed copies, for the same reason', ( ) => {
+        const w = win(seeded);
+        const held = String(w.document.cookie);
+        assert.ok(held.includes('ddSession=sessionpass'), held);
+        assert.ok(held.includes('ddSession_abc=morepass'), held);
+    });
+
+    it('takes their telemetry, and nothing of anybody else', ( ) => {
+        const w = win(seeded);
+        const held = String(w.document.cookie);
+        assert.equal(held.includes('datadome-det-a'), false, held);
+        // That one was set on .example.com, so clearing it needs the
+        // domain on the expiry - a path-only expiry leaves it.
+        assert.equal(held.includes('datadome-det-d'), false, held);
+        assert.equal(held.includes('datadome-jstag-ch'), false, held);
+        assert.ok(held.includes('_ga=GA1.2.3'), held);
+        assert.equal(w.sessionStorage.getItem('ddOriginalReferrer'), null);
+        assert.equal(w.sessionStorage.getItem('keepme'), 'keep');
+    });
+
+    it('says what it took on the console line', ( ) => {
+        const dom = new JSDOM(
+            '<!DOCTYPE html><html><head>' + seeded.before +
+            '<script>console.info = function(t) { window.said = t; };</script>' +
+            '<script>' + code + '</script></head><body></body></html>',
+            { runScripts: 'dangerously', url: 'https://shop.example.com/cart',
+              virtualConsole: new VirtualConsole() });
+        const line = String(dom.window.said || '');
+        assert.ok(line.startsWith('[consent-rr] datadome '), line);
+        assert.ok(line.includes('tag=5.12.0'), line);
+        assert.ok(line.includes('cleared=3'), line);
+        assert.ok(line.includes('storage=1'), line);
+    });
+
+});
+
+describe('datadome, what it must not do', ( ) => {
+
+    it('asks for nothing and registers nothing', async ( ) => {
+        const w = win();
+        let images = 0;
+        const RealImage = w.Image;
+        w.Image = function() { images += 1; return new RealImage(); };
+        await settle();
+        assert.equal(w.document.querySelectorAll('script[src]').length, 0);
+        assert.equal(w.document.querySelectorAll('iframe').length, 0);
+        assert.equal(images, 0);
+        // Nothing was written anywhere.
+        assert.equal(w.document.cookie, '');
+        assert.equal(w.localStorage.length, 0);
+        assert.equal(w.sessionStorage.length, 0);
+    });
+
+    it('leaves fetch and Request alone, where theirs wraps both', ( ) => {
+        // Theirs patches window.fetch and window.Request to add a header
+        // and to notice a blocked response. A replacement standing between
+        // a page and its own traffic buys nothing.
+        // Marked rather than compared to [native code]: this jsdom has
+        // neither global, so an identity check is the portable assertion
+        // and it is the one that matters anyway.
+        const w = win({ before: '<script>' +
+            'window.fetch = function marker() {};' +
+            'window.Request = function marker() {};' +
+            'window.fetchWas = window.fetch;' +
+            'window.requestWas = window.Request;' +
+            '</script>' });
+        assert.equal(w.fetch, w.fetchWas, 'fetch was wrapped');
+        assert.equal(w.Request, w.requestWas, 'Request was wrapped');
+    });
+
+    it('forges nothing: no token, no signature, no id', ( ) => {
+        // The whole surface is config and flags. Nothing here produces a
+        // value that could stand in for a sensor payload or a pass.
+        const w = win();
+        const held = JSON.stringify(w.dataDomeOptions);
+        assert.equal(/[A-Za-z0-9+/]{40,}={0,2}/.test(held), false, held);
+        assert.equal(w.document.cookie, '');
+    });
+
+});
+
+describe('datadome, their events', ( ) => {
+
+    it('fires dd_ready on WINDOW with their detail, when asked', async ( ) => {
+        // Their dispatchEvent is window.dispatchEvent(new CustomEvent(
+        // name, { detail: payload })) with payload.context = "tags".
+        const w = win({ before: '<script>' +
+            'window.heardOnWindow = null; window.heardOnDocument = null;' +
+            'window.addEventListener("dd_ready", function(e) {' +
+            '  window.heardOnWindow = e.detail; });' +
+            'document.addEventListener("dd_ready", function(e) {' +
+            '  window.heardOnDocument = e.detail; });' +
+            'window.ddoptions = { enableTagEvents: true };' +
+            '</script>' });
+        await settle();
+        assert.equal(typeof w.heardOnWindow, 'object');
+        assert.equal(w.heardOnWindow.context, 'tags');
+        // Theirs does not reach a document listener either: the event is
+        // dispatched AT window and does not bubble down.
+        assert.equal(w.heardOnDocument, null);
+    });
+
+    it('stays silent when the page did not ask for events', async ( ) => {
+        const w = win({ before: '<script>window.heard = 0;' +
+            'window.addEventListener("dd_ready", function() {' +
+            '  window.heard += 1; });</script>' });
+        await settle();
+        assert.equal(w.heard, 0);
+    });
+
+});
+
+describe('datadome, the challenge', ( ) => {
+
+    it('exposes the captcha functions only when the page asked', ( ) => {
+        const off = win();
+        assert.equal(off.displayDataDomeCaptchaPage, undefined);
+        assert.equal(off.displayDataDomeResponsePage, undefined);
+        const on = win({ before: '<script>window.ddoptions =' +
+            ' { exposeCaptchaFunction: true };</script>' });
+        assert.equal(typeof on.displayDataDomeCaptchaPage, 'function');
+        assert.equal(typeof on.displayDataDomeResponsePage, 'function');
+    });
+
+    it('renders no challenge and says so, rather than pretending', async ( ) => {
+        // A challenge comes from their trusted origins and is not a thing
+        // a replacement can stand in for. So it answers false and fires
+        // their own responseError, which is the truthful event - a no-op
+        // returning undefined would read as success.
+        const w = win({ before: '<script>' +
+            'window.errors = [];' +
+            'window.addEventListener("dd_response_error", function(e) {' +
+            '  window.errors.push(e.detail.context); });' +
+            'window.ddoptions = { exposeCaptchaFunction: true };' +
+            '</script>' });
+        const answered = w.displayDataDomeCaptchaPage('<html>blocked</html>');
+        await settle();
+        assert.equal(answered, false);
+        assert.deepEqual([ ...w.errors ], [ 'tags' ]);
+        // And nothing was put in the page.
+        assert.equal(w.document.querySelectorAll('iframe').length, 0);
+        assert.equal(w.document.getElementById('content').textContent, 'x');
+    });
+
+});
+
+describe('datadome, standing down', ( ) => {
+
+    it('leaves a real tag that already ran alone', ( ) => {
+        const theirs = '<script>window.dataDomeProcessed = true;' +
+            'window.dataDomeOptions = { version: "5.11.0", mine: true };' +
+            'window.DataDomeJsTag = { theirs: 1 };</script>';
+        const w = win({ before: theirs });
+        assert.equal(w.dataDomeOptions.version, '5.11.0');
+        assert.equal(w.dataDomeOptions.mine, true);
+        assert.equal(w.dataDomeOptions.consentRR, undefined);
+        assert.equal(w.DataDomeJsTag.theirs, 1);
+    });
+
+    it('leaves its own first copy standing', ( ) => {
+        const w = win({ after: '<script>' + code + '</script>' });
+        assert.equal(w.dataDomeOptions.consentRR.length !== 0, true);
+        assert.equal(w.dataDomeProcessed, true);
+    });
+
+});
+
+describe('filters, datadome', ( ) => {
+
+    let rules = [];
+
+    before(async ( ) => {
+        const text = await fs.readFile(HERE, 'utf8');
+        rules = text.split('\n')
+            .map(line => line.replace(/^\/\/\s*/, '').trim())
+            .filter(line => line.startsWith('||'));
+    });
+
+    it('leads with the redirect on their tag', ( ) => {
+        const redirects = rules.filter(rule => rule.includes('redirect='));
+        assert.equal(redirects.length, 2);
+        assert.ok(rules.indexOf(redirects[0]) === 0, 'the redirect moved down');
+        for ( const rule of redirects ) {
+            assert.ok(rule.endsWith('$script,redirect=datadome.js'), rule);
+        }
+        assert.equal(redirects[0], '||js.datadome.co/tags.js$script,redirect=datadome.js');
+    });
+
+    it('never names a challenge origin', ( ) => {
+        // captcha-delivery.com and datado.me are their trusted origins and
+        // serve what a real visitor needs to get past a block.
+        for ( const rule of rules ) {
+            assert.equal(rule.includes('captcha-delivery'), false, rule);
+            assert.equal(rule.includes('datado.me'), false, rule);
+        }
+    });
+
+    it('offers a plain block for Chromium, with no option at all', ( ) => {
+        const blocks = rules.filter(rule => rule.includes('$') === false);
+        assert.equal(blocks.length, 1, 'the Chromium rule moved');
+        assert.equal(blocks[0], '||js.datadome.co/tags.js');
+    });
+
+});
