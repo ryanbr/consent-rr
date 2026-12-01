@@ -1124,6 +1124,12 @@
                 try { fn(); } catch ( ex ) { report(ex); }
             });
         },
+        // The one member the OLDER gateway generation published and the
+        // newer ones dropped - theirs filtered its list down to what the
+        // active consent allows, and nothing is allowed here either way.
+        // Its slot is theirs: the older literal has it immediately before
+        // getList.
+        getFilteredList: ( ) => gateway.getList(),
         getList: ( ) => {
             // Their defaultCategory is the always-allowed bucket, and on a
             // whitelist tenant their own code seeds it with the page's host

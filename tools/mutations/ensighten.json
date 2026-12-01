@@ -422,6 +422,11 @@
             "name": "the environment carries no condition at all",
             "from": "        condition: null,",
             "to": "    "
+        },
+        {
+            "name": "the older generation's getFilteredList is not published",
+            "from": "        getFilteredList: ( ) => gateway.getList(),",
+            "to": "        getFilteredListGone: ( ) => gateway.getList(),"
         }
     ]
 }

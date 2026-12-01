@@ -122,16 +122,21 @@ reportException reportedAlerts reportedErrors sampleBeacon scDataObj
 setCurrentDeploymentId setCurrentRuleId setPageSpecificDataDefinitionIds
 setVariable testAll triggerEvent unobtrusiveAddEvent`.split(/\s+/);
 
-// The fifty-four their gateway copies onto Bootstrapper.gateway, in the
-// order the object literal that does it declares them. Both builds publish
-// this list identically, at two different gateway versions.
+// What their gateway copies onto Bootstrapper.gateway, in the order the
+// object literal that does it declares them - plus getFilteredList, which
+// only the oldest generation published, in the slot that one gives it.
+// Three generations across the thirteen builds read: 38 members on a build
+// generated in March 2023, 53 at gateway 2.3.810 and 2.3.812, and 54 from
+// 2.3.821 on. getFilteredList is the one member the older one has and the
+// newer ones do not, so the union is 55.
 const GATEWAY = `templateManager environment environmentExists
 getActiveEnvironment getActiveLocale getAvailableLocales getCookie
 getCookieTypes getCookieDomain getCookieDomainPath getVersion openBanner
 closeBanner openModal closeModal openGpcNotification closeGpcNotification
 openDoNotSellModal openRequestDataModal openDeleteDataModal sendCCPAEvent
 registerEnvironmentChangeCallback registerConsentChangeCallback
-registerOnAfterInitCallback getList isWhitelist resetEnvironment saveTcf
+registerOnAfterInitCallback getFilteredList getList isWhitelist
+resetEnvironment saveTcf
 setConsentStatus setConsentStatuses setCookie setCookies setCookieDomain
 setCookieDomainPath setCookieRetentionPeriod setEnvironment setOpenModal
 setOpenBanner flushReports getInteractedTags getConsentStatus
@@ -170,9 +175,16 @@ describe('ensighten, the two surfaces it publishes', ( ) => {
         }
     });
 
-    it('carries their fifty-four gateway members, in their order', ( ) => {
+    it('carries every gateway member of three generations', ( ) => {
         const { B } = boot();
         assert.deepEqual(Object.keys(B.gateway), GATEWAY);
+        assert.equal(GATEWAY.length, 55);
+        // The older generation's one, which the newer ones dropped.
+        assert.equal(typeof B.gateway.getFilteredList, 'function');
+        assert.deepEqual(
+            JSON.parse(JSON.stringify(B.gateway.getFilteredList())),
+            JSON.parse(JSON.stringify(B.gateway.getList()))
+        );
     });
 
     it('reads the tenant off the url uBO redirected', ( ) => {

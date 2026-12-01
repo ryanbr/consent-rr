@@ -755,6 +755,59 @@ could have recorded.
   before taking the global as an object, which is the trap `zdconsent` and
   `datadome` each have a line about.
 
+## Thirteen builds, and five of them have no gateway at all
+
+Ten more urls, eight of them live, two more `//HTTP:default`. They change
+the picture in one important way and confirm everything else.
+
+**Five of the eight live builds carry no privacy gateway**: `choozle/17872`,
+`choozle/21580`, `cq-strategus/pensacola_airport`, `delta/wadprod` and
+`hearst/jumpstartauto` are 45kB to 118kB of tag manager and tenant tags, with
+no gateway bundle, no `ensClientConfig`, no `Bootstrapper.gateway`, no
+`enswatch`, no patched `fetch`, and no `_ENSIGHTEN_PRIVACY_` anywhere. Over
+all thirteen live builds read: **eight have the gateway, five do not.**
+
+So `Bootstrapper.gateway` is not universal, and this file publishes it on
+every tenant. That is a deliberate trade with a cost on the five: a page
+that feature-detects `if (Bootstrapper.gateway)` on a tag-manager-only
+tenant takes the privacy path where theirs would not have, and the same goes
+for `window.ensClientConfig`. The alternative is worse in both directions -
+not publishing it breaks the eight outright, and there is nothing on the
+page that says which kind of tenant it is: it is not in the url, not in
+`isPublic`, not in the publish path (`symantec/avast_web` is `isPublic:0`
+and has a gateway; `choozle/17872` is `isPublic:0` and has none), and the
+only in-page signal, a visitor's own record, exists on a returning visitor
+only and would make the API appear and disappear between visits. So it is
+published on all, and said out loud here rather than found later.
+
+**And there is a third gateway generation.** `underworks/en`, generated in
+March 2023, carries a gateway with no `privacy-gateway-x.y.z` banner, an
+older webpack shape, and a `Bootstrapper.gateway` of **38 members**. It is
+not a subset: it publishes `getFilteredList`, which none of the newer ones
+do. So the three generations are 38 members (2023), 53 (2.3.810, 2.3.812)
+and 54 (2.3.821, 2.3.824, 2.3.827, 2.3.832), and the union is **55**. That
+is what this file publishes now, with `getFilteredList` in the slot the
+older literal gives it, immediately before `getList`. The older generation
+also never calls `onAfterInitInternal` - that hook is newer-only - and its
+`environment` is a plain value rather than an accessor.
+
+What the eight confirm:
+
+- **The core union holds at 70 names across all thirteen builds**, which now
+  span seven bootstrap versions and six years: `v5_20200514`,
+  `v8_20220915`, `v9_20230706`, `v11`, `v13`, `v14`. Not one member outside
+  the union, on any of them.
+- **`isPublic` tracks the publish path on twelve of twelve** where it is
+  present: 1 on every `prod` path, 0 on every named one.
+- **`Bootstrapper.dataDefinitionIds = []` is in twelve of thirteen.** The
+  one without it is `hearst/jumpstartauto`, a v14 build whose core assigns
+  the array itself - so the wrapper line is belt and braces on the builds
+  that do not need it and the repair on the v9 one that does.
+- **No new global, no IAB api, one `resize` event per build.**
+  `window.RedirectURL` on `rws`, `Bootstrapper.calculateCookieDomain` on
+  `rws` and `window.Bootstrapper = window.Bootstrapper || {}` on `RSA` are
+  all that tenant's own tag code.
+
 ## What the second re-review found
 
 A third pass, this time with five builds to scan rather than two, looking
@@ -944,7 +997,7 @@ that answer `//HTTP:default`. What they moved:
 
 ## The mutation sweep
 
-84 mutations, all killed. The ones worth naming, because each pins a
+85 mutations, all killed. The ones worth naming, because each pins a
 decision rather than a line:
 
 - the two that invent or hide a member (`version` published; a private
