@@ -1,6 +1,6 @@
 name: mutate
 
-# Mutation testing for the three hand-maintained resources under extra/. Each
+# Mutation testing for the hand-maintained resources under extra/. Each
 # mutation breaks the resource one substitution at a time and asks whether its
 # test file notices; a survivor means a test is not testing what it names.
 #
@@ -19,6 +19,7 @@ on:
       - 'test/adobe-launch.test.mjs'
       - 'test/cxense.test.mjs'
       - 'test/datadome.test.mjs'
+      - 'test/ensighten.test.mjs'
       - 'test/vwo.test.mjs'
       - 'test/application-insights.test.mjs'
       - 'test/fingerprint-probe.test.mjs'
@@ -38,6 +39,7 @@ on:
       - 'test/adobe-launch.test.mjs'
       - 'test/cxense.test.mjs'
       - 'test/datadome.test.mjs'
+      - 'test/ensighten.test.mjs'
       - 'test/vwo.test.mjs'
       - 'test/application-insights.test.mjs'
       - 'test/fingerprint-probe.test.mjs'
@@ -73,7 +75,7 @@ jobs:
       # whether optimizely is still clean.
       fail-fast: false
       matrix:
-        resource: [adobe-launch, application-insights, cxense, datadome, fingerprint-probe, optimizely, perimeterx, tealium, vwo]
+        resource: [adobe-launch, application-insights, cxense, datadome, ensighten, fingerprint-probe, optimizely, perimeterx, tealium, vwo]
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-node@v7

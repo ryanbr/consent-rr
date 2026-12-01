@@ -1,0 +1,342 @@
+{
+    "resource": "extra/ensighten.js",
+    "test": "test/ensighten.test.mjs",
+    "expected": {},
+    "mutations": [
+        {
+            "name": "the stub does not stand down for a real Bootstrapper",
+            "from": "    if ( standing !== undefined &&\n        typeof standing.bindImmediate === 'function' ) {\n        return;\n    }",
+            "to": "    if ( false ) {\n        return;\n    }"
+        },
+        {
+            "name": "an element with their id is adopted as the global",
+            "from": "        try { if ( typeof value.nodeType === 'number' ) { return false; } }\n        catch ( ex ) { return false; }",
+            "to": "        try { void value.nodeType; } catch ( ex ) { return false; }"
+        },
+        {
+            "name": "the global is not published",
+            "from": "    try { w[ensightenOptions.ns] = core; } catch ( ex ) { }",
+            "to": "    void core;"
+        },
+        {
+            "name": "their registry is not published",
+            "from": "        w[ensightenOptions.registryNs][ensightenOptions.ns] = core;",
+            "to": "        void core;"
+        },
+        {
+            "name": "the browser-supported global is not set",
+            "from": "            w.ensBrowserSupported = true;",
+            "to": "            void 0;"
+        },
+        {
+            "name": "the client config is not published",
+            "from": "        if ( w.ensClientConfig === undefined ) { w.ensClientConfig = config; }",
+            "to": "        void config;"
+        },
+        {
+            "name": "the gateway is not attached",
+            "from": "    core.gateway = gateway;",
+            "to": "    void gateway;"
+        },
+        {
+            "name": "the hooks object is not created",
+            "from": "    if ( isBag(core.privacy) === false ) { core.privacy = {}; }",
+            "to": "    void 0;"
+        },
+        {
+            "name": "a member theirs does not have is published",
+            "from": "    Object.assign(core, {\n        ensightenOptions: ensightenOptions,",
+            "to": "    Object.assign(core, {\n        version: CORE,\n        ensightenOptions: ensightenOptions,"
+        },
+        {
+            "name": "one of their private members is published",
+            "from": "        Alert: Alert,\n        new_fArray: newArray,",
+            "to": "        Alert: Alert,\n        DependencyNotAvailableException:\n            DependencyNotAvailableException,\n        new_fArray: newArray,"
+        },
+        {
+            "name": "their consent manager is left off the gateway",
+            "from": "    gateway.googleConsentManager = googleConsentManager;",
+            "to": "    void googleConsentManager;"
+        },
+        {
+            "name": "the tenant is not read off the element",
+            "from": "    const from = identify();",
+            "to": "    const from = 'none';"
+        },
+        {
+            "name": "the two-segment form does not default to prod",
+            "from": "        publishPath = rest.length > 1 ? rest[1] : 'prod';",
+            "to": "        publishPath = rest[1];"
+        },
+        {
+            "name": "the scan fallback is dropped",
+            "from": "            const tags = doc.querySelectorAll('script[src*=\"Bootstrap.js\"]');",
+            "to": "            const tags = [];"
+        },
+        {
+            "name": "a client id is fabricated",
+            "from": "        clientId: -1,",
+            "to": "        clientId: 2841,"
+        },
+        {
+            "name": "their sampling seed is changed",
+            "from": "        beaconSamplingSeedValue: 11,",
+            "to": "        beaconSamplingSeedValue: -1,"
+        },
+        {
+            "name": "the category vocabulary loses the names one tenant uses",
+            "from": "        'Performance', 'Functional', 'Social Media',",
+            "to": "    "
+        },
+        {
+            "name": "a category only the visitor's record names is dropped",
+            "from": "            out.push(type);",
+            "to": "            void type;"
+        },
+        {
+            "name": "getCookie hands back a yes",
+            "from": "        getCookie: type => isCategory(type) ? '0' : undefined,",
+            "to": "        getCookie: type => isCategory(type) ? '1' : undefined,"
+        },
+        {
+            "name": "getCookie answers for a name that is not a category",
+            "from": "        getCookie: type => isCategory(type) ? '0' : undefined,",
+            "to": "        getCookie: type => '0',"
+        },
+        {
+            "name": "a category answers consented",
+            "from": "    const statusOf = type => ({ categoryEnabled: false, tags: [] });",
+            "to": "    const statusOf = type => ({ categoryEnabled: true, tags: [] });"
+        },
+        {
+            "name": "the preferences answer consented",
+            "from": "            for ( const type of cookieTypes ) { out[type] = '0'; }",
+            "to": "            for ( const type of cookieTypes ) { out[type] = '1'; }"
+        },
+        {
+            "name": "an after-init callback is never called",
+            "from": "            later(( ) => {\n                try { fn(); } catch ( ex ) { report(ex); }\n            });",
+            "to": "            void fn;"
+        },
+        {
+            "name": "the gateway version is wrong",
+            "from": "        getVersion: ( ) => GATEWAY,",
+            "to": "        getVersion: ( ) => '',"
+        },
+        {
+            "name": "their retention default is changed",
+            "from": "    const RETENTION = 31536000000;",
+            "to": "    const RETENTION = 2592000000;"
+        },
+        {
+            "name": "the cookie domain is not computed",
+            "from": "    cookieDomain = domainOf();",
+            "to": "    cookieDomain = '';"
+        },
+        {
+            "name": "a whitelist tenant is reported as a blacklist one",
+            "from": "        isWhitelist: ( ) => true,",
+            "to": "        isWhitelist: ( ) => false,"
+        },
+        {
+            "name": "the locale is hardcoded instead of read off the page",
+            "from": "        languageCode: lang(),",
+            "to": "        languageCode: 'en',"
+        },
+        {
+            "name": "a page's own banner opener is stored and never called",
+            "from": "        openBanner: ( ) => {\n            if ( typeof openBannerFn === 'function' ) {\n                try { openBannerFn(); } catch ( ex ) { report(ex); }\n            }\n        },",
+            "to": "        openBanner: noopfn,"
+        },
+        {
+            "name": "the UI calls throw the way theirs do",
+            "from": "        closeBanner: noopfn,",
+            "to": "        closeBanner: ( ) => {\n            throw new Error('Ensighten API Error: No gateway environment found');\n        },"
+        },
+        {
+            "name": "the templates are not read off the hooks object",
+            "from": "                    const held = core.privacy.templates;\n                    if ( isBag(held) && typeof held[name] === 'string' ) {\n                        return held[name];\n                    }",
+            "to": "                    void core;"
+        },
+        {
+            "name": "their deprecation warning is dropped",
+            "from": "            warn('The setCookie api is deprecated - use the ' +\n                'setConsentStatus APIs instead');",
+            "to": "            void 0;"
+        },
+        {
+            "name": "consent mode is not pushed at all",
+            "from": "    pushConsentMode();",
+            "to": "    void 0;"
+        },
+        {
+            "name": "their marker is not pushed with the default",
+            "from": "        if ( seen === false ) { gtag('set', marker, true); }",
+            "to": "        void seen;"
+        },
+        {
+            "name": "a default the page already sent is overwritten",
+            "from": "        if ( defaulted ) { gcm = 'kept'; return; }",
+            "to": "        void defaulted;"
+        },
+        {
+            "name": "consent mode is pushed on a page that is not theirs",
+            "from": "        if ( known === false ) { return; }",
+            "to": "        void 0;"
+        },
+        {
+            "name": "the data layer is replaced rather than kept",
+            "from": "            if ( Array.isArray(w[layerName]) === false ) { w[layerName] = []; }",
+            "to": "            w[layerName] = [];"
+        },
+        {
+            "name": "one of the denied types goes out granted",
+            "from": "        analytics_storage: 'denied',",
+            "to": "        analytics_storage: 'granted',"
+        },
+        {
+            "name": "one of the two theirs keeps granted goes out denied",
+            "from": "        functionality_storage: 'granted',",
+            "to": "        functionality_storage: 'denied',"
+        },
+        {
+            "name": "insertScript inserts the script",
+            "from": "        insertScript: (url, checkDuplicate, data, decorate) => {\n            void url; void checkDuplicate; void data; void decorate;\n        },",
+            "to": "        insertScript: (url, checkDuplicate, data, decorate) => {\n            void checkDuplicate; void data; void decorate;\n            const el = doc.createElement('script');\n            el.src = url;\n            doc.head.appendChild(el);\n        },"
+        },
+        {
+            "name": "a caller waiting on a script is never called back",
+            "from": "            later(( ) => {\n                try { callback(); } catch ( ex ) { report(ex); }\n            });",
+            "to": "            void callback;"
+        },
+        {
+            "name": "the error beacon is sent after all",
+            "from": "        imageRequest: url => {\n            void url;\n            try { return new w.Image(0, 0); } catch ( ex ) { }",
+            "to": "        imageRequest: url => {\n            try {\n                const img = new w.Image(0, 0);\n                img.src = url;\n                return img;\n            } catch ( ex ) { }\n            try { return new w.Image(0, 0); } catch ( ex ) { }"
+        },
+        {
+            "name": "the DOM states are flipped at install",
+            "from": "    if ( ready === 'complete' ) {",
+            "to": "    core.executionState.DOMParsed = true;\n    core.executionState.DOMLoaded = true;\n    if ( ready === 'complete' ) {"
+        },
+        {
+            "name": "a document already parsed is not noticed",
+            "from": "    } else if ( ready === 'interactive' ) {\n        core.executionState.DOMParsed = true;\n    }",
+            "to": "    }"
+        },
+        {
+            "name": "the document listeners are not registered",
+            "from": "        doc.addEventListener('DOMContentLoaded', ( ) => {",
+            "to": "        [].forEach(( ) => {"
+        },
+        {
+            "name": "the load listener is not registered",
+            "from": "        w.addEventListener('load', ( ) => {\n            if ( once.loaded ) { return; }\n            once.loaded = true;\n            core.callOnDOMLoaded();\n        }, false);",
+            "to": "        void once;"
+        },
+        {
+            "name": "the server-component states are never reached",
+            "from": "    later(( ) => {\n        core.callOnPageSpecificCompletion();\n        core.setPageSpecificDataDefinitionIds([]);\n    });",
+            "to": "    void 0;"
+        },
+        {
+            "name": "the ready-for-server-component state is never reached",
+            "from": "        getServerComponent: params => {\n            void params;\n            core.callOnGetServerComponent();\n        },",
+            "to": "        getServerComponent: params => {\n            void params;\n        },"
+        },
+        {
+            "name": "the bounded poll is dropped",
+            "from": "            if ( answer === false ) { pollLater(); return; }",
+            "to": "            if ( answer === false ) { return; }"
+        },
+        {
+            "name": "the poll is never armed again after a change",
+            "from": "                    runRuleIds.push(this.id);\n                }\n                changed();",
+            "to": "                    runRuleIds.push(this.id);\n                }"
+        },
+        {
+            "name": "a predicate that throws takes the pass with it",
+            "from": "            try { answer = deps[i]() !== false; } catch ( ex ) { answer = false; }",
+            "to": "            answer = deps[i]() !== false;"
+        },
+        {
+            "name": "the hooks a page had already set are thrown away",
+            "from": "    if ( standing !== undefined ) {\n        for ( const name of Object.keys(standing) ) {\n            if ( name in core ) { continue; }\n            try { core[name] = standing[name]; } catch ( ex ) { }\n        }\n    }",
+            "to": "    void standing;"
+        },
+        {
+            "name": "a hook is called twice",
+            "from": "        if ( called.includes(name) ) { return; }",
+            "to": "        void called;"
+        },
+        {
+            "name": "the hooks run in the wrong order",
+            "from": "        hook('onBeforeInit');\n        hook('onAfterInitInternal');\n        hook('onAfterInit');",
+            "to": "        hook('onAfterInit');\n        hook('onAfterInitInternal');\n        hook('onBeforeInit');"
+        },
+        {
+            "name": "a throwing hook takes the boot with it",
+            "from": "        try { fn(config); } catch ( ex ) { report(ex); }",
+            "to": "        fn(config);"
+        },
+        {
+            "name": "the app id lists are not read off the page data layer",
+            "from": "            if ( Array.isArray(allow) ) { appIdWhitelist = allow; }",
+            "to": "            void allow;"
+        },
+        {
+            "name": "a blacklisted app id runs anyway",
+            "from": "        if ( blocked && appIdBlacklist.indexOf(rule.appId) !== -1 ) {\n            return false;\n        }",
+            "to": "        if ( false ) {\n            return false;\n        }"
+        },
+        {
+            "name": "a second rule with the same id is registered",
+            "from": "        if ( getRule(rule.id) && rule.id !== -1 ) { return false; }",
+            "to": "        if ( false ) { return false; }"
+        },
+        {
+            "name": "a -1 deployment is counted as one that ran",
+            "from": "                if ( this.deploymentId !== -1 ) {\n                    runDeploymentIds.push(this.deploymentId);\n                    runRuleIds.push(this.id);\n                }",
+            "to": "                runDeploymentIds.push(this.deploymentId);\n                runRuleIds.push(this.id);"
+        },
+        {
+            "name": "triggerEvent marks nothing and says nothing",
+            "from": "        triggerEvent: (rid, did) => {\n            const rule = getRule(rid);",
+            "to": "        triggerEvent: (rid, did) => {\n            if ( rid ) { return; }\n            const rule = getRule(rid);"
+        },
+        {
+            "name": "a dependency their compiler marked unavailable is not reported",
+            "from": "        if ( checkForInvalidDependencies(rid, did, rids, dids) ) { return; }",
+            "to": "        void dids;"
+        },
+        {
+            "name": "an and-group is not registered",
+            "from": "        andGroups[id] = {",
+            "to": "        void id;\n        const unused = {"
+        },
+        {
+            "name": "clearRuleList leaves the groups behind",
+            "from": "            for ( const id of Object.keys(andGroups) ) {\n                delete andGroups[id];\n            }",
+            "to": "            void andGroups;"
+        },
+        {
+            "name": "a queue entry added after exec is queued instead of run",
+            "from": "                if ( hasRun && running === false ) { fn(); return; }",
+            "to": "                void hasRun;"
+        },
+        {
+            "name": "their event wrapper runs the page's handler first",
+            "from": "                target[name] = function() {\n                    fn.apply(this, arguments);\n                    return had.apply(this, arguments);\n                };",
+            "to": "                target[name] = function() {\n                    const out = had.apply(this, arguments);\n                    fn.apply(this, arguments);\n                    return out;\n                };"
+        },
+        {
+            "name": "a data definition that was named but never registered settles anyway",
+            "from": "            if ( !one || one.endRegistration === undefined ) { return false; }",
+            "to": "            void one;"
+        },
+        {
+            "name": "the console line is not said",
+            "from": "            console.info(\n                '[consent-rr] ' + NAME + ' ' + VERSION +",
+            "to": "            void console.info;\n            void (\n                '[consent-rr] ' + NAME + ' ' + VERSION +"
+        }
+    ]
+}

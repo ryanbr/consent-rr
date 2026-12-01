@@ -34,7 +34,15 @@ pointed at it. The notes below are the things that have actually gone wrong.
 - `extra/` - hand-maintained resources that are not consent managers and are
   not built: `tealium.js`, `perimeterx.js`, `optimizely.js`,
   `adobe-launch.js`, `vwo.js`, `application-insights.js`, `cxense.js`,
-  `datadome.js`. `datadome.js` and `perimeterx.js` are the two ANTI-BOT
+  `datadome.js`, `ensighten.js`. `ensighten.js` is the odd one there: the
+  file it replaces is a tag manager AND a consent manager in one, because
+  CHEQ's privacy gateway ships inside the tenant's own `Bootstrap.js` along
+  with every tag it gates - so replacing it is the whole deployment, and
+  there is nothing left parked for anything to revive. Its notes carry the
+  one trade that follows: their gateway patches `fetch`, `Request`, `Image`
+  and `window.open` to hold a tag's requests until its category is
+  consented, and with the file replaced that enforcement is gone for the
+  page's OWN third-party scripts. `datadome.js` and `perimeterx.js` are the two ANTI-BOT
   ones, and they answer to a rule the others do not: nothing is faked and
   no token is forged, and the vendor's challenge origins are never
   blocked, because a person behind a block needs them to get out. Each
@@ -53,8 +61,8 @@ pointed at it. The notes below are the things that have actually gone wrong.
   **uBO strips a comment only at column zero**, so an indented comment is
   shipped to every user, and the long form of the notes lives in a sibling
   `extra/<name>.md` rather than in the file - `tealium.md`, `perimeterx.md`,
-  `optimizely.md`, `adobe-launch.md`, `cxense.md` and `datadome.md`, one
-  per resource. The header carries the filter
+  `optimizely.md`, `adobe-launch.md`, `cxense.md`, `datadome.md` and
+  `ensighten.md`, one per resource. The header carries the filter
   rules and the load-bearing decisions; the `.md` carries the evidence for
   them, the builds that were read, and the member-by-member detail. Keep it
   that way: `tealium.js` was once 75% header, and the notes are easier to
@@ -62,7 +70,7 @@ pointed at it. The notes below are the things that have actually gone wrong.
 - `tools/build.mjs` - bundles, substitutes, and refuses to ship what uBO cannot
   parse. `npm run build`.
 - `tools/mutate.mjs` + `tools/mutations/*.json` - mutation testing for the
-  nine in `extra/` that have a list. `npm run mutate` sweeps all of them, `npm run mutate --
+  ten in `extra/` that have a list. `npm run mutate` sweeps all of them, `npm run mutate --
   optimizely` one, and a second argument filters by mutation name. Each entry
   is one substitution whose `from` must occur exactly once; `expected` names
   the mutations that cannot be killed, with the reason, and every other
