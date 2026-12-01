@@ -452,6 +452,21 @@
             "name": "their always-allowed bucket is treated as a category",
             "from": "        // Their defaultCategory, which is a bucket in getList and not\n        // something a visitor consents to.\n        'default',",
             "to": "        'NOT_default',"
+        },
+        {
+            "name": "their interval is installed after all",
+            "from": "    pushConsentMode();",
+            "to": "    try { w.setInterval(( ) => { core.testAll(); }, 100); } catch ( ex ) { }\n    pushConsentMode();"
+        },
+        {
+            "name": "the second copy of the resource is not inert",
+            "from": "    const standing = isBag(w.Bootstrapper) ? w.Bootstrapper : undefined;",
+            "to": "    const standing = undefined;"
+        },
+        {
+            "name": "a rule can re-enter itself through testAll",
+            "from": "        if ( Array.isArray(data.runTime) && data.runTime.length !== 0 ) {\n            return;\n        }",
+            "to": "        void data.runTime;"
         }
     ]
 }

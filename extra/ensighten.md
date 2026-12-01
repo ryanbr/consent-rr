@@ -127,6 +127,46 @@ Four things come out of it:
   `window[dataLayer] = window[dataLayer] || []` and pushes, which is exactly
   what the page's own two lines then adopt.
 
+## What it leaves running, measured
+
+A pass for leaks and reentrancy - counted over a whole lifecycle rather than
+read off the source. Three rounds of every binding mode, an and-group, data
+definitions, the whole gateway surface, and then 2.3 seconds of quiet to get
+past the last pass of the bounded poll:
+
+| | theirs | here |
+| --- | --- | --- |
+| `setInterval` | one, `testAll` every 100ms, for the life of the tab | **none** |
+| `requestAnimationFrame` | none | none |
+| `MutationObserver` | none in the core; the gateway watches elements | none |
+| window listeners | `load` | `load`, one-shot |
+| document listeners | `DOMContentLoaded` | `DOMContentLoaded`, one-shot |
+| `Image` | one per error, alert and beacon | none unless something throws |
+| cookies written | the whole record at every page load | **none** |
+| `setTimeout` | per rule pass | one-shot only, bounded by what the page did |
+
+Growth is bounded by the page as well: one rule per registration, one id per
+run, one category per distinct name asked about, and the consent default
+goes into the data layer once however many times the engine is driven. There
+is no path here that grows with time.
+
+Reentrancy, probed rather than assumed:
+
+- **A rule that calls `testAll()` from inside its own code does not
+  re-enter itself.** Their `execute()` sets `hasRun` in a `finally`, so
+  during the code it is still false - what stops the recursion is the
+  `runTime.length !== 0` check, which is theirs. A rule registered from
+  inside another rule's code runs in the same pass.
+- **A rule that registers its own id again is refused**, as theirs is.
+- **The second copy of the resource is inert.** A user with the network rule
+  AND the scriptlet gets this twice; the second install finds a
+  `Bootstrapper` with a `bindImmediate` and returns, so there is one console
+  line and one consent default rather than two.
+
+None of that needed a fix. All of it needed a test, which is the point: the
+claims were in the header and in these notes with nothing holding them up,
+and the one about the interval is the whole reason the bounded poll exists.
+
 ## The regression the superset was hiding
 
 A pass asking the other question - not what is missing, but what got worse -

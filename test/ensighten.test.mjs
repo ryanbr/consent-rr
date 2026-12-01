@@ -1030,8 +1030,30 @@ describe('ensighten, the consent answers', ( ) => {
         // are still empty and Object.keys still tells the truth.
         assert.deepEqual(Array.from(g.getCookieTypes()), []);
         assert.deepEqual(Object.keys(g.getUserPreferences()), []);
-        // And the object still behaves like an object.
-        assert.equal(typeof g.getUserPreferences().hasOwnProperty, 'function');
+        // And the object still behaves like an object. The asymmetry is
+        // deliberate and is the whole design: indexing is tolerant, so a
+        // page that reads a category works on any tenant, while everything
+        // that ENUMERATES stays honest, so a page that iterates renders
+        // nothing rather than something invented.
+        const prefs = g.getUserPreferences();
+        assert.equal(typeof prefs.hasOwnProperty, 'function');
+        assert.equal(prefs.Analytics, '0');
+        assert.equal('Analytics' in prefs, false);
+        assert.equal(Object.prototype.hasOwnProperty.call(prefs, 'Analytics'),
+            false);
+        assert.deepEqual(JSON.parse(JSON.stringify(prefs)), {});
+        assert.deepEqual(JSON.parse(JSON.stringify({ ...prefs })), {});
+        assert.deepEqual(Object.keys(prefs), []);
+        const walked = [];
+        for ( const key in prefs ) { walked.push(key); }
+        assert.deepEqual(walked, []);
+        assert.equal(prefs[Symbol.iterator], undefined);
+        // A page writing through it writes through to the object, and what
+        // it wrote is then a key like any other.
+        const env = g.getActiveEnvironment();
+        env.optVals['Written By Page'] = 1;
+        assert.equal(env.optVals['Written By Page'], 1);
+        assert.deepEqual(Object.keys(env.optVals), [ 'Written By Page' ]);
         assert.deepEqual(
             JSON.parse(JSON.stringify(g.getConsentStatus())), {});
     });
@@ -1442,6 +1464,172 @@ describe('ensighten, finding the tenant', ( ) => {
         const { B, lines } = boot({ scriptlet: true });
         assert.equal(B.ensightenOptions.client, 'clickcease');
         assert.match(lines[0][1], / from=scan /);
+    });
+
+});
+
+/******************************************************************************/
+
+describe('ensighten, what it leaves running', ( ) => {
+
+    // A user with the network rule AND the scriptlet gets this twice, so
+    // the measurements below are taken over a whole lifecycle and the
+    // second copy is asserted to be inert.
+    const measure = w => {
+        const seen = {
+            timeouts: 0, intervals: 0, frames: 0,
+            window: [], document: [], observers: 0, images: 0, cookies: [],
+        };
+        const kept = {
+            st: w.setTimeout, si: w.setInterval,
+            raf: w.requestAnimationFrame,
+            wal: w.addEventListener, dal: w.document.addEventListener,
+            mo: w.MutationObserver, img: w.Image,
+        };
+        w.setTimeout = function(...args) {
+            seen.timeouts += 1;
+            return kept.st.apply(this, args);
+        };
+        w.setInterval = function(...args) {
+            seen.intervals += 1;
+            return kept.si.apply(this, args);
+        };
+        w.requestAnimationFrame = function(...args) {
+            seen.frames += 1;
+            return kept.raf ? kept.raf.apply(this, args) : 0;
+        };
+        w.addEventListener = function(type, ...args) {
+            seen.window.push(type);
+            return kept.wal.call(this, type, ...args);
+        };
+        w.document.addEventListener = function(type, ...args) {
+            seen.document.push(type);
+            return kept.dal.call(this, type, ...args);
+        };
+        w.MutationObserver = function(fn) {
+            seen.observers += 1;
+            return new kept.mo(fn);
+        };
+        w.Image = function(...args) {
+            seen.images += 1;
+            return new kept.img(...args);
+        };
+        const jar = Object.getOwnPropertyDescriptor(
+            w.Document.prototype, 'cookie');
+        Object.defineProperty(w.document, 'cookie', {
+            configurable: true,
+            get: ( ) => jar.get.call(w.document),
+            set: value => {
+                seen.cookies.push(value);
+                jar.set.call(w.document, value);
+            },
+        });
+        return seen;
+    };
+
+    it('installs no interval, no observer and two one-shot listeners',
+        async ( ) => {
+        // Theirs ends on window.setInterval(testAll, 100), which runs for
+        // the life of the tab. Nothing here does, and the bounded poll that
+        // stands in for it is three one-shot timers per change.
+        let seen = null;
+        const { B } = boot({ setup: win => { seen = measure(win); } });
+        for ( let round = 0; round < 3; round += 1 ) {
+            const n = round * 100;
+            B.bindImmediate(( ) => { }, n + 1, n + 2, -1);
+            B.bindDOMLoaded(( ) => { }, n + 3, n + 4, -1);
+            B.bindDependencyImmediate(
+                ( ) => { }, n + 5, [ n + 1 ], n + 6, [ n + 2 ], -1);
+            B.bindAndGroup(function() { }, 'immediate',
+                n + 7, n + 8, -1, null, undefined, [ n + 1 ], [ n + 2 ]);
+            B.registerDataDefinition(( ) => { }, 'dd' + round);
+            B.setPageSpecificDataDefinitionIds([ 'dd' + round ]);
+            await B.gateway.setConsentStatus('Analytics', true);
+            B.gateway.getConsentStatus();
+            B.gateway.openBanner();
+            B.gateway.registerOnAfterInitCallback(( ) => { });
+            B.testAll();
+            await settle(20);
+        }
+        // Past the last pass of the bounded poll, which is 2s.
+        await settle(2300);
+        assert.equal(seen.intervals, 0);
+        assert.equal(seen.frames, 0);
+        assert.equal(seen.observers, 0);
+        assert.deepEqual(seen.window, [ 'load' ]);
+        assert.deepEqual(seen.document, [ 'DOMContentLoaded' ]);
+        // Their error and alert paths make an Image each. Neither fires
+        // unless something throws, and nothing did.
+        assert.equal(seen.images, 0);
+        assert.deepEqual(seen.cookies, []);
+        // Every timer is one-shot, and they are bounded by what the page
+        // did rather than by time.
+        assert.ok(seen.timeouts > 0 && seen.timeouts < 120, seen.timeouts);
+    });
+
+    it('grows only with what the page asked for', async ( ) => {
+        const { B } = boot();
+        for ( let round = 0; round < 4; round += 1 ) {
+            const n = round * 100;
+            B.bindImmediate(( ) => { }, n + 1, n + 2, -1);
+            B.gateway.getConsentStatus();
+            B.gateway.getUserPreferences();
+            B.gateway.getCookie('Analytics');
+            B.gateway.updatePreferences();
+            B.gateway.flushReports();
+            B.testAll();
+        }
+        await settle(40);
+        // One rule per registration, one id per run, and one category for
+        // the one name that was asked about four times.
+        assert.equal(B.getRuleList().length, 4);
+        assert.equal(Array.from(B.getRunRuleIds()).length, 4);
+        assert.equal(Array.from(B.gateway.getCookieTypes()).length, 1);
+        assert.equal(B.reportedErrors.length, 0);
+        assert.equal(B.reportedAlerts.length, 0);
+        // And nothing accumulates in the data layer either: the consent
+        // default goes in once.
+        assert.equal(Array.from(B.dataDefinitionIds).length, 0);
+    });
+
+    it('is inert when a user has the rule and the scriptlet both',
+        async ( ) => {
+        const { w, lines, B } = boot();
+        const again = ( ) => {
+            const el = w.document.querySelector('script[src]');
+            new w.Function('el', [
+                "Object.defineProperty(document, 'currentScript', " +
+                    '{ value: el, configurable: true });',
+                code,
+            ].join(''))(el);
+        };
+        again();
+        again();
+        assert.equal(w.Bootstrapper, B);
+        // One line, so one install - and no second consent default, which
+        // consent mode would ignore and a reader would have to explain.
+        assert.equal(lines.filter(one => one[0] === 'info').length, 1);
+        assert.equal(Array.from(w.dataLayer).length, 2);
+        await settle(40);
+        assert.equal(Array.from(w.dataLayer).length, 2);
+    });
+
+    it('does not re-enter itself when a rule drives the engine', ( ) => {
+        // Their execute() calls testAll in a finally, so a rule that calls
+        // it too is the ordinary case. hasRun is not set until after the
+        // code returns, which is why the runTime check is what stops the
+        // recursion.
+        const { B } = boot();
+        const ran = [];
+        B.bindImmediate(function() {
+            ran.push('outer');
+            B.testAll();
+            B.bindImmediate(( ) => { ran.push('inner'); }, 601, 602, -1);
+            B.testAll();
+            B.testAll();
+        }, 600, 603, -1);
+        assert.deepEqual(ran, [ 'outer', 'inner' ]);
+        assert.equal(Array.from(B.getRunRuleIds()).length, 2);
     });
 
 });
