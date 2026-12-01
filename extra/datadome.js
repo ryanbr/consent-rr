@@ -272,17 +272,59 @@
         profiling: 0,
     });
     const options = defaults();
-    // Their check() takes the page's ddoptions over the defaults. The
-    // url-pattern builder is theirs and is not reproduced: a list given as
-    // a string, an object or an array is kept as the page wrote it, which
-    // is what a page reading the value back expects to see.
+    // What a page may SET, which is not the same list as what the options
+    // CARRY - theirs reads 31 names in check() and four of them are stored
+    // under another name. A loop over the fields this object already has
+    // would drop all six of the ones that differ, which is what it did.
+    const TAKEN = [
+        'abortAsyncOnChallengeDisplay', 'ajaxListenerPath',
+        'ajaxListenerPathExclusion', 'challengeLanguage', 'challengeRoot',
+        'collectionPath', 'collectionPathExclusion', 'customParam',
+        'debug', 'deferSignals', 'disableAutoRefreshOnCaptchaPassed',
+        'dryRun', 'enableCookieDomainFallback', 'enableServiceWorkerPlugin',
+        'enableTagEvents', 'endpoint', 'eventsTrackingEnabled',
+        'exposeCaptchaFunction', 'overrideAbortFetch', 'overrideCookieDomain',
+        'patternToRemoveFromReferrerUrl', 'profiling',
+        'readResponseHeadersByName', 'replayAfterChallenge',
+        'sessionByHeader', 'testingMode', 'withCredentials',
+    ];
+    // Their four, each with the line of check() that renames it. cookieName
+    // is NOT a plain alias - it is prefixed, and that prefix is the reason
+    // the clearing above spares anything starting ddSession.
+    //   null!=t.abortAsyncOnCaptchaDisplay&&(this.abortAsyncOnChallengeDisplay=...)
+    //   null!=t.cookieName)&&""!=t.cookieName&&(this.ddCookieSessionName="ddSession_"+t.cookieName)
+    //   null!=t.responsePage&&(this.ddResponsePage=t.responsePage)
+    //   null!=t.sfcc&&(this.isSalesforce=t.sfcc)
+    const ALIASED = {
+        abortAsyncOnCaptchaDisplay: 'abortAsyncOnChallengeDisplay',
+        responsePage: 'ddResponsePage',
+        sfcc: 'isSalesforce',
+    };
+    // collectionEnabled and version are NOT page-settable: theirs derives
+    // the first from whether the page url matches collectionPath, and the
+    // second is the tag's own.
     const configure = given => {
         if ( isBag(given) === false ) { return; }
-        for ( const name of Object.keys(options) ) {
+        // null != t.x is their test, so false, 0 and '' are all taken and
+        // only null and undefined are skipped.
+        const offered = name => {
             let value;
-            try { value = given[name]; } catch ( ex ) { continue; }
+            try { value = given[name]; } catch ( ex ) { return undefined; }
+            return value === null ? undefined : value;
+        };
+        for ( const name of TAKEN ) {
+            const value = offered(name);
             if ( value === undefined ) { continue; }
             options[name] = value;
+        }
+        for ( const name of Object.keys(ALIASED) ) {
+            const value = offered(name);
+            if ( value === undefined ) { continue; }
+            options[ALIASED[name]] = value;
+        }
+        const named = offered('cookieName');
+        if ( named !== undefined && named !== '' ) {
+            options.ddCookieSessionName = 'ddSession_' + named;
         }
         // Theirs drops ajaxListenerPath entirely when the page is a
         // captcha page, which ddCaptchaOptions is the marker for.

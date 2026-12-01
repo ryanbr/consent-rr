@@ -86,12 +86,75 @@ describe('datadome, the surface it publishes', ( ) => {
             ' ddCookieSessionName: "mySession", withCredentials: true };' +
             '</script>' });
         assert.equal(w.dataDomeOptions.enableTagEvents, true);
-        assert.equal(w.dataDomeOptions.ddCookieSessionName, 'mySession');
         assert.equal(w.dataDomeOptions.withCredentials, true);
+        // ddCookieSessionName is NOT one a page may set: their check()
+        // reads cookieName and prefixes it. This assertion used to expect
+        // "mySession" through, which was this file misreading their api.
+        assert.equal(w.dataDomeOptions.ddCookieSessionName, 'ddSession');
         // Theirs leaves check() on the object for a later reconfigure.
         assert.equal(typeof w.dataDomeOptions.check, 'function');
         w.dataDomeOptions.check({ dryRun: [ 1 ] });
         assert.equal(w.dataDomeOptions.dryRun.length, 1);
+    });
+
+    it('takes the four option names theirs stores under another', ( ) => {
+        // check() reads 31 names and four are renamed, so a loop over the
+        // fields the object already has drops every one of them. cookieName
+        // is prefixed rather than aliased - theirs builds
+        // "ddSession_" + value - and that prefix is why the clearing
+        // spares anything starting ddSession.
+        const w = win({ before: '<script>window.ddoptions = {' +
+            ' abortAsyncOnCaptchaDisplay: false,' +
+            ' cookieName: "shop", responsePage: "custom", sfcc: true' +
+            '};</script>' });
+        const o = w.dataDomeOptions;
+        assert.equal(o.abortAsyncOnChallengeDisplay, false);
+        assert.equal(o.ddCookieSessionName, 'ddSession_shop');
+        assert.equal(o.ddResponsePage, 'custom');
+        assert.equal(o.isSalesforce, true);
+        // An empty cookieName is theirs to ignore: null!=t.cookieName
+        // AND ""!=t.cookieName.
+        const empty = win({ before: '<script>window.ddoptions =' +
+            ' { cookieName: "" };</script>' });
+        assert.equal(empty.dataDomeOptions.ddCookieSessionName, 'ddSession');
+    });
+
+    it('takes debug and testingMode, which their H() never sets', ( ) => {
+        // Both are read off window.dataDomeOptions by their own code -
+        // the logger and the testJsData path - and copied by check(),
+        // but H() does not initialise either, so they are absent until a
+        // page asks.
+        const off = win();
+        assert.equal(off.dataDomeOptions.debug, undefined);
+        assert.equal(off.dataDomeOptions.testingMode, undefined);
+        assert.equal('debug' in off.dataDomeOptions, false);
+        const on = win({ before: '<script>window.ddoptions =' +
+            ' { debug: true, testingMode: true };</script>' });
+        assert.equal(on.dataDomeOptions.debug, true);
+        assert.equal(on.dataDomeOptions.testingMode, true);
+    });
+
+    it('ignores the two their check does not let a page set', ( ) => {
+        // collectionEnabled is derived - this.collectionEnabled =
+        // b(this.collectionPath, ...) - and version is the tag's own.
+        const w = win({ before: '<script>window.ddoptions = {' +
+            ' collectionEnabled: false, version: "0.0.1" };</script>' });
+        assert.equal(w.dataDomeOptions.collectionEnabled, true);
+        assert.equal(w.dataDomeOptions.version, '5.12.0');
+    });
+
+    it('takes a false, a zero and an empty string, as null != t.x does',
+    ( ) => {
+        const w = win({ before: '<script>window.ddoptions = {' +
+            ' eventsTrackingEnabled: false, profiling: 0,' +
+            ' challengeLanguage: "", patternToRemoveFromReferrerUrl: null' +
+            '};</script>' });
+        const o = w.dataDomeOptions;
+        assert.equal(o.eventsTrackingEnabled, false);
+        assert.equal(o.profiling, 0);
+        assert.equal(o.challengeLanguage, '');
+        // null is theirs to skip, so the default survives it.
+        assert.equal(o.patternToRemoveFromReferrerUrl, null);
     });
 
     it('derives the endpoint off the tag src, as their check does', ( ) => {

@@ -101,7 +101,7 @@ Everything therefore goes **in** through globals the page sets:
 
 ```
 ddjskey             their client key
-ddoptions           the page's configuration
+ddoptions           the page's configuration - 31 names, see below
 ddCaptchaOptions    present only on their own challenge page
 ddCbh  ddm  _hsv    read by their tag, set by their own pages
 ```
@@ -170,7 +170,56 @@ this.profiling = I.DISABLED
 ```
 
 All thirty are published at those values, `profiling` as the `0` their
-`Profiling.DISABLED` is. The page's `ddoptions` is taken over them, and
+`Profiling.DISABLED` is. Two more exist that `H()` never initialises and
+`check()` does copy, so they are absent until a page asks for one, which
+is theirs exactly:
+
+```
+debug         read as window.dataDomeOptions.debug by their own logger
+testingMode   gates window.testJsData = [ ... ] on their testing path
+```
+
+**What a page may SET is a different list from what the options CARRY**,
+and this is where a re-review found six dropped options. `check()` reads
+**31** names, and four of them are stored under another:
+
+```
+abortAsyncOnCaptchaDisplay  ->  abortAsyncOnChallengeDisplay
+responsePage                ->  ddResponsePage
+sfcc                        ->  isSalesforce
+cookieName                  ->  ddCookieSessionName, PREFIXED
+```
+
+their own lines being
+
+```js
+null != t.abortAsyncOnCaptchaDisplay && (this.abortAsyncOnChallengeDisplay = t.abortAsyncOnCaptchaDisplay)
+null != t.responsePage && (this.ddResponsePage = t.responsePage)
+null != t.sfcc && (this.isSalesforce = t.sfcc)
+(null != t.cookieName) && "" != t.cookieName && (this.ddCookieSessionName = "ddSession_" + t.cookieName)
+```
+
+`cookieName` is not an alias but a prefix, and that is worth knowing twice
+over: it is also the reason the clearing above spares anything beginning
+`ddSession`, because a tenant's session cookie is `ddSession_<their name>`.
+
+This file configured itself by looping over the fields it already had,
+which silently dropped all six - the two `H()` does not declare and the
+four that are renamed. It now works from their list of page-side names,
+which is closer to their `check()` than the loop was.
+
+Two names a page may NOT set, and theirs ignores both:
+
+- `collectionEnabled`, because theirs derives it -
+  `this.collectionEnabled = b(this.collectionPath, ...)`, where `b` is
+  `shouldCollectPayload` over the current page url. It stays `true`, which
+  is what theirs derives for the default `collectionPath` of `*`.
+- `version`, which is the tag's own.
+
+And their skip test is `null != t.x`, so a `false`, a `0` and an empty
+string are all taken and only `null` and `undefined` are passed over. A
+mutation that skips falsy values with the nulls is killed.
+
 `check()` is left on the object because theirs is and a page that
 reconfigures after load calls it.
 

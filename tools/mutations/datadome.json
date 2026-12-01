@@ -157,6 +157,41 @@
             "name": "THE PASS GOES: the datadome cookie joins the list",
             "from": "    const MINE = [ 'datadome-det-a', 'datadome-det-d', 'datadome-jstag-ch',\n        'ddCookieCandidateDomain' ];",
             "to": "    const MINE = [ 'datadome', 'ddSession', 'datadome-det-a',\n        'datadome-det-d', 'datadome-jstag-ch', 'ddCookieCandidateDomain' ];"
+        },
+        {
+            "name": "the renamed option names are dropped",
+            "from": "        for ( const name of Object.keys(ALIASED) ) {\n            const value = offered(name);\n            if ( value === undefined ) { continue; }\n            options[ALIASED[name]] = value;\n        }",
+            "to": "        void ALIASED;"
+        },
+        {
+            "name": "cookieName is taken as a plain alias, not prefixed",
+            "from": "            options.ddCookieSessionName = 'ddSession_' + named;",
+            "to": "            options.ddCookieSessionName = named;"
+        },
+        {
+            "name": "an empty cookieName is taken",
+            "from": "        if ( named !== undefined && named !== '' ) {",
+            "to": "        if ( named !== undefined ) {"
+        },
+        {
+            "name": "debug and testingMode are not page-settable",
+            "from": "        'sessionByHeader', 'testingMode', 'withCredentials',",
+            "to": "        'sessionByHeader', 'withCredentials',"
+        },
+        {
+            "name": "debug is published before a page asks for it",
+            "from": "        profiling: 0,\n    });",
+            "to": "        profiling: 0,\n        debug: false,\n    });"
+        },
+        {
+            "name": "collectionEnabled becomes page-settable",
+            "from": "        'collectionPath', 'collectionPathExclusion', 'customParam',",
+            "to": "        'collectionPath', 'collectionPathExclusion', 'customParam',\n        'collectionEnabled', 'version',"
+        },
+        {
+            "name": "a false option is skipped with the nulls",
+            "from": "            return value === null ? undefined : value;",
+            "to": "            return value || undefined;"
         }
     ]
 }
