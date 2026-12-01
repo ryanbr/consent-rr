@@ -199,9 +199,12 @@ describe('ensighten, the two surfaces it publishes', ( ) => {
         assert.equal(o.enableTagAuditBeacon, 'false');
         assert.equal(o.enablePagePerfBeacon, 'false');
         assert.equal(o.beaconSamplingSeedValue, 11);
+        // 1 on the three prod paths of the five builds read and 0 on the
+        // two named ones, so it is read off the url rather than pinned.
         assert.equal(o.isPublic, 1);
         // Not derivable from a page, and a fabricated one would be read as
-        // real: their two builds carry 2841/v14 and 2983/v9_20230706.
+        // real: the five builds carry client ids 2531 to 2983 and four
+        // different bootstrap versions.
         assert.equal(o.clientId, -1);
         assert.equal(o.bootstrapVersion, '');
         assert.equal(o.generatedOn, '');
@@ -234,7 +237,7 @@ describe('ensighten, the two surfaces it publishes', ( ) => {
         assert.match(said[0][1], /^\[consent-rr\] ensighten \d+\.\d+\.\d+ /);
         assert.match(said[0][1], / core=1\.26\.0 gateway=2\.3\.832 /);
         assert.match(said[0][1], / from=element client=clickcease\/prod /);
-        assert.match(said[0][1], / gcm=denied categories=6 /);
+        assert.match(said[0][1], / gcm=denied categories=0 /);
     });
 
 });
@@ -783,50 +786,78 @@ describe('ensighten, what it does not do', ( ) => {
 
 describe('ensighten, the consent answers', ( ) => {
 
-    it('answers a refusal for every category, in their shape', ( ) => {
+    it('answers a refusal for any category, in their shape', ( ) => {
         const { B } = boot();
-        const all = B.gateway.getConsentStatus();
-        // Their shape: a map of category to { categoryEnabled, tags }.
-        assert.deepEqual(Object.keys(all).sort(), [
-            'Advertising', 'Analytics', 'Functional',
-            'Marketing', 'Performance', 'Social Media',
-        ]);
-        for ( const name of Object.keys(all) ) {
-            assert.equal(all[name].categoryEnabled, false, name);
-            assert.equal(Array.from(all[name].tags).length, 0, name);
+        // Their shape: { categoryEnabled, tags }, and it answers for any
+        // name, because a tenant's categories are its own free text -
+        // "Strictly Necessary Cookies" and "Analytics and Customization"
+        // are both real ones.
+        for ( const name of [
+            'Marketing', 'Targeting Cookies', 'Analytics and Customization',
+            'Something No Tenant Has Ever Used',
+        ] ) {
+            const one = B.gateway.getConsentStatus(name);
+            assert.equal(one.categoryEnabled, false, name);
+            assert.equal(Array.from(one.tags).length, 0, name);
         }
-        const one = B.gateway.getConsentStatus('Marketing');
-        assert.equal(one.categoryEnabled, false);
         // With a tag name theirs answers that tag's entry, and there is no
         // tag in any category here.
         assert.equal(B.gateway.getConsentStatus('Marketing', 'a.example'),
             undefined);
     });
 
-    it('answers their category vocabulary, not one tenant\'s', ( ) => {
-        // cookieTypes is ["Analytics","Advertising","Performance"] on one
-        // tenant and ["Analytics","Marketing"] on the other, and a tenant's
-        // own list is not on the page - so a site asking about a category
-        // its tenant never defined still gets an answer, and it is no.
+    it('lists the categories it has been told about, and no others', ( ) => {
+        // Nothing is known on a first visit, because a tenant's list lives
+        // only in the file being replaced. An earlier version published a
+        // six-name union as a superset and named nothing a tenant has on
+        // two of the five builds read.
         const { B } = boot();
-        assert.deepEqual(Array.from(B.gateway.getCookieTypes()).sort(), [
-            'Advertising', 'Analytics', 'Functional',
-            'Marketing', 'Performance', 'Social Media',
-        ]);
-        const prefs = B.gateway.getUserPreferences();
-        assert.equal(Object.keys(prefs).length, 6);
-        for ( const name of Object.keys(prefs) ) {
-            assert.equal(prefs[name], '0', name);
+        assert.deepEqual(Array.from(B.gateway.getCookieTypes()), []);
+        assert.deepEqual(JSON.parse(JSON.stringify(
+            B.gateway.getConsentStatus())), {});
+        assert.deepEqual(JSON.parse(JSON.stringify(
+            B.gateway.getUserPreferences())), {});
+        for ( const name of [ 'Analytics', 'Marketing', 'Social Media' ] ) {
+            assert.equal(Array.from(B.gateway.getCookieTypes())
+                .includes(name), false, name);
         }
+        // Asking about one is being told its name.
+        B.gateway.getCookie('Targeting Cookies');
+        B.gateway.getConsentStatus('Performance Cookies');
+        assert.deepEqual(Array.from(B.gateway.getCookieTypes()),
+            [ 'Targeting Cookies', 'Performance Cookies' ]);
+        const prefs = B.gateway.getUserPreferences();
+        assert.deepEqual(JSON.parse(JSON.stringify(prefs)), {
+            'Targeting Cookies': '0', 'Performance Cookies': '0',
+        });
+        // And the environment's defaults keep up with it, as theirs are
+        // one list per environment.
+        assert.deepEqual(
+            JSON.parse(JSON.stringify(
+                B.gateway.getActiveEnvironment().optVals)),
+            { 'Targeting Cookies': 0, 'Performance Cookies': 0 }
+        );
     });
 
-    it('answers "0" for a category and undefined for anything else', ( ) => {
+    it('answers "0" for a category and absent for their bookkeeping', ( ) => {
+        // Their own LOCALE, BANNER_VIEWED and the rest live under the same
+        // prefix as a category and are not one, so they are the names
+        // answered as having no record - everything else is a category.
         const { B } = boot();
         assert.equal(B.gateway.getCookie('Analytics'), '0');
-        assert.equal(B.gateway.getCookie('LOCALE'), undefined);
-        assert.equal(B.gateway.getCookie('BANNER_VIEWED'), undefined);
+        assert.equal(B.gateway.getCookie('Strictly Necessary Cookies'), '0');
+        for ( const name of [
+            'LOCALE', 'BANNER_VIEWED', 'BANNER_LOADED', 'MODAL_VIEWED',
+            'MODAL_LOADED', 'GPC', 'GPCC', 'GPC_NOTIFICATION_VIEWED',
+            'GPC_NOTIFICATION_LOADED',
+        ] ) {
+            assert.equal(B.gateway.getCookie(name), undefined, name);
+        }
         assert.equal(B.gateway.getUserPreference('Analytics'), '0');
         assert.equal(B.gateway.getUserPreference('MODAL_VIEWED'), undefined);
+        // And a bookkeeping name is not learned as a category by asking.
+        assert.equal(Array.from(B.gateway.getCookieTypes())
+            .includes('LOCALE'), false);
     });
 
     // Their record is <CLIENT>_ENSIGHTEN_PRIVACY_<type>, spaces to
@@ -858,6 +889,11 @@ describe('ensighten, the consent answers', ( ) => {
         // And the record is left exactly where it was.
         assert.match(w.document.cookie,
             /CQ-POWTOON_ENSIGHTEN_PRIVACY_Analytics=1/);
+        // Their consent manager's default is the refusal over what was
+        // known when the gateway went up, which is what a record names.
+        const gcm = B.gateway.googleConsentManager;
+        assert.equal(gcm.defaultConsent.Analytics.categoryEnabled, false);
+        assert.equal(gcm.defaultConsent['Paid Media'].categoryEnabled, false);
     });
 
     it('grants nothing, and fires no change callback', async ( ) => {
@@ -901,7 +937,9 @@ describe('ensighten, the consent answers', ( ) => {
         const list = g.getList();
         assert.deepEqual(Array.from(list.CUSTOM_ALLOW), []);
         assert.deepEqual(Array.from(list.CUSTOM_BLOCK), []);
-        assert.deepEqual(Array.from(list.Analytics), []);
+        assert.equal(list.Analytics, undefined);
+        B.gateway.getCookie('Analytics');
+        assert.deepEqual(Array.from(B.gateway.getList().Analytics), []);
         assert.equal(g.allowTag('a.example'), 'a.example');
         assert.equal(g.blockTag('b.example'), 'b.example');
         assert.deepEqual(Array.from(g.getList().CUSTOM_ALLOW), []);
@@ -1203,8 +1241,9 @@ describe('ensighten, google consent mode', ( ) => {
         // Theirs skips its update call on an empty current consent, which
         // is what there is.
         assert.deepEqual(JSON.parse(JSON.stringify(gcm.consent)), {});
-        // And the default is the refusal every category answers.
-        assert.equal(gcm.defaultConsent.Analytics.categoryEnabled, false);
+        // And the default is the refusal map, which names what was known
+        // when the gateway went up - nothing, on a first visit.
+        assert.deepEqual(JSON.parse(JSON.stringify(gcm.defaultConsent)), {});
         const partial = gcm.retrievePartialGcm(
             { ad_storage_category: 'Marketing', ad_storage: '' },
             name => name.includes('_category')
@@ -1251,6 +1290,20 @@ describe('ensighten, finding the tenant', ( ) => {
         });
         assert.equal(o.client, 'clickcease');
         assert.equal(o.publishPath, 'prod');
+    });
+
+    it('answers isPublic off the publish path, as their builds do', ( ) => {
+        // 1 on clickcease/prod, cq_powtoon/prod and RSA/prod; 0 on
+        // rws/privacy_b2c_stage and uw-nihonhotel/tokyostationhotel.
+        assert.equal(clientOf({}).isPublic, 1);
+        assert.equal(clientOf({
+            src: 'https://nexus.ensighten.com/rws/privacy_b2c_stage/' +
+                'Bootstrap.js',
+        }).isPublic, 0);
+        assert.equal(clientOf({
+            src: 'https://nexus.ensighten.com/uw-nihonhotel/' +
+                'tokyostationhotel/Bootstrap.js',
+        }).isPublic, 0);
     });
 
     it('reads their staging host as readily as production', ( ) => {

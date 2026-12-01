@@ -7,7 +7,7 @@
 // Not a cookie-consent resource in the src/ sense: it lives outside src/
 // and is not built into dist/ by tools/build.mjs. Hand-maintained, ship
 // as-is.
-// THE NOTES ARE IN extra/ensighten.md - the two builds that were read,
+// THE NOTES ARE IN extra/ensighten.md - the five builds that were read,
 // every member of both surfaces and where it came from, and what each
 // decision traded. What follows is only what is needed to change this
 // file safely.
@@ -69,10 +69,17 @@
 //     its own configuration says cq-powtoon - so the one thing that reads
 //     the jar keys on the prefix instead.
 //   The consent answers are a refusal, uniformly, and they do not read the
-//     jar. A tenant's own default is per environment - 0 on three of the
-//     four read and 1 on clickcease's US default - and a stale yes from
-//     before this resource was installed is not an answer to give when no
-//     tag can load either way.
+//     jar. A tenant's own default is per environment, and four of the eight
+//     environments read default at least one category to granted - so this
+//     is stronger than theirs on half of them, which is the point. A stale
+//     yes from before this resource was installed is not an answer to give
+//     when no tag can load either way.
+//   There is NO list of their categories, because there is none to have:
+//     five tenants name twelve between them and no two lists agree. The
+//     calls that take a name answer for any name; the calls that list
+//     categories list what a visitor's record names and what the page has
+//     asked about, and nothing else. A six-name union shipped first and
+//     named nothing two of the five tenants have.
 //   Google consent mode IS pushed, denied, and it is not decoration: the
 //     field page this was read on loads its own GTM and Segment below the
 //     Ensighten tag, and their gateway's first act on both tenants is a
@@ -103,9 +110,11 @@
     const doc = w.document;
     const NAME = 'ensighten';
     const VERSION = '1.0.0';
-    // Their Bootstrapper core version, the same string in both builds read.
+    // Their Bootstrapper core version, the same string in all five builds
+    // read, whose bootstrapVersions are v9, v11, v13 and v14.
     const CORE = '1.26.0';
-    // The newer of the two privacy gateways read, 2.3.824 and 2.3.832.
+    // The newest of the five privacy gateways read: 2.3.810, 2.3.812,
+    // 2.3.821, 2.3.824 and 2.3.832.
     const GATEWAY = '2.3.832';
     // Their own default retention, 365 days in milliseconds.
     const RETENTION = 31536000000;
@@ -127,14 +136,15 @@
     const later = fn => {
         try { w.setTimeout(fn, 0); } catch ( ex ) { }
     };
-    const warn = text => {
+    const say = (level, text) => {
         try {
             if ( typeof console !== 'object' ) { return; }
-            if ( typeof console.warn !== 'function' ) { return; }
-            console.warn(text);
+            if ( typeof console[level] !== 'function' ) { return; }
+            console[level](text);
         } catch ( ex ) {
         }
     };
+    const warn = text => { say('warn', text); };
     // The redirected element keeps its original src, so the tenant comes off
     // the url: /<client>/<publishPath>/Bootstrap.js, the two-segment
     // /<client>/Bootstrap.js their getDynamicDomain also matches, and the
@@ -183,14 +193,16 @@
     // Everything in here that a page can be asked for is read off that url.
     // clientId, bootstrapVersion and generatedOn are not: they live only in
     // the file being replaced, and a fabricated id would be read as real.
-    // The rest held the same value in both builds, so they are theirs.
+    // The rest held the same value in all five builds read, so they are
+    // theirs - except isPublic, which is 1 on the three prod paths and 0 on
+    // the two named ones, so it is derived rather than pinned.
     const base = known ? nexus + '/' + client + '/' + publishPath + '/' : '';
     const ensightenOptions = {
         client: client,
         clientId: -1,
         publishPath: publishPath,
         bootstrapVersion: '',
-        isPublic: 1,
+        isPublic: publishPath === 'prod' ? 1 : 0,
         serverComponentLocation: known ? base + 'serverComponent.php' : '',
         staticJavascriptPath: known ? base + 'code/' : '',
         ns: 'Bootstrapper',
@@ -203,42 +215,67 @@
         beaconSamplingSeedValue: 11,
         dataLayerName: 'ensDataLayer',
     };
-    // Their category vocabulary, measured: cookieTypes is ["Analytics",
-    // "Advertising","Performance"] on one tenant and ["Analytics",
-    // "Marketing"] on the other, and one of them names five in its
-    // globalPrivacyControlCategories. A tenant's own list is not on the
-    // page, so the answers cover the union - a site asking about a category
-    // its tenant never defined still gets an answer, and the answer is no.
-    const CATEGORIES = [
-        'Analytics', 'Advertising', 'Marketing',
-        'Performance', 'Functional', 'Social Media',
-    ];
-    // Theirs: <CLIENT>_ENSIGHTEN_PRIVACY_<type>, spaces to underscores. The
-    // name is read but never written - it is here so a category a visitor
-    // already has a record for is named in the answers, whatever the tenant
-    // calls it. Keyed on the prefix rather than on the client, because the
-    // client in their cookie is their config's info.name and NOT the
-    // segment in the url: cq_powtoon's path says cq_powtoon and its own
-    // configuration says cq-powtoon.
+    // THE CATEGORIES, and there is no list of them to publish. Theirs are
+    // per-tenant free text, and five tenants name twelve different ones
+    // between them with no two lists agreeing: Analytics / Advertising /
+    // Performance, then Analytics / Marketing, then Advertising /
+    // "Analytics and Customization" / "Performance and Functionality",
+    // then Advertising / Functional / Analytics, then "Strictly Necessary
+    // Cookies" / "Performance Cookies" / "Targeting Cookies". An earlier
+    // version of this file published a six-name union as a superset; on two
+    // of those five tenants it named nothing the tenant has.
+    // So nothing is invented. What is known is what a visitor's own record
+    // names and what the page itself asks about - and every answer that
+    // takes a name answers for any name, which is what makes the list not
+    // needing to be known.
+    // Theirs: <CLIENT>_ENSIGHTEN_PRIVACY_<type>, spaces to underscores,
+    // where CLIENT is their config's info.name and NOT the segment in the
+    // url - cq_powtoon's path says cq_powtoon and its own configuration
+    // says cq-powtoon - so the jar is read by the prefix alone.
     const PREFIX = '_ENSIGHTEN_PRIVACY_';
-    const categories = ( ) => {
-        const out = CATEGORIES.slice();
-        let jar = '';
-        try { jar = doc.cookie || ''; } catch ( ex ) { }
-        for ( const part of jar.split(';') ) {
-            const at = part.indexOf('=');
-            const name = (at === -1 ? part : part.slice(0, at)).trim();
-            const found = name.indexOf(PREFIX);
-            if ( found <= 0 ) { continue; }
-            const type = name.slice(found + PREFIX.length).replace(/_/g, ' ');
-            if ( type === '' ) { continue; }
-            if ( out.includes(type) ) { continue; }
-            out.push(type);
+    // Their own bookkeeping, kept under that same prefix. These are the
+    // names that are not a category, and the only ones answered as absent.
+    const BOOKKEEPING = [
+        'LOCALE', 'BANNER_VIEWED', 'BANNER_LOADED',
+        'MODAL_VIEWED', 'MODAL_LOADED', 'GPC', 'GPCC',
+        'GPC_NOTIFICATION_VIEWED', 'GPC_NOTIFICATION_LOADED',
+    ];
+    const cookieTypes = [];
+    const optVals = {};
+    const isCategory = type => {
+        const name = String(type);
+        if ( name === '' ) { return false; }
+        return BOOKKEEPING.includes(name) === false;
+    };
+    // A category is known once a record names it or the page asks about it,
+    // and the answers that list categories list those.
+    const learn = type => {
+        if ( isCategory(type) === false ) { return false; }
+        const name = String(type);
+        if ( cookieTypes.includes(name) === false ) {
+            cookieTypes.push(name);
+            optVals[name] = 0;
         }
+        return true;
+    };
+    let jar = '';
+    try { jar = doc.cookie || ''; } catch ( ex ) { }
+    for ( const part of jar.split(';') ) {
+        const at = part.indexOf('=');
+        const name = (at === -1 ? part : part.slice(0, at)).trim();
+        const found = name.indexOf(PREFIX);
+        if ( found <= 0 ) { continue; }
+        const suffix = name.slice(found + PREFIX.length);
+        if ( BOOKKEEPING.includes(suffix) ) { continue; }
+        learn(suffix.replace(/_/g, ' '));
+    }
+    // Three of the answers are a map over what is known, differing only in
+    // what each entry is worth.
+    const perCategory = make => {
+        const out = {};
+        for ( const type of cookieTypes ) { out[type] = make(); }
         return out;
     };
-    const cookieTypes = categories();
-    const isCategory = type => cookieTypes.includes(String(type));
     // THE RULE ENGINE, theirs. A rule is registered with a list of
     // predicates and runs when every one of them answers true; testAll
     // walks the list again after anything that could change an answer.
@@ -571,8 +608,9 @@
             hasRun: false,
         };
         if ( eventNames === null ) { return; }
+        const group = andGroups[id];
         for ( const name of eventNames ) {
-            andGroups[id].triggeredEvents[name] = [];
+            group.triggeredEvents[name] = [];
             try {
                 core.ensEvent.add(name, function() {
                     storeTriggeredEvent(id, name,
@@ -677,9 +715,9 @@
             readyForServerComponent: false,
         },
         dataDefinitionIds: [],
-        // Theirs spells this one without the second i in the v9 build, and
-        // leaves the correctly spelled array undefined - so a data
-        // definition throws there. Both names are arrays here.
+        // Theirs spells this one without the second i in the v9 build and
+        // leaves the correctly spelled array to the generated line their
+        // wrapper puts one below the core. Both names are arrays here.
         dataDefintionIds: [],
         dataDefinitions: [],
         pageSpecificDataDefinitionsSet: false,
@@ -928,9 +966,12 @@
     });
     // THE PRIVACY GATEWAY. Everything below stands in for CHEQ's
     // privacy-gateway bundle, which ships inside this same file and copies
-    // these fifty-four members onto Bootstrapper.gateway once it has
-    // initialized. Both builds read publish the identical list, in the same
-    // order, at two different gateway versions.
+    // these members onto Bootstrapper.gateway once it has initialized. The
+    // five builds read publish the same list in the same order, with one
+    // added along the way: 53 at gateway 2.3.810 and 2.3.812, 54 from
+    // 2.3.821, the extra one registerOnAfterInitCallback. The newer list is
+    // what goes back - a page on an older tenant loses nothing by it being
+    // there, and a page on a newer one would stall without it.
     const lang = ( ) => {
         try {
             const root = doc.documentElement;
@@ -940,8 +981,6 @@
         }
         return 'en';
     };
-    const optVals = {};
-    for ( const type of cookieTypes ) { optVals[type] = 0; }
     // The tenant's real environment carries its categories, its copy, its
     // whitelist of several hundred hosts and thirty feature flags. None of
     // that is on the page, so this one carries the fields a page can read
@@ -974,7 +1013,6 @@
         'COOKIE_MODAL_CSS', 'COOKIE_MODAL_HTML',
         'REQUEST_CONFIRMATION_MODAL_HTML', 'REQUEST_CONFIRMATION_MODAL_CSS',
     ];
-    let cookieDomain = '';
     let cookieDomainPath = '/';
     let retention = RETENTION;
     const consentCallbacks = [];
@@ -991,8 +1029,8 @@
         const parts = host.split('.');
         return parts.slice(-2).join('.');
     };
-    cookieDomain = domainOf();
-    const statusOf = type => ({ categoryEnabled: false, tags: [] });
+    let cookieDomain = domainOf();
+    const statusOf = ( ) => ({ categoryEnabled: false, tags: [] });
     const gateway = {
         // Their modal and banner markup comes from here, and a tenant may
         // override it on Bootstrapper.privacy.templates - so that is where
@@ -1037,7 +1075,7 @@
         // category and undefined for anything else, which is what theirs
         // answers for a name with no cookie - and it does not hand back a
         // yes a visitor recorded before this file was in the way.
-        getCookie: type => isCategory(type) ? '0' : undefined,
+        getCookie: type => learn(type) ? '0' : undefined,
         getCookieTypes: ( ) => cookieTypes.slice(),
         getCookieDomain: ( ) => cookieDomain,
         getCookieDomainPath: ( ) => cookieDomainPath,
@@ -1088,8 +1126,10 @@
             // and their two reporting hosts. It is a key here and nothing
             // more: seeding it would claim a filtering decision that is
             // not being made.
-            const out = { 'default': [] };
-            for ( const type of cookieTypes ) { out[type] = []; }
+            const out = Object.assign(
+                { 'default': [] },
+                perCategory(( ) => [])
+            );
             out.CUSTOM_ALLOW = [];
             out.CUSTOM_BLOCK = [];
             return out;
@@ -1124,23 +1164,16 @@
         flushReports: ( ) => [],
         getInteractedTags: ( ) => [],
         getConsentStatus: (type, tagName) => {
-            if ( !type ) {
-                const out = {};
-                for ( const one of cookieTypes ) { out[one] = statusOf(one); }
-                return out;
-            }
+            if ( !type ) { return perCategory(statusOf); }
             if ( tagName ) { return undefined; }
-            return statusOf(type);
+            learn(type);
+            return statusOf();
         },
-        getUserPreferences: ( ) => {
-            const out = {};
-            for ( const type of cookieTypes ) { out[type] = '0'; }
-            return out;
-        },
+        getUserPreferences: ( ) => perCategory(( ) => '0'),
         getUserPreference: type => {
             warn('The getUserPreference api is deprecated - use the ' +
                 'getConsentStatus APIs instead');
-            return isCategory(type) ? '0' : undefined;
+            return learn(type) ? '0' : undefined;
         },
         updatePreferences: noopfn,
         // Theirs persists these two to localStorage and re-runs its lists.
@@ -1187,6 +1220,7 @@
         personalization_storage: 'denied',
         security_storage: 'granted',
     };
+    const gcmState = ( ) => Object.assign({}, GCM_STATE);
     // Their own gtag: push the arguments object onto the named data layer,
     // which is what gtag.js does and what GTM reads back.
     const layerName = 'dataLayer';
@@ -1225,7 +1259,7 @@
         const seen = Array.prototype.some.call(layer, entry =>
             entry && entry[1] === marker);
         if ( seen === false ) { gtag('set', marker, true); }
-        gtag('consent', 'default', Object.assign({}, GCM_STATE));
+        gtag('consent', 'default', gcmState());
         gcm = 'denied';
     };
     // All sixteen members of their class, because a page reaching into this
@@ -1236,7 +1270,7 @@
         // Their mapping of type to tenant category lives in the file being
         // replaced; there is nothing honest to put here.
         gcm_options: null,
-        gcmPreviousState: Object.assign({}, GCM_STATE),
+        gcmPreviousState: gcmState(),
         // Their current and default consent maps, in the shape their
         // setDefaultGcmOptions reads: category to a consent status. Nothing
         // is consented, so the current one is empty - theirs skips its
@@ -1247,7 +1281,7 @@
         dataLayer: layerName,
         gtag: gtag,
         setGTag: ( ) => gtag,
-        getGCMState: ( ) => Object.assign({}, GCM_STATE),
+        getGCMState: gcmState,
         retrievePartialGcm: (from, wanted) => {
             const out = {};
             if ( isBag(from) === false ) { return out; }
@@ -1276,9 +1310,9 @@
     // file - x.privacy = x.privacy || {} - and the gateway then calls
     // whatever it finds on it. It is created here for the same reason: a
     // page assigning Bootstrapper.privacy.onAfterInit throws on undefined.
-    // gdpr, country and isStaff are NOT set: on both tenants read they come
-    // from a geolocation request made by the tenant's own tag, and no
-    // request is made here.
+    // gdpr, country, subdivision, isStaff and appNav are NOT set: on both
+    // tenants read they come from a geolocation request their own tag makes
+    // and from that site's own routing, and no request is made here.
     // And whatever the page had already hung on the global comes with it.
     // Theirs stands its WHOLE deployment down on a page that pre-set
     // window.Bootstrapper - if(!window[ns]) is the only guard it has - so
@@ -1304,7 +1338,7 @@
     } catch ( ex ) {
     }
     try { w[ensightenOptions.ns] = core; } catch ( ex ) { }
-    // An implicit global in both builds, set by the gateway bootstrap.
+    // An implicit global in all five builds, set by the gateway bootstrap.
     try {
         if ( w.ensBrowserSupported === undefined ) {
             w.ensBrowserSupported = true;
@@ -1319,6 +1353,22 @@
     // is about to define cannot be seen yet - the second pass at
     // DOMContentLoaded is for the scriptlet delivery, which arrives before
     // the page instead of in its place.
+    // What the hooks are handed, declared before the function that reads it.
+    // Theirs is the whole tenant configuration - ids, categories, several
+    // hundred whitelist entries, the banner copy - and a fabricated one
+    // would be read as real, so this carries only what the page itself can
+    // be asked for. It is published under their own global name because
+    // their gateway reads it off window.
+    const config = {
+        info: {
+            name: client,
+            publishPath: publishPath,
+            nexus: nexus,
+        },
+        cookieTypes: cookieTypes.slice(),
+        featureToggles: {},
+        environmentConfigs: [ environment ],
+    };
     const called = [];
     const hook = name => {
         if ( called.includes(name) ) { return; }
@@ -1332,21 +1382,6 @@
         if ( typeof fn !== 'function' ) { return; }
         called.push(name);
         try { fn(config); } catch ( ex ) { report(ex); }
-    };
-    // What the hooks are handed. Theirs is the whole tenant configuration -
-    // ids, categories, several hundred whitelist entries, the banner copy -
-    // and a fabricated one would be read as real, so this carries only what
-    // the page itself can be asked for. It is published under their own
-    // global name because their gateway reads it off window.
-    const config = {
-        info: {
-            name: client,
-            publishPath: publishPath,
-            nexus: nexus,
-        },
-        cookieTypes: cookieTypes.slice(),
-        featureToggles: {},
-        environmentConfigs: [ environment ],
     };
     try {
         if ( w.ensClientConfig === undefined ) { w.ensClientConfig = config; }
@@ -1399,21 +1434,15 @@
         core.callOnPageSpecificCompletion();
         core.setPageSpecificDataDefinitionIds([]);
     });
-    try {
-        if ( typeof console === 'object' &&
-            typeof console.info === 'function' ) {
-            let where = '';
-            try { where = String(w.location.href || ''); } catch ( ex ) { }
-            console.info(
-                '[consent-rr] ' + NAME + ' ' + VERSION +
-                ' core=' + CORE + ' gateway=' + GATEWAY +
-                ' from=' + from +
-                ' client=' + (known ? client + '/' + publishPath : 'unknown') +
-                ' gcm=' + gcm +
-                ' categories=' + cookieTypes.length +
-                (where !== '' ? ' on ' + where : '')
-            );
-        }
-    } catch ( ex ) {
-    }
+    let where = '';
+    try { where = String(w.location.href || ''); } catch ( ex ) { }
+    say('info',
+        '[consent-rr] ' + NAME + ' ' + VERSION +
+        ' core=' + CORE + ' gateway=' + GATEWAY +
+        ' from=' + from +
+        ' client=' + (known ? client + '/' + publishPath : 'unknown') +
+        ' gcm=' + gcm +
+        ' categories=' + cookieTypes.length +
+        (where !== '' ? ' on ' + where : '')
+    );
 })();

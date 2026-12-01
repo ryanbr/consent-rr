@@ -7,18 +7,43 @@ member-by-member detail.
 
 ## What is being replaced
 
-Two tenant builds were read, both fetched on 2026-12-01:
+Five tenant builds were read, all fetched on 2026-12-01:
 
-| url | bytes | bootstrapVersion | core | gateway |
-| --- | --- | --- | --- | --- |
-| `nexus.ensighten.com/clickcease/prod/Bootstrap.js` | 358460 | `v14` | 1.26.0 | 2.3.832 |
-| `nexus.ensighten.com/cq_powtoon/prod/Bootstrap.js` | 350291 | `v9_20230706` | 1.26.0 | 2.3.824 |
+| url | bytes | bootstrapVersion | core | gateway | isPublic | clientId |
+| --- | --- | --- | --- | --- | --- | --- |
+| `clickcease/prod` | 358460 | `v14` | 1.26.0 | 2.3.832 | 1 | 2841 |
+| `cq_powtoon/prod` | 350291 | `v9_20230706` | 1.26.0 | 2.3.824 | 1 | 2983 |
+| `RSA/prod` | 500927 | `v13` | 1.26.0 | 2.3.821 | 1 | 2837 |
+| `uw-nihonhotel/tokyostationhotel` | 339937 | `v13` | 1.26.0 | 2.3.812 | 0 | 2774 |
+| `rws/privacy_b2c_stage` | 317078 | `v11` | 1.26.0 | 2.3.810 | 0 | 2531 |
 
-They are not the same file with different ids in it: the two bootstrap
-versions are structurally different builds of the same core version, and the
-privacy gateways are two releases apart. `nexus-test.ensighten.com` serves a
-third build of the clickcease tenant (350306 bytes), which is why the rules
-name that host too.
+all under `nexus.ensighten.com/<client>/<publishPath>/Bootstrap.js`. They are
+not one file with different ids in it: four bootstrap versions, five gateway
+versions, and one core version between them. `nexus-test.ensighten.com`
+serves a sixth build of the clickcease tenant (350306 bytes), which is why
+the rules name that host too.
+
+Two more urls were asked for and answered **`//HTTP:default`** - fifteen
+bytes, served as `application/javascript` with a 200. That is their CDN's
+answer for a client or publish path with no build behind it, and it is
+already just a comment, so a rule pointed at one replaces nothing with
+nothing. Worth knowing before concluding from a 200 that a tenant is live.
+
+What varies per tenant, measured over those five: the client, the publish
+path, the client id, the bootstrap version, the gateway version, whether the
+file is served from `nexus` or first-party (`nexus:""` with a relative
+`serverComponentLocation` on two of five), the category names, the
+per-category defaults, and `isPublic`. What did not vary once: `ns`,
+`registryNs`, `dataLayerName`, `scUseCacheBuster`, `enableTagAuditBeacon`,
+`enablePagePerfBeacon`, `beaconSamplingSeedValue` (11 on all five) and
+`enableTCF` (false on all five).
+
+`isPublic` is the one that looked constant on two builds and is not: it is 1
+on the three `prod` paths and 0 on the two named ones
+(`privacy_b2c_stage`, `tokyostationhotel`). Five for five, so it is derived
+here from `publishPath === 'prod'` rather than pinned - which is a guess
+about the rule behind their flag, and a better one than the 1 it used to
+answer on every tenant.
 
 One file carries three things:
 
@@ -202,8 +227,13 @@ the test that covers the three-segment form passes without it, because
 
 Their gateway builds a large internal object and copies a subset of it onto
 `Bootstrapper.gateway` once it has initialized. That subset is the public
-API, and it is **54 members, identical in both builds, in the same order**,
-across two gateway versions - so the list is theirs rather than one tenant's:
+API, and across the five builds it is **the same list in the same order,
+with one member added along the way**: 2.3.810 and 2.3.812 publish 53, and
+2.3.821, 2.3.824 and 2.3.832 publish 54, the extra one being
+`registerOnAfterInitCallback`. So the list is theirs rather than any one
+tenant's, and this file publishes the newer 54 - a page on an older tenant
+loses nothing by the extra member being there, and a page on a newer one
+would stall without it:
 
     templateManager environment environmentExists getActiveEnvironment
     getActiveLocale getAvailableLocales getCookie getCookieTypes
@@ -392,8 +422,9 @@ not have.
 
 ## Every global their file creates
 
-Scanned for across both whole builds, by `window.<name> =`,
-`window[<expr>] =` and by assignment with no declaration at all:
+Scanned for across all five whole builds, by `window.<name> =`,
+`window[<expr>] =` and by assignment with no declaration at all. Every row
+holds on all five:
 
 | global | theirs | here |
 | --- | --- | --- |
@@ -433,6 +464,24 @@ so standing in for it would be mostly invention. And `gateway` is a generic
 enough name that creating it on a page that is not a tenant's would be the
 louder mistake. A test asserts it is absent, so the decision is visible
 rather than forgotten.
+
+## A tenant can hang its own code on their object
+
+`rws` does: its build assigns `Bootstrapper.calculateCookieDomain`, a
+hand-written helper with a regex of UK second-level domains
+(`.ac.uk|.co.uk|.gov.uk|...`), and then a hand-rolled consent writer beside
+it that sets `RWS_ENSIGHTEN_PRIVACY_<category>` and
+`RWS_ENSIGHTEN_PRIVACY_BANNER_VIEWED` with `secure; samesite=none` and its
+own 30-day and 365-day expiries, per category, in a switch.
+
+That is tenant code, not vendor API, and it is not published here - the
+gateway has a `calculateCookieDomain` of its own on the internal object,
+which is a different function. It is in these notes for two reasons: it
+confirms the record format and the `BANNER_VIEWED` bookkeeping name from a
+third direction, and it is the shape to expect when a page seems to call a
+`Bootstrapper` member that is in no build's core. Whatever a tenant hung
+there went with the file, and so did the code that called it, because both
+were in it.
 
 ## Their record, and who reads it
 
@@ -475,28 +524,74 @@ own state, not from the jar**. A stale `=1` is not an answer to hand back
 when no tag can load either way, and a page that gates its own analytics on
 `getUserPreferences()` should get the refusal rather than last year's yes.
 
-## The category vocabulary
+## The category vocabulary, and why there is no list of it
 
-Their category names are per tenant and live only in the file:
+Their category names are per tenant, free text, and live only in the file:
 
-| tenant | `cookieTypes` | `globalPrivacyControlCategories` |
-| --- | --- | --- |
-| clickcease | `Analytics`, `Advertising`, `Performance` | `Analytics`, `Advertising`, `Functional`, `Performance`, `Social Media` |
-| cq_powtoon | `Analytics`, `Marketing` | `[]` |
+| tenant | `cookieTypes` |
+| --- | --- |
+| clickcease | `Analytics`, `Advertising`, `Performance` |
+| cq_powtoon | `Analytics`, `Marketing` |
+| rws | `Advertising`, `Functional`, `Analytics` |
+| RSA | `Advertising`, `Analytics and Customization`, `Performance and Functionality` |
+| uw-nihonhotel | `Strictly Necessary Cookies`, `Performance Cookies`, `Targeting Cookies` |
 
-Six distinct names across two tenants, every one of them out of their own
-configuration. The answers here cover all six, which is the repo's standing
-position on categories: a deliberate superset, so a site asking about a
-category its tenant never defined still gets an answer, and the answer is
-no. Without that, `getConsentStatus().Marketing.categoryEnabled` is a
-`TypeError` on a first visit, where theirs would have had the tenant's list.
+Twelve distinct names across five tenants, and no two lists agree.
+clickcease's global config also names five in its
+`globalPrivacyControlCategories`, one of which (`Social Media`) is not in its
+own `cookieTypes`.
 
-On top of the six, a category named by a record already in the jar is added
-to the answers, which is how a tenant category this list has never seen
-still gets named. The reverse mapping from the cookie name is literal -
-underscores back to spaces - so a tenant category spelled with an
-underscore of its own comes back with a space in it. It is still answered,
-and it is still answered no.
+**The first version of this file published a six-name union as a superset**,
+on the repo's standing position that categories are a deliberate superset so
+a site asking about one its tenant never defined still gets an answer. With
+two tenants that read as reasonable. With five it is measurably wrong: on
+RSA and on uw-nihonhotel the six names it would have listed are names those
+tenants have never defined, and none of their six real ones is in it. A
+guessed list, published as `getCookieTypes()`, is the consentmanager mistake
+in another costume - and a page rendering its own preference UI off that list
+would render rows for categories the site does not have.
+
+So nothing is invented. Two things are known and both are measured:
+
+- **what a visitor's own record names.** The jar is read for anything
+  carrying `_ENSIGHTEN_PRIVACY_`, by the prefix alone, because the client in
+  that name is their `info.name` and not the segment in the url. The reverse
+  mapping is literal - underscores back to spaces - so a tenant category
+  spelled with an underscore of its own comes back with a space in it. It is
+  still answered, and still answered no.
+- **what the page asks about.** `getCookie`, `getUserPreference` and
+  `getConsentStatus` all take a name, and a name a page passes is a name its
+  tenant has. It joins the list, so the calls that LIST categories converge
+  on the tenant's own vocabulary as the page uses it.
+
+Everything that takes a name answers for any name, which is what makes the
+list not needing to be known: `getConsentStatus('Strictly Necessary
+Cookies')` answers the refusal on a tenant this file has never seen. What
+the calls that take no name answer, on a first visit with nobody having
+asked, is nothing: `getCookieTypes()` is `[]` and `getUserPreferences()` is
+`{}`. That is the honest answer - this file does not know the tenant's
+categories - and the cost is named in the gaps.
+
+The only names that are **not** categories are their own bookkeeping, kept
+under the same prefix and measured from their reporting beacon and their
+template enum: `LOCALE`, `BANNER_VIEWED`, `BANNER_LOADED`, `MODAL_VIEWED`,
+`MODAL_LOADED`, `GPC`, `GPCC`, `GPC_NOTIFICATION_VIEWED`,
+`GPC_NOTIFICATION_LOADED`. Those answer as absent, which is what theirs
+answers for a name with no cookie, and asking about one does not make it a
+category.
+
+**And their per-category default is not always a refusal.** Eight
+environments across the five tenants: four have every category at 0, and
+four have at least one at 1 - clickcease's US `Default Environment` (all
+three), RSA's two (`Performance and Functionality` in one, all three in the
+other), and uw-nihonhotel's (`Performance Cookies` and `Strictly Necessary
+Cookies`). This file answers 0 for every category on every tenant, which is
+stronger than their own default on half the environments read. That is what
+it is for. The one to keep in view is a category named `Strictly Necessary
+Cookies` answering no: their model has no necessary flag on a category - the
+always-allowed bucket is `whitelist.default`, not a category - so there is
+nothing to read that would single it out, and with the tags gone there is
+nothing it would have let through anyway.
 
 ## The execution states
 
@@ -702,9 +797,99 @@ and the 54-member gateway list against both builds again. The only member
 their wrapper can set that this does not is `Bootstrapper.timing`, behind a
 toggle that is off on both tenants.
 
+## The cleanup pass
+
+A pass for reuse, waste and altitude, after the re-review. Nothing here
+changed what the file answers; the two that mattered were prose.
+
+- **A comment that ships was still wrong.** The `dataDefintionIds` line
+  said the v9 build "leaves the correctly spelled array undefined - so a
+  data definition throws there", which is what the re-review had already
+  corrected in these notes and not in the file. The code was right in both
+  places and the comment went out to every user, which is the
+  `cookieyes-tcf` failure in miniature: the code was covered by tests and
+  the prose by nothing. The hooks comment had the same shape, naming three
+  of the five values their tag sets.
+- **`config` was declared after the function that reads it.** `hook()`
+  closes over it and only runs later, so it worked - and that is exactly
+  the shape of the free variable that shipped in `extra/cxense.js` once and
+  threw on a single-label host. It is declared first now.
+- **Four answers were the same loop.** `optVals`, `getUserPreferences()`,
+  the no-argument `getConsentStatus()` and `getList()` each walked the
+  category list building a map that differed only in what each entry is
+  worth. One `perCategory(make)` serves all four, and a mutation that
+  empties it kills across all of them.
+- **`statusOf` took a parameter it never read**, because their own
+  `computeCategoryConsentStatus` puts no category name in its answer.
+- **`cookieDomain` was initialised twice**, once to `''` and once to the
+  computed domain, because the helper was defined below it.
+- **Three copies of the same literal**: `Object.assign({}, GCM_STATE)` in
+  the push, in `gcmPreviousState` and in `getGCMState`. One `gcmState()`.
+- **Two console guards.** `warn()` and the closing line each had their own
+  `typeof console` pair; one `say(level, text)` now, with `warn` a line on
+  top of it.
+- **One redundant lookup** in `registerAndGroup`, which indexed
+  `andGroups[id]` once per event name with the group already in hand.
+
+Looked at and left alone, with the reason:
+
+- **`getRule` is a linear scan and `registerRule` calls it**, so
+  registering n rules is O(n squared). Theirs is the same scan and theirs
+  re-tests the whole list every 100ms besides. A page's own rules number a
+  handful.
+- **`testAndGroups` recomputes the fired check `executeGroup` then
+  repeats.** It reads like duplication and it is theirs - and it is
+  load-bearing, because that check is what decides whether a group goes to
+  the data-definition path at all.
+- **`report()` builds a DOM Image per exception.** That is the shape their
+  own `reportedErrors` holds, and the thing it is standing in for is a
+  beacon.
+- **Two passes over the data layer** in the consent-mode push, one for an
+  existing default and one for their marker. The array has nothing in it at
+  `document_start`, and two named booleans read better than one loop
+  computing both.
+
+## What five more tenants changed
+
+Three live builds beside the first two - `RSA/prod`,
+`uw-nihonhotel/tokyostationhotel`, `rws/privacy_b2c_stage` - and two urls
+that answer `//HTTP:default`. What they moved:
+
+- **The category superset went.** Twelve names across five tenants, no two
+  lists agreeing, and the six this file used to publish name nothing that
+  two of the five tenants have. The section above has the replacement.
+- **`isPublic` is not a constant.** 1 on the three `prod` paths, 0 on the
+  two named ones, so it is derived rather than pinned. It had been published
+  as 1 on every tenant, which was wrong on two of the five.
+- **One mutation turned into an equivalent and needed a better test.**
+  `googleConsentManager.defaultConsent` is the refusal over the categories
+  known when the gateway went up, and with the superset gone that is nothing
+  on a first visit - so assigning it changed nothing and breaking the
+  assignment changed nothing either. The test that covers it boots with a
+  record in the jar now, where the assignment does have something to say.
+- **The gateway's member count is per version.** 53 at 2.3.810 and
+  2.3.812, 54 from 2.3.821, the extra one `registerOnAfterInitCallback`.
+  The newer list is published, which is what a page can stall on.
+- **Nothing new on the core.** v11 is 64 members, v13 is 67, and both are
+  inside the 70-name union already read off v9 and v14: `bindAndGroup`,
+  `getAndGroups` and `context` arrived with v13, and `extend`, `initialize`
+  and `triggerEvent` are in v11 as well.
+- **`Bootstrapper.dataDefinitionIds = []` is in all five**, one line after
+  the core, which is the correction the re-review made holding across five
+  builds rather than two.
+- **Four of five have Google consent mode on** in at least one environment
+  (`RSA` is the one without), which is the push's evidence widened.
+- **`enableTCF` is false on all five**, so the missing IAB layer is still
+  theoretical rather than a known gap on a real tenant.
+- **The globals and the patches hold 5/5**, `Object.prototype.enswatch`
+  included, and so does the undeclared `gateway`.
+- **Two tenants serve it first-party** (`nexus:""` and a relative
+  `serverComponentLocation`), which is the rule line a list has to write by
+  hand.
+
 ## The mutation sweep
 
-76 mutations, all killed. The ones worth naming, because each pins a
+80 mutations, all killed. The ones worth naming, because each pins a
 decision rather than a line:
 
 - the two that invent or hide a member (`version` published; a private

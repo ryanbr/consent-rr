@@ -84,34 +84,34 @@
             "to": "        beaconSamplingSeedValue: -1,"
         },
         {
-            "name": "the category vocabulary loses the names one tenant uses",
-            "from": "        'Performance', 'Functional', 'Social Media',",
+            "name": "two of their bookkeeping names are left off the list",
+            "from": "        'GPC_NOTIFICATION_VIEWED', 'GPC_NOTIFICATION_LOADED',",
             "to": "    "
         },
         {
             "name": "a category only the visitor's record names is dropped",
-            "from": "            out.push(type);",
-            "to": "            void type;"
+            "from": "        learn(suffix.replace(/_/g, ' '));",
+            "to": "        void suffix;"
         },
         {
             "name": "getCookie hands back a yes",
-            "from": "        getCookie: type => isCategory(type) ? '0' : undefined,",
-            "to": "        getCookie: type => isCategory(type) ? '1' : undefined,"
+            "from": "        getCookie: type => learn(type) ? '0' : undefined,",
+            "to": "        getCookie: type => learn(type) ? '1' : undefined,"
         },
         {
             "name": "getCookie answers for a name that is not a category",
-            "from": "        getCookie: type => isCategory(type) ? '0' : undefined,",
+            "from": "        getCookie: type => learn(type) ? '0' : undefined,",
             "to": "        getCookie: type => '0',"
         },
         {
             "name": "a category answers consented",
-            "from": "    const statusOf = type => ({ categoryEnabled: false, tags: [] });",
-            "to": "    const statusOf = type => ({ categoryEnabled: true, tags: [] });"
+            "from": "    const statusOf = ( ) => ({ categoryEnabled: false, tags: [] });",
+            "to": "    const statusOf = ( ) => ({ categoryEnabled: true, tags: [] });"
         },
         {
             "name": "the preferences answer consented",
-            "from": "            for ( const type of cookieTypes ) { out[type] = '0'; }",
-            "to": "            for ( const type of cookieTypes ) { out[type] = '1'; }"
+            "from": "        getUserPreferences: ( ) => perCategory(( ) => '0'),",
+            "to": "        getUserPreferences: ( ) => perCategory(( ) => '1'),"
         },
         {
             "name": "an after-init callback is never called",
@@ -130,8 +130,8 @@
         },
         {
             "name": "the cookie domain is not computed",
-            "from": "    cookieDomain = domainOf();",
-            "to": "    cookieDomain = '';"
+            "from": "    let cookieDomain = domainOf();",
+            "to": "    let cookieDomain = '';"
         },
         {
             "name": "a whitelist tenant is reported as a blacklist one",
@@ -335,18 +335,18 @@
         },
         {
             "name": "the console line is not said",
-            "from": "            console.info(\n                '[consent-rr] ' + NAME + ' ' + VERSION +",
-            "to": "            void console.info;\n            void (\n                '[consent-rr] ' + NAME + ' ' + VERSION +"
+            "from": "    say('info',\n        '[consent-rr] ' + NAME + ' ' + VERSION +",
+            "to": "    void ('info',\n        '[consent-rr] ' + NAME + ' ' + VERSION +"
         },
         {
             "name": "their always-allowed bucket is not a key of the list",
-            "from": "            const out = { 'default': [] };",
-            "to": "            const out = {};"
+            "from": "            const out = Object.assign(\n                { 'default': [] },\n                perCategory(( ) => [])\n            );",
+            "to": "            const out = perCategory(( ) => []);"
         },
         {
             "name": "the record is looked for under the client in the url",
-            "from": "            const found = name.indexOf(PREFIX);\n            if ( found <= 0 ) { continue; }",
-            "to": "            const found = name.indexOf(client.toUpperCase() + PREFIX);\n            if ( found !== 0 ) { continue; }"
+            "from": "        const found = name.indexOf(PREFIX);\n        if ( found <= 0 ) { continue; }",
+            "to": "        const found = name.indexOf(client.toUpperCase() + PREFIX);\n        if ( found !== 0 ) { continue; }"
         },
         {
             "name": "a template asked for by their enum number is not found",
@@ -382,6 +382,26 @@
             "name": "their undeclared gateway global is created too",
             "from": "    try { w[ensightenOptions.ns] = core; } catch ( ex ) { }",
             "to": "    try { w[ensightenOptions.ns] = core; w.gateway = gateway; } catch ( ex ) { }"
+        },
+        {
+            "name": "the per-category map answers nothing",
+            "from": "        for ( const type of cookieTypes ) { out[type] = make(); }",
+            "to": "        void make;"
+        },
+        {
+            "name": "asking about a category does not learn its name",
+            "from": "            learn(type);\n            return statusOf();",
+            "to": "            return statusOf();"
+        },
+        {
+            "name": "their bookkeeping names are treated as categories",
+            "from": "        return BOOKKEEPING.includes(name) === false;",
+            "to": "        return true;"
+        },
+        {
+            "name": "isPublic is pinned rather than read off the publish path",
+            "from": "        isPublic: publishPath === 'prod' ? 1 : 0,",
+            "to": "        isPublic: 1,"
         }
     ]
 }
