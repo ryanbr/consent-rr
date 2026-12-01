@@ -127,6 +127,53 @@ Four things come out of it:
   `window[dataLayer] = window[dataLayer] || []` and pushes, which is exactly
   what the page's own two lines then adopt.
 
+## Completeness, measured
+
+Booted and diffed against the unions extracted from all thirteen builds:
+
+| surface | published | measured union | gap |
+| --- | --- | --- | --- |
+| `window.Bootstrapper` | 71 | 73 | `context`, `calculateCookieDomain` |
+| `Bootstrapper.gateway` | 55 | 55 | none |
+| `ensightenOptions` | 16 | 16 | none |
+| `ensClientConfig` | 11 | 10 + `ensCreateElement` | none |
+| `gateway.googleConsentManager` | 16 | 16 | none |
+| `gateway.templateManager` | 3 | 3 | none |
+| `gateway.environment` | 14 | per tenant | see below |
+| `Bootstrapper.privacy` | created, 3 hooks called | 3 + 36 UI hooks | the 36, no UI |
+
+Nothing is published that is not in a union - the invention check runs in
+the same direction as the omission one, and a test compares the whole core
+list both ways.
+
+The three names deliberately not published:
+
+- **`context`** is theirs and is assigned only from
+  `process(response.context)`. No server component is fetched, and the one
+  JSON response measured carries no such field.
+- **`timing`** is theirs and is set by the page-performance beacon, behind
+  `enablePagePerfBeacon`, which is the string `"false"` on all thirteen
+  builds. The only thing the member exists for is a beacon that is not
+  sent.
+- **`calculateCookieDomain`** is not theirs at all: `rws`'s own tenant tag
+  hangs it on the object. It went with the file, and so did everything that
+  called it.
+
+And `window.gateway`, their undeclared assignment, which is the internal
+gateway rather than the published copy - 53 members of which 21 are not on
+`Bootstrapper.gateway` at all. Its own section says why not.
+
+What completeness does not fix, and none of it is a missing member:
+
+- the gateway is published on all thirteen tenants though five have none
+- the calls that LIST categories answer what is known rather than a list
+  this file made up
+- there is no IAB layer, because no build carries one
+- `ensEvent` and `data` are not invented, because they live in the `code/`
+  files nothing here fetches
+- the 36 banner and modal hooks are never fired, because the UI that fires
+  them is gone - which is also true of their own `setOpenBanner` path
+
 ## The two surfaces
 
 ### `window.Bootstrapper`, their core
