@@ -30,14 +30,24 @@
 //   ||js.datadome.co/tags.js$script,redirect=datadome.js
 // A tenant can serve the same file from its own host, and their endpoint
 // derivation says so: check() reads document.currentScript.src and, when
-// it is not on js.datadome.co, turns /tags.js into /js/. So one line per
-// such host, named, with no generic /tags.js form - that filename is far
-// too common to wildcard, and a redirect that misfires replaces somebody
-// else's script.
-//   ||dd.example.com/tags.js$script,redirect=datadome.js
+// it is not on js.datadome.co, turns /tags.js into /js/ - so the
+// collection endpoint becomes first-party too, which is the point of
+// serving it that way. Three such hosts are known, and all three answer
+// with the SAME BYTES as js.datadome.co - md5 c13de52315740bfce75b2f411cf3e985,
+// 149075 bytes, version 5.12.0, no per-tenant customisation at all. The
+// tenant is named by window.ddjskey on the page, not in the file.
+//   ||dd.g2.com/tags.js$script,redirect=datadome.js
+//   ||dd.reuters.com/tags.js$script,redirect=datadome.js
+//   ||dd.viator.com/tags.js$script,redirect=datadome.js
+// One line per host, named, with no generic /tags.js form - that filename
+// is far too common to wildcard, and a redirect that misfires replaces
+// somebody else's script.
 // Their collection endpoint is a block, not a redirect, and it is not
 // reachable from a challenge:
 //   ||api-js.datadome.co/js/$xhr
+// A first-party host collects on its own /js/ path, so one of these per
+// host goes with the line above it:
+//   ||dd.g2.com/js/$xhr
 // --
 // On Chromium a redirect naming a USER resource neither injects nor
 // blocks, so pair it with a plain block there:

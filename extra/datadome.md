@@ -57,16 +57,40 @@ every `||` rule in the resource header and fails if either name appears.
 A tenant can serve the same file from its own hostname, and their own
 `check()` says so - it reads `document.currentScript.src` and, when that
 is not under `js.datadome.co`, turns the `/tags.js` in it into `/js/` to
-find the collection endpoint. So a first-party host gets a line of its
-own, named:
+find the collection endpoint. So the collection becomes first-party too,
+which is the point of serving it that way.
+
+Three such hosts are known, all fetched 2026-12-01:
 
 ```
-||dd.example.com/tags.js$script,redirect=datadome.js
+js.datadome.co/tags.js    149075   c13de52315740bfce75b2f411cf3e985
+dd.g2.com/tags.js         149075   c13de52315740bfce75b2f411cf3e985
+dd.reuters.com/tags.js    149075   c13de52315740bfce75b2f411cf3e985
+dd.viator.com/tags.js     149075   c13de52315740bfce75b2f411cf3e985
+```
+
+**Byte-identical, all four.** There is no per-tenant customisation in the
+file at all - none of the three carries its own hostname anywhere in it -
+so one resource covers every host, and the tenant is named by
+`window.ddjskey` on the page rather than in the build. That is worth
+knowing before anyone goes looking for a per-tenant variant to handle.
+
+So each gets a line of its own:
+
+```
+||dd.g2.com/tags.js$script,redirect=datadome.js
+||dd.reuters.com/tags.js$script,redirect=datadome.js
+||dd.viator.com/tags.js$script,redirect=datadome.js
 ```
 
 and there is deliberately no generic `/tags.js` form: that filename is far
 too common to wildcard, and a redirect that misfires replaces somebody
-else's script with this one.
+else's script with this one. A first-party host also collects on its own
+`/js/` path, so `||dd.g2.com/js/$xhr` goes with the line above it rather
+than relying on the `api-js.datadome.co` block.
+
+A test drives the derivation for all three, because the endpoint is the
+one thing the serving host actually changes.
 
 Their collection endpoint is a block rather than a redirect, and nothing
 on a challenge path reaches it:

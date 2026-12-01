@@ -185,6 +185,21 @@ describe('datadome, the surface it publishes', ( ) => {
             'https://dd.example.com/js/');
     });
 
+    it('derives it for each first-party host that is known', ( ) => {
+        // dd.g2.com, dd.reuters.com and dd.viator.com all serve the same
+        // bytes as js.datadome.co, so the host the tag came from is the
+        // only thing that moves the endpoint.
+        for ( const host of [ 'dd.g2.com', 'dd.reuters.com', 'dd.viator.com' ] ) {
+            const w = win({ before: '<script>' +
+                'Object.defineProperty(document, "currentScript", {' +
+                '  get: function() { return { src:' +
+                '    "https://' + host + '/tags.js" }; } });' +
+                'window.ddoptions = {};</script>' });
+            assert.equal(w.dataDomeOptions.endpoint,
+                'https://' + host + '/js/', host);
+        }
+    });
+
     it('drops ajaxListenerPath on a captcha page, as theirs does', ( ) => {
         // ddCaptchaOptions is the marker for their own challenge page.
         const w = win({ before: '<script>window.ddCaptchaOptions = {};' +
@@ -407,14 +422,27 @@ describe('filters, datadome', ( ) => {
             .filter(line => line.startsWith('||'));
     });
 
-    it('leads with the redirect on their tag', ( ) => {
+    it('leads with the redirect on their tag, then the known hosts', ( ) => {
         const redirects = rules.filter(rule => rule.includes('redirect='));
-        assert.equal(redirects.length, 2);
+        // Their own host, plus the three first-party ones that are known.
+        assert.equal(redirects.length, 4);
         assert.ok(rules.indexOf(redirects[0]) === 0, 'the redirect moved down');
         for ( const rule of redirects ) {
             assert.ok(rule.endsWith('$script,redirect=datadome.js'), rule);
         }
-        assert.equal(redirects[0], '||js.datadome.co/tags.js$script,redirect=datadome.js');
+        assert.equal(redirects[0],
+            '||js.datadome.co/tags.js$script,redirect=datadome.js');
+        for ( const host of [ 'dd.g2.com', 'dd.reuters.com', 'dd.viator.com' ] ) {
+            assert.ok(
+                redirects.includes('||' + host +
+                    '/tags.js$script,redirect=datadome.js'),
+                host + ' lost its line'
+            );
+        }
+        // No generic form: that filename is far too common to wildcard.
+        for ( const rule of redirects ) {
+            assert.equal(rule.includes('*'), false, rule);
+        }
     });
 
     it('never names a challenge origin', ( ) => {
