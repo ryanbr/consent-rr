@@ -7,7 +7,7 @@
 // Not a cookie-consent resource in the src/ sense: it lives outside src/
 // and is not built into dist/ by tools/build.mjs. Hand-maintained, ship
 // as-is.
-// THE NOTES ARE IN extra/ensighten.md - the five builds that were read,
+// THE NOTES ARE IN extra/ensighten.md - the thirteen builds that were read,
 // every member of both surfaces and where it came from, and what each
 // decision traded. What follows is only what is needed to change this
 // file safely.
@@ -25,9 +25,10 @@
 // Do not widen either rule to the host or to /*/Bootstrap.js: that path shape
 // is not Ensighten's alone.
 // Replace this file, not what it fetches. serverComponent.php is asked for
-// the page's extra files, and the two tenants answer it in two different
-// protocols - v14 fetches JSON, v9 inserts the answer as a script and lets
-// it call back into the core. Both were fetched and both are in the .md.
+// the page's extra files, and the two whose server component was fetched
+// answer in two different protocols - v14 fetches JSON, v9 inserts the
+// answer as a script and lets it call back into the core. Both are in the
+// .md.
 // With the bootstrap replaced neither is asked for at all.
 // --
 // WHAT A PAGE KEEPS, and it is two surfaces, not one
@@ -35,8 +36,14 @@
 //     family, the rule engine behind it, the execution states, the data
 //     definitions, the variables, and the error and alert paths with the
 //     requests taken out.
-//   Bootstrapper.gateway - the privacy gateway's fifty-four members, the
-//     ones their own code copies onto it once the gateway has initialized.
+//   Bootstrapper.gateway - the privacy gateway's fifty-five members, the
+//     union of the three generations whose published list was read.
+//     NOT EVERY TENANT HAS ONE: five of the thirteen builds read are tag
+//     manager only, with no gateway, no ensClientConfig and no
+//     ensBrowserSupported, and nothing on the page says which kind of
+//     tenant it is. This publishes it on all of them, so a page that
+//     feature-detects it on one of those five takes the privacy path
+//     where theirs would not have. The .md has the reasoning.
 //     getConsentStatus, getUserPreferences, setConsentStatus, the modal and
 //     banner openers, the tag allow and block calls, the reporting calls.
 //   Bootstrapper.privacy - the hooks object a page may hang onBeforeInit,
@@ -75,15 +82,15 @@
 //     yes from before this resource was installed is not an answer to give
 //     when no tag can load either way.
 //   There is NO list of their categories, because there is none to have:
-//     five tenants name twelve between them and no two lists agree. The
-//     calls that take a name answer for any name; the calls that list
+//     eight tenants name seventeen between them and no two lists agree.
+//     The calls that take a name answer for any name; the calls that list
 //     categories list what a visitor's record names and what the page has
-//     asked about, and nothing else. A six-name union shipped first and
-//     named nothing two of the five tenants have.
+//     asked about, and nothing else. A six-name union shipped first: it
+//     covered three of the eight and named nothing at all on three.
 //   Google consent mode IS pushed, denied, and it is not decoration: the
 //     field page this was read on loads its own GTM and Segment below the
-//     Ensighten tag, and their gateway's first act on both tenants is a
-//     gtag consent default. Pushing nothing there leaves a Google tag at
+//     Ensighten tag, and a gtag consent default is their gateway's first
+//     act on six of the eight tenants that have one. Pushing nothing there leaves a Google tag at
 //     its own implicit grant. Gated on the Ensighten tag being identified,
 //     so the file stays quiet on a page that is not a tenant's.
 //   Their filtering is gone and nothing here replaces it. The gateway
@@ -110,11 +117,12 @@
     const doc = w.document;
     const NAME = 'ensighten';
     const VERSION = '1.0.0';
-    // Their Bootstrapper core version, the same string in all five builds
-    // read, whose bootstrapVersions are v9, v11, v13 and v14.
+    // Their Bootstrapper core version, and it is the same string in all
+    // thirteen builds read - whose bootstrapVersions run v5_20200514,
+    // v8_20220915, v9_20230706, v11, v13 and v14, six years apart.
     const CORE = '1.26.0';
-    // The newest of the five privacy gateways read: 2.3.810, 2.3.812,
-    // 2.3.821, 2.3.824 and 2.3.832.
+    // The newest of the seven privacy gateways read: 2.3.611, 2.3.810,
+    // 2.3.812, 2.3.821, 2.3.824, 2.3.827 and 2.3.832.
     const GATEWAY = '2.3.832';
     // Their own default retention, 365 days in milliseconds.
     const RETENTION = 31536000000;
@@ -193,9 +201,10 @@
     // Everything in here that a page can be asked for is read off that url.
     // clientId, bootstrapVersion and generatedOn are not: they live only in
     // the file being replaced, and a fabricated id would be read as real.
-    // The rest held the same value in all five builds read, so they are
-    // theirs - except isPublic, which is 1 on the three prod paths and 0 on
-    // the two named ones, so it is derived rather than pinned.
+    // The rest held the same value in all thirteen builds read, so they
+    // are theirs - except isPublic, which is 1 on every prod path and 0 on
+    // every named one, twelve for twelve where it is present, so it is
+    // derived rather than pinned.
     const base = known ? nexus + '/' + client + '/' + publishPath + '/' : '';
     const ensightenOptions = {
         client: client,
@@ -216,14 +225,13 @@
         dataLayerName: 'ensDataLayer',
     };
     // THE CATEGORIES, and there is no list of them to publish. Theirs are
-    // per-tenant free text, and five tenants name twelve different ones
-    // between them with no two lists agreeing: Analytics / Advertising /
-    // Performance, then Analytics / Marketing, then Advertising /
-    // "Analytics and Customization" / "Performance and Functionality",
-    // then Advertising / Functional / Analytics, then "Strictly Necessary
-    // Cookies" / "Performance Cookies" / "Targeting Cookies". An earlier
-    // version of this file published a six-name union as a superset; on two
-    // of those five tenants it named nothing the tenant has.
+    // per-tenant free text, and the eight tenants that have a gateway name
+    // seventeen different ones between them with no two lists agreeing -
+    // from Analytics / Advertising / Performance through "Analytics and
+    // Customization", "Advertising and Targeting", Necessary / Preference,
+    // and "Targeting and Advertising Cookies". An earlier version of this
+    // file published a six-name union as a superset: it covered three of
+    // the eight and named nothing at all on three of them.
     // So nothing is invented. What is known is what a visitor's own record
     // names and what the page itself asks about - and every answer that
     // takes a name answers for any name, which is what makes the list not
@@ -966,12 +974,13 @@
     });
     // THE PRIVACY GATEWAY. Everything below stands in for CHEQ's
     // privacy-gateway bundle, which ships inside this same file and copies
-    // these members onto Bootstrapper.gateway once it has initialized. The
-    // five builds read publish the same list in the same order, with one
-    // added along the way: 53 at gateway 2.3.810 and 2.3.812, 54 from
-    // 2.3.821, the extra one registerOnAfterInitCallback. The newer list is
-    // what goes back - a page on an older tenant loses nothing by it being
-    // there, and a page on a newer one would stall without it.
+    // these members onto Bootstrapper.gateway once it has initialized.
+    // Three generations were read: 38 members at gateway 2.3.611, 53 at
+    // 2.3.810 and 2.3.812, and 54 from 2.3.821 on, in one order throughout.
+    // The oldest is not a subset - it alone publishes getFilteredList - so
+    // the union is 55 and that is what goes back. A page on an older tenant
+    // loses nothing by a newer member being there, and a page on a newer
+    // one would stall without it.
     const lang = ( ) => {
         try {
             const root = doc.documentElement;
@@ -991,8 +1000,8 @@
         name: '',
         languageCode: lang(),
         // Theirs is the jsVar or url rule that selects the environment, and
-        // all five carry one. There is one environment here, so nothing
-        // selects it.
+        // every configuration read carries one. There is one environment
+        // here, so nothing selects it.
         condition: null,
         optVals: optVals,
         whitelist: { default: [] },
@@ -1056,9 +1065,9 @@
                     }
                 } catch ( ex ) {
                 }
-                // Theirs throws getModalBannerError() here, on both tenants
-                // read, because featureToggles.useLocalTemplates is in
-                // neither configuration. An empty string is the kinder
+                // Theirs throws getModalBannerError() here, on every
+                // tenant read, because featureToggles.useLocalTemplates is
+                // in none of their configurations. An empty string is kinder
                 // answer, and the member that only throws is published
                 // below for anything that wants theirs.
                 return '';
@@ -1201,8 +1210,8 @@
         singleton: true,
     };
     // Theirs are both accessors, and enableBotAndFraudProtectionReason is
-    // undefined on both tenants read - the config field it comes from is in
-    // neither.
+    // undefined on every tenant read - the config field it comes from,
+    // enableBotAndFraudProtection, is in none of their configurations.
     Object.defineProperty(gateway, 'environment', {
         enumerable: true,
         get: ( ) => environment,
@@ -1263,8 +1272,9 @@
         const defaulted = Array.prototype.some.call(layer, entry =>
             entry && entry[0] === 'consent' && entry[1] === 'default');
         if ( defaulted ) { gcm = 'kept'; return; }
-        // Their marker, paired with their default on both tenants. A
-        // Google tag's consent debugging reads the pair.
+        // Their marker, paired with their default on all four tenants whose
+        // build carries it. A Google tag's consent debugging reads the
+        // pair.
         const marker = 'developer_id.dNjQwYj';
         const seen = Array.prototype.some.call(layer, entry =>
             entry && entry[1] === marker);
@@ -1348,7 +1358,8 @@
     } catch ( ex ) {
     }
     try { w[ensightenOptions.ns] = core; } catch ( ex ) { }
-    // An implicit global in all five builds, set by the gateway bootstrap.
+    // An implicit global in every build that carries the gateway, set by
+    // its bootstrap - so a tag-manager-only tenant has none of this either.
     try {
         if ( w.ensBrowserSupported === undefined ) {
             w.ensBrowserSupported = true;
@@ -1376,14 +1387,14 @@
         nexus === 'nexus-test.ensighten.com'
             ? 'data.privacy.ensighten.com'
             : nexus;
-    // The ten keys every one of the five configurations read carries, in
-    // their order. The values are the honest neutral ones: no tag is
-    // allow-listed because no tag loads, no category is GPC-gated because
-    // none is consented, and nothing is monitored or enforced here.
-    // libraryPackage is the only one that held the same value on all five;
-    // defaultEnv was "" on four and a name on one, and sslEnforcementMode
-    // was Block on four and Rewrite on one, so that one is a key with no
-    // mode in it rather than a mode this file made up.
+    // The ten keys every configuration read carries, in their order. The
+    // values are the honest neutral ones: no tag is allow-listed because no
+    // tag loads, no category is GPC-gated because none is consented, and
+    // nothing is monitored or enforced here. libraryPackage held the same
+    // value on all of them; defaultEnv was "" on four of five and a name on
+    // one, and sslEnforcementMode was Block on four and Rewrite on one, so
+    // that one is a key with no mode in it rather than a mode this file
+    // made up.
     const config = {
         info: {
             name: client,

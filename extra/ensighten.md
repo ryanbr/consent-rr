@@ -905,6 +905,36 @@ and the 54-member gateway list against both builds again. The only member
 their wrapper can set that this does not is `Bootstrapper.timing`, behind a
 toggle that is off on both tenants.
 
+## The second cleanup pass
+
+Comment-only, and that is the point: this file's recurring failure is prose
+that goes stale while the code stays right, and thirteen builds had left
+sixteen comment blocks claiming things measured on two or five of them.
+Every count in the shipped file now matches what was read:
+
+- the core version is `1.26.0` in **all thirteen** builds, which is worth
+  its own line: `bootstrapVersion` moved v5_20200514 through v14 over six
+  years and the core's own version string did not move at all
+- seven gateway versions, not five: 2.3.611, 2.3.810, 2.3.812, 2.3.821,
+  2.3.824, 2.3.827, 2.3.832
+- fifty-five gateway members, not fifty-four, and the header now says in
+  the shipped file that five of thirteen tenants have no gateway at all
+- seventeen category names across the eight tenants that have one, and the
+  six-name superset that shipped first covered three of the eight and named
+  nothing at all on three
+- `isPublic` twelve for twelve; `useLocalTemplates` and
+  `enableBotAndFraudProtection` absent from all eight configurations; the
+  `developer_id` marker confirmed on four builds; a gtag consent default
+  the first act on six of the eight
+- `ensBrowserSupported` is set by the gateway's bootstrap, so the comment
+  that called it an implicit global "in all five builds" now says what it
+  is: absent on a tag-manager-only tenant, like the gateway and the client
+  config
+
+No code changed, so the 85-mutation sweep from the commit before still
+stands; the suite was re-run to prove the comments did not break the parse,
+which on a file uBO reads line by line is not a formality.
+
 ## The cleanup pass
 
 A pass for reuse, waste and altitude, after the re-review. Nothing here
