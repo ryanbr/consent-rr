@@ -755,6 +755,61 @@ could have recorded.
   before taking the global as an object, which is the trap `zdconsent` and
   `datadome` each have a line about.
 
+## What the second re-review found
+
+A third pass, this time with five builds to scan rather than two, looking
+for anything on a published surface that is not published here.
+
+- **`ensClientConfig` was four keys of ten.** All five configurations carry
+  `info`, `cookieTypes`, `whitelist`, `defaultEnv`,
+  `globalPrivacyControlCategories`, `featureToggles`, `sslConfig`,
+  `libraryPackage`, `dataMonitoring` and `environmentConfigs`, in that
+  order, with `gcm_options`, `tcfConfig` and - on `rws` - `getCookie` and
+  `setCookie` inserted per tenant. All ten are there now, with the honest
+  neutral value for each: nothing is allow-listed because nothing loads,
+  nothing is GPC-gated because nothing is consented, nothing is monitored
+  or enforced. `libraryPackage` is `enterprise` on all five so it is
+  theirs; `defaultEnv` was `""` on four and a name on one, and
+  `sslEnforcementMode` was `Block` on four and `Rewrite` on one, so that
+  one is a key with no mode in it rather than a mode this file made up.
+- **`info.reporting` was missing and is derivable.** Their wrapper sets it
+  to `data.privacy.ensighten.com` when the file came from
+  `nexus.ensighten.com` or `nexus-test.ensighten.com` and to the serving
+  host otherwise - which is exactly what the redirected url says. Nothing
+  is sent to it.
+- **`ensClientConfig.ensCreateElement` was missing.** Their gateway stashes
+  the unpatched `document.createElement` there before wrapping the real
+  one, and reads it back off `window` afterwards. It is the only thing
+  anything of theirs sets on that global at runtime, in all five builds.
+  Nothing is wrapped here, so the stash is the real function.
+- **The environment had no `condition`.** All five environments carry one -
+  the jsVar or url rule that selects them - so the key is there, as `null`,
+  because there is one environment here and nothing selects it.
+- **A tenant can replace the cookie layer.** `rws` supplies
+  `getCookie` and `setCookie` functions in its configuration, and their
+  `consentCookies` uses them as `customGetter` / `customSetter` in place of
+  reading and writing `document.cookie` itself. Nothing here stores
+  anything, so there is nothing to route through them - but it is the
+  second place after `Bootstrapper.calculateCookieDomain` where a tenant's
+  own code is part of the surface.
+- **`tcfConfig` is in two of the five configurations** even though
+  `enableTCF` is false in all five, so the IAB layer is configured on
+  tenants that have it switched off. The gap note stands and now has a
+  shape: those tenants' TCF module is in the async environment files, not
+  in the bootstrap.
+
+Checked and still complete across all five: no `__tcfapi`, `__uspapi` or
+`__gpp` anywhere; exactly one `dispatchEvent` in each build, a `resize`
+after a stylesheet is re-enabled, so the no-events claim holds 5/5; no
+vendor global beyond the six in the table above - `window.RedirectURL` on
+`rws` and `window.Bootstrapper = window.Bootstrapper || {}` on `RSA` are
+both that tenant's own tag code; and the privacy hook union is the three
+init hooks plus `templates` plus six each on `banner`, `cookieModal` and
+`consentModal` - with the three DSAR modals reached as
+`privacy[whichModal]`, so `doNotSellModal`, `requestDataModal` and
+`deleteDataModal` have the same six. None of the eighteen is called here,
+because the UI that fires them does not exist.
+
 ## What the re-review found
 
 A second pass for missing API, run by scanning the whole of both builds
@@ -889,7 +944,7 @@ that answer `//HTTP:default`. What they moved:
 
 ## The mutation sweep
 
-80 mutations, all killed. The ones worth naming, because each pins a
+84 mutations, all killed. The ones worth naming, because each pins a
 decision rather than a line:
 
 - the two that invent or hide a member (`version` published; a private

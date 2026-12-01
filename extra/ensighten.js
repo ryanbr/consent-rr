@@ -990,6 +990,10 @@
     const environment = {
         name: '',
         languageCode: lang(),
+        // Theirs is the jsVar or url rule that selects the environment, and
+        // all five carry one. There is one environment here, so nothing
+        // selects it.
+        condition: null,
         optVals: optVals,
         whitelist: { default: [] },
         translation: {},
@@ -1359,16 +1363,42 @@
     // would be read as real, so this carries only what the page itself can
     // be asked for. It is published under their own global name because
     // their gateway reads it off window.
+    // info.reporting is theirs and is derivable: their wrapper sets it to
+    // data.privacy.ensighten.com when the file came from one of their two
+    // hosts and to the serving host otherwise. Nothing is sent to it.
+    const reporting = nexus === 'nexus.ensighten.com' ||
+        nexus === 'nexus-test.ensighten.com'
+            ? 'data.privacy.ensighten.com'
+            : nexus;
+    // The ten keys every one of the five configurations read carries, in
+    // their order. The values are the honest neutral ones: no tag is
+    // allow-listed because no tag loads, no category is GPC-gated because
+    // none is consented, and nothing is monitored or enforced here.
+    // libraryPackage is the only one that held the same value on all five;
+    // defaultEnv was "" on four and a name on one, and sslEnforcementMode
+    // was Block on four and Rewrite on one, so that one is a key with no
+    // mode in it rather than a mode this file made up.
     const config = {
         info: {
             name: client,
             publishPath: publishPath,
             nexus: nexus,
+            reporting: reporting,
         },
         cookieTypes: cookieTypes.slice(),
+        whitelist: {},
+        defaultEnv: '',
+        globalPrivacyControlCategories: [],
         featureToggles: {},
+        sslConfig: {},
+        libraryPackage: 'enterprise',
+        dataMonitoring: {},
         environmentConfigs: [ environment ],
     };
+    // Their gateway stashes the unpatched createElement here before it
+    // wraps the real one, and reads it back off window. Nothing is wrapped
+    // here, so this IS the unpatched one.
+    try { config.ensCreateElement = doc.createElement; } catch ( ex ) { }
     const called = [];
     const hook = name => {
         if ( called.includes(name) ) { return; }

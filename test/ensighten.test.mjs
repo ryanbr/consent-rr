@@ -217,17 +217,46 @@ describe('ensighten, the two surfaces it publishes', ( ) => {
         assert.equal(w.ensBrowserSupported, true);
     });
 
-    it('publishes a client config of only what a page can be asked', ( ) => {
+    it('publishes a client config in their shape, with their keys', ( ) => {
         const { w } = boot();
         const config = w.ensClientConfig;
+        // The ten keys all five of their configurations carry, in order.
+        assert.deepEqual(Object.keys(config), [
+            'info', 'cookieTypes', 'whitelist', 'defaultEnv',
+            'globalPrivacyControlCategories', 'featureToggles', 'sslConfig',
+            'libraryPackage', 'dataMonitoring', 'environmentConfigs',
+            // Their gateway puts this one on at runtime and reads it back
+            // off window; nothing is wrapped here, so it is the real one.
+            'ensCreateElement',
+        ]);
         assert.equal(config.info.name, 'clickcease');
         assert.equal(config.info.publishPath, 'prod');
         assert.equal(config.info.nexus, 'nexus.ensighten.com');
+        // Theirs derives this from the serving host, so this one can be
+        // right rather than left out.
+        assert.equal(config.info.reporting, 'data.privacy.ensighten.com');
+        assert.equal(config.libraryPackage, 'enterprise');
+        assert.equal(config.ensCreateElement, w.document.createElement);
         // No clientId, no whitelist of several hundred hosts, no banner
-        // copy: all of it is in the file being replaced.
+        // copy, no enforcement mode: all of it is in the file being
+        // replaced, and a made-up one would be read as real.
         assert.equal(config.info.clientId, undefined);
-        assert.equal(config.whitelist, undefined);
+        assert.deepEqual(JSON.parse(JSON.stringify(config.whitelist)), {});
+        assert.deepEqual(JSON.parse(JSON.stringify(config.sslConfig)), {});
+        assert.deepEqual(JSON.parse(JSON.stringify(config.dataMonitoring)), {});
         assert.deepEqual(JSON.parse(JSON.stringify(config.featureToggles)), {});
+        assert.equal(config.defaultEnv, '');
+    });
+
+    it('names the host theirs would have reported to, when it is not theirs',
+        ( ) => {
+        // A tenant serving the file first-party reports to that host
+        // instead, which is their own rule and is derivable.
+        const { w } = boot({
+            src: 'https://www.example.com/RSA/prod/Bootstrap.js',
+            url: 'https://www.example.com/',
+        });
+        assert.equal(w.ensClientConfig.info.reporting, 'www.example.com');
     });
 
     it('says one line and says what it stood in for', ( ) => {
@@ -964,6 +993,10 @@ describe('ensighten, the consent answers', ( ) => {
         for ( const name of Object.keys(env.optVals) ) {
             assert.equal(env.optVals[name], 0, name);
         }
+        // Theirs is the jsVar or url rule that picks the environment, and
+        // all five builds carry one. There is one here, so nothing picks it.
+        assert.equal(Object.keys(env).includes('condition'), true);
+        assert.equal(env.condition, null);
         assert.equal(env.enablePrivacyNotice, false);
         assert.equal(env.enableConsentModal, false);
         assert.equal(env.enableTCF, false);

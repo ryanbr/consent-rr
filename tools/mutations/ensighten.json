@@ -402,6 +402,26 @@
             "name": "isPublic is pinned rather than read off the publish path",
             "from": "        isPublic: publishPath === 'prod' ? 1 : 0,",
             "to": "        isPublic: 1,"
+        },
+        {
+            "name": "the client config loses the keys theirs always carries",
+            "from": "        whitelist: {},\n        defaultEnv: '',\n        globalPrivacyControlCategories: [],",
+            "to": "    "
+        },
+        {
+            "name": "their stash of the unpatched createElement is not put back",
+            "from": "    try { config.ensCreateElement = doc.createElement; } catch ( ex ) { }",
+            "to": "    void config;"
+        },
+        {
+            "name": "the reporting host is not derived the way theirs is",
+            "from": "    const reporting = nexus === 'nexus.ensighten.com' ||\n        nexus === 'nexus-test.ensighten.com'\n            ? 'data.privacy.ensighten.com'\n            : nexus;",
+            "to": "    const reporting = nexus;"
+        },
+        {
+            "name": "the environment carries no condition at all",
+            "from": "        condition: null,",
+            "to": "    "
         }
     ]
 }
