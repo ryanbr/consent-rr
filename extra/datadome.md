@@ -335,17 +335,40 @@ through the whole run and asserts the only writes are the fixture's own.
 That is a stronger property than the `KEEP` predicate it replaced, and
 stronger than the explicit list that replaced that.
 
-**Web storage theirs writes: two, both sessionStorage, both telemetry, and
-both taken.**
+**Web storage theirs writes: three, and one of them is a pass.**
 
 ```
-ddOriginalReferrer        their saved referrer
-ddCookieCandidateDomain   their cookie-domain fallback's working value
+ddOriginalReferrer        sessionStorage, telemetry, TAKEN
+ddCookieCandidateDomain   sessionStorage, their cookie-domain fallback's
+                          working value, telemetry, TAKEN
+ddSession / ddSession_x   localStorage, THE PASS, left alone
 ```
 
 `ddCookieCandidateDomain` is storage and not a cookie, which their own
 code settles - `window.sessionStorage.removeItem(i)` with
 `i = "ddCookieCandidateDomain"` inside `setCookieWithFallback`.
+
+The third was missed until an "is the api complete" pass went looking at
+the three page-read globals nothing had explained. `window.ddCbh` turned
+out to be half of this:
+
+```js
+(window.ddCbh || window.ddSbh) && isLocalStorageEnabled() &&
+  "function" == typeof localStorage.setItem &&
+  null != (o = s.getCookie(s.dataDomeCookieName, t.cookie)) &&
+  localStorage.setItem(window.dataDomeOptions.ddCookieSessionName, o)
+```
+
+So under either flag their tag mirrors the `datadome` cookie into
+**localStorage**, under `ddCookieSessionName` - `ddSession` by default and
+`ddSession_<cookieName>` when the page named one. A person's pass can
+therefore be in web storage as well as in a cookie.
+
+Nothing here was clearing it, because the list has always been two names
+rather than a prefix - but the reason it is named rather than prefixed is
+now recorded where it belongs, and a test seeds a pass in localStorage
+under both spellings and asserts it survives. The mutation that sweeps web
+storage by a `dd` prefix is the one that would take it.
 
 **Three names that are NOT records at all.** `datadome-det-a`,
 `datadome-det-d` and `datadome-jstag-ch` were in the clearing list as
@@ -421,6 +444,16 @@ were the pass:
 - **Their url-pattern matcher is not reproduced.** See the options
   section. Nothing here matches a url, so the normaliser would be
   machinery with no caller.
+- **`window.testJsData` is not published.** Theirs sets it only when
+  `testingMode` is on, and it holds the request payload. Since
+  `testingMode` IS settable here, a page that sets it and reads
+  `window.testJsData` gets `undefined` - there is no payload to put
+  there, which is the honest answer rather than a gap.
+- **`window.ddCbh`, `window.ddm` and `window._hsv` are read, never
+  created.** They are the page's or their edge's: `ddCbh` turns on the
+  localStorage cookie mirror above, `ddm.cid` is a session id fallback,
+  and `_hsv` is a value their payload carries, defaulting to 33. A
+  replacement has no business inventing any of them.
 - **The service worker plugin is not stood up.**
   `enableServiceWorkerPlugin` is published as `false` and
   `DataDomeServiceWorkerConnected` as `false`; nothing registers a worker.

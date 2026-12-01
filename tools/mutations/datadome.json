@@ -187,6 +187,11 @@
             "name": "the refusal event is not their name",
             "from": "        responseError: 'dd_response_error',",
             "to": "        responseError: 'dd_error',"
+        },
+        {
+            "name": "THE PASS GOES: web storage is swept by prefix",
+            "from": "            for ( const name of STORED ) {",
+            "to": "            for ( const name of Object.keys(store_).filter(k => k.indexOf('dd') === 0) ) {"
         }
     ]
 }

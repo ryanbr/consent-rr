@@ -263,6 +263,24 @@ describe('datadome, what a person must not lose', ( ) => {
         assert.ok(held.includes('ddSession_shop=sessionpass'), held);
     });
 
+    it('leaves a pass that is mirrored into localStorage', ( ) => {
+        // Under window.ddCbh or window.ddSbh theirs mirrors the cookie:
+        //   localStorage.setItem(dataDomeOptions.ddCookieSessionName, value)
+        // so the pass can be in web storage too, under ddSession or
+        // ddSession_<cookieName>. The clearing list is named, not
+        // prefixed, exactly so a sweep cannot take it.
+        const w = win({ before: '<script>' +
+            'window.ddSbh = true;' +
+            'localStorage.setItem("ddSession", "PASSEDCHALLENGETOKEN");' +
+            'localStorage.setItem("ddSession_shop", "ALSOAPASS");' +
+            'sessionStorage.setItem("ddSession", "ANDANOTHER");' +
+            '</script>' });
+        assert.equal(w.localStorage.getItem('ddSession'),
+            'PASSEDCHALLENGETOKEN');
+        assert.equal(w.localStorage.getItem('ddSession_shop'), 'ALSOAPASS');
+        assert.equal(w.sessionStorage.getItem('ddSession'), 'ANDANOTHER');
+    });
+
     it('takes their two sessionStorage keys and nothing else', ( ) => {
         // Both are telemetry. ddCookieCandidateDomain is storage, not a
         // cookie - theirs removes it with sessionStorage.removeItem.

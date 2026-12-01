@@ -137,7 +137,10 @@
     // ddSession_<name> - are a person's pass, so there is nothing of theirs
     // to clear and no reason to hold the pen. That is the guarantee, and
     // the .md says why it is structural rather than an allow-list.
-    // Their two sessionStorage keys, both telemetry, are the whole list.
+    // The pass can also be in LOCALSTORAGE: under ddCbh or ddSbh theirs
+    // mirrors the cookie to localStorage under ddCookieSessionName. So the
+    // two named below are the whole list, and it is named rather than
+    // prefixed for that reason - a ddSession* or dd* sweep would take it.
     const STORED = [ 'ddOriginalReferrer', 'ddCookieCandidateDomain' ];
     const forget = ( ) => {
         const done = { storage: 0 };
