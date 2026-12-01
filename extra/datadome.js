@@ -118,9 +118,8 @@
         catch ( ex ) { return false; }
         return true;
     };
-    // Theirs sets this once and reads it to know it has run. If it is
-    // there, something already stood up - theirs or an earlier copy of
-    // this - and the second copy leaves the first standing.
+    // Theirs sets this once and reads it to know it has run, so the
+    // second copy leaves the first standing.
     let processed;
     try { processed = w.dataDomeProcessed; } catch ( ex ) { }
     if ( processed ) {
@@ -134,21 +133,11 @@
     }
     const started = Date.now();
 /******************************************************************************/
-    // THEIR RECORDS, classified by reading every write rather than by the
-    // shape of the name - which is how three of these got it wrong once.
-    // Cookies theirs writes: datadome, which carries the verdict and a
-    //   passed challenge, and ddSession_<name> under sessionByHeader. Both
-    //   are a person's pass. There is NOTHING ELSE. The one cookie literal
-    //   in their build is document.cookie = "datadome=1; Max-Age=0; Path=/;"
-    //   which is them expiring it as a capability probe.
-    // So this file never writes document.cookie at all, and that is the
-    //   guarantee rather than an allow-list: it cannot cost anyone their
-    //   pass because it has no path to.
-    // datadome-det-a, datadome-det-d and datadome-jstag-ch are NOT cookies.
-    //   They are window event names - the tag listens for det-d, dispatches
-    //   jstag-ch, and listens for that to start its sync request. They were
-    //   in the clearing list until a re-review read the call sites.
-    // Web storage theirs writes, both in sessionStorage, and both telemetry:
+    // NEVER WRITES document.cookie. Both of their cookies - datadome and
+    // ddSession_<name> - are a person's pass, so there is nothing of theirs
+    // to clear and no reason to hold the pen. That is the guarantee, and
+    // the .md says why it is structural rather than an allow-list.
+    // Their two sessionStorage keys, both telemetry, are the whole list.
     const STORED = [ 'ddOriginalReferrer', 'ddCookieCandidateDomain' ];
     const forget = ( ) => {
         const done = { storage: 0 };
@@ -168,9 +157,9 @@
     };
     taken = forget();
 /******************************************************************************/
-    // Their dispatchEvent, which a page's listener is shaped around:
-    // window, a CustomEvent, detail carrying context "tags", and neither
-    // bubbling nor cancelable.
+    // Their dispatchEvent: WINDOW, a CustomEvent, detail.context "tags",
+    // and neither bubbling nor cancelable. A document listener hears
+    // nothing from theirs either.
     // The two of their twelve that this file has any truthful occasion to
     // fire. All twelve names are in extra/datadome.md; shipping the other
     // ten here was data nothing read.
@@ -188,9 +177,7 @@
         }
     };
     // Their check(): the endpoint comes off the tag's own src, so a
-    // first-party host answers with its own /js/ path rather than theirs.
-    // Nothing here fetches it; a page that reads the value gets what
-    // theirs would have put there.
+    // first-party host answers with its own /js/ path. Nothing fetches it.
     const endpointFrom = given => {
         if ( typeof given === 'string' && given !== '' ) { return given; }
         let src = 'https://js.datadome.co/';
@@ -246,10 +233,8 @@
         profiling: 0,
     });
     const options = defaults();
-    // What a page may SET, which is not the same list as what the options
-    // CARRY - theirs reads 31 names in check() and four of them are stored
-    // under another name. A loop over the fields this object already has
-    // would drop all six of the ones that differ, which is what it did.
+    // What a page may SET, which is NOT the list the options carry: 31
+    // names, four stored under another. See the .md.
     const TAKEN = [
         'abortAsyncOnChallengeDisplay', 'ajaxListenerPath',
         'ajaxListenerPathExclusion', 'challengeLanguage', 'challengeRoot',
@@ -262,21 +247,15 @@
         'readResponseHeadersByName', 'replayAfterChallenge',
         'sessionByHeader', 'testingMode', 'withCredentials',
     ];
-    // Their four, each with the line of check() that renames it. cookieName
-    // is NOT a plain alias - it is prefixed, and that prefix is the reason
-    // the clearing above spares anything starting ddSession.
-    //   null!=t.abortAsyncOnCaptchaDisplay&&(this.abortAsyncOnChallengeDisplay=...)
-    //   null!=t.cookieName)&&""!=t.cookieName&&(this.ddCookieSessionName="ddSession_"+t.cookieName)
-    //   null!=t.responsePage&&(this.ddResponsePage=t.responsePage)
-    //   null!=t.sfcc&&(this.isSalesforce=t.sfcc)
+    // Their four renamed ones. cookieName is handled below, separately,
+    // because theirs PREFIXES it rather than aliasing it. Their lines are
+    // quoted in the .md.
     const ALIASED = {
         abortAsyncOnCaptchaDisplay: 'abortAsyncOnChallengeDisplay',
         responsePage: 'ddResponsePage',
         sfcc: 'isSalesforce',
     };
-    // collectionEnabled and version are NOT page-settable: theirs derives
-    // the first from whether the page url matches collectionPath, and the
-    // second is the tag's own.
+    // collectionEnabled and version are NOT page-settable.
     const configure = given => {
         if ( isBag(given) === false ) { return; }
         // null != t.x is their test, so false, 0 and '' are all taken and
@@ -315,12 +294,8 @@
     let asked;
     try { asked = w.ddoptions; } catch ( ex ) { }
     configure(asked);
-    // Derived once, here, and not inside configure() as well: the page's
-    // own value arrives through the loop above, and this fires only when
-    // it is still the default. Theirs derives inside check(), so a page
-    // that reconfigures after load keeps the endpoint it already has
-    // rather than having it recomputed - the one place this is simpler
-    // than theirs, and nothing fetches it either way.
+    // Derived once, here, not inside configure() as well - two paths for
+    // one job, which a sweep caught. See the .md.
     if ( options.endpoint === 'https://api-js.datadome.co/js/' ) {
         options.endpoint = endpointFrom(undefined);
     }
@@ -355,13 +330,10 @@
         } catch ( ex ) {
         }
     }
-    // Only when the page asked, exactly as theirs gates it on
-    // exposeCaptchaFunction - and both of their names get the one
-    // function, because theirs assigns the same value to both.
-    // It renders NOTHING: a challenge comes from their trusted origins and
-    // is not something a replacement can stand in for. It answers false so
-    // a page testing the return learns that nothing was shown, and fires
-    // their own responseError, which is the truthful event.
+    // Only when the page asked, and both names get the one function, as
+    // theirs does. It renders NOTHING - a challenge comes from their
+    // trusted origins - so it answers false rather than undefined, which a
+    // page testing the return would read as success.
     if ( options.exposeCaptchaFunction === true ) {
         const refuse = function(response) {
             fire(EVENTS.responseError, { reason: 'no-tag' });
