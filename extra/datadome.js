@@ -91,7 +91,6 @@
     const VERSION = '1.0.0';
     // Their own version string, from the banner comment on their build.
     const TAG_VERSION = '5.12.0';
-    const noopfn = ( ) => { };
     let from = 'fresh';
     let taken = { storage: 0 };
     const report = took => {
@@ -172,19 +171,12 @@
     // Their dispatchEvent, which a page's listener is shaped around:
     // window, a CustomEvent, detail carrying context "tags", and neither
     // bubbling nor cancelable.
+    // The two of their twelve that this file has any truthful occasion to
+    // fire. All twelve names are in extra/datadome.md; shipping the other
+    // ten here was data nothing read.
     const EVENTS = {
         ready: 'dd_ready',
-        posting: 'dd_post',
-        posted: 'dd_post_done',
-        blocked: 'dd_blocked',
-        responseDisplayed: 'dd_response_displayed',
         responseError: 'dd_response_error',
-        responsePassed: 'dd_response_passed',
-        responseUnload: 'dd_response_unload',
-        captchaDisplayed: 'dd_captcha_displayed',
-        captchaError: 'dd_captcha_error',
-        captchaPassed: 'dd_captcha_passed',
-        replayRequest: 'dd_replay_request',
     };
     const fire = (name, detail) => {
         const payload = isBag(detail) ? detail : {};

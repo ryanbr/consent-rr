@@ -177,6 +177,16 @@
             "name": "the candidate domain key is missed",
             "from": "    const STORED = [ 'ddOriginalReferrer', 'ddCookieCandidateDomain' ];",
             "to": "    const STORED = [ 'ddOriginalReferrer' ];"
+        },
+        {
+            "name": "the ready event is not their name",
+            "from": "        ready: 'dd_ready',",
+            "to": "        ready: 'dd_readyy',"
+        },
+        {
+            "name": "the refusal event is not their name",
+            "from": "        responseError: 'dd_response_error',",
+            "to": "        responseError: 'dd_error',"
         }
     ]
 }
