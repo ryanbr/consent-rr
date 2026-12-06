@@ -170,13 +170,38 @@
         },
         {
             "name": "it never warns about a quiet table",
-            "from": "        if ( rows.length === 0 && theirs.length !== 0 ) {",
+            "from": "        if ( rows.length === 0 && minted.length !== 0 ) {",
             "to": "        if ( false ) {"
         },
         {
             "name": "it warns even while collecting",
-            "from": "        if ( rows.length === 0 && theirs.length !== 0 ) {",
-            "to": "        if ( theirs.length !== 0 ) {"
+            "from": "        if ( rows.length === 0 && minted.length !== 0 ) {",
+            "to": "        if ( minted.length !== 0 ) {"
+        },
+        {
+            "name": "a cookie that predates it is called newly minted",
+            "from": "        const minted = theirs.filter(name => atInstall.indexOf(name) === -1);",
+            "to": "        const minted = theirs.slice();"
+        },
+        {
+            "name": "every cookie of theirs is treated as predating it",
+            "from": "    const atInstall = vendorCookies();",
+            "to": "    const atInstall = VENDOR.slice();"
+        },
+        {
+            "name": "the cookies that predate it are not explained",
+            "from": "        if ( rows.length === 0 && minted.length === 0 &&\n            theirs.length !== 0 ) {",
+            "to": "        if ( false ) {"
+        },
+        {
+            "name": "the minted names are left off the headline",
+            "from": "            (minted.length === 0 ? '' : ' | minted since: ' +\n                minted.join(',')) ];",
+            "to": "            ('') ];"
+        },
+        {
+            "name": "the polled focus read is not watched",
+            "from": "    watchCall(doc, 'hasFocus', 'document.hasFocus');",
+            "to": "    void 0;"
         },
         {
             "name": "a wrapped call carries an own prototype",

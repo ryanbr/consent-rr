@@ -42,10 +42,14 @@
 // WHAT IT WATCHES
 // navigator (21 properties), screen, devicePixelRatio, canvas, webgl on
 // both context types, audio, mediaDevices, battery, gamepads, permissions,
-// voices, Intl, timezone, webrtc, storage, ApplePay, fonts.check, and
-// matchMedia - which is eight of FingerprintJS's catalogue by itself, so
-// the report names the feature rather than the query. The behavioural side
-// counts listener registrations, not events.
+// voices, Intl, timezone, webrtc, storage, ApplePay, fonts.check,
+// document.hasFocus, and matchMedia - which is eight of FingerprintJS's
+// catalogue by itself, so the report names the feature rather than the
+// query. The behavioural side counts listener registrations, not events.
+// The report also says which of their cookies were already on the
+// document BEFORE this installed, because that is the difference between
+// a cookie minted in answer to a sensor payload and one an edge sets on
+// every response - see the .md.
 // --
 // Only lines starting with // at column zero are dropped by uBO, so an
 // indented comment ships, and a blank line ends the resource.
@@ -248,6 +252,11 @@
         watchProp(w[name] && w[name].prototype, 'baseLatency',
             'audio.baseLatency');
     }
+    // Polled rather than listened for, so the behaviour counter below
+    // would never see it. The Akamai sensor on faz.net leaves hasFocus
+    // among the forty-odd identifiers its decoder does not hide, which is
+    // as much as a 464KB file gives up without being run.
+    watchCall(doc, 'hasFocus', 'document.hasFocus');
     // What it listens for says as much as what it reads.
     const BEHAVIOUR = [
         'mousemove', 'mousedown', 'mouseup', 'click', 'keydown', 'keyup',
@@ -298,17 +307,38 @@
             return [];
         }
     };
+    // Which of their cookies were already here when this installed. It
+    // runs at document_start, so that is before any sensor of theirs -
+    // and the difference is the whole signal. faz.net's edge mints bm_s
+    // and bm_so on the document itself, answering a cold request with no
+    // user agent and no javascript at all, so a cookie that was already
+    // here says nothing about whether a sensor ran. Only one that
+    // APPEARED later was minted in answer to a payload. The first version
+    // read any cookie as proof of a handshake, which cried detection on a
+    // page that merely has javascript turned off.
+    const atInstall = vendorCookies();
     const say = ( ) => {
         const rows = [ ...seen.entries() ].sort((a, b) => b[1].n - a[1].n);
         const theirs = vendorCookies();
+        const minted = theirs.filter(name => atInstall.indexOf(name) === -1);
         const lines = [ '[fingerprint-probe] ' + rows.length +
             ' surfaces touched on ' + doc.location.host +
             ' | their cookies: ' + (theirs.length === 0
                 ? 'none'
-                : theirs.join(',')) ];
-        if ( rows.length === 0 && theirs.length !== 0 ) {
-            lines.push('  a sensor has set its cookie and touched nothing' +
-                ' here - read that as possibly detected, not as clean');
+                : theirs.join(',')) +
+            (minted.length === 0 ? '' : ' | minted since: ' +
+                minted.join(',')) ];
+        if ( rows.length === 0 && minted.length !== 0 ) {
+            lines.push('  a sensor minted ' + minted.join(',') + ' after' +
+                ' this ran and touched nothing here - read that as' +
+                ' possibly detected, not as clean');
+        }
+        if ( rows.length === 0 && minted.length === 0 &&
+            theirs.length !== 0 ) {
+            lines.push('  their cookies were already set before this ran,' +
+                ' so they say nothing about whether a sensor ran - an edge' +
+                ' that sets them on the document looks the same from here' +
+                ' as a finished handshake');
         }
         for ( const [ what, entry ] of rows ) {
             lines.push('  ' + String(entry.n).padStart(5) + '  ' +

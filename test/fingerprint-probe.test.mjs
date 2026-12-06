@@ -194,20 +194,56 @@ describe('extra/fingerprint-probe.js', ( ) => {
         }
     });
 
-    it('says when a sensor ran but touched nothing it watches', async ( ) => {
-        // The reading that masking cannot give: their cookie is set by
-        // the edge in response to a payload, so a cookie with an empty
-        // table means the sensor probably noticed this and stopped - not
-        // that the page collects nothing.
-        const withTheirCookie = win => {
-            win.document.cookie = '_abck=x';
-            win.document.cookie = 'bm_sz=y';
-        };
-        const win = boot('', withTheirCookie);
+    it('says when a sensor minted a cookie after it ran, and touched' +
+        ' nothing it watches', async ( ) => {
+        // The reading that masking cannot give: a cookie that APPEARED
+        // after this installed was minted in answer to a payload, so an
+        // empty table beside it means the sensor probably noticed this
+        // and stopped - not that the page collects nothing.
+        const win = boot('<script>document.cookie = "_abck=x";</script>');
         await settle();
         const report = reportOf(win);
-        assert.match(report, /their cookies: _abck,bm_sz/);
+        assert.match(report, /their cookies: _abck/);
+        assert.match(report, /minted since: _abck/);
+        assert.match(report, /a sensor minted _abck after this ran/);
         assert.match(report, /possibly detected, not as clean/);
+    });
+
+    it('does not cry detection for a cookie that predates it', async ( ) => {
+        // What the first version of this got wrong. faz.net's edge mints
+        // bm_s and bm_so on the document itself - a cold curl with no
+        // user agent and no javascript is answered with both - so a
+        // cookie that was already here when this installed is not
+        // evidence that a sensor ran, and a quiet table beside it is not
+        // evidence of detection. It would have cried detection on a page
+        // with javascript simply turned off.
+        const theirCookieFirst = win => {
+            win.document.cookie = 'bm_s=x';
+            win.document.cookie = 'bm_so=y';
+        };
+        const win = boot('', theirCookieFirst);
+        await settle();
+        const report = reportOf(win);
+        assert.match(report, /their cookies: bm_s,bm_so/);
+        assert.equal(/minted since/.test(report), false,
+            'a cookie that predates it was reported as newly minted');
+        assert.equal(/possibly detected/.test(report), false,
+            'an edge-set cookie was read as a finished handshake');
+        assert.match(report, /already set before this ran/);
+    });
+
+    it('counts a polled focus read, and answers what the page would',
+        async ( ) => {
+        // Polled, not listened for, so the behaviour counter cannot see
+        // it: the Akamai sensor on faz.net leaves hasFocus among the few
+        // identifiers its decoder does not hide.
+        const win = boot(
+            '<script>window.__hf = document.hasFocus();</script>'
+        );
+        await settle();
+        assert.equal(typeof win.__hf, 'boolean',
+            'the wrapper changed what hasFocus answers');
+        assert.match(reportOf(win), /document\.hasFocus/);
     });
 
     it('does not cry detection when their cookie answers too', async ( ) => {
@@ -216,6 +252,22 @@ describe('extra/fingerprint-probe.js', ( ) => {
         await settle();
         const report = reportOf(win);
         assert.match(report, /their cookies: _abck/);
+        assert.equal(/possibly detected/.test(report), false,
+            'it cried detection while it was plainly collecting');
+    });
+
+    it('does not cry detection when a minted cookie sits beside a full' +
+        ' table', async ( ) => {
+        // The case the rows guard is actually for, and the one the test
+        // above cannot reach: its cookie predates the probe, so dropping
+        // the guard changes nothing there. Here the cookie is minted
+        // AFTER this ran and the page is plainly collecting, which is a
+        // sensor that posted and got its cookie - not a detected one.
+        const win = boot('<script>document.cookie = "_abck=x";' +
+            ' void navigator.userAgent;</script>');
+        await settle();
+        const report = reportOf(win);
+        assert.match(report, /minted since: _abck/);
         assert.equal(/possibly detected/.test(report), false,
             'it cried detection while it was plainly collecting');
     });

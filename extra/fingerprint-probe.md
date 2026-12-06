@@ -44,7 +44,7 @@ are not enough to say how much, and unwrapping the rest means executing
 So this answers it from the page instead. Put it on the site, read the
 table, and the question stops being a guess.
 
-## What seven sensor urls across three sites show
+## What the sensor urls show, site by site
 
 bestbuy.ca, macys.com and lowes.com, fetched 2026-11-28:
 
@@ -57,15 +57,18 @@ fe6a50abb7b4  622807   lowes only            _abck, bm_sz
 771ace96284f  104238   lowes only            al_sess
 ```
 
-Five sites now, and the picture is settled:
+Eight sites now, and the picture is settled:
 
 ```
-the ?v= build, three releases across six sites
+the ?v= build, four releases across seven sites
   147340cdc406  476869   bestbuy, macys, lowes
   463b9099c212  471217   walgreens, kroger
   bc727907ac81  505170   kohls
+  49083c1dd4dc  464134   faz.net - no _abck sensor beside it, and the
+                         only site here that is not US retail
 
-the _abck sensor, one per site - seven sites, seven hashes
+the _abck sensor, one per site - seven sites, seven hashes. faz.net
+has none of these: there the shared build is the whole deployment
   c427bc8744d8  639080   bestbuy
   2dcaf343dcef  635257   macys
   fe6a50abb7b4  622807   lowes
@@ -85,12 +88,32 @@ shared components, same bytes on different sites
                          .adaptive, .custom-branding
 ```
 
-So the `?v=` build is a release and not a tenant - three of them across
-six sites, with kroger landing exactly on walgreens' hash being what
+So the `?v=` build is a release and not a tenant - four of them across
+seven sites, with kroger landing exactly on walgreens' hash being what
 confirmed the grouping. The first version of this note said identical
 across ALL sites, from three samples; a fourth disproved it, a fifth
-explained it, and a sixth added a release nobody had seen. Worth
-remembering before the next three-sample claim.
+explained it, a sixth added a release nobody had seen, and an eighth -
+faz.net, a German newspaper - added a fourth release and a deployment
+shaped unlike the seven before it. Worth remembering before the next
+three-sample claim.
+
+faz.net also qualifies something said above. The gate is still
+server-side, but `bm_s` and `bm_so` are not always minted in response to a
+valid sensor post: there they arrive on the document itself, on a cold
+`curl` with no user agent and no javascript, and `_abck`, `bm_sz` and
+`ak_bmsc` never appear at all. That site is also not enforcing - the same
+bare `curl` is served the full 1.5MB of html, where bestbuy.ca resets a
+plain one mid-stream. So the posture is per tenant, and the probe
+samples their cookies when it installs so that the report can tell one
+minted in answer to a payload from one that was already on the
+document - see below.
+
+The sensor path is a sink as well as a source: a POST to it answers 202
+with a one-byte body and `mime-version: 1.0`, and refreshes both cookies.
+That is specific to those paths - a POST to `/aktuell/` returns the page,
+and a POST to an invented path of the same shape returns 308 - which is
+the cheapest way to tell one of these endpoints from an ordinary
+first-party script url.
 
 The 104KB file was recorded here as lowes-only. It is not: kohls serves
 the same bytes, and the cookie name is the part that is per tenant.
@@ -104,9 +127,12 @@ rather than ask a question. One more reason the path shape is the wrong
 thing to match on.
 
 Neither Akamai file rotates: fetched twice, the same bytes both times.
+faz.net says it twice over - two different sensor paths on the same host
+answer byte-identical bodies, and dropping `?v=` entirely answers those
+same bytes.
 
-The `_abck` sensor is per-tenant, now four sites and four distinct files,
-all about the same size. The 104KB lowes file shares the obfuscator of the
+The `_abck` sensor is per-tenant - seven sites and seven distinct files
+on the count above, most of them about the same size. The 104KB lowes file shares the obfuscator of the
 others, `(function lZXCvmVlwT(){...}` against `(function
 xnrjUkVwcK(){...}`, carries none of the Bot Manager markers, and sets
 `al_sess` instead.
@@ -124,6 +150,10 @@ shared build. That is targetable by regex if anyone wants to, and the
 shared hash means the decision would be the same everywhere - but it is
 still the file whose response mints `bm_s`, so blocking it has the same
 consequence as blocking the rest.
+
+The query is not load-bearing, though: the same path with `?v=` removed
+serves the same bytes, so a rule keyed on it is one deployment change
+away from matching nothing.
 
 ## Kasada, the other vendor this probe is for
 
@@ -178,6 +208,8 @@ device      mediaDevices.enumerateDevices getBattery getGamepads
             permissions.query speechSynthesis.getVoices
 locale      Intl.resolvedOptions Date.getTimezoneOffset
 webrtc      createDataChannel
+document    hasFocus - polled rather than listened for, so the
+            behaviour counter below cannot see it
 behaviour   the registration of listeners for mousemove mousedown
             mouseup click keydown keyup keypress touchstart touchmove
             touchend pointermove pointerdown scroll wheel
@@ -300,15 +332,29 @@ BROWSER would be building something else.
 Since the masking cannot be complete, the report answers the question
 instead of hiding from it. Their cookies - `_abck`, `bm_sz`, `bm_s`,
 `bm_so`, `ak_bmsc`, `KP_UIDz`, `datadome`, `_px3`, `reese84`, `incap_ses`
-and the rest - are set by their edge in response to a payload, so:
+and the rest - CAN be minted by their edge in answer to a payload, but
+not always: faz.net's edge sets `bm_s` and `bm_so` on the document
+itself, answering a cold request with no javascript at all. So the
+presence of a cookie says nothing on its own, and what the report reads
+is the difference. It samples them as it installs - at document_start,
+and so before any sensor of theirs - and compares at report time:
 
 ```
-surfaces touched, cookie present   a normal run, read the table
-NOTHING touched, cookie present    their sensor ran and touched none of
-                                   this: read it as possibly detected,
+surfaces touched, cookie minted    a normal run, read the table
+NOTHING touched, cookie minted     their sensor ran and touched none of
+  after it installed               this: read it as possibly detected,
                                    not as a clean page
+nothing touched, their cookie       says nothing either way: an edge that
+  was already there                sets them on every response looks the
+                                   same from here as a finished handshake
 nothing touched, no cookie         no sensor here at all
 ```
+
+The third row is what the first version of this got wrong. It read any
+cookie as proof of a handshake, so it cried detection on a page that
+merely has javascript turned off, and the test that looked like its cover
+set the cookie before the probe installed - which is the faz.net case
+asserting the wrong answer.
 
 Which is a better answer than deeper masking would have been: a
 measurement that reports its own validity beats one that quietly fails.
@@ -360,8 +406,21 @@ lines, with the suite and the sweep re-run.
 node tools/mutate.mjs fingerprint-probe
 ```
 
-36 mutations, 32 killed, 4 named equivalents in
+41 mutations, 37 killed, 4 named equivalents in
 `tools/mutations/fingerprint-probe.json`.
+
+The five added with the install-time cookie sample include two that push
+in opposite directions - one treats every cookie of theirs as newly
+minted, the other treats every one as predating the probe - so each is
+killed by a different test rather than both by the same one.
+
+The survivor that round was the useful kind. Dropping the `rows.length`
+guard from the detection warning changed nothing, because the test that
+looked like its cover sets the cookie before the probe installs: `minted`
+comes back empty there and the guard is unreachable. It needed the one
+shape where dropping it gives a wrong answer - a cookie minted after
+install sitting beside a full table, which is a sensor that posted and is
+plainly collecting.
 
 Two of the four equivalents are about `enumerable`, and they are worth
 reading before anyone 'fixes' them: redefining an existing property keeps
