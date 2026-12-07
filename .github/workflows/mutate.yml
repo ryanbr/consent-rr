@@ -17,6 +17,7 @@ on:
       # matrix - five of them in a row, each cancelling the last.
       - 'extra/*.js'
       - 'test/adobe-launch.test.mjs'
+      - 'test/constructorio.test.mjs'
       - 'test/cxense.test.mjs'
       - 'test/datadome.test.mjs'
       - 'test/ensighten.test.mjs'
@@ -37,6 +38,7 @@ on:
       # matrix - five of them in a row, each cancelling the last.
       - 'extra/*.js'
       - 'test/adobe-launch.test.mjs'
+      - 'test/constructorio.test.mjs'
       - 'test/cxense.test.mjs'
       - 'test/datadome.test.mjs'
       - 'test/ensighten.test.mjs'
@@ -75,7 +77,7 @@ jobs:
       # whether optimizely is still clean.
       fail-fast: false
       matrix:
-        resource: [adobe-launch, application-insights, cxense, datadome, ensighten, fingerprint-probe, optimizely, perimeterx, tealium, vwo]
+        resource: [adobe-launch, application-insights, constructorio, cxense, datadome, ensighten, fingerprint-probe, optimizely, perimeterx, tealium, vwo]
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-node@v7

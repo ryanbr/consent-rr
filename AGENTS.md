@@ -34,7 +34,8 @@ pointed at it. The notes below are the things that have actually gone wrong.
 - `extra/` - hand-maintained resources that are not consent managers and are
   not built: `tealium.js`, `perimeterx.js`, `optimizely.js`,
   `adobe-launch.js`, `vwo.js`, `application-insights.js`, `cxense.js`,
-  `datadome.js`, `ensighten.js`. `ensighten.js` is the odd one there: the
+  `datadome.js`, `ensighten.js`, `constructorio.js`. `ensighten.js` is the
+  odd one there: the
   file it replaces is a tag manager AND a consent manager in one, because
   CHEQ's privacy gateway ships inside the tenant's own `Bootstrap.js` along
   with every tag it gates - so replacing it is the whole deployment, and
@@ -49,8 +50,24 @@ pointed at it. The notes below are the things that have actually gone wrong.
   file says so at the top and a test checks the rules for those hostnames.
   `cxense.js` stands in for BOTH of that vendor's start scripts, `cx.js`
   and `cx.cce.js`, because each of them loads the other - so it has to
-  survive being loaded twice, and a test asserts it does. Plus two
-  diagnostics that are NOT for a filter list: `fingerprint-probe.js`,
+  survive being loaded twice, and a test asserts it does.
+  `constructorio.js` is the one with TWO deliveries that do different
+  things: as a `redirect=` it replaces the Constructor.io beacon, and as a
+  `##+js()` scriptlet it sets that vendor's OWN kill-switch cookie,
+  `ConstructorioDisableBeaconTracking`, so their file still loads and still
+  answers every call while sending nothing. The scriptlet is there because
+  their bundle also carries the library that FETCHES search results and
+  leaves it on the window, and this resource does not fake that - a client
+  answering empty turns a broken search into a search with no products,
+  which is the failure nobody can see. It is also the delivery for the
+  builds that bundle their jQuery autocomplete widget at
+  `window.ConstructorioAutocomplete`: two of the three tenant builds read
+  do, and redirecting one of those deletes the search box's suggestions.
+  The file's last line says which build it is, and the check is in
+  `extra/constructorio.md`. Their separate autocomplete UI at
+  `cnstrc.com/ui/autocomplete/<version>.js` is a different product and
+  must never be caught by a rule: keep every rule on `/js/cust/`.
+  Plus two diagnostics that are NOT for a filter list: `fingerprint-probe.js`,
   which reports the fingerprinting surfaces a page touches and changes no
   answer, and `adobe-launch-probe.js`, which is NOT for a filter
   list: it is that resource with instrumentation, for diagnosing a page that
@@ -61,8 +78,8 @@ pointed at it. The notes below are the things that have actually gone wrong.
   **uBO strips a comment only at column zero**, so an indented comment is
   shipped to every user, and the long form of the notes lives in a sibling
   `extra/<name>.md` rather than in the file - `tealium.md`, `perimeterx.md`,
-  `optimizely.md`, `adobe-launch.md`, `cxense.md`, `datadome.md` and
-  `ensighten.md`, one per resource. The header carries the filter
+  `optimizely.md`, `adobe-launch.md`, `cxense.md`, `datadome.md`,
+  `ensighten.md` and `constructorio.md`, one per resource. The header carries the filter
   rules and the load-bearing decisions; the `.md` carries the evidence for
   them, the builds that were read, and the member-by-member detail. Keep it
   that way: `tealium.js` was once 75% header, and the notes are easier to
@@ -70,7 +87,7 @@ pointed at it. The notes below are the things that have actually gone wrong.
 - `tools/build.mjs` - bundles, substitutes, and refuses to ship what uBO cannot
   parse. `npm run build`.
 - `tools/mutate.mjs` + `tools/mutations/*.json` - mutation testing for the
-  ten in `extra/` that have a list. `npm run mutate` sweeps all of them, `npm run mutate --
+  eleven in `extra/` that have a list. `npm run mutate` sweeps all of them, `npm run mutate --
   optimizely` one, and a second argument filters by mutation name. Each entry
   is one substitution whose `from` must occur exactly once; `expected` names
   the mutations that cannot be killed, with the reason, and every other

@@ -1,0 +1,267 @@
+{
+    "resource": "extra/constructorio.js",
+    "test": "test/constructorio.test.mjs",
+    "expected": {},
+    "mutations": [
+        {
+            "name": "nothing is published",
+            "from": "    w.ConstructorioTracker = tracker;",
+            "to": "    void tracker;"
+        },
+        {
+            "name": "no member gets a no-op",
+            "from": "        tracker[name] = noopfn;",
+            "to": "        void name;"
+        },
+        {
+            "name": "trackSearchSubmit is missing",
+            "from": "        'trackInputFocus', 'trackAutocompleteSelect', 'trackSearchSubmit',",
+            "to": "        'trackInputFocus', 'trackAutocompleteSelect',"
+        },
+        {
+            "name": "trackPurchase is missing",
+            "from": "        'trackResultsImpressionView', 'trackConversion', 'trackPurchase',",
+            "to": "        'trackResultsImpressionView', 'trackConversion',"
+        },
+        {
+            "name": "getSearchModule is missing",
+            "from": "        'getSearchModule', 'setClientOptions', 'setSearchTerm',",
+            "to": "        'setClientOptions', 'setSearchTerm',"
+        },
+        {
+            "name": "trackUsage is not answered",
+            "from": "        'addTrackRecommendationsUsingEmittedCioEvents', 'trackUsage',",
+            "to": "        'addTrackRecommendationsUsingEmittedCioEvents',"
+        },
+        {
+            "name": "the search term answers their null",
+            "from": "    tracker.getSearchTerm = ( ) => '';",
+            "to": "    tracker.getSearchTerm = ( ) => null;"
+        },
+        {
+            "name": "the conversion term loses their fallback",
+            "from": "    tracker.getConversionTerm = term => term || 'TERM_UNKNOWN';",
+            "to": "    tracker.getConversionTerm = term => term;"
+        },
+        {
+            "name": "recent searches answer nothing",
+            "from": "    tracker.getRecentSearches = ( ) => [];",
+            "to": "    tracker.getRecentSearches = noopfn;"
+        },
+        {
+            "name": "recent actions answer nothing",
+            "from": "    tracker.getRecentActions = ( ) => [];",
+            "to": "    tracker.getRecentActions = noopfn;"
+        },
+        {
+            "name": "a recent search is claimed",
+            "from": "    tracker.isRecentSearch = ( ) => -1;",
+            "to": "    tracker.isRecentSearch = ( ) => 0;"
+        },
+        {
+            "name": "cleanTerm stringifies nothing",
+            "from": "    tracker.cleanTerm = term =>\n        term === null || term === undefined ? '' : String(term);",
+            "to": "    tracker.cleanTerm = term => String(term);"
+        },
+        {
+            "name": "a client id is invented",
+            "from": "    tracker.getClientID = ( ) => '';",
+            "to": "    tracker.getClientID = ( ) => 'c-1';"
+        },
+        {
+            "name": "the session number is falsy",
+            "from": "    tracker.getSessionID = ( ) => 1;",
+            "to": "    tracker.getSessionID = ( ) => 0;"
+        },
+        {
+            "name": "the user-event promise answers no",
+            "from": "    tracker.onHasUserEvents = ( ) => Promise.resolve(true);",
+            "to": "    tracker.onHasUserEvents = ( ) => Promise.resolve(false);"
+        },
+        {
+            "name": "hasUserEvents is a function, not a promise",
+            "from": "    tracker.hasUserEvents = Promise.resolve(true);",
+            "to": "    tracker.hasUserEvents = ( ) => Promise.resolve(true);"
+        },
+        {
+            "name": "the agent view status is not shaped",
+            "from": "    tracker.getProductInsightsAgentViewStatusAndQuestions = ( ) =>\n        ({ questions: [], inView: false });",
+            "to": "    tracker.getProductInsightsAgentViewStatusAndQuestions = noopfn;"
+        },
+        {
+            "name": "the url stack answers nothing",
+            "from": "    tracker.urlStack = ( ) => ({",
+            "to": "    tracker.urlStack = ( ) => undefined && ({"
+        },
+        {
+            "name": "the url stack has no search info",
+            "from": "        getSearchInfo: ( ) => ({ isNewSearch: false, term: null }),",
+            "to": "        getSearchInfoo: ( ) => ({ isNewSearch: false, term: null }),"
+        },
+        {
+            "name": "the url stack pushes what it is given",
+            "from": "        push: ( ) => [],",
+            "to": "        push: entry => [ entry ],"
+        },
+        {
+            "name": "the statics are not carried",
+            "from": "    tracker.eventKeys = {};",
+            "to": "    void 0;"
+        },
+        {
+            "name": "the constants are not carried",
+            "from": "        CONSTANTS: {",
+            "to": "        CONSTANTSS: {"
+        },
+        {
+            "name": "the kill-switch constant names nothing",
+            "from": "            DISABLE_BEACON_TRACKING_COOKIE: GAG,",
+            "to": "            DISABLE_BEACON_TRACKING_COOKIE: '',"
+        },
+        {
+            "name": "a storage key lands in the wrong scope",
+            "from": "                key('session', '_constructorio_search_term'),",
+            "to": "                key('local', '_constructorio_search_term'),"
+        },
+        {
+            "name": "the storage keys carry a prefix",
+            "from": "    const prefix = '';",
+            "to": "    const prefix = 'key_abc';"
+        },
+        {
+            "name": "the session carries no identifiers at all",
+            "from": "        session: { client_id: '', session_id: 1 },",
+            "to": "        session: {},"
+        },
+        {
+            "name": "the options claim sending is on",
+            "from": "            sendTrackingEvents: false,",
+            "to": "            sendTrackingEvents: true,"
+        },
+        {
+            "name": "the humanity location is not offered",
+            "from": "            humanityCheckLocation: 'session',",
+            "to": "            humanityCheckLocationn: 'session',"
+        },
+        {
+            "name": "their switch is never set",
+            "from": "            doc.cookie = GAG + '=true; path=/; samesite=lax';",
+            "to": "            void 0;"
+        },
+        {
+            "name": "their switch is set to the wrong value",
+            "from": "            doc.cookie = GAG + '=true; path=/; samesite=lax';",
+            "to": "            doc.cookie = GAG + '=false; path=/; samesite=lax';"
+        },
+        {
+            "name": "checkDisableTrackingCookie denies it",
+            "from": "    tracker.checkDisableTrackingCookie = ( ) => true;",
+            "to": "    tracker.checkDisableTrackingCookie = ( ) => false;"
+        },
+        {
+            "name": "a beacon of theirs is replaced rather than gagged",
+            "from": "        if ( held.jsClientTracker !== undefined &&",
+            "to": "        if ( false && held.jsClientTracker !== undefined &&"
+        },
+        {
+            "name": "theirs is left alone instead of gagged",
+            "from": "            try { held.setClientOptions({ sendTrackingEvents: false }); }",
+            "to": "            try { void held; }"
+        },
+        {
+            "name": "a second delivery replaces the first",
+            "from": "        if ( typeof held.trackSearchSubmit === 'function' ) {",
+            "to": "        if ( false ) {"
+        },
+        {
+            "name": "an element parked at that name is mistaken for a tracker",
+            "from": "        if ( typeof held.trackSearchSubmit === 'function' ) {",
+            "to": "        if ( held !== undefined ) {"
+        },
+        {
+            "name": "their autocomplete object is clobbered",
+            "from": "    if ( w.ConstructorioAutocomplete === undefined ) {",
+            "to": "    if ( true ) {"
+        },
+        {
+            "name": "their last line is not taken",
+            "from": "        w.ConstructorioAutocomplete = {};",
+            "to": "        void 0;"
+        },
+        {
+            "name": "the event their queue waits on is never fired",
+            "from": "    try { setTimeout(announce, 0); } catch ( ex ) { }",
+            "to": "    void announce;"
+        },
+        {
+            "name": "the event is fired under another name",
+            "from": "            event = new w.CustomEvent('cio.beacon.loaded');",
+            "to": "            event = new w.CustomEvent('cio.beacon.load');"
+        },
+        {
+            "name": "nothing is forgotten",
+            "from": "    const taken = forget();",
+            "to": "    const taken = { cleared: 0, storage: 0 };"
+        },
+        {
+            "name": "the storage walk removes as it goes",
+            "from": "                        names.push(name);",
+            "to": "                        store_.removeItem(name);"
+        },
+        {
+            "name": "a prefixed storage key is missed",
+            "from": "                        name.indexOf(STORED) !== -1 ) {",
+            "to": "                        name.indexOf(STORED) === 0 ) {"
+        },
+        {
+            "name": "their cookies are left behind",
+            "from": "            if ( name.indexOf(COOKIE) === 0 ) { theirs.push(name); }",
+            "to": "            if ( false ) { theirs.push(name); }"
+        },
+        {
+            "name": "a cookie on a parent domain is not reached",
+            "from": "        const where = suffixes();",
+            "to": "        const where = [ '' ];"
+        },
+        {
+            "name": "it never says anything",
+            "from": "            if ( typeof console.info !== 'function' ) { return; }",
+            "to": "            if ( true ) { return; }"
+        },
+        {
+            "name": "the marker loses the beacon version",
+            "from": "                ' beacon=' + BEACON_VERSION +",
+            "to": "                '' +"
+        },
+        {
+            "name": "the marker loses what it cleared",
+            "from": "                ' cleared=' + taken.cleared +",
+            "to": "                '' +"
+        },
+        {
+            "name": "the 92nd member is missing",
+            "from": "    tracker.initialize = ( ) => {",
+            "to": "    tracker.notInitialize = ( ) => {"
+        },
+        {
+            "name": "the autocomplete gate starts closed",
+            "from": "        canTrackAutocompleteSearch: true,",
+            "to": "        canTrackAutocompleteSearch: false,"
+        },
+        {
+            "name": "the assistant gate starts closed",
+            "from": "        canTrackAssistantSubmit: true,",
+            "to": "        canTrackAssistantSubmit: false,"
+        },
+        {
+            "name": "initialize leaves the autocomplete gate shut",
+            "from": "        tracker.canTrackAutocompleteSearch = true;",
+            "to": "        void 0;"
+        },
+        {
+            "name": "initialize leaves the assistant gate shut",
+            "from": "        tracker.canTrackAssistantSubmit = true;",
+            "to": "        void 0;"
+        }
+    ]
+}
