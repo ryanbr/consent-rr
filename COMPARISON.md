@@ -270,8 +270,8 @@ uBlock Origin does the blocking.
 [consent-rr] complianz-accept 1.1.0 categories=all cookies=4 services=2 revived=2 told=4 prefix=cmplz_ policy=kept consenttype=optin
 [consent-rr] zdconsent-reject/onetrust 1.0.4 groups=,C0001, tcf=refused gpp=refused
 [consent-rr] zdconsent-accept/onetrust 1.0.4 groups=,C0001,C0002,C0003,C0004,C0005,V2STACK42, tcf=granted gpp=granted
-[consent-rr] consentmanager-reject 1.1.0 purposes=none vendors=none api=__cmp+__uspapi tcf=refused freed=0 events=5 told=waiting banner=none crossdomain=none tracking=none
-[consent-rr] consentmanager-reject-unblock 1.1.0 purposes=none vendors=none api=__cmp+__uspapi tcf=refused freed=1 events=5 told=waiting banner=none crossdomain=none tracking=none
+[consent-rr] consentmanager-reject 1.1.1 purposes=none vendors=none api=__cmp+__uspapi tcf=refused freed=0 events=5 told=waiting banner=none crossdomain=none tracking=none
+[consent-rr] consentmanager-reject-unblock 1.1.1 purposes=none vendors=none api=__cmp+__uspapi tcf=refused freed=1 events=5 told=waiting banner=none crossdomain=none tracking=none
 [consent-rr] iubenda-reject 1.0.3 cookie=_iub_cs-7654321 stored=cookie mode=per-purpose accepted=necessary surface=denied tcf=refused told=2 banner=none sent=none
 [consent-rr] iubenda-reject-unblock 1.0.3 cookie=_iub_cs-7654321 stored=cookie mode=per-purpose accepted=necessary surface=granted tcf=refused told=2 banner=none sent=none
 [consent-rr] iubenda-accept 1.0.3 cookie=_iub_cs-7654321 stored=cookie mode=per-purpose accepted=necessary,functionality,experience,measurement,marketing surface=granted tcf=granted told=2 banner=none sent=none
@@ -283,19 +283,19 @@ uBlock Origin does the blocking.
 [consent-rr] webtoffee-reject-unblock 1.0.0 cookie=viewed_cookie_policy=no written=4 erased=0 categories=necessary,analytics surface=all removed=3 parked=1 freed=1 told=1 banner=none logged=none
 [consent-rr] cookiez-reject 1.1.2 categories=necessary cookie=written hash=theirs consentid=none told=1 freed=0 gpc=unset banner=none log=none
 [consent-rr] cookiez-reject-unblock 1.1.2 categories=necessary cookie=written hash=theirs consentid=none told=1 freed=1 gpc=unset banner=none log=none
-[consent-rr] cookieyes-reject 1.1.0 categories=necessary cookie=written consentid=none freed=0 events=2 tcf=refused gpc=unset banner=none log=none
-[consent-rr] cookieyes-reject-unblock 1.1.0 categories=necessary+functional+analytics+performance+advertisement+other cookie=written consentid=none freed=1 events=2 tcf=refused gpc=unset banner=none log=none
-[consent-rr] tarteaucitron-reject 1.1.0 refused=2 allowed=0 launched=0 cookie=tarteaucitron entries=2 events=5 banner=none reload=no beacon=none
-[consent-rr] tarteaucitron-reject-unblock 1.1.0 refused=1 allowed=1 launched=1 types=video+social cookie=tarteaucitron entries=2 events=5 banner=none reload=no beacon=none
+[consent-rr] cookieyes-reject 1.1.1 categories=necessary cookie=written consentid=none freed=0 events=2 tcf=refused gpc=unset banner=none log=none
+[consent-rr] cookieyes-reject-unblock 1.1.1 categories=necessary+functional+analytics+performance+advertisement+other cookie=written consentid=none freed=1 events=2 tcf=refused gpc=unset banner=none log=none
+[consent-rr] tarteaucitron-reject 1.1.1 refused=2 allowed=0 launched=0 cookie=tarteaucitron entries=2 events=5 banner=none reload=no beacon=none
+[consent-rr] tarteaucitron-reject-unblock 1.1.1 refused=1 allowed=1 launched=1 types=video+social cookie=tarteaucitron entries=2 events=5 banner=none reload=no beacon=none
 [consent-rr] fundingchoices-reject 1.1.8 frames=2 answered=0 replied=0 cleared=0 tcf=refused usp=1--- queued=0
 [consent-rr] didomi-reject 1.0.0 purposes=none token=written ready=0 listeners=0 tcf=absent
 [consent-rr] didomi-accept 1.0.0 purposes=all token=written ready=0 listeners=0 tcf=absent
 [consent-rr] cookiescript-reject 1.0.7 action=reject categories=strict cookie=written freed=1 removed=0 gcm=denied/default api=ready watch=watching reload=reloading
-[consent-rr] appconsent-reject 1.0.4 tcf=refused cmp=2/33/default cc=FR keys=17 state=absent drained=0
-[consent-rr] appconsent-accept 1.0.4 tcf=granted cmp=2/33/default cc=FR keys=17 state=absent drained=0
+[consent-rr] appconsent-reject 1.0.5 tcf=refused cmp=2/33/default cc=FR keys=17 state=absent drained=0
+[consent-rr] appconsent-accept 1.0.5 tcf=granted cmp=2/33/default cc=FR keys=17 state=absent drained=0
 [consent-rr] ketch-reject 1.1.1 purposes=2 denied record=revoked gcm=denied queue=ready drained=0
 [consent-rr] ketch-reject 1.1.1 purposes=2 denied surface=granted stored=denied record=revoked gcm=denied queue=ready drained=0
 [consent-rr] termly-reject 1.1.0 consented=essential denied=advertising,analytics,performance,social_networking,unclassified dns=true gcm=denied freed=1 api=ready tcf=off cache=written
-[consent-rr] pubtech-reject 1.0.0 pc=0-000 tcf=refused cc=AA/default ac=empty queues=drained gtm=sent
-[consent-rr] usercentrics-reject 1.9.0 settings=sROYKApBP lang=de revoked=none gcm=denied gpc=off cmp=v3 answered=true iab=off gpp=off data=written
+[consent-rr] pubtech-reject 1.0.1 pc=0-000 tcf=refused cc=AA/default ac=empty queues=drained gtm=sent
+[consent-rr] usercentrics-reject 1.9.1 settings=sROYKApBP lang=de revoked=none gcm=denied gpc=off cmp=v3 answered=true iab=off gpp=off data=written
 ```
