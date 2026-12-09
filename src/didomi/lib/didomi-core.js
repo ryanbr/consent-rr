@@ -50,7 +50,12 @@
       consent.changed   { consentToken, fromEUConsent, action }
 
     and then setBrowserCookieState(purposes.enabled). A resource that writes
-    the record and stops leaves a page that is still waiting.
+    the record and stops leaves a page that is still waiting. Those three
+    come from sendEvents(), which runs on a decision and on nothing else: a
+    page loaded with one already made hears only that the SDK is ready. So
+    this emits them where the decision is new to the visitor - no token, or
+    one recording the other answer - and not on every load, where a page
+    that reloads on consent.changed would reload for ever.
 
     What this version does NOT answer, deliberately, so a reader can tell:
     IAB TCF. There is no __tcfapi, no euconsent-v2 and no addtl_consent, and
@@ -68,7 +73,20 @@ function consentRRDidomi(mode) {
     const NAME = 'didomi-' + mode;
     const VERSION = '@@VERSION@@';
 
-    const COOKIE = 'didomi_token';
+    // Their token's name: the config's cookies.didomiTokenCookieName where a
+    // tenant set one, didomi_token otherwise. Their didomi_token_<name> form
+    // is for a regulation other than GDPR and CCPA, which this does not claim.
+    const tokenName = ( ) => {
+        try {
+            const config = w.didomiConfig;
+            const name = config && config.cookies &&
+                config.cookies.didomiTokenCookieName;
+            if ( typeof name === 'string' && name !== '' ) { return name; }
+        } catch(ex) {
+        }
+        return 'didomi_token';
+    };
+    const COOKIE = tokenName();
     // 13 months, which is the retention their own configuration defaults to.
     const DAYS = 396;
 
@@ -89,6 +107,8 @@ function consentRRDidomi(mode) {
         'improve_products',
         'geolocation_data',
         'device_characteristics',
+        // TCF 2.2's purpose 11, in their own list beside the ten above.
+        'use_limited_data_to_select_content',
     ];
 
     const say = what => {
@@ -180,6 +200,42 @@ function consentRRDidomi(mode) {
 
     let record = token();
 
+    const readCookie = name => {
+        try {
+            for ( const pair of String(doc.cookie).split(';') ) {
+                const at = pair.indexOf('=');
+                if ( at === -1 ) { continue; }
+                if ( pair.slice(0, at).trim() !== name ) { continue; }
+                return pair.slice(at + 1).trim();
+            }
+        } catch(ex) {
+        }
+        return undefined;
+    };
+
+    // Whether the visitor already carries this answer, read before anything
+    // is written: their cookie first, then their localStorage copy.
+    const hadAnswer = ( ) => {
+        const raws = [ readCookie(COOKIE) ];
+        try {
+            raws.push(w.localStorage.getItem(COOKIE));
+        } catch(ex) {
+        }
+        for ( const raw of raws ) {
+            if ( typeof raw !== 'string' || raw === '' ) { continue; }
+            try {
+                let text = raw;
+                try { text = decodeURIComponent(raw); } catch(ex) {}
+                const old = JSON.parse(w.atob(text));
+                const enabled = old && old.purposes && old.purposes.enabled;
+                if ( Array.isArray(enabled) === false ) { continue; }
+                return accept ? enabled.length !== 0 : enabled.length === 0;
+            } catch(ex) {
+            }
+        }
+        return false;
+    };
+
     const encoded = ( ) => {
         try {
             return w.btoa(JSON.stringify(record));
@@ -210,14 +266,15 @@ function consentRRDidomi(mode) {
             host = String(w.location.hostname || '');
         } catch(ex) {
         }
+        // Landed only where what reads back is this value: a token the
+        // visitor already had answers the name either way, and on a
+        // two-part suffix the first domain tried is one the browser refuses.
         const parts = host.split('.');
         for ( let i = parts.length - 2; i >= 0; i -= 1 ) {
             const domain = parts.slice(i).join('.');
             try {
                 doc.cookie = COOKIE + '=' + value + tail + '; domain=.' + domain;
-                if ( String(doc.cookie).indexOf(COOKIE + '=') !== -1 ) {
-                    return true;
-                }
+                if ( readCookie(COOKIE) === value ) { return true; }
             } catch(ex) {
             }
         }
@@ -225,7 +282,7 @@ function consentRRDidomi(mode) {
             doc.cookie = COOKIE + '=' + value + tail;
         } catch(ex) {
         }
-        return String(doc.cookie).indexOf(COOKIE + '=') !== -1;
+        return readCookie(COOKIE) === value;
     };
 
     /**************************************************************************/
@@ -265,17 +322,22 @@ function consentRRDidomi(mode) {
         };
     };
 
-    const publishState = ( ) => {
+    // Their GTM integration's update(): the state goes in under the event
+    // didomi-consent, then again under the type - didomi-ready as the SDK
+    // comes up, didomi-consent-changed after a decision. A container's
+    // triggers wait on those names; the state alone fires none of them.
+    // Theirs pushes only into a data layer already there, where this makes
+    // one, so a container that comes up later still finds these.
+    const publishState = type => {
         const state = stateFor();
         try {
             w.didomiState = state;
         } catch(ex) {
         }
-        // Theirs pushes the same object into the data layer, which is how a
-        // container's tags are gated on it.
         try {
             if ( Array.isArray(w.dataLayer) === false ) { w.dataLayer = []; }
-            w.dataLayer.push(state);
+            w.dataLayer.push(Object.assign({ event: 'didomi-consent' }, state));
+            w.dataLayer.push(Object.assign({ event: type }, state));
         } catch(ex) {
         }
         return state;
@@ -349,18 +411,24 @@ function consentRRDidomi(mode) {
 
     // Their order, from sendEvents(): the two internal names first, then the
     // public one. A page listening for any of the three hears it.
+    // Their GTM integration listens for internal.consent.changed, so its
+    // push lands between that and the public event.
+    // Whether this page load is where the decision was made, and whether it
+    // has been announced yet. Only a listener that arrives after that hears
+    // it again: one that arrived before heard the announcement itself, and on
+    // a later load theirs has nothing to tell it.
+    let decidedHere = false;
+    let announced = false;
+
     const announce = ( ) => {
         emit('internal.consent.updated', consentPayload());
         emit('internal.consent.changed', consentPayload());
+        publishState('didomi-consent-changed');
         emit('consent.changed', consentPayload());
+        announced = true;
     };
 
-    const settle = ( ) => {
-        record.updated = (new Date()).toISOString();
-        writeRecord();
-        publishState();
-        announce();
-    };
+
 
     /**************************************************************************/
 
@@ -373,14 +441,13 @@ function consentRRDidomi(mode) {
         listeners.push({ event: name, listener });
         // Already settled by the time a page asks, so a late listener for the
         // ready or consent events is answered rather than parked for ever.
-        if ( name === 'ready' || name === 'consent.changed' ||
+        if ( name === 'ready' ) {
+            callListener({ event: name, listener }, api);
+        } else if ( decidedHere && announced && (name === 'consent.changed' ||
             name === 'internal.consent.changed' ||
-            name === 'internal.consent.updated' )
+            name === 'internal.consent.updated') )
         {
-            callListener(
-                { event: name, listener },
-                name === 'ready' ? api : consentPayload()
-            );
+            callListener({ event: name, listener }, consentPayload());
         }
         return api;
     };
@@ -427,8 +494,11 @@ function consentRRDidomi(mode) {
     });
 
     // The questions a page asks before deciding to show anything of its own.
-    // A visitor who has already answered is the whole point of this resource.
-    api.isConsentRequired = noopFalse;
+    // A visitor who has already answered is the whole point of this resource,
+    // so nothing is to be collected - but consent is still required, which is
+    // theirs wherever a regulation applies: a page reading false here loads
+    // every vendor it has.
+    api.isConsentRequired = noopTrue;
     api.shouldConsentBeCollected = noopFalse;
     api.isUserConsentStatusPartial = noopFalse;
     api.isUserLegitimateInterestStatusPartial = noopFalse;
@@ -436,7 +506,8 @@ function consentRRDidomi(mode) {
     api.willAutoShowNotice = noopFalse;
     api.isNoticeVisible = noopFalse;
     api.isPreferencesVisible = noopFalse;
-    api.isRegulationApplied = ( ) => 'gdpr';
+    // Theirs compares the name it is given with the regulation in force.
+    api.isRegulationApplied = name => name === 'gdpr';
     api.isPurposeRestrictedForVendor = noopFalse;
 
     // Their UI, which is not here. hide() answering is what matters: a page
@@ -454,12 +525,18 @@ function consentRRDidomi(mode) {
     };
     api.openCurrentIABVendor = noopFalse;
 
-    // A page may drive the decision itself. Honour the call rather than
-    // ignoring it: a reject resource asked to agree re-records as agreed, and
-    // the page gets what it asked for.
+    // A page may drive the decision itself. The call that matches this
+    // resource's answer is the status the visitor already has, and theirs
+    // records and announces only a status that changed - if(y || Y.value ||
+    // !equal(old, new)), y and Y being a caller's own timestamps and a
+    // visitor with no decision yet - so it changes nothing here and tells no
+    // one; the token is only put back, in case the page cleared it. A page
+    // that calls it on every load and reloads on consent.changed would loop
+    // otherwise. The other call is refused: a reject resource does not record
+    // an agreement, nor an accept resource a refusal.
     const setAll = agreed => {
         if ( agreed === accept ) {
-            settle();
+            writeRecord();
             return true;
         }
         return false;
@@ -530,7 +607,8 @@ function consentRRDidomi(mode) {
             if ( entry !== null && typeof entry === 'object' ) {
                 kept.push(entry);
                 if ( entry.event === 'ready' ) { callListener(entry, api); }
-                else if ( String(entry.event || '').indexOf('consent.') !== -1 ) {
+                else if ( decidedHere && announced &&
+                    String(entry.event || '').indexOf('consent.') !== -1 ) {
                     callListener(entry, consentPayload());
                 }
             }
@@ -551,9 +629,11 @@ function consentRRDidomi(mode) {
     } catch(ex) {
     }
     if ( there !== null && there !== undefined ) {
-        // Their SDK arrived, or a second copy of this did. Theirs owns the
-        // page either way.
-        say('kept=theirs');
+        // Their SDK arrived first, or this did already: the first one keeps
+        // the page either way, and the line says which it was.
+        say('kept=' + (there.consentRRDidomi !== undefined
+            ? 'consent-rr'
+            : 'theirs'));
         return;
     }
 
@@ -564,11 +644,12 @@ function consentRRDidomi(mode) {
         return;
     }
 
+    decidedHere = hadAnswer() === false;
     const wrote = writeRecord();
-    publishState();
+    publishState('didomi-ready');
     const listenerCount = drainListeners();
     const readyCount = drainReady();
-    announce();
+    if ( decidedHere ) { announce(); }
 
     // Their own DOM event, for a page that waits on it rather than on the
     // listener registry.
@@ -582,5 +663,6 @@ function consentRRDidomi(mode) {
         ' token=' + (wrote ? 'written' : 'refused') +
         ' ready=' + readyCount +
         ' listeners=' + listenerCount +
+        ' decision=' + (decidedHere ? 'new' : 'had') +
         ' tcf=absent');
 }

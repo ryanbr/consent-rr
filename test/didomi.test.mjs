@@ -170,10 +170,15 @@ describe('didomi-reject', ( ) => {
         assert.equal(hits, 2);
     });
 
-    it('says no when asked whether to collect consent', ( ) => {
+    // Theirs: isConsentRequired is whether a regulation applies, which GDPR
+    // does here - a page that reads false loads every vendor. Whether to
+    // collect is the other question, and the answer to that is no.
+    it('says consent is required, and not to collect it', ( ) => {
         const w = boot(reject);
         const d = w.Didomi;
-        assert.equal(d.isConsentRequired(), false);
+        assert.equal(d.isConsentRequired(), true);
+        assert.equal(d.isRegulationApplied('gdpr'), true);
+        assert.equal(d.isRegulationApplied('ccpa'), false);
         assert.equal(d.shouldConsentBeCollected(), false);
         assert.equal(d.willNoticeBeShown(), false);
         assert.equal(d.isUserConsentStatusPartial(), false);
@@ -286,6 +291,165 @@ describe('didomi-accept', ( ) => {
 });
 
 /******************************************************************************/
+
+describe('didomi, a visit that is not the first', ( ) => {
+    const tokenOf = purposes => encodeURIComponent(Buffer.from(JSON.stringify({
+        user_id: 'u', created: 'c', updated: 'c', version: null,
+        purposes, purposes_li: purposes,
+        vendors: { enabled: [], disabled: [] },
+        vendors_li: { enabled: [], disabled: [] },
+    })).toString('base64'));
+    const REFUSED = tokenOf({ enabled: [], disabled: [ 'cookies' ] });
+    // Their own writer leaves the base64 as it is, '=' padding and all; a
+    // server that set it may have percent-encoded it. Either is read.
+    const padded = purposes => {
+        for ( let pad = ''; ; pad += 'x' ) {
+            const raw = Buffer.from(JSON.stringify({
+                user_id: 'u' + pad, purposes,
+            })).toString('base64');
+            if ( raw.endsWith('=') ) { return raw; }
+        }
+    };
+    const AGREED = tokenOf({ enabled: [ 'cookies', 'select_basic_ads' ], disabled: [] });
+
+    const visit = (which, cookie, extra) => {
+        const seen = [];
+        const w = boot(which, {
+            before: w_ => {
+                if ( cookie !== undefined ) {
+                    w_.document.cookie = 'didomi_token=' + cookie + '; path=/';
+                }
+                w_.didomiEventListeners = [
+                    { event: 'consent.changed', listener: ( ) => seen.push('changed') },
+                ];
+                if ( typeof extra === 'function' ) { extra(w_); }
+            },
+        });
+        return { w, seen };
+    };
+    // Out of the page's realm, for deepEqual.
+    const events = w => JSON.parse(JSON.stringify(
+        w.dataLayer.filter(item => item && item.event).map(item => item.event)
+    ));
+
+    // Theirs emits consent.changed from sendEvents(), which runs on a
+    // decision; a page load with one already made emits nothing. A page that
+    // reloads on it would otherwise reload on every load.
+    it('tells no one consent changed when the refusal was already made', ( ) => {
+        const { w, seen } = visit(reject, REFUSED);
+        assert.deepEqual(seen, []);
+        let late = 0;
+        w.Didomi.on('consent.changed', ( ) => { late += 1; });
+        w.didomiEventListeners.push({
+            event: 'consent.changed', listener: ( ) => { late += 1; },
+        });
+        assert.equal(late, 0);
+        assert.deepEqual(events(w), [ 'didomi-consent', 'didomi-ready' ]);
+    });
+
+    it('reads the answer however their token was kept', ( ) => {
+        const raw = padded({ enabled: [], disabled: [ 'cookies' ] });
+        for ( const cookie of [ raw, encodeURIComponent(raw) ] ) {
+            assert.deepEqual(visit(reject, cookie).seen, [], cookie);
+        }
+        // Only in their localStorage copy, the cookie gone.
+        const { seen } = visit(reject, undefined, w_ => {
+            w_.localStorage.setItem('didomi_token', raw);
+        });
+        assert.deepEqual(seen, []);
+    });
+
+    // Theirs records and announces only a status that changed, and the page
+    // can only ask for the one this already holds.
+    it('tells no one when the page asks again for the answer it has', ( ) => {
+        const { w, seen } = visit(reject, REFUSED);
+        const before = w.dataLayer.length;
+        assert.equal(w.Didomi.setUserDisagreeToAll(), true);
+        assert.deepEqual(seen, []);
+        assert.equal(w.dataLayer.length, before);
+        // And on the visit that decided, not a second time.
+        const first = visit(reject);
+        first.w.Didomi.setUserDisagreeToAll();
+        assert.deepEqual(first.seen, [ 'changed' ]);
+    });
+
+    it('puts the token back if the page cleared it', ( ) => {
+        const { w } = visit(reject, REFUSED);
+        w.document.cookie = 'didomi_token=; path=/; domain=.20minutos.es; max-age=0';
+        w.document.cookie = 'didomi_token=; path=/; max-age=0';
+        assert.equal(cookies(w).get('didomi_token'), undefined, 'cleared first');
+        w.Didomi.setUserDisagreeToAll();
+        assert.equal(token(w).purposes.enabled.length, 0);
+    });
+
+    it('does, where the visitor had agreed before', ( ) => {
+        const { seen } = visit(reject, AGREED);
+        assert.deepEqual(seen, [ 'changed' ]);
+    });
+
+    it('tells a listener added from didomiOnReady once, not twice', ( ) => {
+        let heard = 0;
+        visit(reject, undefined, w_ => {
+            w_.didomiOnReady = [ D => { D.on('consent.changed', ( ) => { heard += 1; }); } ];
+        });
+        assert.equal(heard, 1);
+    });
+
+    // Their GTM integration, from update(): the state goes in under
+    // didomi-consent and then under the type - didomi-ready on load,
+    // didomi-consent-changed after a decision. A trigger waits on those names.
+    it('pushes their tag-manager events, ready and then changed', ( ) => {
+        const { w } = visit(reject);
+        assert.deepEqual(events(w), [
+            'didomi-consent', 'didomi-ready', 'didomi-consent', 'didomi-consent-changed',
+        ]);
+        for ( const item of w.dataLayer ) {
+            assert.equal(item.didomiGDPRApplies, 1, JSON.stringify(item).slice(0, 80));
+        }
+    });
+
+    it('writes the refusal under a two-part suffix, over a token already there', ( ) => {
+        const w = boot(reject, {
+            url: 'https://www.example.co.uk/',
+            before: w_ => {
+                w_.document.cookie = 'didomi_token=' + AGREED +
+                    '; domain=example.co.uk; path=/';
+            },
+        });
+        assert.equal(token(w).purposes.enabled.length, 0);
+    });
+
+    // Their token name, where the tenant set one: theirs reads
+    // cookies.didomiTokenCookieName off the config.
+    it('writes under the cookie name the page configured', ( ) => {
+        const w = boot(reject, {
+            before: w_ => {
+                w_.didomiConfig = { cookies: { didomiTokenCookieName: 'site_consent' } };
+            },
+        });
+        assert.equal(cookies(w).get('didomi_token'), undefined);
+        const raw = cookies(w).get('site_consent');
+        assert.ok(raw !== undefined, w.document.cookie);
+        assert.equal(JSON.parse(w.atob(decodeURIComponent(raw))).purposes.enabled.length, 0);
+        assert.ok(w.localStorage.getItem('site_consent'));
+    });
+
+    it('refuses and grants TCF 2.2\'s eleventh purpose with the rest', ( ) => {
+        assert.ok(boot(reject).didomiState.didomiPurposesConsentDenied
+            .includes('use_limited_data_to_select_content'));
+        assert.ok(boot(accept).didomiState.didomiPurposesConsent
+            .includes('use_limited_data_to_select_content'));
+    });
+
+    it('says so when a second copy of itself finds the first', ( ) => {
+        const out = [];
+        const w = boot(reject, { before: w_ => {
+            w_.console.info = line => { out.push(String(line)); };
+        } });
+        w.eval(reject);
+        assert.match(out[1], / kept=consent-rr$/);
+    });
+});
 
 describe('filters, didomi', ( ) => {
     it('redirects their loader to the reject resource', ( ) => {

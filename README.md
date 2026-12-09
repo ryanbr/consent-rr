@@ -1348,8 +1348,9 @@ Their record, from the function in their SDK that builds a fresh one:
 ```
 
 base64 in a `didomi_token` cookie **and** in localStorage under the same name,
-because their `setTokenToStorages` writes both. An empty `enabled` *is* the
-refusal.
+because their `setTokenToStorages` writes both - or under the name a page's
+`didomiConfig.cookies.didomiTokenCookieName` gives, which theirs takes too. An
+empty `enabled` *is* the refusal.
 
 **Writing the record is not the end of their path**, which is the mistake this
 repo has made before. After storing the token their own code emits, in order:
@@ -1360,15 +1361,28 @@ internal.consent.changed
 consent.changed   { consentToken, fromEUConsent, action }
 ```
 
-and both of their queues have to be drained and then kept working -
+Those come from their `sendEvents()`, which runs on a decision and nothing
+else, so they go out on the visit where the answer is new - no token, or one
+that said the opposite - and not on every load: a page that reloads on
+`consent.changed` would otherwise reload for ever. A returning visitor's page
+hears only that the SDK is ready, as with theirs.
+
+Both of their queues have to be drained and then kept working -
 `didomiOnReady` (plain functions) and `didomiEventListeners`
 (`{ event, listener }`). A page that pushes to either after the SDK would have
 loaded is a page still waiting, so each is replaced with a pushable that
 answers immediately.
 
-It also publishes `didomiState` and pushes it into the data layer with their
-own twenty field names. `didomiPurposesConsent` is the one sites gate their
-players on - the `OptanonActiveGroups` of this CMP.
+It also publishes `didomiState`, with their own twenty field names, and pushes
+it into the data layer the way their tag-manager integration does: under
+`didomi-consent` and then `didomi-ready` as it comes up, and under
+`didomi-consent` and `didomi-consent-changed` where the decision is new. A
+container's triggers wait on those event names. `didomiPurposesConsent` is the
+field sites gate their players on - the `OptanonActiveGroups` of this CMP.
+
+`isConsentRequired()` answers yes, as theirs does wherever a regulation
+applies - a page reading no would load every vendor it has - while
+`shouldConsentBeCollected()` answers no, because the answer is already in.
 
 **An accept resource is possible here, which is not true of every CMP.**
 Didomi's purpose ids are a fixed vocabulary - `cookies`,
