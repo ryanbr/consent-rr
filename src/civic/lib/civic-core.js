@@ -50,6 +50,10 @@
 
 // @include ../../shared/lib/deferred.js
 
+// For this family's own IAB libs, which answer framed vendors: an include
+// is taken once per resource, so it comes in here for all of them.
+// @include ../../shared/lib/relay.js
+
 function consentRRCivic(installTcf, unblockAll) {
     const w = window;
     const doc = w.document;

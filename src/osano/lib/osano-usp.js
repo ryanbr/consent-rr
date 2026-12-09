@@ -57,7 +57,11 @@ function consentRROsanoUsp(gpc) {
         LspaCovered: uspString.charAt(3),
     };
 
+    // A relay the page brought with it, so a framed vendor is answered
+    // once - see shared/lib/relay.js.
+    const relay = consentRRRelayWatch(w);
     const uspApi = (command, version, callback, parameter) => {
+        relay.seen(command, version);
         if ( version !== undefined && version !== null && Number(version) !== 1 ) {
             if ( typeof callback === 'function' ) { callback(null, false); }
             return;
@@ -115,6 +119,8 @@ function consentRROsanoUsp(gpc) {
         if ( typeof call !== 'object' || call === null ) { return; }
         if ( call.callId === undefined ) { return; }
         if ( ev.source === null || ev.source === undefined ) { return; }
+        // Answered already, by a relay of the page's own that runs first.
+        if ( relay.answered(call.command, call.version) ) { return; }
         uspApi(call.command, call.version, (returnValue, success) => {
             let response = {
                 __uspapiReturn: {

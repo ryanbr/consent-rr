@@ -254,7 +254,11 @@ function consentRROsanoTcf(gpc, language) {
         }
     };
 
+    // A relay the page brought with it, so a framed vendor is answered
+    // once - see shared/lib/relay.js.
+    const relay = consentRRRelayWatch(w);
     const tcfApi = (command, version, callback, parameter) => {
+        relay.seen(command, version);
         if ( typeof callback !== 'function' ) { return; }
         if ( version !== undefined && version !== null && version !== 2 ) {
             callSafely(callback, undefined, false);
@@ -331,6 +335,8 @@ function consentRROsanoTcf(gpc, language) {
         if ( typeof call !== 'object' || call === null ) { return; }
         if ( call.callId === undefined ) { return; }
         if ( ev.source === null || ev.source === undefined ) { return; }
+        // Answered already, by a relay of the page's own that runs first.
+        if ( relay.answered(call.command, call.version) ) { return; }
         tcfApi(call.command, call.version, (returnValue, success) => {
             let response = {
                 __tcfapiReturn: {

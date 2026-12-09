@@ -417,7 +417,11 @@ function consentRRInMobiTcf(coreConfig, priorTcString, grantAll) {
     // cmp2.js registers these alongside the built-in commands. They are
     // answered rather than refused because the page calls them itself: this
     // tenant's footer has a privacy-settings button on displayConsentUi.
+    // A relay the page brought with it, so a framed vendor is answered
+    // once - see shared/lib/relay.js.
+    const relay = consentRRRelayWatch(w);
     const tcfApi = (command, version, callback, parameter) => {
+        relay.seen(command, version);
         // No arguments hands back the stub's queue, which is how cmp2.js itself
         // finds the init call. Nothing is parked here, so the queue is empty.
         if ( command === undefined ) { return []; }
@@ -511,6 +515,8 @@ function consentRRInMobiTcf(coreConfig, priorTcString, grantAll) {
         if ( typeof call !== 'object' || call === null ) { return; }
         if ( call.callId === undefined ) { return; }
         if ( ev.source === null || ev.source === undefined ) { return; }
+        // Answered already, by a relay of the page's own that runs first.
+        if ( relay.answered(call.command, call.version) ) { return; }
         tcfApi(call.command, call.version, (returnValue, success) => {
             let response = {
                 __tcfapiReturn: {

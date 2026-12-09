@@ -47,11 +47,15 @@ const stub = (api, { relay = true, marker = '' } = {}) => '(function() {' +
           '  if ( json ) { try { data = JSON.parse(data); } catch (x) { return; } }' +
           '  var call = data && data.' + api + 'Call;' +
           '  if ( !call ) { return; }' +
-          '  window.' + api + '(call.command, call.version, function(value, ok) {' +
+          '  var answer = function(value, ok) {' +
           '   var reply = { ' + api + 'Return: { returnValue: value,' +
           '    success: ok, callId: call.callId } };' +
           '   e.source.postMessage(json ? JSON.stringify(reply) : reply, "*");' +
-          '  }, call.parameter);' +
+          '  };' +
+          // GPP's stub passes the callback second, and a version last.
+          (api === '__gpp'
+              ? '  window.__gpp(call.command, answer, call.parameter, call.version);'
+              : '  window.' + api + '(call.command, call.version, answer, call.parameter);') +
           ' }, false);'
         : '') +
     '})();';
@@ -65,6 +69,27 @@ const CASES = [
     // that stand-in is the one stub that can be answered twice.
     { resource: 'fundingchoices-reject.js', api: '__uspapi', command: 'getUSPData', version: 1,
         marker: 'fc' },
+    { resource: 'cookieyes-reject.js', api: '__tcfapi', command: 'ping', version: 2 },
+    { resource: 'consentmanager-reject.js', api: '__tcfapi', command: 'ping', version: 2 },
+    { resource: 'inmobi-reject.js', api: '__tcfapi', command: 'ping', version: 2 },
+    { resource: 'inmobi-reject.js', api: '__gpp', command: 'ping', version: '1.1' },
+    { resource: 'onetrust-reject.js', api: '__tcfapi', command: 'ping', version: 2 },
+    { resource: 'onetrust-reject.js', api: '__gpp', command: 'ping', version: '1.1' },
+    { resource: 'zdconsent-reject.js', api: '__tcfapi', command: 'ping', version: 2 },
+    { resource: 'osano-reject.js', api: '__tcfapi', command: 'ping', version: 2 },
+    { resource: 'osano-reject.js', api: '__gpp', command: 'ping', version: '1.1' },
+    { resource: 'osano-reject.js', api: '__uspapi', command: 'getUSPData', version: 1 },
+    // iubenda puts TCF in only where the site's configuration turns it on.
+    { resource: 'iubenda-reject.js', api: '__tcfapi', command: 'ping', version: 2,
+        before: 'window._iub = { csConfiguration: { siteId: 1, cookiePolicyId: 2,' +
+            ' enableTcf: true, gdprApplies: true } };' },
+    { resource: 'civic-reject.js', api: '__tcfapi', command: 'ping', version: 2,
+        after: 'CookieControl.load({ iabCMP: true, optionalCookies: [] });' },
+    // Usercentrics puts GPP in only on evidence the page has it - a stub
+    // or a locator frame - and carries the TCF string in it, so it wants a
+    // TCF stub beside. With no GPP stub there is nothing of theirs to answer.
+    { resource: 'usercentrics-reject.js', api: '__gpp', command: 'ping', version: '1.1',
+        before: 'window.__tcfapi = function() {};', needsStub: true },
 ];
 
 let resources;
@@ -75,8 +100,11 @@ before(async ( ) => {
 
 // The page, and one framed call to it; resolves with what the frame got.
 const ask = async (testCase, head, { asString = false, callId = 7 } = {}) => {
-    const dom = new JSDOM('<!doctype html><html lang="en"><head>' + head +
+    const dom = new JSDOM('<!doctype html><html lang="en"><head>' +
+        (testCase.before !== undefined ? '<script>' + testCase.before + '</script>' : '') +
+        head +
         '<script>' + resources.get(testCase.resource) + '</script>' +
+        (testCase.after !== undefined ? '<script>' + testCase.after + '</script>' : '') +
         '</head><body><iframe></iframe></body></html>', {
         url: 'https://news.example.co.uk/article',
         runScripts: 'dangerously',
@@ -126,20 +154,25 @@ for ( const testCase of CASES ) {
                 '</script>'), [ 7 ]);
         });
 
-        it('answers where the page has no stub at all', async ( ) => {
+        it('answers where the page has no stub at all', {
+            skip: testCase.needsStub === true && 'installs only beside a stub',
+        }, async ( ) => {
             assert.deepEqual(await ask(testCase, ''), [ 7 ]);
         });
 
-        it('answers where page code calls the API on every message, for itself',
-            async ( ) => {
+        it('answers where page code calls the API on every message, for itself', {
+            skip: testCase.needsStub === true && 'installs only beside a stub',
+        }, async ( ) => {
                 // Not a relay: it asks something else, and answers nobody.
                 // Only the same command and version, passed through while
                 // this message is delivered, mean a relay has answered.
                 assert.deepEqual(await ask(testCase, '<script>' +
                     'window.addEventListener("message", function() {' +
                     ' if ( typeof window.' + testCase.api + ' === "function" ) {' +
-                    '  window.' + testCase.api + '("somethingElse", ' +
-                    testCase.version + ', function() {}); } });' +
+                    (testCase.api === '__gpp'
+                        ? '  window.__gpp("somethingElse", function() {}); } });'
+                        : '  window.' + testCase.api + '("somethingElse", ' +
+                          JSON.stringify(testCase.version) + ', function() {}); } });') +
                     '</script>'), [ 7 ]);
             });
     });

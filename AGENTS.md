@@ -21,10 +21,11 @@ pointed at it. The notes below are the things that have actually gone wrong.
   - `present.js` - waiting for a CMP's own global before acting on it.
   - `relay.js` - answering a framed vendor's postMessage call once where the
     page brought its own IAB stub relay as well, without going quiet where
-    the stub has no relay. Used by pubtech, appconsent and fundingchoices so
-    far. The other families' relays predate it and still answer such a call
-    twice; sourcepoint instead stays quiet wherever a stub came first. A new
-    relay should use it, and `test/relay.test.mjs` takes a family as a row.
+    the stub has no relay. Every `__tcfapiCall`, `__gppCall` and
+    `__uspapiCall` relay uses it - except sourcepoint's, which stays quiet
+    wherever a stub came first, as it did before this existed. A new relay
+    should use it and get a row in `test/relay.test.mjs`. GPP is checked on
+    the command alone: the IAB GPP stub sends a version its own way.
 - `src/onetrust/lib/onetrust-core.js` - OneTrust's own API, cookies, banner
   removal, tag revival. Shared by its resources.
 - `src/onetrust/lib/onetrust-tcf.js`, `.../onetrust-gpp.js` - the IAB layers.

@@ -84,7 +84,11 @@ function consentRRUsercentricsGpp(tcString, section, cmpId, cmpVersion) {
 
     // getGPPData is deliberately absent: it is not a command in GPP 1.1, and
     // the reference implementation refuses it, so this refuses it too.
+    // A relay the page brought with it, so a framed vendor is answered
+    // once - see shared/lib/relay.js.
+    const relay = consentRRRelayWatch(w);
     const gppApi = (command, callback, parameter) => {
+        relay.seen(command);
         // No arguments, or the two names, hand back the arrays the stub keeps.
         if ( command === undefined || command === 'queue' ) {
             return gppApi.queue;
@@ -215,6 +219,8 @@ function consentRRUsercentricsGpp(tcString, section, cmpId, cmpVersion) {
         if ( typeof call !== 'object' || call === null ) { return; }
         if ( call.callId === undefined ) { return; }
         if ( ev.source === null || ev.source === undefined ) { return; }
+        // Answered already, by a relay of the page's own that runs first.
+        if ( relay.answered(call.command) ) { return; }
         gppApi(call.command, (returnValue, success) => {
             let response = {
                 __gppReturn: {
