@@ -4,19 +4,18 @@ name: build
 # ships stale code to everyone. This rebuilds from src/ and fails if the result
 # differs from what was committed.
 
+# Every push to main, with no paths filter, the same as pull_request. There
+# was one, and it left out extra/, filters/ and the docs - so a push that only
+# touched extra/ (ab7953c, 108fe2c) never ran lint, the one check for the
+# non-ASCII byte btoa() throws on, and a filters-only push never ran the
+# token tests. What this job reads is wider than any list kept by hand: the
+# build checks the pins in README.md, AGENTS.md and CLAUDE.md, the extra/
+# tests read their .md notes, and COMPARISON.md is diffed below. A run is a
+# minute and a half; a missed one ships.
 on:
   pull_request:
   push:
     branches: [ main ]
-    paths:
-      - 'src/**'
-      - 'tools/**'
-      - 'test/**'
-      - 'testpage/**'
-      - 'dist/**'
-      - 'package.json'
-      - 'package-lock.json'
-      - '.github/workflows/build.yml'
   workflow_dispatch:
 
 permissions:
