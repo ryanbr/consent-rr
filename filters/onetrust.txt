@@ -49,12 +49,10 @@
 
 ! -----------------------------------------------------------------------------
 ! The stub above is what asks for these, so they are only reached when something
-! unblocks the stub itself. OtAutoBlock.js is the part that parks third-party
-! tags at type="text/plain"; neutering it leaves them to load on their own,
-! which is what the accept-all resource would have done anyway. otTCF.js is the
-! IAB module, pulled in by otBannerSdk.js rather than by the stub: it carries the
-! real __tcfapi, its own postMessage bridge and its own locator frame, so letting
-! it run alongside the resource would give the page two CMPs answering.
+! unblocks the stub itself. otTCF.js is the IAB module, pulled in by
+! otBannerSdk.js rather than by the stub: it carries the real __tcfapi, its own
+! postMessage bridge and its own locator frame, so letting it run alongside the
+! resource would give the page two CMPs answering.
 !
 ! Where another list excepts the stub for a site, a plain redirect loses to that
 ! exception - uBO only consults the block-important realm once an exception has
@@ -65,7 +63,21 @@
 ! -----------------------------------------------------------------------------
 /otBannerSdk.js$script,redirect=noopjs
 /otTCF.js$script,redirect=noopjs
-/OtAutoBlock.js$script,redirect=noopjs
+! -----------------------------------------------------------------------------
+! OtAutoBlock.js is left to run, on purpose. The site loads it itself, ahead of
+! the stub, and it parks the trackers on the site's own list - by URL, at
+! type="text/plain" or src moved to data-src - until every category a tag names
+! is in OptanonActiveGroups, which the resource sets. It never lets anything go
+! itself. So reject leaves them parked, as a real Reject does, while
+! reject-unblock and accept report every category and let them all go.
+!
+! It used to go to noopjs here, on every site, which let a reject through to
+! every tracker the site had chosen to hold back - with only uBO's own lists in
+! the way, which miss what is first-party or unlisted. The cost of running it:
+! what a site files outside "necessary" stays parked under reject, which can be
+! a captcha, a payment frame or an embed. For that site, use reject-unblock with
+! the override above.
+! -----------------------------------------------------------------------------
 
 ! Sites that keep their own record of the choice are handled by the resources
 ! themselves, which set localStorage cookieChoiceMade. A site using some other

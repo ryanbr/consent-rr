@@ -11,6 +11,7 @@ import { TCString } from '@iabtcf/core';
 import { GppModel } from '@iabgpp/cmpapi';
 import { before, describe, it } from 'node:test';
 import { readFile } from 'node:fs/promises';
+import { JSDOM, VirtualConsole } from 'jsdom';
 import {
     consentParams, cookies, cookiesInJar, filtersText, fixture, loadResources,
     run, runDom, settle, versions, withVendorListVersion,
@@ -1259,4 +1260,220 @@ describe('tags a site parked itself', ( ) => {
             assert.equal(el.getAttribute('data-src'), '//ot.example/o.js');
         }
     );
+});
+
+/******************************************************************************/
+
+// OtAutoBlock.js, the tenant script a site loads synchronously in <head> just
+// before the stub. Read from a live tenant's copy (GitLab's, 2026-12) rather
+// than guessed, and written again here from scratch - none of theirs is in
+// this file. Its contract, which is all this stand-in keeps:
+//
+//   - a list of URLs from the tenant's own scan, each with its categories,
+//     custom ids included (GitLab files a doubleclick tag under C0007-C0008);
+//   - a tag may load only where EVERY one of its categories is in
+//     window.OptanonActiveGroups, read live as each tag turns up - and not at
+//     all where that global is not there yet;
+//   - a script is parked at type="text/plain", an iframe, img or embed has
+//     its src moved to data-src, and either way the categories go on as an
+//     optanon-category-<ids> class;
+//   - found by a MutationObserver on the document, and by createElement,
+//     whose src and type setters and setAttribute it overrides per element;
+//   - it never lets anything go itself. That is the SDK's job, so here it is
+//     the resource's.
+//
+// The createElement half matters most: the resource revives a parked script
+// by building a copy with createElement, so the copy goes through these same
+// setters, and a category the resource has not reported parks it again.
+const AUTOBLOCK = `(function() {
+    var LIST = [
+        [ 'https://ads.example/conversion/', [ 'C0007', 'C0008' ] ],
+        [ 'https://t4.example/', [ 'C0004' ] ],
+        [ 'https://embed.example/', [ 'C0003' ] ],
+        [ 'https://perf.example/', [ 'C0002' ] ]
+    ];
+    var categoriesOf = function(url) {
+        url = String(url || '');
+        for ( var i = 0; i < LIST.length; i++ ) {
+            if ( url.indexOf(LIST[i][0]) === 0 ) { return LIST[i][1]; }
+        }
+        return null;
+    };
+    var allowed = function(ids) {
+        var groups = window.OptanonActiveGroups;
+        if ( typeof groups !== 'string' ) { return false; }
+        return ids.every(function(id) {
+            return groups.indexOf(',' + id + ',') !== -1;
+        });
+    };
+    var marked = function(node) {
+        return /optanon-category|ot-vscat/.test(node.getAttribute('class') || '');
+    };
+    var TAGS = [ 'script', 'iframe', 'img', 'embed' ];
+    var park = function(node) {
+        var ids = categoriesOf(node.getAttribute('src'));
+        if ( ids === null ) { return; }
+        if ( marked(node) === false ) {
+            node.setAttribute('class', ('optanon-category-' + ids.join('-') +
+                ' ' + (node.getAttribute('class') || '')).trim());
+        }
+        if ( allowed(ids) ) { return; }
+        if ( node.tagName.toLowerCase() === 'script' ) {
+            node.setAttribute('type', 'text/plain');
+            return;
+        }
+        var src = node.getAttribute('src');
+        node.removeAttribute('src');
+        node.setAttribute('data-src', src);
+    };
+    new MutationObserver(function(records) {
+        records.forEach(function(record) {
+            Array.prototype.forEach.call(record.addedNodes, function(node) {
+                if ( node.nodeType !== 1 ) { return; }
+                if ( TAGS.indexOf(node.tagName.toLowerCase()) === -1 ) { return; }
+                if ( marked(node) ) { return; }
+                park(node);
+            });
+            if ( record.attributeName === 'src' ) { park(record.target); }
+        });
+    }).observe(document.documentElement, {
+        childList: true, subtree: true, attributes: true, attributeFilter: [ 'src' ]
+    });
+    var create = document.createElement;
+    document.createElement = function(name) {
+        var node = create.apply(document, arguments);
+        var tag = String(name).toLowerCase();
+        if ( TAGS.indexOf(tag) === -1 ) { return node; }
+        var set = node.setAttribute.bind(node);
+        Object.defineProperties(node, {
+            src: {
+                get: function() { return node.getAttribute('src') || ''; },
+                set: function(value) {
+                    var ids = categoriesOf(value);
+                    if ( ids === null || marked(node) || allowed(ids) ) {
+                        set('src', value);
+                    } else if ( tag === 'script' ) {
+                        set('type', 'text/plain');
+                        set('src', value);
+                    } else {
+                        set('data-src', value);
+                    }
+                }
+            },
+            type: {
+                get: function() { return node.getAttribute('type') || ''; },
+                set: function(value) {
+                    var ids = categoriesOf(node.getAttribute('src'));
+                    set('type', ids === null || marked(node) || allowed(ids)
+                        ? value : 'text/plain');
+                }
+            }
+        });
+        node.setAttribute = function(attr, value) {
+            if ( attr === 'src' || attr === 'type' ) {
+                node[attr] = value;
+                return;
+            }
+            set(attr, value);
+        };
+        return node;
+    };
+})();`;
+
+describe('a site that loads OtAutoBlock.js', ( ) => {
+    // Its <head> as OneTrust tells a tenant to write it, with the resource
+    // where the stub's tag is; the tags in the body, after both. A custom
+    // category, the standard ones, an embed, a script built by page code,
+    // and one of the site's own the tenant never listed.
+    const page = code => '<!doctype html><html><head>' +
+        '<script>' + AUTOBLOCK + '</script>' +
+        '<script>' + code + '</script>' +
+        '</head><body>' +
+        '<script id="ads" src="https://ads.example/conversion/1/"></script>' +
+        // type first, as plenty of pages write it. The copy that revives it
+        // sets type before src, so src meets the stand-in's setter while the
+        // copy is still unmarked - and only a category already reported lets
+        // it through. Above, type comes after class and resets it either way.
+        '<script id="ads2" type="text/javascript"' +
+        ' src="https://ads.example/conversion/2/"></script>' +
+        '<script id="t4" src="https://t4.example/t.js"></script>' +
+        '<iframe id="embed" src="https://embed.example/v/1"></iframe>' +
+        '<script>var s = document.createElement("script"); s.id = "dyn";' +
+        ' s.src = "https://perf.example/p.js"; document.body.appendChild(s);</script>' +
+        '<script id="own" src="https://www.example.com/app.js"></script>' +
+        '</body></html>';
+
+    const load = async code => {
+        const dom = new JSDOM(page(code), {
+            url: 'https://www.example.com/',
+            runScripts: 'dangerously',
+            virtualConsole: new VirtualConsole(),
+        });
+        await new Promise(resolve => {
+            dom.window.addEventListener('load', resolve, { once: true });
+        });
+        // The resource's observer batches its pass on a 100ms timer.
+        await settle(300);
+        return dom;
+    };
+
+    const states = dom => {
+        const doc = dom.window.document;
+        const out = {};
+        for ( const id of [ 'ads', 'ads2', 't4', 'embed', 'dyn', 'own' ] ) {
+            const node = doc.getElementById(id);
+            if ( node === null ) { out[id] = 'gone'; continue; }
+            const parked = node.getAttribute('type') === 'text/plain' ||
+                (node.hasAttribute('src') === false && node.hasAttribute('data-src'));
+            out[id] = parked ? 'parked' : 'live';
+        }
+        return out;
+    };
+
+    it('reject leaves parked everything it parked, as a real Reject does', async ( ) => {
+        // Also the proof the stand-in parks at all: without it every tag
+        // here is live, and the two tests below would prove nothing.
+        const dom = await load(reject);
+        try {
+            assert.deepEqual(states(dom), {
+                ads: 'parked', ads2: 'parked', t4: 'parked', embed: 'parked',
+                dyn: 'parked', own: 'live',
+            });
+        } finally {
+            dom.window.close();
+        }
+    });
+
+    for ( const [ mode, code ] of [
+        [ 'reject-unblock', ( ) => unblock ],
+        [ 'accept', ( ) => accept ],
+    ] ) {
+        it(`${mode} lets every one of them go, a custom category included`, async ( ) => {
+            // Closed whatever happens: a copy parked again is revived again,
+            // every pass, and a window left open would hang the run.
+            const dom = await load(code());
+            try {
+                assert.deepEqual(states(dom), {
+                    ads: 'live', ads2: 'live', t4: 'live', embed: 'live',
+                    dyn: 'live', own: 'live',
+                });
+                // The copy that replaced the parked script is the one in
+                // place, with its source.
+                assert.equal(
+                    dom.window.document.getElementById('ads').getAttribute('src'),
+                    'https://ads.example/conversion/1/');
+            } finally {
+                dom.window.close();
+            }
+        });
+    }
+
+    // It used to go to noopjs on every site, which let a reject through the
+    // site's own list of trackers to hold back. Only uBO's lists stood in the
+    // way, and they miss what is first-party or unlisted.
+    it('is not neutered by the list', ( ) => {
+        const active = filtersText.split('\n')
+            .filter(line => line.startsWith('!') === false);
+        assert.deepEqual(active.filter(line => /OtAutoBlock/i.test(line)), []);
+    });
 });

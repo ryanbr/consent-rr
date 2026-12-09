@@ -515,6 +515,16 @@ reproduced.
   `canInsertForGroup()` requires - a site's own loader may only ask whether *any*
   of them is, but being that loose would load an advertising tag off the back of a
   consented necessary one.
+- Tags `OtAutoBlock.js` parked. The list leaves that script to run: a site
+  loads it itself, ahead of the stub, and it parks the trackers on the site's
+  own list until every category a tag names is in `OptanonActiveGroups`. It
+  never lets anything go, so what the resource reports decides. Reject leaves
+  them parked, as a real Reject does; reject-unblock and accept report every
+  category, a site's own ids included, and let them all go. Earlier, the
+  list sent it to `noopjs`, which let a reject through to every one of them.
+  What a site files outside "necessary" - sometimes a captcha, a payment frame
+  or an embed - therefore stays parked under reject; for such a site, the
+  `onetrust-reject-unblock.js` override is the fix.
 
 ### Deliberate gaps
 
