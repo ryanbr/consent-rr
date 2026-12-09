@@ -37,6 +37,15 @@
     start of every message, before any relay sees it, so what is in it is
     always this message's.
 
+    And only while that message is being delivered: a call is noted only
+    where window.event is still the message marked. Without that, every call
+    after the first message went in, so a page polling the API with no
+    message arriving grew the list without end. Not a reset after the
+    message, because a microtask would run between the listeners of an event
+    the browser dispatches and clear the mark before the page's relay ran,
+    and a timer per message is a timer for every message ad frames send. A
+    browser without window.event notes nothing and answers twice, as before.
+
 */
 
 function consentRRRelayWatch(w) {
@@ -52,7 +61,7 @@ function consentRRRelayWatch(w) {
     }
     return {
         seen: (command, version) => {
-            if ( current === null ) { return; }
+            if ( current === null || w.event !== current ) { return; }
             calls.push([ command, version ]);
         },
         answered: (command, version) => {

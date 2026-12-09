@@ -25,6 +25,7 @@
 // MessageEvent from the child frame - and the replies are what reaches the
 // child.
 
+import { readFileSync } from 'node:fs';
 import { strict as assert } from 'node:assert';
 import { before, describe, it } from 'node:test';
 import { JSDOM, VirtualConsole } from 'jsdom';
@@ -177,3 +178,45 @@ for ( const testCase of CASES ) {
             });
     });
 }
+
+describe('consentRRRelayWatch, on its own', ( ) => {
+    const source = readFileSync(
+        new URL('../src/shared/lib/relay.js', import.meta.url), 'utf8');
+    const watch = ( ) => {
+        const dom = new JSDOM('<!doctype html><body></body>', {
+            runScripts: 'outside-only',
+        });
+        const w = dom.window;
+        w.eval(source + '\nwindow.watch = consentRRRelayWatch(window);');
+        return { w, relay: w.watch };
+    };
+
+    it('notes a call the page makes while a message is being delivered', ( ) => {
+        const { w, relay } = watch();
+        let during;
+        w.addEventListener('message', ( ) => {
+            relay.seen('ping', 2);
+            during = relay.answered('ping', 2);
+        });
+        w.dispatchEvent(new w.MessageEvent('message', { data: {} }));
+        assert.equal(during, true);
+        w.close();
+    });
+
+    it('notes nothing the page calls once the message has gone by', ( ) => {
+        const { w, relay } = watch();
+        w.dispatchEvent(new w.MessageEvent('message', { data: {} }));
+        // A page polling the API between messages: none of it is this
+        // message's, and none of it may pile up until the next one.
+        for ( let i = 0; i < 1000; i++ ) { relay.seen('ping', 2); }
+        assert.equal(relay.answered('ping', 2), false);
+        w.close();
+    });
+
+    it('notes nothing before the first message either', ( ) => {
+        const { w, relay } = watch();
+        relay.seen('ping', 2);
+        assert.equal(relay.answered('ping', 2), false);
+        w.close();
+    });
+});
