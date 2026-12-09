@@ -325,8 +325,12 @@ function consentRRAmpConsent(mode) {
         getLastConsentInstanceInfo() {
             return Promise.resolve(consentInfo());
         }
+        // Theirs refuses a handler before their element has registered the
+        // instance. Here it is kept and heard once, at registration, rather
+        // than told now and again then.
         onConsentStateChange(handler) {
             this.handler_ = handler;
+            if ( instanceId === '' ) { return; }
             this.getConsentInstanceInfo().then(info => { handler(info); });
         }
         getConsentInstanceSharedData() {
@@ -565,6 +569,41 @@ function consentRRAmpConsent(mode) {
         );
     };
 
+    // A marker rather than an API: nothing of theirs is a page-facing global,
+    // so neither is this, and it is not enumerable for the same reason. It
+    // goes up as this runs, whether or not a runtime ever takes the entry -
+    // testpage/harness.js reads it as the sign this ran, on a page with no
+    // runtime at all. A run that finds one already there leaves it: with the
+    // scriptlet and the redirect both, the runtime takes the first entry and
+    // drops the second, so the first marker is the one whose state() reports
+    // a registration, and the second's would report one that never happened.
+    const mark = ( ) => {
+        try {
+            if ( Object.getOwnPropertyDescriptor(w, 'ampConsentRR') !== undefined ) {
+                return;
+            }
+            Object.defineProperty(w, 'ampConsentRR', {
+                value: {
+                    name: NAME,
+                    version: VERSION,
+                    mode: mode,
+                    state: function() {
+                        return {
+                            instanceId: instanceId,
+                            stored: stored,
+                            policies: policyCount,
+                            asked: built,
+                        };
+                    },
+                },
+                configurable: true,
+                enumerable: false,
+                writable: true,
+            });
+        } catch ( ex ) {
+        }
+    };
+
     const factory = AMP => {
         try {
             AMP.registerServiceForDoc(
@@ -600,34 +639,12 @@ function consentRRAmpConsent(mode) {
         return out;
     };
 
+    mark();
+
     const queue = w.AMP = w.AMP || [];
     try {
         queue.push(entry(1));
         queue.push(entry(0));
-    } catch ( ex ) {
-    }
-
-    // A marker rather than an API: nothing of theirs is a page-facing global,
-    // so neither is this, and it is not enumerable for the same reason.
-    try {
-        Object.defineProperty(w, 'ampConsentRR', {
-            value: {
-                name: NAME,
-                version: VERSION,
-                mode: mode,
-                state: function() {
-                    return {
-                        instanceId: instanceId,
-                        stored: stored,
-                        policies: policyCount,
-                        asked: built,
-                    };
-                },
-            },
-            configurable: true,
-            enumerable: false,
-            writable: true,
-        });
     } catch ( ex ) {
     }
 }

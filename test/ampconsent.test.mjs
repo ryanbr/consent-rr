@@ -150,12 +150,19 @@ const runtime = (w, options = {}) => {
         register(entry);
     };
 
-    w.AMP_CONFIG = { 'v': '01' + version };
+    // Their AMP_CONFIG is the first statement of the runtime; the
+    // amp-version attribute is its last, after the queue has been drained
+    // (v0.mjs at 2608201643000: uu() checks each queued entry's v during the
+    // drain, and setAttribute("amp-version", ...) closes the file). So an
+    // entry queued ahead of the runtime has only AMP_CONFIG to go by.
+    if ( options.config !== false ) {
+        w.AMP_CONFIG = { 'v': '01' + version };
+    }
     const queued = Array.isArray(w.AMP) ? w.AMP.slice() : [];
-    w.document.documentElement.setAttribute('amp-version', version);
     AMP.push = take;
     w.AMP = AMP;
     for ( const entry of queued ) { take(entry); }
+    w.document.documentElement.setAttribute('amp-version', version);
 
     // The element build gate, as the runtime applies it.
     const policyIdOf = element => {
@@ -267,12 +274,39 @@ describe('ampconsent-reject', ( ) => {
     // The version is the one thing that cannot be hardcoded: on a mismatch the
     // runtime fetches the real extension from its /rtv/ url and this resource
     // never runs at all.
+    //
+    // Queued ahead of the runtime, it has their AMP_CONFIG.v to go by - a
+    // two-digit release channel ahead of the thirteen-digit version, which is
+    // the only shape AMP has ever shipped. Arriving after it, it has the
+    // attribute the runtime pinned, which is taken as it is.
     it('takes the version from the runtime, whatever it is', ( ) => {
-        for ( const version of [ VERSION, '2700000000000', '1' ] ) {
+        for ( const version of [ VERSION, '2700000000000', '2101010000000' ] ) {
             const { amp } = boot(reject, { version });
             assert.deepEqual(amp.reloaded, [], 'version ' + version);
             assert.ok(amp.service('consentPolicyManager'));
         }
+        for ( const version of [ VERSION, '1' ] ) {
+            const { amp } = boot(reject, { version, runtimeFirst: true });
+            assert.deepEqual(amp.reloaded, [], 'pinned ' + version);
+            assert.ok(amp.service('consentPolicyManager'));
+        }
+    });
+
+    // Queued ahead of the runtime, the attribute is not there yet when the
+    // entry is checked; the runtime's own AMP_CONFIG is.
+    it('matches the runtime it was queued ahead of, before the version is pinned', ( ) => {
+        const { amp, w } = boot(reject);
+        assert.deepEqual(amp.reloaded, []);
+        assert.ok(amp.service('consentPolicyManager'));
+        assert.equal(w.document.documentElement.getAttribute('amp-version'), VERSION);
+    });
+
+    // Arriving after it, the attribute is there; it is what is read where
+    // AMP_CONFIG carries no version.
+    it('reads the pinned version where their config has none', ( ) => {
+        const { amp } = boot(reject, { runtimeFirst: true, config: false });
+        assert.deepEqual(amp.reloaded, []);
+        assert.ok(amp.service('consentPolicyManager'));
     });
 
     it('answers the build gate the way their reject button would', async ( ) => {
@@ -350,6 +384,20 @@ describe('ampconsent-reject', ( ) => {
         const seen = [];
         amp.service('consentStateManager')
             .onConsentStateChange(info => { seen.push(info.consentState); });
+        await settle(30);
+        assert.deepEqual(seen, [ 2 ]);
+    });
+
+    // Set before their element registered: theirs refuses that outright,
+    // and it is not to be heard twice here.
+    it('fires a state change set up early once, when their element registers', async ( ) => {
+        const { amp } = boot(reject);
+        const seen = [];
+        amp.service('consentStateManager')
+            .onConsentStateChange(info => { seen.push(info.consentState); });
+        await settle(20);
+        assert.deepEqual(seen, [], 'nothing registered yet');
+        await amp.upgrade();
         await settle(30);
         assert.deepEqual(seen, [ 2 ]);
     });
@@ -514,6 +562,18 @@ describe('ampconsent, their store', ( ) => {
         assert.ok(JSON.parse(w.atob(raw)).vv['amp-consent:my-consent']);
     });
 
+    // /c/s/ is an https origin and /c/ without it an http one.
+    it('keys an http publisher by its http origin', async ( ) => {
+        const { w, amp } = boot(reject, {
+            url: 'https://example-org.cdn.ampproject.org/c/example.org/page',
+        });
+        await amp.upgrade();
+        assert.equal(w.localStorage.getItem('amp-store:https://example.org'), null);
+        const raw = w.localStorage.getItem('amp-store:http://example.org');
+        assert.ok(raw, Object.keys(w.localStorage).join(','));
+        assert.ok(JSON.parse(w.atob(raw)).vv['amp-consent:my-consent']);
+    });
+
     it('survives a store it cannot read or write', async ( ) => {
         const { w, amp } = boot(reject, {
             before: ww => {
@@ -617,6 +677,37 @@ describe('ampconsent, the console line and the lists', ( ) => {
 
     // The line is said from inside the registration, so its absence is the
     // signal that this resource did not get to stand in for anything.
+    // The scriptlet and the redirect both: the scriptlet's entry is taken and
+    // the redirect's dropped, and the marker is the one that was taken.
+    it('marks the run the runtime took, not the one it dropped', async ( ) => {
+        const { w, amp } = boot(reject);
+        w.eval(reject);
+        await amp.upgrade();
+        await amp.build('gated');
+        const state = w.ampConsentRR.state();
+        assert.equal(state.instanceId, 'my-consent');
+        assert.equal(state.stored, true);
+        assert.equal(state.asked, 1);
+    });
+
+    // The redirect's order: the runtime is up, so the push runs the whole
+    // registration there and then - the console line and the marker included.
+    it('finishes its registration where the runtime was there first', async ( ) => {
+        const { w, dom, amp } = boot(reject, { runtimeFirst: true });
+        assert.ok(dom.lines.some(line => line.includes('ampconsent-reject')),
+            dom.lines.join('\n'));
+        await amp.upgrade();
+        assert.equal(w.ampConsentRR.state().instanceId, 'my-consent');
+    });
+
+    // The test page reads the marker as the sign this ran, with no runtime.
+    it('leaves its marker where no runtime took it', ( ) => {
+        const dom = openPage();
+        dom.window.eval(reject);
+        assert.equal(dom.window.ampConsentRR.name, 'ampconsent-reject');
+        assert.equal(dom.window.ampConsentRR.state().asked, 0);
+    });
+
     it('says nothing at all when no runtime takes it', ( ) => {
         const dom = openPage();
         dom.window.eval(reject);
@@ -642,7 +733,7 @@ describe('ampconsent, the console line and the lists', ( ) => {
     });
 
     it('is pinned at the version the package names', ( ) => {
-        assert.equal(versions.ampconsent, '1.0.0');
+        assert.equal(versions.ampconsent, '1.0.1');
         for ( const code of [ reject, unblock ] ) {
             const { dom } = boot(code);
             const line = dom.lines.find(t => t.includes('[consent-rr] ampconsent'));
