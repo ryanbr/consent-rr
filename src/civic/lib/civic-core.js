@@ -48,6 +48,8 @@
 
 */
 
+// @include ../../shared/lib/deferred.js
+
 function consentRRCivic(installTcf, unblockAll) {
     const w = window;
     const doc = w.document;
@@ -342,6 +344,41 @@ function consentRRCivic(installTcf, unblockAll) {
 
     // Their _optionalCategoryAccept, both halves: the category's own callback,
     // then any tag parked for it, whose real url waits in data-src.
+    //
+    // Theirs looks for the tags once, when the page calls load. So did this,
+    // and a page calls load from <head> as often as not - from the tag right
+    // after their script - when the tags it parked are still below, not yet
+    // parsed. They stayed parked. So the callback still runs once, and the
+    // freeing is a pass run again as the document arrives, over every
+    // category accepted so far.
+    const acceptedNames = [];
+
+    const freeParked = ( ) => {
+        let freed = 0;
+        for ( const name of acceptedNames ) {
+            let parked;
+            try {
+                parked = doc.querySelectorAll(
+                    '[data-cc-category="' + name + '"]'
+                );
+            } catch(ex) {
+                continue;
+            }
+            for ( const node of parked ) {
+                const source = node.getAttribute('data-src');
+                if ( source === null || source === '' ) { continue; }
+                // Freed already. Setting an iframe's src to what it holds
+                // loads it again, so a pass that comes round twice must not.
+                if ( node.getAttribute('src') === source ) { continue; }
+                node.setAttribute('src', source);
+                freed += 1;
+            }
+        }
+        return freed;
+    };
+
+    let watching = false;
+
     const acceptCategory = entry => {
         if ( typeof entry.onAccept === 'function' ) {
             try {
@@ -349,19 +386,21 @@ function consentRRCivic(installTcf, unblockAll) {
             } catch(ex) {
             }
         }
-        let parked;
-        try {
-            parked = doc.querySelectorAll(
-                '[data-cc-category="' + entry.name + '"]'
-            );
-        } catch(ex) {
+        if ( acceptedNames.indexOf(entry.name) === -1 ) {
+            acceptedNames.push(entry.name);
+        }
+    };
+
+    // The first pass runs at once, where theirs runs its one; the rest as the
+    // document arrives, and after it, for tags a tag manager adds later.
+    const watchParked = ( ) => {
+        if ( acceptedNames.length === 0 ) { return; }
+        if ( watching ) {
+            freeParked();
             return;
         }
-        for ( const node of parked ) {
-            const source = node.getAttribute('data-src');
-            if ( source === null || source === '' ) { continue; }
-            node.setAttribute('src', source);
-        }
+        watching = true;
+        consentRRDeferred(w, doc, freeParked, NAME + ' ' + VERSION);
     };
 
     const load = settings => {
@@ -389,6 +428,7 @@ function consentRRCivic(installTcf, unblockAll) {
             if ( record.optionalCookies === undefined ) { continue; }
             acceptCategory(entry);
         }
+        watchParked();
         stored = save();
         // Theirs calls onLoad a second after everything else has settled.
         if ( typeof config.onLoad === 'function' ) {

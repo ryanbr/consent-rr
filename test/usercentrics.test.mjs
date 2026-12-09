@@ -11,6 +11,7 @@ import { before, describe, it } from 'node:test';
 import { GppModel } from '@iabgpp/cmpapi';
 import { TCString } from '@iabtcf/core';
 import { filtersText, loadResources, runDom, versions } from './helpers.mjs';
+import { JSDOM, VirtualConsole, requestInterceptor } from 'jsdom';
 
 const URL = 'https://example.de/';
 
@@ -1029,7 +1030,7 @@ describe('usercentrics-reject, the IAB layer', ( ) => {
             'window.__tcfapi("getTCData", 2, function(d, ok) {' +
             ' window.__answers.push([ d && d.tcString !== "", ok ]); });');
         assert.equal(w.__answers.length, 0);
-        w.eval('window.__ucCmp = undefined;');
+        w.eval('window.__ucCmp = undefined; window.UC_UI = undefined;');
         w.eval(reject);
         assert.deepEqual(plain(w.__answers), [ [ true, true ] ]);
     });
@@ -1173,7 +1174,7 @@ describe('usercentrics-reject, the IAB layer', ( ) => {
         w.eval('window.__gpp("ping", function(data, ok) {' +
             ' window.__gppAnswers.push([ data && data.cmpStatus, ok ]); });');
         assert.deepEqual(plain(w.__gppAnswers), []);
-        w.eval('window.__ucCmp = undefined;');
+        w.eval('window.__ucCmp = undefined; window.UC_UI = undefined;');
         w.eval(reject);
         assert.deepEqual(plain(w.__gppAnswers), [ [ 'loaded', true ] ]);
     });
@@ -1449,5 +1450,108 @@ describe('usercentrics-accept', ( ) => {
         assert.ok(out[0].includes(' gcm=granted'), out[0]);
         assert.ok(out[0].includes(' granted='), out[0]);
         assert.ok(out[0].includes(' revoked=') === false, out[0]);
+    });
+});
+
+/******************************************************************************/
+
+// Both forms on one page: a reader who adds ##+js(usercentrics-reject) where
+// redirects fail, and still has the list's redirect of loader.js. The
+// scriptlet runs first, at the top of <head>, before their tag exists; the
+// redirect runs where the tag is. Built the way a browser meets them - the
+// scriptlet inline ahead of the tag, and the tag's request answered with the
+// resource - because a document that already holds the tag hides the bug.
+describe('usercentrics-reject, as a scriptlet and a redirect both', ( ) => {
+    const LOADER_V3 = 'https://web.eu1.cmp.usercentrics.eu/ui/loader.js';
+    const LOADER_V2 = 'https://app.usercentrics.eu/browser-ui/latest/loader.js';
+
+    const both = (tag, loader, { scriptlet = true } = {}) => new Promise(resolve => {
+        const out = [];
+        const virtualConsole = new VirtualConsole();
+        virtualConsole.on('info', line => { out.push(String(line)); });
+        const dom = new JSDOM('<!doctype html><html lang="en"><head>' +
+            (scriptlet ? '<script>' + reject + '</script>' : '') +
+            tag + '</head><body><p>x</p></body></html>', {
+            url: URL,
+            runScripts: 'dangerously',
+            virtualConsole,
+            resources: {
+                interceptors: [
+                    requestInterceptor(request => request.url === loader
+                        ? new Response(reject, {
+                            headers: { 'content-type': 'application/javascript' },
+                        })
+                        : new Response('', { status: 404 })),
+                ],
+            },
+        });
+        dom.window.addEventListener('load', ( ) => resolve({ dom, w: dom.window, out }));
+    });
+
+    it('lets the redirect finish what the scriptlet could not see', async ( ) => {
+        const { w, out } = await both(TAG, LOADER_V3);
+        try {
+            // Their tag's settings id, which the scriptlet had no way to read.
+            assert.equal(w.__ucCmp.consentRRBlind, false);
+            assert.deepEqual(plain(await w.__ucCmp.getSettingsCore()),
+                { id: 'sROYKApBP' });
+            assert.equal(w.UC_UI.consentRRBlind, false);
+            // Two lines: the blind run, then the one that saw the tag.
+            assert.equal(out.length, 2);
+            assert.match(out[0], / settings=unknown .* cmp=unknown /);
+            assert.match(out[1], / settings=sROYKApBP lang=de .* cmp=v3 /);
+            // The record the blocker reads is the second run's, settings id
+            // and all, and still refuses.
+            assert.equal(data(w).gcmStatus.consentStatus.settingsId, 'sROYKApBP');
+            assert.equal(data(w).ui.language, 'de');
+            assert.deepEqual(plain(data(w).consent.services), {});
+        } finally {
+            w.close();
+        }
+    });
+
+    it('takes back the v3 API the scriptlet guessed at, on a v2 page', async ( ) => {
+        const { w, out } = await both(TAG_V2, LOADER_V2);
+        try {
+            assert.equal('__ucCmp' in w, false);
+            assert.equal(w.UC_UI.consentRRBlind, false);
+            assert.match(out[1], / cmp=v2 /);
+        } finally {
+            w.close();
+        }
+    });
+
+    it('still runs once where the redirect is the only one', async ( ) => {
+        const { w, out } = await both(TAG, LOADER_V3, { scriptlet: false });
+        try {
+            assert.equal(out.length, 1);
+            assert.match(out[0], / settings=sROYKApBP /);
+        } finally {
+            w.close();
+        }
+    });
+
+    it('does not run a second blind time, with no tag to read', ( ) => {
+        // The scriptlet injected twice on a page with no Usercentrics tag:
+        // nothing new to see, so the guard holds.
+        const dom = runDom(reject, URL,
+            '<!doctype html><html><head></head><body></body></html>');
+        const w = dom.window;
+        const before = w.localStorage.getItem('ucData');
+        const pushes = w.dataLayer.length;
+        w.eval(reject);
+        assert.equal(w.localStorage.getItem('ucData'), before);
+        assert.equal(w.dataLayer.length, pushes);
+    });
+
+    it('does nothing the second time on a v2 page either', ( ) => {
+        // v2 has no __ucCmp, so the guard reads UC_UI as well.
+        const dom = asLoader({ head: TAG_V2 });
+        const w = dom.window;
+        const before = w.localStorage.getItem('uc_settings');
+        const pushes = w.dataLayer.length;
+        w.eval(reject);
+        assert.equal(w.localStorage.getItem('uc_settings'), before);
+        assert.equal(w.dataLayer.length, pushes);
     });
 });

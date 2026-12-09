@@ -8,6 +8,7 @@
 
 import { strict as assert } from 'node:assert';
 import { before, describe, it } from 'node:test';
+import { JSDOM, VirtualConsole } from 'jsdom';
 import { TCString } from '@iabtcf/core';
 import {
     cookies, cookiesInJar, filtersText, loadResources, runDom, settle, versions,
@@ -766,5 +767,106 @@ describe('filters, civic', ( ) => {
         assert.ok(active.includes('/9/cookieControl-9*.js'));
         // This was read against 9; 8 is a different build.
         assert.equal(active.includes('cookieControl-8'), false);
+    });
+});
+
+/******************************************************************************/
+
+// A page as their own instructions have it: their script and the call to
+// CookieControl.load in <head>, the tags it parked in the body below - and
+// one a tag manager adds once the page has loaded. The resource sits where
+// their script was. A document that already holds the tags when load is
+// called cannot show this: the tests above passed against the single pass
+// that missed every tag on a real page.
+describe('civic, a tag parked below the call to load', ( ) => {
+    const EMBEDDED = '{ optionalCookies: [' +
+        ' { name: "analytics", label: "Analytics" },' +
+        ' { name: "embedded", label: "Embedded content" } ] }';
+
+    const open_ = code => new Promise(resolve => {
+        const dom = new JSDOM('<!doctype html><html><head>' +
+            '<script>' + code + '</script>' +
+            '<script>CookieControl.load(' + EMBEDDED + ');</script>' +
+            '</head><body>' +
+            '<iframe id="video" data-cc-category="embedded"' +
+            ' data-src="https://player.vimeo.com/video/1"></iframe>' +
+            '<script id="stats" data-cc-category="analytics"' +
+            ' data-src="https://tracker.example/a.js"></' + 'script>' +
+            '</body></html>', {
+            url: URL,
+            runScripts: 'dangerously',
+            virtualConsole: new VirtualConsole(),
+        });
+        const w = dom.window;
+        // Every write to the video's src once it is free, so a second load
+        // of it shows.
+        w.__srcWrites = 0;
+        w.document.addEventListener('DOMContentLoaded', ( ) => {
+            new w.MutationObserver(records => {
+                w.__srcWrites += records.length;
+            }).observe(w.document.getElementById('video'), {
+                attributes: true, attributeFilter: [ 'src' ],
+            });
+        });
+        w.addEventListener('load', ( ) => {
+            // The tag manager, after everything else.
+            const late = w.document.createElement('iframe');
+            late.id = 'late';
+            late.setAttribute('data-cc-category', 'embedded');
+            late.setAttribute('data-src', 'https://player.vimeo.com/video/2');
+            w.document.body.appendChild(late);
+            resolve(w);
+        });
+    });
+
+    it('frees it once the body arrives, and one added after load', async ( ) => {
+        const w = await open_(unblock);
+        try {
+            await settle(300);
+            const doc = w.document;
+            assert.equal(doc.getElementById('video').getAttribute('src'),
+                'https://player.vimeo.com/video/1');
+            assert.equal(doc.getElementById('late').getAttribute('src'),
+                'https://player.vimeo.com/video/2');
+            // Tracking stays parked.
+            assert.equal(doc.getElementById('stats').hasAttribute('src'), false);
+        } finally {
+            w.close();
+        }
+    });
+
+    it('loads a freed embed once, however many passes come round', async ( ) => {
+        const w = await open_(unblock);
+        try {
+            await settle(300);
+            // load, and the observer's pass for the late tag, both come after
+            // the video was freed.
+            assert.equal(w.__srcWrites, 0, 'written again after it was freed');
+        } finally {
+            w.close();
+        }
+    });
+
+    it('frees late for a category the filter names, too', async ( ) => {
+        const w = await open_(withArgs('embedded'));
+        try {
+            await settle(300);
+            assert.equal(w.document.getElementById('late').getAttribute('src'),
+                'https://player.vimeo.com/video/2');
+        } finally {
+            w.close();
+        }
+    });
+
+    it('frees nothing where nothing is accepted', async ( ) => {
+        const w = await open_(reject);
+        try {
+            await settle(300);
+            const doc = w.document;
+            assert.equal(doc.getElementById('video').hasAttribute('src'), false);
+            assert.equal(doc.getElementById('late').hasAttribute('src'), false);
+        } finally {
+            w.close();
+        }
     });
 });

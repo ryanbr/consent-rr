@@ -106,9 +106,32 @@ function consentRRUsercentrics(grant) {
     const GRANT = grant === true;
     const NAME = GRANT ? 'usercentrics-accept' : 'usercentrics-reject';
 
-    // Does nothing the second time it is injected.
-    if ( w.__ucCmp !== null && typeof w.__ucCmp === 'object' ) {
-        if ( w.__ucCmp.consentRR !== undefined ) { return; }
+    // Does nothing the second time it is injected - unless the first time was
+    // blind. Injected as a scriptlet and as the loader's redirect both, the
+    // scriptlet runs first, at document_start, ahead of their tag: it sees no
+    // data-settings-id and cannot tell v2 from v3. The redirect runs where the
+    // tag is, and sees both. So a run that saw nothing stands aside for one
+    // that can see the tag, and every other second run returns, as before.
+    let blind = null;
+    for ( const name of [ '__ucCmp', 'UC_UI' ] ) {
+        let standing;
+        try {
+            standing = w[name];
+        } catch(ex) {
+            continue;
+        }
+        if ( standing === null || typeof standing !== 'object' ) { continue; }
+        if ( standing.consentRR === undefined ) { continue; }
+        if ( standing.consentRRBlind !== true ) { return; }
+        blind = standing;
+    }
+    if ( blind !== null ) {
+        let seen = null;
+        try {
+            seen = doc.getElementById('usercentrics-cmp');
+        } catch(ex) {
+        }
+        if ( seen === null ) { return; }
     }
 
     // Their localStorageService key, and the v2 one their blocker still reads.
@@ -580,6 +603,8 @@ function consentRRUsercentrics(grant) {
     // without doing anything: there is no UI, and nothing is granted here.
     const cmp = {
         consentRR: VERSION,
+        // No tag to read: a run that can see one takes over from this one.
+        consentRRBlind: tag === null,
         init: resolved(undefined),
         isInitialized: resolved(true),
         getCmpConfig: resolved({ i18n: {}, ui: {} }),
@@ -626,6 +651,7 @@ function consentRRUsercentrics(grant) {
     // scriptlet there is none, and its isCMPv2() branch is the one that runs.
     const ui = {
         consentRR: VERSION,
+        consentRRBlind: tag === null,
         isInitialized: ( ) => true,
         // Synchronous here, as v2's are and as their blocker expects - but the
         // entries are the record's, not an empty list.
@@ -691,6 +717,18 @@ function consentRRUsercentrics(grant) {
         define('__ucCmp', cmp);
         // Their order: the API exists, and is announced, before anything else.
         fire('UC_CMP_API_READY');
+    } else if ( blind !== null ) {
+        // The blind run could not tell, and put the v3 API in. This page is
+        // plainly v2, which has none.
+        try {
+            const standing = w.__ucCmp;
+            if ( standing !== null && typeof standing === 'object' &&
+                standing.consentRR !== undefined )
+            {
+                delete w.__ucCmp;
+            }
+        } catch(ex) {
+        }
     }
 
     // Whether this tenant is TCF cannot be read from the page: it comes back

@@ -4,7 +4,7 @@
   "resourceVersions": {
     "ampconsent": "1.0.0",
     "appconsent": "1.0.5",
-    "civic": "1.4.0",
+    "civic": "1.4.1",
     "complianz": "1.1.0",
     "consentmanager": "1.1.1",
     "cookiebot": "1.0.1",
@@ -26,7 +26,7 @@
     "tarteaucitron": "1.1.1",
     "termly": "1.1.0",
     "transcend": "1.5.4",
-    "usercentrics": "1.9.1",
+    "usercentrics": "1.9.2",
     "webtoffee": "1.0.0",
     "zdconsent": "1.0.4",
     "chcookieconsent": "1.1.0",
