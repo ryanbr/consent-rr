@@ -19,6 +19,7 @@
 
 import { strict as assert } from 'node:assert';
 import { before, describe, it } from 'node:test';
+import { JSDOM, VirtualConsole } from 'jsdom';
 import {
     cookies, cookiesInJar, filtersText, loadResources, runDom, settle, versions,
 } from './helpers.mjs';
@@ -861,5 +862,99 @@ describe('filters, tarteaucitron', ( ) => {
     it('says in the list why the bundle is left alone', ( ) => {
         assert.match(filtersText, /THEIR SERVICES BUNDLE AND LANGUAGE FILE ARE NOT MATCHED/);
         assert.match(filtersText, /THE RECORD IS ONE COOKIE/);
+    });
+});
+
+/******************************************************************************/
+
+// The page their own instructions give: the script and its job pushes in
+// <head>, the player's placeholder in the body below. Theirs starts nothing
+// until the window has loaded - their init hangs off the load event, and only
+// there walks the job list - so a launcher finds its placeholder. This one
+// started a consented service the moment it was pushed, from <head>, and the
+// launcher's single querySelectorAll found nothing. A document that already
+// holds the placeholder cannot show that; the tests above passed against it.
+describe('tarteaucitron-reject-unblock, a job pushed from <head>', ( ) => {
+    const open_ = (code, { push = 'youtube' } = {}) => new Promise(resolve => {
+        const out = [];
+        const virtualConsole = new VirtualConsole();
+        virtualConsole.on('info', line => { out.push(String(line)); });
+        const dom = new JSDOM('<!doctype html><html lang="fr"><head>' +
+            '<script>' + code + '</script>' +
+            '<script>' + REGISTRY +
+            // When the launcher actually runs, said by the launcher.
+            ' var js = tarteaucitron.services.youtube.js;' +
+            ' tarteaucitron.services.youtube.js = function() {' +
+            '  window.__startedAt = document.readyState;' +
+            '  return js.apply(this, arguments); };' +
+            (push !== '' ? ' tarteaucitron.job.push("' + push + '");' : '') +
+            '</script>' +
+            '</head><body>' +
+            '<div class="youtube_player" data-videoID="aaaaaaaaaaa"' +
+            ' data-width="560" data-height="315"></div>' +
+            '</body></html>', {
+            url: URL,
+            runScripts: 'dangerously',
+            virtualConsole,
+        });
+        const w = dom.window;
+        w.addEventListener('load', ( ) => resolve({ w, out }));
+    });
+
+    it('starts the player once the page has loaded, and finds its placeholder', async ( ) => {
+        const { w } = await open_(unblock);
+        try {
+            const built = w.document.querySelector('.youtube_player').innerHTML;
+            assert.match(built, /youtube-nocookie\.com\/embed\/aaaaaaaaaaa/);
+            // Decided at once, as before: the state, and the record.
+            assert.equal(w.tarteaucitron.state.youtube, true);
+            assert.match(record(w), /!youtube=true/);
+        } finally {
+            w.close();
+        }
+    });
+
+    it('starts nothing before load, as theirs does not', async ( ) => {
+        const { w } = await open_(unblock);
+        try {
+            assert.equal(w.__startedAt, 'complete');
+        } finally {
+            w.close();
+        }
+    });
+
+    it('starts a service pushed after load at once', async ( ) => {
+        const { w } = await open_(unblock, { push: '' });
+        try {
+            w.tarteaucitron.job.push('youtube');
+            assert.match(w.document.querySelector('.youtube_player').innerHTML,
+                /youtube-nocookie/);
+        } finally {
+            w.close();
+        }
+    });
+
+    it('says on a second line what it started late', async ( ) => {
+        const { w, out } = await open_(unblock);
+        try {
+            // Said at boot, before the page's own script pushed the job.
+            assert.match(out[0], / launched=0 /);
+            assert.deepEqual(out.slice(1), [
+                '[consent-rr] tarteaucitron-reject-unblock ' +
+                    versions.tarteaucitron + ' launched=1 deferred',
+            ]);
+        } finally {
+            w.close();
+        }
+    });
+
+    it('starts nothing at all under reject', async ( ) => {
+        const { w, out } = await open_(reject);
+        try {
+            assert.equal(w.document.querySelector('.youtube_player').innerHTML, '');
+            assert.equal(out.length, 1);
+        } finally {
+            w.close();
+        }
     });
 });

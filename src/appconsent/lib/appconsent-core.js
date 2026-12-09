@@ -87,6 +87,8 @@
 
 */
 
+// @include ../../shared/lib/relay.js
+
 function consentRRAppConsent(grantAll) {
     const w = window;
     const doc = w.document;
@@ -212,7 +214,11 @@ function consentRRAppConsent(grantAll) {
     const listeners = new Map();
     let nextId = 0;
 
+    // A relay the page brought with it, so a framed vendor is answered once
+    // - see shared/lib/relay.js.
+    const relay = consentRRRelayWatch(w);
     const api = (command, version, callback, parameter) => {
+        relay.seen(command, version);
         if ( typeof callback !== 'function' ) { return; }
         if ( command === 'ping' ) {
             callback({
@@ -322,6 +328,8 @@ function consentRRAppConsent(grantAll) {
         if ( typeof call !== 'object' || call === null ) { return; }
         if ( call.callId === undefined ) { return; }
         if ( ev.source === null || ev.source === undefined ) { return; }
+        // Answered already, by a relay of the page's own that runs first.
+        if ( relay.answered(call.command, call.version) ) { return; }
         api(call.command, call.version, (returnValue, success) => {
             let response = {
                 __tcfapiReturn: { returnValue, success, callId: call.callId },

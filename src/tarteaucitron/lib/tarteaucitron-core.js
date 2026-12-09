@@ -529,8 +529,50 @@ function consentRRTarteaucitron(mode) {
     };
 
     // One service consented to and started, through its own launcher.
+    //
+    // Started once the page has loaded, and not before - theirs does the same:
+    // their init hangs everything off the window's load event, and only there
+    // walks the job list and replaces job.push. A launcher reaches its
+    // placeholders through fallback, one querySelectorAll, so one run from
+    // <head> - a job pushed there, or the registry arriving mid-parse - found
+    // no player div and the video never appeared. The decision itself, the
+    // cookie and the event go in at once, as before.
     let allowed = 0;
     let launched = 0;
+    let booted = false;
+    const start = key => {
+        const service = services[key];
+        if ( service === undefined || typeof service.js !== 'function' ) {
+            return false;
+        }
+        try {
+            service.js();
+            launched += 1;
+            return true;
+        } catch ( ex ) {
+        }
+        return false;
+    };
+    const waiting = [];
+    const startWaiting = ( ) => {
+        let late = 0;
+        for ( const key of waiting.splice(0) ) {
+            if ( start(key) ) { late += 1; }
+        }
+        // The boot line went out before these ran, so it says launched=0.
+        if ( late === 0 || booted === false ) { return; }
+        if ( typeof console !== 'object' ) { return; }
+        if ( typeof console.info !== 'function' ) { return; }
+        console.info('[consent-rr] ' + NAME + ' ' + VERSION +
+            ' launched=' + late + ' deferred');
+    };
+    const loaded = ( ) => {
+        try {
+            return doc.readyState === 'complete';
+        } catch ( ex ) {
+        }
+        return true;
+    };
     const allow = key => {
         if ( state[key] === true ) { return; }
         state[key] = true;
@@ -538,15 +580,19 @@ function consentRRTarteaucitron(mode) {
         writeCookie(key, 'true');
         sendEvent(key + '_consentModeOk');
         allowed += 1;
-        const service = services[key];
-        if ( service === undefined || typeof service.js !== 'function' ) {
+        if ( loaded() ) {
+            start(key);
             return;
         }
-        try {
-            service.js();
-            launched += 1;
-        } catch ( ex ) {
+        if ( waiting.length === 0 ) {
+            try {
+                w.addEventListener('load', startWaiting, { once: true });
+            } catch ( ex ) {
+                start(key);
+                return;
+            }
         }
+        waiting.push(key);
     };
 
     // A service whose type is not known yet, because their registry has not
@@ -907,4 +953,5 @@ function consentRRTarteaucitron(mode) {
             ' banner=none reload=no beacon=none'
         );
     }
+    booted = true;
 }

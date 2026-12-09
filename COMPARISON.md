@@ -150,18 +150,18 @@ the same fixture as its sibling.
 | `cookiez-reject-unblock` | 10.2 KB | - |
 | `cookieyes-reject` | 20.4 KB | `_ckyStore`, `_ckyGetFromStore`, `_ckySetInStore`, `_ckyGetCookieMap`, `_ckySetCookie`, `_ckyIsCategoryToBeBlocked` +17 more |
 | `cookieyes-reject-unblock` | 20.4 KB | `_ckyStore`, `_ckyGetFromStore`, `_ckySetInStore`, `_ckyGetCookieMap`, `_ckySetCookie`, `_ckyIsCategoryToBeBlocked` +17 more |
-| `tarteaucitron-reject` | 20.6 KB | `uetq` |
-| `tarteaucitron-reject-unblock` | 20.6 KB | `uetq` |
-| `fundingchoices-reject` | 26.1 KB | `googlefc`, `__fcInternalApiManager`, `__fcInternalApiPostMessageReady`, `__tcfapi`, `__uspapi`, `__uspapiPostMessageReady` |
+| `tarteaucitron-reject` | 21.7 KB | `uetq` |
+| `tarteaucitron-reject-unblock` | 21.7 KB | `uetq` |
+| `fundingchoices-reject` | 27.1 KB | `googlefc`, `__fcInternalApiManager`, `__fcInternalApiPostMessageReady`, `__tcfapi`, `__uspapi`, `__uspapiPostMessageReady` |
 | `didomi-reject` | 13.8 KB | `Didomi`, `didomiState`, `didomiEventListeners`, `didomiOnReady` |
 | `didomi-accept` | 13.8 KB | `Didomi`, `didomiState`, `didomiEventListeners`, `didomiOnReady` |
 | `cookiescript-reject` | 19.1 KB | `CookieScriptData`, `CookieScript` |
-| `appconsent-reject` | 16.9 KB | `__tcfapi`, `appconsent` |
-| `appconsent-accept` | 16.9 KB | `__tcfapi`, `appconsent` |
+| `appconsent-reject` | 17.6 KB | `__tcfapi`, `appconsent` |
+| `appconsent-accept` | 17.6 KB | `__tcfapi`, `appconsent` |
 | `ketch-reject` | 13.0 KB | - |
 | `ketch-reject-unblock` | 13.0 KB | - |
 | `termly-reject` | 11.4 KB | `Termly` |
-| `pubtech-reject` | 16.3 KB | `__tcfapi`, `__pub_tech_cmp_on_consent_queue__pre`, `__pub_tech_cmp_on_consent_queue`, `__pub_tech_cmp_consent_rr` |
+| `pubtech-reject` | 17.2 KB | `__tcfapi`, `__pub_tech_cmp_on_consent_queue__pre`, `__pub_tech_cmp_on_consent_queue`, `__pub_tech_cmp_consent_rr` |
 | `usercentrics-reject` | 36.6 KB | `__ucCmp`, `UC_UI` |
 
 ## What each one stores and sends
@@ -285,17 +285,17 @@ uBlock Origin does the blocking.
 [consent-rr] cookiez-reject-unblock 1.1.2 categories=necessary cookie=written hash=theirs consentid=none told=1 freed=1 gpc=unset banner=none log=none
 [consent-rr] cookieyes-reject 1.1.1 categories=necessary cookie=written consentid=none freed=0 events=2 tcf=refused gpc=unset banner=none log=none
 [consent-rr] cookieyes-reject-unblock 1.1.1 categories=necessary+functional+analytics+performance+advertisement+other cookie=written consentid=none freed=1 events=2 tcf=refused gpc=unset banner=none log=none
-[consent-rr] tarteaucitron-reject 1.1.1 refused=2 allowed=0 launched=0 cookie=tarteaucitron entries=2 events=5 banner=none reload=no beacon=none
-[consent-rr] tarteaucitron-reject-unblock 1.1.1 refused=1 allowed=1 launched=1 types=video+social cookie=tarteaucitron entries=2 events=5 banner=none reload=no beacon=none
-[consent-rr] fundingchoices-reject 1.1.8 frames=2 answered=0 replied=0 cleared=0 tcf=refused usp=1--- queued=0
+[consent-rr] tarteaucitron-reject 1.1.2 refused=2 allowed=0 launched=0 cookie=tarteaucitron entries=2 events=5 banner=none reload=no beacon=none
+[consent-rr] tarteaucitron-reject-unblock 1.1.2 refused=1 allowed=1 launched=0 types=video+social cookie=tarteaucitron entries=2 events=5 banner=none reload=no beacon=none
+[consent-rr] fundingchoices-reject 1.1.9 frames=2 answered=0 replied=0 cleared=0 tcf=refused usp=1--- queued=0
 [consent-rr] didomi-reject 1.0.0 purposes=none token=written ready=0 listeners=0 tcf=absent
 [consent-rr] didomi-accept 1.0.0 purposes=all token=written ready=0 listeners=0 tcf=absent
 [consent-rr] cookiescript-reject 1.0.7 action=reject categories=strict cookie=written freed=1 removed=0 gcm=denied/default api=ready watch=watching reload=reloading
-[consent-rr] appconsent-reject 1.0.5 tcf=refused cmp=2/33/default cc=FR keys=17 state=absent drained=0
-[consent-rr] appconsent-accept 1.0.5 tcf=granted cmp=2/33/default cc=FR keys=17 state=absent drained=0
+[consent-rr] appconsent-reject 1.0.6 tcf=refused cmp=2/33/default cc=FR keys=17 state=absent drained=0
+[consent-rr] appconsent-accept 1.0.6 tcf=granted cmp=2/33/default cc=FR keys=17 state=absent drained=0
 [consent-rr] ketch-reject 1.1.1 purposes=2 denied record=revoked gcm=denied queue=ready drained=0
 [consent-rr] ketch-reject 1.1.1 purposes=2 denied surface=granted stored=denied record=revoked gcm=denied queue=ready drained=0
 [consent-rr] termly-reject 1.1.0 consented=essential denied=advertising,analytics,performance,social_networking,unclassified dns=true gcm=denied freed=1 api=ready tcf=off cache=written
-[consent-rr] pubtech-reject 1.0.1 pc=0-000 tcf=refused cc=AA/default ac=empty queues=drained gtm=sent
+[consent-rr] pubtech-reject 1.0.2 pc=0-000 tcf=refused cc=AA/default ac=empty queues=drained gtm=sent
 [consent-rr] usercentrics-reject 1.9.2 settings=sROYKApBP lang=de revoked=none gcm=denied gpc=off cmp=v3 answered=true iab=off gpp=off data=written
 ```

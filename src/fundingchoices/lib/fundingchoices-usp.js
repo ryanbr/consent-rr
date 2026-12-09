@@ -94,7 +94,11 @@ function consentRRFundingChoicesUsp(whenBody) {
         } catch ( ex ) {
         }
 
+        // A relay the page brought with it, so a framed vendor is answered
+        // once - see shared/lib/relay.js.
+        const relay = consentRRRelayWatch(w);
         const api = (command, version, callback) => {
+            relay.seen(command, version);
             if ( typeof callback !== 'function' ) { return; }
             // One deliberate divergence from theirs, which compares the
             // version strictly: a caller that sends none at all is answered
@@ -164,6 +168,8 @@ function consentRRFundingChoicesUsp(whenBody) {
             if ( typeof call !== 'object' || call === null ) { return; }
             if ( call.callId === undefined ) { return; }
             if ( ev.source === null || ev.source === undefined ) { return; }
+            // Answered already, by a relay of the page's own that runs first.
+            if ( relay.answered(call.command, call.version) ) { return; }
             api(call.command, call.version, (returnValue, success) => {
                 let response = {
                     __uspapiReturn: {

@@ -115,6 +115,21 @@ describe('pubtech-reject', ( ) => {
         assert.equal(cookies(w).get('pubtech-cmp-pcstring'), '22-000');
     });
 
+    it('installs anyway over a cookie that will not decode', ( ) => {
+        // Anything on the domain can write this cookie, and a lone %E0 makes
+        // decodeURIComponent throw. That used to take the resource down
+        // before __tcfapi went in, leaving a page waiting on a CMP that never
+        // came. Their own fallback version, 0, is used instead.
+        const w = boot({
+            before: w_ => {
+                w_.document.cookie = 'pubtech-cmp-pcstring=%E0-111';
+            },
+        }).window;
+        assert.equal(typeof w.__tcfapi, 'function');
+        assert.equal(tcData(w).cmpStatus, 'loaded');
+        assert.equal(cookies(w).get('pubtech-cmp-pcstring'), '0-000');
+    });
+
     it('answers __tcfapi with a string the IAB library agrees is a refusal',
         ( ) => {
             const w = boot().window;

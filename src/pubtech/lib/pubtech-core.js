@@ -134,7 +134,17 @@ function consentRRPubTech() {
     const pcVersion = ( ) => {
         const existing = readCookie(PC_COOKIE);
         if ( typeof existing !== 'string' ) { return '0'; }
-        const parts = decodeURIComponent(existing).split('-');
+        // A cookie anyone on the domain can write, and %E0 alone is enough to
+        // make decodeURIComponent throw - which, out here, took the whole
+        // resource down before __tcfapi was in, and left the page waiting on
+        // a CMP that never came.
+        let decoded;
+        try {
+            decoded = decodeURIComponent(existing);
+        } catch(ex) {
+            return '0';
+        }
+        const parts = decoded.split('-');
         if ( parts.length < 2 ) { return '0'; }
         return /^[0-9]{1,6}$/.test(parts[0]) ? parts[0] : '0';
     };

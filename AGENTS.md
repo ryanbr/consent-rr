@@ -10,11 +10,21 @@ pointed at it. The notes below are the things that have actually gone wrong.
   `dist/` stays flat: uBO addresses a resource by name alone. Twenty-six
   families so far; `ls src/` is the list, and `src/shared/` is the one
   directory there that is not a consent manager.
-- `src/shared/lib/deferred.js` - the only cross-family lib: running a pass
-  over the document again as the document arrives, for every resource that
-  frees tags a CMP parked. Included by the family core that needs it, with a
-  relative `// @include ../../shared/lib/deferred.js`; nested includes resolve
-  relative to the including file, so a core can pull in a lib of its own.
+- `src/shared/lib/` - the cross-family libs, each included by the family lib
+  that needs it, with a relative `// @include ../../shared/lib/<name>.js`;
+  nested includes resolve relative to the including file, so a core can pull
+  in a lib of its own. A file is taken **once per resource** - a second
+  include of it fails the build as a cycle - so where two libs of one family
+  need it, the core includes it for both, and hoisting does the rest.
+  - `deferred.js` - running a pass over the document again as the document
+    arrives, for every resource that frees tags a CMP parked.
+  - `present.js` - waiting for a CMP's own global before acting on it.
+  - `relay.js` - answering a framed vendor's postMessage call once where the
+    page brought its own IAB stub relay as well, without going quiet where
+    the stub has no relay. Used by pubtech, appconsent and fundingchoices so
+    far. The other families' relays predate it and still answer such a call
+    twice; sourcepoint instead stays quiet wherever a stub came first. A new
+    relay should use it, and `test/relay.test.mjs` takes a family as a row.
 - `src/onetrust/lib/onetrust-core.js` - OneTrust's own API, cookies, banner
   removal, tag revival. Shared by its resources.
 - `src/onetrust/lib/onetrust-tcf.js`, `.../onetrust-gpp.js` - the IAB layers.

@@ -102,6 +102,10 @@
 
 */
 
+// Both lib/fundingchoices-tcf.js and lib/fundingchoices-usp.js use it, and
+// an include is taken once per resource, so it comes in here.
+// @include ../../shared/lib/relay.js
+
 function consentRRFundingChoices(installTcf, installUsp, installPage) {
     const w = window;
     const doc = w.document;

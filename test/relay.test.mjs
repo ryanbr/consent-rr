@@ -1,0 +1,146 @@
+/*******************************************************************************
+
+    consent-rr - cookie-consent resource replacements for uBlock Origin
+    Copyright (C) 2026-present ryanbr
+    SPDX-License-Identifier: GPL-3.0-or-later
+
+    Home: https://github.com/ryanbr/consent-rr
+
+*/
+
+// One reply per framed call, whatever the page brought with it.
+//
+// A publisher who pastes the IAB stub into the page gets its relay too - a
+// message listener that hands a framed vendor's call to window.__tcfapi,
+// which by then is the resource's, and posts the answer back. The resource's
+// own relay answered the same message again: two replies to one callId. And
+// a stub that keeps only a queue, with no relay, must still get its framed
+// vendors one answer - which is why a resource cannot just stay quiet
+// wherever a stub was there first. See src/shared/lib/relay.js.
+//
+// The page here is the shape that showed it: the stub inline in <head>, the
+// resource after it where the CMP's tag was, a child frame for the vendor.
+// jsdom's postMessage does not fill in the source a relay answers, so the
+// vendor's message is dispatched as a browser would deliver it - a
+// MessageEvent from the child frame - and the replies are what reaches the
+// child.
+
+import { strict as assert } from 'node:assert';
+import { before, describe, it } from 'node:test';
+import { JSDOM, VirtualConsole } from 'jsdom';
+import { loadResources, settle } from './helpers.mjs';
+
+// The IAB stub's shape, written for this test: a queue, and a relay that
+// listens on the window without capturing, passes the call to whatever
+// window.<api> is when it arrives, and posts the answer back to the frame.
+const stub = (api, { relay = true, marker = '' } = {}) => '(function() {' +
+    ' var queue = [];' +
+    (marker !== '' ? ' window.' + api + 'Manager = "' + marker + '";' : '') +
+    ' window.' + api + ' = function() {' +
+    '  var args = [].slice.call(arguments);' +
+    '  if ( args.length === 0 ) { return queue; }' +
+    '  queue.push(args);' +
+    ' };' +
+    (relay
+        ? ' window.addEventListener("message", function(e) {' +
+          '  var data = e.data, json = typeof data === "string";' +
+          '  if ( json ) { try { data = JSON.parse(data); } catch (x) { return; } }' +
+          '  var call = data && data.' + api + 'Call;' +
+          '  if ( !call ) { return; }' +
+          '  window.' + api + '(call.command, call.version, function(value, ok) {' +
+          '   var reply = { ' + api + 'Return: { returnValue: value,' +
+          '    success: ok, callId: call.callId } };' +
+          '   e.source.postMessage(json ? JSON.stringify(reply) : reply, "*");' +
+          '  }, call.parameter);' +
+          ' }, false);'
+        : '') +
+    '})();';
+
+const CASES = [
+    { resource: 'pubtech-reject.js', api: '__tcfapi', command: 'ping', version: 2 },
+    { resource: 'appconsent-reject.js', api: '__tcfapi', command: 'ping', version: 2 },
+    { resource: 'fundingchoices-reject.js', api: '__tcfapi', command: 'ping', version: 2 },
+    // Funding Choices leaves a __uspapi it finds alone, as their own re-entry
+    // test does, unless it carries the marker Google's own stand-in sets - so
+    // that stand-in is the one stub that can be answered twice.
+    { resource: 'fundingchoices-reject.js', api: '__uspapi', command: 'getUSPData', version: 1,
+        marker: 'fc' },
+];
+
+let resources;
+
+before(async ( ) => {
+    resources = await loadResources();
+});
+
+// The page, and one framed call to it; resolves with what the frame got.
+const ask = async (testCase, head, { asString = false, callId = 7 } = {}) => {
+    const dom = new JSDOM('<!doctype html><html lang="en"><head>' + head +
+        '<script>' + resources.get(testCase.resource) + '</script>' +
+        '</head><body><iframe></iframe></body></html>', {
+        url: 'https://news.example.co.uk/article',
+        runScripts: 'dangerously',
+        virtualConsole: new VirtualConsole(),
+    });
+    const w = dom.window;
+    try {
+        const child = w.frames[0];
+        const replies = [];
+        child.addEventListener('message', ev => {
+            let data = ev.data;
+            if ( typeof data === 'string' ) { data = JSON.parse(data); }
+            const answer = data[testCase.api + 'Return'];
+            if ( answer !== undefined ) { replies.push(answer.callId); }
+        });
+        const call = { [testCase.api + 'Call']: {
+            command: testCase.command, version: testCase.version, callId,
+        } };
+        w.dispatchEvent(new w.MessageEvent('message', {
+            data: asString ? JSON.stringify(call) : call,
+            origin: 'https://news.example.co.uk',
+            source: child,
+        }));
+        await settle(50);
+        return replies;
+    } finally {
+        w.close();
+    }
+};
+
+for ( const testCase of CASES ) {
+    describe(testCase.resource + ', ' + testCase.api + ' to a framed vendor', ( ) => {
+        it('answers once where the page has the IAB stub and its relay', async ( ) => {
+            assert.deepEqual(await ask(testCase, '<script>' +
+                stub(testCase.api, { marker: testCase.marker }) + '</script>'), [ 7 ]);
+        });
+
+        it('answers once for a call sent as a string, as most are', async ( ) => {
+            assert.deepEqual(await ask(testCase, '<script>' +
+                stub(testCase.api, { marker: testCase.marker }) + '</script>',
+                { asString: true }), [ 7 ]);
+        });
+
+        it('still answers where the stub keeps a queue and no relay', async ( ) => {
+            assert.deepEqual(await ask(testCase, '<script>' +
+                stub(testCase.api, { relay: false, marker: testCase.marker }) +
+                '</script>'), [ 7 ]);
+        });
+
+        it('answers where the page has no stub at all', async ( ) => {
+            assert.deepEqual(await ask(testCase, ''), [ 7 ]);
+        });
+
+        it('answers where page code calls the API on every message, for itself',
+            async ( ) => {
+                // Not a relay: it asks something else, and answers nobody.
+                // Only the same command and version, passed through while
+                // this message is delivered, mean a relay has answered.
+                assert.deepEqual(await ask(testCase, '<script>' +
+                    'window.addEventListener("message", function() {' +
+                    ' if ( typeof window.' + testCase.api + ' === "function" ) {' +
+                    '  window.' + testCase.api + '("somethingElse", ' +
+                    testCase.version + ', function() {}); } });' +
+                    '</script>'), [ 7 ]);
+            });
+    });
+}
