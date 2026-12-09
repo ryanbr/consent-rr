@@ -43,7 +43,7 @@
     },
     {
       "family": "appconsent",
-      "rule": "||cdn.appconsent.io/tcf2-clear/*/core.bundle.js$script,redirect=appconsent-reject.js",
+      "rule": "||cdn.appconsent.io/tcf2-clear/*/core.bundle.js$script,redirect=appconsent-reject.js:5",
       "url": "https://cdn.appconsent.io/tcf2-clear/current/core.bundle.js"
     },
     {
@@ -185,7 +185,7 @@
     },
     {
       "family": "securiti",
-      "rule": "||cdn-prod.securiti.ai/consent/cookie-consent-sdk-loader.js$script,redirect=securiti-reject.js",
+      "rule": "||cdn-prod.securiti.ai/consent/cookie-consent-sdk-loader.js$script,redirect=securiti-reject.js:5",
       "url": "https://cdn-prod.securiti.ai/consent/cookie-consent-sdk-loader.js"
     },
     {

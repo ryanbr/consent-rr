@@ -574,8 +574,10 @@ describe('filters, appconsent', ( ) => {
             .filter(line => line !== '' && line.startsWith('!') === false)
             .filter(line => line.includes('appconsent'));
         assert.deepEqual(active, [
+            // :5, because the noopjs line below matches core.bundle.js too
+            // and an equal priority leaves the winner to uBO's bucket order.
             '||cdn.appconsent.io/tcf2-clear/*/core.bundle.js' +
-                '$script,redirect=appconsent-reject.js',
+                '$script,redirect=appconsent-reject.js:5',
             '||cdn.appconsent.io/tcf2-clear/*/*.bundle.js$script,redirect=noopjs',
         ]);
     });

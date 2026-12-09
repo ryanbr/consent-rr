@@ -71,6 +71,26 @@ const patternOf = rule => {
     return new RegExp(prefix + source);
 };
 
+// A rule's options, after the $ - or after the closing slash of a regex
+// rule, whose pattern may carry a $ of its own.
+const optionsOf = rule => {
+    const at = rule.startsWith('/') && rule.lastIndexOf('/$') > 0
+        ? rule.lastIndexOf('/$') + 1
+        : rule.lastIndexOf('$');
+    return rule.slice(at + 1).split(',');
+};
+
+const TYPES = new Set([ 'script', 'xhr', 'stylesheet', 'subdocument', 'image',
+    'media', 'font', 'other', 'ping', 'websocket' ]);
+
+// What uBO ranks a redirect by: important first, then the :N priority.
+const rankOf = rule => {
+    const o = optionsOf(rule);
+    const value = o.find(x => /^redirect(?:-rule)?=/.test(x)).split('=')[1];
+    const priority = value.includes(':') ? Number(value.split(':')[1]) : 0;
+    return { important: o.includes('important'), priority };
+};
+
 const resourceOf = rule => {
     const m = /redirect=([a-z]+-[a-z-]+\.js)/.exec(rule);
     return m[1];
@@ -146,6 +166,87 @@ describe('testpage, its cases', ( ) => {
             const body = await fs.readFile(path.join(pageDir, c.url), 'utf8');
             assert.match(body, /consentRRTestPlaceholder/, c.url);
         }
+    });
+
+    it('wins against every other redirect its url matches', async ( ) => {
+        // uBO picks between two matching redirects by important, then by the
+        // :N priority, and a tie by the order its filter buckets come back
+        // in (compareRedirectRequests returns 0) - which is no order this
+        // repo controls. A noopjs wildcard beside the real rule therefore has
+        // to lose on purpose. Per-site rules are left out: an override at :10
+        // is meant to win on its own domain.
+        const generic = [];
+        const dir = path.join(root, 'filters');
+        for ( const name of (await fs.readdir(dir)).filter(n => n.endsWith('.txt')) ) {
+            const text = await fs.readFile(path.join(dir, name), 'utf8');
+            for ( const raw of text.split('\n') ) {
+                const line = raw.trim();
+                if ( line === '' || line.startsWith('!') || line.includes('#') ) {
+                    continue;
+                }
+                if ( /redirect(?:-rule)?=/.test(line) === false ) { continue; }
+                const o = optionsOf(line);
+                if ( o.some(x => x.startsWith('domain=')) ) { continue; }
+                const types = o.filter(x => TYPES.has(x.replace(/^~/, '')));
+                if ( types.length !== 0 && types.includes('script') === false ) {
+                    continue;
+                }
+                generic.push(line);
+            }
+        }
+        const losing = [];
+        for ( const c of cases ) {
+            const url = new URL(c.url, PAGE).href;
+            const ours = rankOf(c.rule);
+            for ( const other of generic ) {
+                if ( other === c.rule || patternOf(other).test(url) === false ) {
+                    continue;
+                }
+                const theirs = rankOf(other);
+                const wins = ours.important !== theirs.important
+                    ? ours.important
+                    : ours.priority > theirs.priority;
+                if ( wins === false ) { losing.push(c.rule + '  vs  ' + other); }
+            }
+        }
+        assert.deepEqual(losing, []);
+    });
+
+    it('lets every per-site override beat the generic rule it overrides', async ( ) => {
+        // The other side of the same ordering: a per-site redirect - live,
+        // like ketch's realtruck.com, or one of the commented templates a
+        // reader copies - has to outrank the generic rule for the same file,
+        // or on that site it ties and the override may never apply. With the
+        // generic rules at :5 where a noopjs sits beside them, a template at
+        // :5 would be exactly that.
+        const overrides = [];
+        const dir = path.join(root, 'filters');
+        for ( const name of (await fs.readdir(dir)).filter(n => n.endsWith('.txt')) ) {
+            const text = await fs.readFile(path.join(dir, name), 'utf8');
+            for ( const raw of text.split('\n') ) {
+                const line = raw.replace(/^!\s*/, '').trim();
+                if ( line.includes('#') || /domain=/.test(line) === false ) { continue; }
+                if ( /redirect(?:-rule)?=[a-z]+-[a-z-]+\.js/.test(line) === false ) {
+                    continue;
+                }
+                overrides.push(line);
+            }
+        }
+        assert.ok(overrides.length >= 5, 'found the overrides at all');
+        const losing = [];
+        for ( const c of cases ) {
+            const url = new URL(c.url, PAGE).href;
+            const generic = rankOf(c.rule);
+            for ( const rule of overrides ) {
+                if ( patternOf(rule).test(url) === false ) { continue; }
+                const site = rankOf(rule);
+                const wins = site.important !== generic.important
+                    ? site.important
+                    : site.priority > generic.priority;
+                if ( wins === false ) { losing.push(rule + '  vs  ' + c.rule); }
+            }
+        }
+        assert.deepEqual(losing, []);
     });
 
     it('matches a rule the way uBO does, and no wider', ( ) => {

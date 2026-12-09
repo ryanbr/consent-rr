@@ -16,8 +16,15 @@
 !
 ! Their loader takes its CDN base from its own src, so a tenant served from
 ! another Securiti host needs that host adding here.
+!
+! The :5 is not decoration. The noopjs rule for cookie-consent-sdk-*.js below
+! matches the loader too, and uBO breaks a tie between two redirects of equal
+! priority by the order its filter buckets happen to return them - so without
+! it, which one a visitor gets is not up to this list, and where noopjs wins
+! no refusal is written while the banner is gone anyway, which looks like
+! success. 5 rather than 10, so a per-site override at :10 still beats it.
 ! -----------------------------------------------------------------------------
-||cdn-prod.securiti.ai/consent/cookie-consent-sdk-loader.js$script,redirect=securiti-reject.js
+||cdn-prod.securiti.ai/consent/cookie-consent-sdk-loader.js$script,redirect=securiti-reject.js:5
 
 ! -----------------------------------------------------------------------------
 ! Where a redirect cannot land.
