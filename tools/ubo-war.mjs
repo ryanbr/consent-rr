@@ -78,9 +78,17 @@ export const patch = async (options = {}) => {
         throw new Error('no resources in ' + distRoot + ' - run npm run build');
     }
 
-    // Their own list, which storeWAR() walks. One entry each, no alias and no
-    // data property: data is for a resource uBO wants in memory as well, and
-    // these only ever answer a redirect or a scriptlet by name.
+    // Their own list, which storeWAR() walks. One entry each, no alias, and
+    // data: 'text' - which is not optional. An entry without it is stored
+    // with no data at all, and their scriptlet compiler skips any entry
+    // whose data is not a string:
+    //
+    //     if ( typeof entry.data !== 'string' ) { continue; }
+    //
+    // so it answers a redirect and nothing else, and every ##+js() naming it
+    // injects nothing - silently, which is how the lists ship. The redirect
+    // is unaffected: toURL() serves warName from the extension before it
+    // looks at data at all.
     const listPath = path.join(uboRoot, 'src/js/redirect-resources.js');
     const before = await fs.readFile(listPath, 'utf8');
     const anchor = 'export default new Map([';
@@ -89,7 +97,7 @@ export const patch = async (options = {}) => {
     }
     const block = [
         '    ' + MARKER,
-        ...names.map(name => "    [ '" + name + "', {} ],"),
+        ...names.map(name => "    [ '" + name + "', { data: 'text' } ],"),
         '    ' + END,
     ].join('\n');
     // Idempotent: a block from an earlier run is replaced rather than added
@@ -100,8 +108,21 @@ export const patch = async (options = {}) => {
         ''
     );
     const stripped = before.replace(held, '');
-    const after = stripped.replace(anchor, anchor + '\n' + block);
+    // At the END of their Map, not the top. uBO ships two names of ours
+    // itself - fundingchoices-reject.js and transcend-reject.js, as {} with
+    // no data - and in a Map literal the later of two equal keys is the one
+    // kept. At the top, theirs came after ours, so their {} won and those two
+    // stayed redirect-only. Last, ours is the entry that counts.
+    const close = stripped.lastIndexOf('\n]);');
+    if ( close === -1 ) {
+        throw new Error(listPath + ' has no closing "]);" to add before');
+    }
+    const after = stripped.slice(0, close + 1) + block + '\n' +
+        stripped.slice(close + 1);
     const already = before === after;
+    // Their own names among ours: the copy below replaces their file with
+    // this repo's, and the entry above replaces theirs. Said, not silent.
+    const theirs = names.filter(name => stripped.includes("[ '" + name + "',"));
 
     const copied = [];
     for ( const name of names ) {
@@ -129,13 +150,20 @@ export const patch = async (options = {}) => {
         ? 'src/js/redirect-resources.js already lists them'
         : (check ? 'would list' : 'listed') + ' ' + names.length +
             ' in src/js/redirect-resources.js'));
+    if ( theirs.length !== 0 ) {
+        log('uBO ships ' + theirs.length + ' of these names itself; ' +
+            (check ? 'would replace' : 'replaced') + ' with this repo\'s: ' +
+            theirs.join(', '));
+    }
     if ( check === false ) {
         log('');
         log('next: cd ' + uboRoot + ' && ./tools/make-chromium.sh');
         log('      then load dist/build/uBlock0.chromium unpacked');
         log('      and drop these names from userResourcesLocation');
     }
-    return { names, copied: fresh, listed: already === false, listPath };
+    return {
+        names, copied: fresh, listed: already === false, listPath, theirs,
+    };
 };
 
 const main = async ( ) => {

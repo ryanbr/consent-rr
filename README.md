@@ -294,17 +294,27 @@ cd ../uBlock && ./tools/make-chromium.sh
 ```
 
 `tools/ubo-war.mjs` copies `dist/*.js` into their
-`src/web_accessible_resources/` and adds one block to the Map in their
-`src/js/redirect-resources.js`:
+`src/web_accessible_resources/` and adds one block to the end of the Map in
+their `src/js/redirect-resources.js`:
 
 ```js
 export default new Map([
+    [ '1x1.gif', { alias: '1x1-transparent.gif', data: 'blob' } ],
+    ...
     // consent-rr resources, added by tools/ubo-war.mjs
-    [ 'ampconsent-reject.js', {} ],
+    [ 'ampconsent-reject.js', { data: 'text' } ],
     ...
     // end consent-rr resources
-    [ '1x1.gif', { alias: '1x1-transparent.gif', data: 'blob' } ],
+]);
 ```
+
+Both details matter. `data: 'text'` is what makes uBO load the file's text
+at all, and its scriptlet compiler skips any entry without it - so without
+it every `##+js()` naming the resource injects nothing, which is the form
+the lists ship. And the end, because uBO ships two of these names itself,
+`fundingchoices-reject.js` and `transcend-reject.js`, with no data: in a Map
+literal the later of two equal keys is kept, so the block has to come after
+theirs. The tool says which of its names uBO already had.
 
 It refuses a directory that is not a uBO checkout, writes nothing under
 `--check`, replaces its own block rather than stacking another one on each

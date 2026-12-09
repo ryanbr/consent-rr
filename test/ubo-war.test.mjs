@@ -114,14 +114,78 @@ describe('tools/ubo-war.mjs', ( ) => {
             'ALPHA'
         );
         const list = await listOf();
-        assert.match(list, /\[ 'alpha-reject\.js', \{\} \],/);
-        assert.match(list, /\[ 'beta-reject\.js', \{\} \],/);
+        assert.match(list, /\[ 'alpha-reject\.js', \{ data: 'text' \} \],/);
+        assert.match(list, /\[ 'beta-reject\.js', \{ data: 'text' \} \],/);
         // Their own entries are left exactly as they were.
         assert.match(list, /\[ 'noop\.js', \{/);
         assert.match(list, /alias: \[ 'noopjs', 'abp-resource:blank-js' \],/);
         // And it is still their file: one Map, still closed.
         assert.equal((list.match(/export default new Map\(\[/g) || []).length, 1);
         assert.ok(list.trimEnd().endsWith(']);'));
+    });
+
+    it('lists every one as injectable, by the test their own code applies', async ( ) => {
+        // Their getResourceDetails() says canInject: typeof entry.data ===
+        // 'string', and storeWAR() only fetches data for an entry whose
+        // details.data is a string - so an entry without one is a redirect
+        // and never a scriptlet, and every ##+js() naming it injects nothing.
+        // Imported as the module it is, rather than matched as text.
+        const copy = path.join(root, 'redirect-resources-' + Date.now() + '.mjs');
+        await fs.writeFile(copy, await listOf());
+        const { default: map } = await import(copy);
+        for ( const name of [ 'alpha-reject.js', 'beta-reject.js' ] ) {
+            assert.ok(map.has(name), name);
+            assert.equal(typeof map.get(name).data, 'string', name);
+            assert.equal(map.get(name).data, 'text', name);
+        }
+        // And theirs survive as they were.
+        assert.equal(map.get('noop.js').data, 'text');
+    });
+
+    it('upgrades a block an earlier version of it wrote', async ( ) => {
+        // Before data: 'text', this wrote {} - so a checkout patched then has
+        // redirects and no scriptlets. Running it again has to fix that,
+        // rather than see its own marker and call the job done.
+        const made = await tree();
+        try {
+            const listPath = path.join(made.uboRoot, 'src/js/redirect-resources.js');
+            const old = THEIR_LIST.replace('export default new Map([',
+                'export default new Map([\n' +
+                '    // consent-rr resources, added by tools/ubo-war.mjs\n' +
+                "    [ 'alpha-reject.js', {} ],\n" +
+                "    [ 'beta-reject.js', {} ],\n" +
+                '    // end consent-rr resources\n');
+            await fs.writeFile(listPath, old);
+            const out = await patch({ uboRoot: made.uboRoot, distRoot: made.distRoot });
+            assert.equal(out.listed, true);
+            const list = await fs.readFile(listPath, 'utf8');
+            assert.equal(list.includes("{} ],"), false, list);
+            assert.match(list, /\[ 'alpha-reject\.js', \{ data: 'text' \} \],/);
+            assert.equal((list.match(/consent-rr resources, added by/g) || []).length, 1);
+        } finally {
+            await fs.rm(made.made, { recursive: true, force: true });
+        }
+    });
+
+    it('wins over an entry of the same name uBO ships itself', async ( ) => {
+        // uBO lists fundingchoices-reject.js and transcend-reject.js itself,
+        // as {} - and in a Map literal the later key is kept. Put first, the
+        // block lost to theirs and those two stayed redirect-only.
+        const made = await tree();
+        try {
+            const listPath = path.join(made.uboRoot, 'src/js/redirect-resources.js');
+            await fs.writeFile(listPath, THEIR_LIST.replace(']);',
+                "    [ 'beta-reject.js', {\n    } ],\n]);"));
+            const out = await patch({ uboRoot: made.uboRoot, distRoot: made.distRoot });
+            assert.deepEqual(out.theirs, [ 'beta-reject.js' ]);
+            const copy = path.join(made.made, 'rr.mjs');
+            await fs.writeFile(copy, await fs.readFile(listPath, 'utf8'));
+            const { default: map } = await import(copy);
+            assert.equal(map.get('beta-reject.js').data, 'text');
+            assert.equal(map.get('alpha-reject.js').data, 'text');
+        } finally {
+            await fs.rm(made.made, { recursive: true, force: true });
+        }
     });
 
     it('takes only the built resources, not everything in the folder', async ( ) => {
@@ -143,7 +207,7 @@ describe('tools/ubo-war.mjs', ( ) => {
         assert.equal(
             (list.match(/consent-rr resources, added by/g) || []).length, 1
         );
-        assert.match(list, /\[ 'gamma-reject\.js', \{\} \],/);
+        assert.match(list, /\[ 'gamma-reject\.js', \{ data: 'text' \} \],/);
     });
 
     it('rewrites a resource whose bytes have changed', async ( ) => {
@@ -169,7 +233,7 @@ describe('tools/ubo-war.mjs', ( ) => {
             });
             const list = await fs.readFile(
                 path.join(made.uboRoot, 'src/js/redirect-resources.js'), 'utf8');
-            assert.match(list, /\[ 'beta-reject\.js', \{\} \],/);
+            assert.match(list, /\[ 'beta-reject\.js', \{ data: 'text' \} \],/);
             assert.equal(list.includes('alpha-reject.js'), false);
         } finally {
             await fs.rm(made.made, { recursive: true, force: true });
@@ -187,5 +251,7 @@ describe('tools/ubo-war.mjs', ( ) => {
         assert.match(text, /unpacked/);
         // The one that bites: a name in both places is served twice.
         assert.match(text, /userResourcesLocation/);
+        // Nothing of theirs is shared in this tree, so nothing is said of it.
+        assert.equal(/ships \d+ of these names/.test(text), false);
     });
 });
