@@ -10,7 +10,7 @@ import { strict as assert } from 'node:assert';
 import { before, describe, it } from 'node:test';
 import { GppModel } from '@iabgpp/cmpapi';
 import { TCString } from '@iabtcf/core';
-import { filtersText, loadResources, runDom, versions } from './helpers.mjs';
+import { filtersText, loadResources, runDom, settle, versions } from './helpers.mjs';
 import { JSDOM, VirtualConsole, requestInterceptor } from 'jsdom';
 
 const URL = 'https://example.de/';
@@ -591,13 +591,14 @@ describe('usercentrics-reject', ( ) => {
 
     it('pushes their consent mode the way gtag pushes', ( ) => {
         const w = asLoader().window;
-        assert.equal(w.dataLayer.length, 2);
+        // Then their consent_status, a plain object: see below.
+        assert.equal(w.dataLayer.length, 3);
         // The arguments object, not an array of it: consent mode reads the
         // first kind. Their GcmModel.push does this.
         assert.equal(Array.isArray(w.dataLayer[0]), false);
         assert.equal(typeof w.dataLayer[0].length, 'number');
         assert.deepEqual(
-            plain(Array.from(w.dataLayer).map(entry => Array.from(entry))),
+            plain(Array.from(w.dataLayer).slice(0, 2).map(entry => Array.from(entry))),
             [
                 [ 'consent', 'update', {
                     ad_storage: 'denied',
@@ -615,7 +616,7 @@ describe('usercentrics-reject', ( ) => {
             before: w_ => { w_.eval('window.dataLayer = [ "theirs" ];'); },
         }).window;
         assert.equal(w.dataLayer[0], 'theirs');
-        assert.equal(w.dataLayer.length, 3);
+        assert.equal(w.dataLayer.length, 4);
     });
 
     it('answers the API their loader defines, with promises as theirs are',
@@ -812,7 +813,7 @@ describe('usercentrics-reject', ( ) => {
         assert.equal(
             out[0],
             '[consent-rr] usercentrics-reject ' + versions.usercentrics +
-            ' settings=sROYKApBP lang=de revoked=none gcm=denied gpc=off' +
+            ' settings=sROYKApBP lang=de revoked=none gcm=denied status=pushed gpc=off' +
             ' cmp=v3 answered=true iab=off gpp=off data=written'
         );
     });
@@ -1245,6 +1246,270 @@ describe('usercentrics-reject, the IAB layer', ( ) => {
 
 /******************************************************************************/
 
+// Their TCF stub, web.cmp.usercentrics.eu/tcf/stub.js, verbatim: with no
+// __tcfapiLocator frame up it takes __tcfapi over and relays framed calls to
+// it; with one up it does nothing at all.
+const THEIR_TCF_STUB = `(function() {
+    const makeStub = ()=>{
+        const TCF_LOCATOR_NAME = '__tcfapiLocator';
+        const queue = [];
+        const currentWindow = window;
+        let frameLocator = currentWindow;
+        let cmpFrame;
+        let gdprApplies;
+        function addFrame() {
+            const doc = currentWindow.document;
+            const otherCMP = !!currentWindow.frames[TCF_LOCATOR_NAME];
+            if (!otherCMP) {
+                if (doc.body) {
+                    const iframe = doc.createElement('iframe');
+                    iframe.style.cssText = 'display:none';
+                    iframe.name = TCF_LOCATOR_NAME;
+                    doc.body.appendChild(iframe);
+                } else setTimeout(addFrame, 5);
+            }
+            return !otherCMP;
+        }
+        function tcfAPIHandler(...args) {
+            if (!args.length) /**
+         * shortcut to get the queue when the full CMP
+         * implementation loads; it can call tcfapiHandler()
+         * with no arguments to get the queued arguments
+         */ return queue;
+            else if (args[0] === 'setGdprApplies') /**
+         * shortcut to set gdprApplies if the publisher
+         * knows that they apply GDPR rules to all
+         * traffic (see the section on "What does the
+         * gdprApplies value mean" for more
+         */ {
+                if (args.length > 3 && parseInt(args[1], 10) === 2 && typeof args[3] === 'boolean') {
+                    gdprApplies = args[3];
+                    if (typeof args[2] === 'function') args[2]('set', true);
+                }
+            } else if (args[0] === 'ping') /**
+         * Only supported method; give PingReturn
+         * object as response
+         */ {
+                if (typeof args[2] === 'function') args[2]({
+                    gdprApplies: gdprApplies,
+                    cmpLoaded: false,
+                    cmpStatus: 'stub'
+                });
+            } else /**
+         * some other method, just queue it for the
+         * full CMP implementation to deal with
+         */ queue.push(args);
+        }
+        function postMessageEventHandler(event) {
+            const msgIsString = typeof event.data === 'string';
+            let json = {};
+            if (msgIsString) try {
+                /**
+           * Try to parse the data from the event.  This is important
+           * to have in a try/catch because often messages may come
+           * through that are not JSON
+           */ json = JSON.parse(event.data);
+            } catch (ignore) {}
+            else json = event.data;
+            const payload = typeof json === 'object' && json !== null ? json.__tcfapiCall : null;
+            if (payload) {
+                let eventSource = event?.source;
+                window.__tcfapi(payload.command, payload.version, function(retValue, success) {
+                    let returnMsg = {
+                        __tcfapiReturn: {
+                            returnValue: retValue,
+                            success: success,
+                            callId: payload.callId
+                        }
+                    };
+                    if (eventSource && eventSource.postMessage) eventSource.postMessage(msgIsString ? JSON.stringify(returnMsg) : returnMsg, '*');
+                }, payload.parameter);
+                eventSource = null;
+            }
+        }
+        /**
+     * Iterate up to the top window checking for an already-created
+     * "__tcfapilLocator" frame on every level. If one exists already then we are
+     * not the master CMP and will not queue commands.
+     */ while(frameLocator){
+            try {
+                if (frameLocator.frames[TCF_LOCATOR_NAME]) {
+                    cmpFrame = frameLocator;
+                    break;
+                }
+            } catch (ignore) {}
+            // if we're at the top and no cmpFrame
+            if (frameLocator === currentWindow.top) break;
+            // Move up
+            frameLocator = frameLocator.parent;
+        }
+        if (!cmpFrame) {
+            // we have recur'd up the windows and have found no __tcfapiLocator frame
+            addFrame();
+            currentWindow.__tcfapi = tcfAPIHandler;
+            currentWindow.addEventListener('message', postMessageEventHandler, false);
+        }
+    };
+    makeStub();
+})();`;
+
+describe('usercentrics, what theirs announces on every load', ( ) => {
+    // A visitor who accepted everything, categories and all.
+    const theyAccepted = w => {
+        w.localStorage.setItem('ucData', JSON.stringify({
+            consent: { services: {
+                cfId: { name: 'Cloudflare', consent: true },
+                gaId: { name: 'Google Analytics', consent: true },
+                noName: { consent: true },
+            } },
+            gcmStatus: {
+                consentStatus: {
+                    type: 'EXPLICIT',
+                    updatedBy: 'onAcceptAllServices',
+                    services: {},
+                    categories: { essential: true, marketing: true },
+                },
+                dataLayerNames: [ 'dataLayer' ],
+            },
+            ui: { language: 'de' },
+        }));
+    };
+    const statusOf = w => plain(Array.from(w.dataLayer)
+        .filter(item => item && item.event === 'consent_status'));
+
+    // Their V2BridgeCustomEvents.getConsentDetailsV2: action and type off
+    // the decision, each category, and each service by name.
+    it('pushes consent_status, after the consent-mode update', ( ) => {
+        const w = asLoader({ before: theyAccepted }).window;
+        assert.deepEqual(statusOf(w), [ {
+            action: 'onDenyAllServices',
+            event: 'consent_status',
+            type: 'EXPLICIT',
+            ucCategory: { essential: true, marketing: false },
+            'Cloudflare': true,
+            'Google Analytics': false,
+        } ]);
+        assert.equal(w.dataLayer[2].event, 'consent_status', 'third, as theirs');
+    });
+
+    it('pushes the grant under the accept resource', ( ) => {
+        const w = runDom(accept, URL, page(), w_ => {
+            theyAccepted(w_);
+            w_.eval(BLOCKER);
+        }).window;
+        const [ status ] = statusOf(w);
+        assert.equal(status.action, 'onAcceptAllServices');
+        assert.equal(status['Google Analytics'], true);
+        assert.deepEqual(status.ucCategory, { essential: true, marketing: true });
+    });
+
+    it('pushes one on a first visit too, with nothing to name', ( ) => {
+        const w = asLoader().window;
+        assert.deepEqual(statusOf(w), [ {
+            action: 'onDenyAllServices', event: 'consent_status',
+            type: 'EXPLICIT', ucCategory: {},
+        } ]);
+    });
+
+    // Their applyConsents dispatches UC_CONSENT with getConsentDetails, for
+    // every tenant, before the UI is up.
+    it('fires UC_CONSENT with their consent details, before UC_UI_INITIALIZED', async ( ) => {
+        const seen = [];
+        let detail;
+        const w = asLoader({ before: w_ => {
+            theyAccepted(w_);
+            for ( const name of [ 'UC_GCM_UPDATE', 'UC_CONSENT', 'UC_UI_INITIALIZED' ] ) {
+                w_.addEventListener(name, ev => {
+                    seen.push(name);
+                    if ( name === 'UC_CONSENT' ) { detail = plain(ev.detail); }
+                });
+            }
+        } }).window;
+        assert.deepEqual(seen, [ 'UC_GCM_UPDATE', 'UC_CONSENT', 'UC_UI_INITIALIZED' ]);
+        assert.deepEqual(detail, plain(await w.__ucCmp.getConsentDetails()));
+        assert.equal(detail.services.gaId.consent.given, false);
+    });
+
+    it('leaves a v2 page its own events, and still pushes consent_status', ( ) => {
+        const seen = [];
+        const w = asLoader({ head: TAG_V2, before: w_ => {
+            w_.addEventListener('UC_CONSENT', ( ) => { seen.push('UC_CONSENT'); });
+        } }).window;
+        assert.deepEqual(seen, []);
+        assert.equal(statusOf(w).length, 1);
+    });
+
+    it('refuses every id after an entry that is not an object', ( ) => {
+        const w = asLoader({ before: w_ => {
+            w_.localStorage.setItem('ucData', JSON.stringify({
+                consent: { services: {
+                    first: { name: 'A', consent: true },
+                    broken: null,
+                    last: { name: 'B', consent: true },
+                } },
+                gcmStatus: { consentStatus: {
+                    type: 'EXPLICIT', updatedBy: 'onDenyAllServices', services: {},
+                } },
+            }));
+        } }).window;
+        // Their deny-all wrote it, so what it kept is their essential set and
+        // stays; the walk has to reach the id after the broken one to say so.
+        assert.deepEqual(plain(data(w).consent.services), {
+            first: { name: 'A', consent: true },
+            broken: { consent: false },
+            last: { name: 'B', consent: true },
+        });
+    });
+});
+
+describe('usercentrics, the TCF layer to a framed vendor', ( ) => {
+    const tcfRecord = w_ => { w_.localStorage.setItem('uc_tcf', '{}'); };
+    const ask = async (w, data) => {
+        const frame = w.frames.__tcfapiLocator;
+        assert.ok(frame, 'a locator frame to find');
+        const replies = [];
+        frame.addEventListener('message', ev => {
+            replies.push(JSON.parse(ev.data).__tcfapiReturn);
+        });
+        w.dispatchEvent(new w.MessageEvent('message', {
+            data: JSON.stringify({ __tcfapiCall: data }),
+            origin: 'https://example.de', source: frame,
+        }));
+        await settle(30);
+        return replies;
+    };
+
+    it('answers one, where it went in on their record and no stub', async ( ) => {
+        const w = asLoader({ before: tcfRecord }).window;
+        const replies = await ask(w, { command: 'ping', version: 2, callId: 4 });
+        assert.equal(replies.length, 1);
+        assert.equal(replies[0].callId, 4);
+        assert.equal(replies[0].returnValue.cmpLoaded, true);
+    });
+
+    // Their stub, arriving after: it finds the frame up and stands aside, so
+    // __tcfapi stays answered rather than turning back into a queue.
+    it('keeps __tcfapi when their stub arrives after it', async ( ) => {
+        const w = asLoader({ before: tcfRecord }).window;
+        const api = w.__tcfapi;
+        w.eval(THEIR_TCF_STUB);
+        assert.equal(w.__tcfapi, api);
+        const replies = await ask(w, { command: 'getTCData', version: 2, callId: 5 });
+        assert.equal(replies.length, 1);
+        assert.match(replies[0].returnValue.tcString, /^C/);
+    });
+
+    // And before: their relay answers, and this one stays quiet.
+    it('answers once beside their stub, which came first', async ( ) => {
+        const w = asLoader({ before: w_ => { w_.eval(THEIR_TCF_STUB); } }).window;
+        // Theirs drained and replaced, so their relay forwards to this.
+        assert.equal(w.__tcfapi.toString().indexOf('makeStub'), -1);
+        const replies = await ask(w, { command: 'ping', version: 2, callId: 6 });
+        assert.equal(replies.length, 1);
+        assert.equal(replies[0].returnValue.cmpStatus, 'loaded');
+    });
+});
+
 describe('filters, usercentrics', ( ) => {
     it('replaces the CMP and leaves the blocker alone', ( ) => {
         const active = filtersText.split('\n')
@@ -1465,11 +1730,15 @@ describe('usercentrics-reject, as a scriptlet and a redirect both', ( ) => {
     const LOADER_V3 = 'https://web.eu1.cmp.usercentrics.eu/ui/loader.js';
     const LOADER_V2 = 'https://app.usercentrics.eu/browser-ui/latest/loader.js';
 
-    const both = (tag, loader, { scriptlet = true } = {}) => new Promise(resolve => {
+    const both = (tag, loader, { scriptlet = true, iab = false } = {}) => new Promise(resolve => {
         const out = [];
         const virtualConsole = new VirtualConsole();
         virtualConsole.on('info', line => { out.push(String(line)); });
         const dom = new JSDOM('<!doctype html><html lang="en"><head>' +
+            // A TCF visitor from before, on a page with a GPP stub: both IAB
+            // layers go in on both runs.
+            (iab ? '<script>localStorage.setItem("uc_tcf", "{}");' +
+                ' window.__gpp = function() {};</script>' : '') +
             (scriptlet ? '<script>' + reject + '</script>' : '') +
             tag + '</head><body><p>x</p></body></html>', {
             url: URL,
@@ -1486,6 +1755,52 @@ describe('usercentrics-reject, as a scriptlet and a redirect both', ( ) => {
             },
         });
         dom.window.addEventListener('load', ( ) => resolve({ dom, w: dom.window, out }));
+    });
+
+    // Each run used to put up its own push and its own listeners, so a
+    // framed vendor was answered twice and every consent_status trigger
+    // fired twice. The redirect takes over from the scriptlet instead.
+    it('pushes once and answers a framed vendor once, run twice', async ( ) => {
+        const { w, out } = await both(TAG, LOADER_V3, { iab: true });
+        try {
+            // The scriptlet ran with no body yet and polls for one every 5ms;
+            // jsdom fires load before that timer does.
+            await settle(50);
+            assert.equal(Array.from(w.dataLayer)
+                .filter(item => item && item.event === 'consent_status').length, 1);
+            assert.match(out[1], / status=kept /);
+            const ask = async (api, command = 'ping') => {
+                const frame = w.frames[api + 'Locator'];
+                const replies = [];
+                frame.addEventListener('message', ev => {
+                    replies.push(ev.data[api + 'Return'].returnValue);
+                });
+                w.dispatchEvent(new w.MessageEvent('message', {
+                    data: { [api + 'Call']: { command, version: 2, callId: 1 } },
+                    origin: 'https://example.de', source: frame,
+                }));
+                await settle(30);
+                return replies;
+            };
+            const tcf = await ask('__tcfapi', 'getTCData');
+            assert.equal(tcf.length, 1);
+            // The framed answer is the second run's - the one that saw the
+            // tag and wrote uc_tcf last - and agrees with a direct call.
+            let direct;
+            w.__tcfapi('getTCData', 2, data => { direct = data.tcString; });
+            assert.equal(JSON.parse(w.localStorage.getItem('uc_tcf')).tcString, direct);
+            assert.equal(tcf[0].tcString, direct);
+            assert.equal(tcf[0].tcString.slice(0, 20) !== '' && /lang=en/.test(out[0]) &&
+                /lang=de/.test(out[1]), true, 'two runs, two languages, so two strings');
+            assert.deepEqual(
+                Array.from(w.document.querySelectorAll('iframe')).map(f => f.name).sort(),
+                [ '__gppLocator', '__tcfapiLocator' ], 'one frame each, not two');
+            const gpp = await ask('__gpp');
+            assert.equal(gpp.length, 1);
+            assert.ok(direct);
+        } finally {
+            w.close();
+        }
     });
 
     it('lets the redirect finish what the scriptlet could not see', async ( ) => {

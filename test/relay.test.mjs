@@ -93,6 +93,11 @@ const CASES = [
     // TCF stub beside. With no GPP stub there is nothing of theirs to answer.
     { resource: 'usercentrics-reject.js', api: '__gpp', command: 'ping', version: '1.1',
         before: 'window.__tcfapi = function() {};', needsStub: true },
+    // Usercentrics puts TCF in only on evidence of a TCF tenant: a stub,
+    // or a uc_tcf record from an earlier visit, which is the one case with
+    // no stub of theirs to relay for it.
+    { resource: 'usercentrics-reject.js', api: '__tcfapi', command: 'ping', version: 2,
+        before: 'localStorage.setItem("uc_tcf", "{}");' },
     // Didomi answers TCF only in place of their own stub, which says so.
     { resource: 'didomi-reject.js', api: '__tcfapi', command: 'ping', version: 2,
         flagged: true, needsStub: true },

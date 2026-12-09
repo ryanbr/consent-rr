@@ -149,6 +149,20 @@ function consentRRUsercentricsGpp(tcString, section, cmpId, cmpVersion) {
     // A stub parks calls on these two, and whatever is already on the page's
     // stub is answered rather than left unread.
     const previous = w.__gpp;
+    // A run of this before - the scriptlet, where the redirect follows - has
+    // the frame and the message listener up already, and a second listener
+    // would answer every framed call again. So this takes over the first
+    // one's: the listener asks whichever API and relay the handoff holds.
+    let handoff = null;
+    try {
+        if ( typeof previous === 'function' &&
+            previous.consentRRHandoff !== null &&
+            typeof previous.consentRRHandoff === 'object' )
+        {
+            handoff = previous.consentRRHandoff;
+        }
+    } catch(ex) {
+    }
     const queued = [];
     try {
         if ( typeof previous === 'function' ) {
@@ -171,6 +185,10 @@ function consentRRUsercentricsGpp(tcString, section, cmpId, cmpVersion) {
         return '';
     }
     if ( w.__gpp !== gppApi ) { return ''; }
+    const holder = handoff !== null ? handoff : {};
+    holder.api = gppApi;
+    holder.relay = relay;
+    gppApi.consentRRHandoff = holder;
 
     for ( const call of queued ) {
         if ( Array.isArray(call) === false ) { continue; }
@@ -179,6 +197,7 @@ function consentRRUsercentricsGpp(tcString, section, cmpId, cmpVersion) {
         } catch(ex) {
         }
     }
+    if ( handoff !== null ) { return gppString; }
 
     // The frame a cross-frame caller looks for, which their own CmpApi adds.
     // A resource runs where the CMP's tag is, in <head>, so at document_start
@@ -220,8 +239,8 @@ function consentRRUsercentricsGpp(tcString, section, cmpId, cmpVersion) {
         if ( call.callId === undefined ) { return; }
         if ( ev.source === null || ev.source === undefined ) { return; }
         // Answered already, by a relay of the page's own that runs first.
-        if ( relay.answered(call.command) ) { return; }
-        gppApi(call.command, (returnValue, success) => {
+        if ( holder.relay.answered(call.command) ) { return; }
+        holder.api(call.command, (returnValue, success) => {
             let response = {
                 __gppReturn: {
                     returnValue,

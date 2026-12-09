@@ -1493,6 +1493,17 @@ and 89 script patterns left disabled.
 Their v2 gtag push is the same `window.dataLayer.push(arguments)`, and v2
 touches no cookie at all - `document.cookie` appears nowhere in its 464 kB.
 
+**Their SDK announces the decision on every load, not only when it is made.**
+Its `applyConsents` runs at start-up with the stored decision and dispatches
+`UC_CONSENT` with what `getConsentDetails()` answers, and pushes
+`{ event: 'consent_status', action, type, ucCategory, <service name>: true|false }`
+into the data layer - the object Usercentrics' own GTM setup has its triggers
+wait on. Both go out here too, after the consent-mode update and before
+`UC_UI_INITIALIZED`, from the record written; a plainly v2 page is left its own
+events and gets only the push. A tenant can also name window events of its
+own, sent beside `UC_CONSENT`, but those names are in the settings this never
+fetches, so none is guessed.
+
 **A third flavour is a library rather than a loader.** Their browser-sdk -
 `app.usercentrics.eu/browser-sdk/<version>/bundle.js`, 4.53.0 sampled - is UMD
 with a global `UC_SDK` and no banner of its own: the site calls it and builds
@@ -1563,6 +1574,16 @@ there, or a `__tcfapiLocator` frame. A tenant that is not TCF has none of them
 and gets nothing added that their own CMP would not have had. Whatever the
 page's stub had queued is answered on the way in, rather than left in a queue
 nothing will read.
+
+A framed vendor is answered through the `__tcfapiLocator` frame, put up where
+the page has none, with the message relay every TCF layer here has. Their
+`stub.js` matters both ways round: arriving first, its own relay answers and
+this one stays quiet; arriving after, it finds the frame up and stands aside,
+where without one it would take `__tcfapi` back into a queue nothing drains.
+Injected as a scriptlet and as the redirect both, the second run takes over
+the first one's listener rather than adding its own - two listeners answered
+every framed call twice, on GPP as well - and the `consent_status` push is made
+once, because a push stays in the layer and fires its triggers again.
 
 The record goes in their own `uc_tcf`, `{ acString, tcString, timestamp,
 vendors }`, with the AC string left empty rather than invented: it lists

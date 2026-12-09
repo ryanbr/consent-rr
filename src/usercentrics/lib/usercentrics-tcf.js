@@ -307,9 +307,14 @@ function consentRRUsercentricsTcf(language, previous) {
 
     // Their CmpApi answers these; the rest of the surface is not invented.
     const install = ( ) => {
+        const doc = w.document;
         const listeners = new Map();
         let nextId = 0;
+        // A relay the page brought with it - their own stub.js has one - so
+        // a framed vendor is answered once: see shared/lib/relay.js.
+        const relay = consentRRRelayWatch(w);
         const api = (command, version, callback, parameter) => {
+            relay.seen(command, version);
             if ( typeof callback !== 'function' ) { return; }
             if ( command === 'ping' ) {
                 callback({
@@ -344,6 +349,22 @@ function consentRRUsercentricsTcf(language, previous) {
             }
             callback(null, false);
         };
+        // A run of this before - the scriptlet, where the redirect follows -
+        // already has the frame and the message listener up. A second
+        // listener would answer every framed call again, so this one takes
+        // over the first one's instead: the listener asks whichever API and
+        // relay the handoff holds.
+        let handoff = null;
+        try {
+            const standing = w.__tcfapi;
+            if ( typeof standing === 'function' &&
+                standing.consentRRHandoff !== null &&
+                typeof standing.consentRRHandoff === 'object' )
+            {
+                handoff = standing.consentRRHandoff;
+            }
+        } catch(ex) {
+        }
         const queued = drainQueue(w.__tcfapi);
         try {
             w.__tcfapi = api;
@@ -351,6 +372,10 @@ function consentRRUsercentricsTcf(language, previous) {
             return false;
         }
         if ( w.__tcfapi !== api ) { return false; }
+        const holder = handoff !== null ? handoff : {};
+        holder.api = api;
+        holder.relay = relay;
+        api.consentRRHandoff = holder;
         // Whatever the page asked before this arrived is answered now, rather
         // than left in a queue nothing will ever read.
         for ( const call of queued ) {
@@ -360,6 +385,70 @@ function consentRRUsercentricsTcf(language, previous) {
             } catch(ex) {
             }
         }
+        if ( handoff !== null ) { return true; }
+
+        // The frame a cross-frame caller looks for. Their stub.js adds one and
+        // relays through it; where the layer went in on a uc_tcf record with
+        // no stub on the page, nothing would. It matters the other way too:
+        // their stub, arriving after this, takes __tcfapi over unless it finds
+        // the frame up, and stands aside - relay and all - if it does. So the
+        // frame and the listener below go in together. At document_start
+        // there is no body: try again every 5ms while the document arrives,
+        // and stop once it has.
+        const addLocatorFrame = ( ) => {
+            try {
+                if ( w.frames.__tcfapiLocator !== undefined ) { return; }
+                if ( doc.body === null ) {
+                    if ( doc.readyState === 'loading' ) {
+                        w.setTimeout(addLocatorFrame, 5);
+                    }
+                    return;
+                }
+                const frame = doc.createElement('iframe');
+                frame.style.cssText = 'display:none';
+                frame.name = '__tcfapiLocator';
+                doc.body.appendChild(frame);
+            } catch(ex) {
+            }
+        };
+        addLocatorFrame();
+
+        w.addEventListener('message', ev => {
+            let payload = ev.data;
+            let wasString = false;
+            if ( typeof payload === 'string' ) {
+                try {
+                    payload = JSON.parse(payload);
+                    wasString = true;
+                } catch(ex) {
+                    return;
+                }
+            }
+            if ( typeof payload !== 'object' || payload === null ) { return; }
+            const call = payload.__tcfapiCall;
+            if ( typeof call !== 'object' || call === null ) { return; }
+            if ( call.callId === undefined ) { return; }
+            if ( ev.source === null || ev.source === undefined ) { return; }
+            // Answered already, by their stub's relay, which runs first.
+            if ( holder.relay.answered(call.command, call.version) ) { return; }
+            holder.api(call.command, call.version, (returnValue, success) => {
+                let response = {
+                    __tcfapiReturn: {
+                        returnValue,
+                        success,
+                        callId: call.callId,
+                    },
+                };
+                if ( wasString ) { response = JSON.stringify(response); }
+                try {
+                    ev.source.postMessage(
+                        response,
+                        ev.origin === 'null' ? '*' : ev.origin
+                    );
+                } catch(ex) {
+                }
+            }, call.parameter);
+        });
         return true;
     };
 

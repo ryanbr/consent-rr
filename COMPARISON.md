@@ -162,7 +162,7 @@ the same fixture as its sibling.
 | `ketch-reject-unblock` | 13.0 KB | - |
 | `termly-reject` | 11.4 KB | `Termly` |
 | `pubtech-reject` | 17.2 KB | `__tcfapi`, `__pub_tech_cmp_on_consent_queue__pre`, `__pub_tech_cmp_on_consent_queue`, `__pub_tech_cmp_consent_rr` |
-| `usercentrics-reject` | 37.3 KB | `__ucCmp`, `UC_UI` |
+| `usercentrics-reject` | 42.0 KB | `__ucCmp`, `UC_UI` |
 
 ## What each one stores and sends
 
@@ -297,5 +297,5 @@ uBlock Origin does the blocking.
 [consent-rr] ketch-reject 1.1.1 purposes=2 denied surface=granted stored=denied record=revoked gcm=denied queue=ready drained=0
 [consent-rr] termly-reject 1.1.0 consented=essential denied=advertising,analytics,performance,social_networking,unclassified dns=true gcm=denied freed=1 api=ready tcf=off cache=written
 [consent-rr] pubtech-reject 1.0.3 pc=0-000 tcf=refused cc=AA/default ac=empty queues=drained gtm=sent
-[consent-rr] usercentrics-reject 1.9.4 settings=sROYKApBP lang=de revoked=none gcm=denied gpc=off cmp=v3 answered=true iab=off gpp=off data=written
+[consent-rr] usercentrics-reject 1.9.5 settings=sROYKApBP lang=de revoked=none gcm=denied status=pushed gpc=off cmp=v3 answered=true iab=off gpp=off data=written
 ```

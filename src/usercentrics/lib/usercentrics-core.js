@@ -311,11 +311,12 @@ function consentRRUsercentrics(grant) {
             if ( theirs !== null && typeof theirs === 'object' ) {
                 for ( const id of Object.keys(theirs) ) {
                     const service = theirs[id];
-                    const name = service !== null && typeof service === 'object'
-                        ? service.name
-                        : undefined;
+                    // An entry that is not an object still names an id to
+                    // refuse, and must not end the walk for the ids after it.
+                    const usable = service !== null && typeof service === 'object';
+                    const name = usable ? service.name : undefined;
                     const consent = GRANT || ( theirsIsDenial
-                        ? service.consent === true
+                        ? usable && service.consent === true
                         : isEssentialName(name) );
                     services[id] = typeof name === 'string'
                         ? { name, consent }
@@ -496,6 +497,48 @@ function consentRRUsercentrics(grant) {
                 analytics_storage: GCM.analyticsStorage,
             });
             push('set', 'ads_data_redaction', GCM.adsDataRedaction);
+            return true;
+        } catch(ex) {
+        }
+        return false;
+    };
+
+    // Their consent_status, the payload their V2BridgeCustomEvents builds out
+    // of the consent details: action and type off the decision, each category
+    // true, false or null for partly, and each service by name. Their
+    // DataLayerService pushes it into every data layer the tenant configured,
+    // on every load that carries a decision - which is what Usercentrics' own
+    // GTM setup has its triggers wait on. The configured names are in the
+    // settings this never fetches, so it goes into the record's, dataLayer.
+    const consentStatusEvent = details => {
+        const ucCategory = {};
+        for ( const slug of Object.keys(details.categories) ) {
+            const state = details.categories[slug].state;
+            ucCategory[slug] = state === 'SOME_ACCEPTED'
+                ? null
+                : state === 'ALL_ACCEPTED';
+        }
+        const out = {
+            action: details.consent.updatedBy,
+            event: 'consent_status',
+            type: details.consent.type,
+            ucCategory,
+        };
+        for ( const id of Object.keys(details.services) ) {
+            const service = details.services[id];
+            // Theirs keys by name; an id with no name has nothing to key by.
+            if ( typeof service.name !== 'string' ) { continue; }
+            out[service.name] = service.consent.given === true;
+        }
+        return out;
+    };
+
+    const pushConsentStatus = ( ) => {
+        try {
+            for ( const name of record.gcmStatus.dataLayerNames ) {
+                if ( Array.isArray(w[name]) === false ) { w[name] = []; }
+                w[name].push(consentStatusEvent(consentDetails()));
+            }
             return true;
         } catch(ex) {
         }
@@ -797,6 +840,17 @@ function consentRRUsercentrics(grant) {
     const storedLegacy = storeLegacy();
     const answered = storeInteraction();
     const pushed = pushGcm();
+    // Theirs pushes the decision after the consent-mode update, in the same
+    // pass: early from their stored snapshot, or out of applyConsents - once.
+    // A push stays in the layer, so where the scriptlet already made it a
+    // second one would fire every consent_status trigger twice; both runs
+    // read the same record, so the second has nothing to add.
+    let statusPushed = 'kept';
+    if ( blind === null || blind.consentRRStatusPushed !== true ) {
+        statusPushed = pushConsentStatus() ? 'pushed' : 'refused';
+    }
+    cmp.consentRRStatusPushed = statusPushed !== 'refused';
+    ui.consentRRStatusPushed = statusPushed !== 'refused';
     let iab = 'off';
     if ( tcf !== null ) {
         const kept = write(TCF, JSON.stringify(tcf.record()));
@@ -829,6 +883,15 @@ function consentRRUsercentrics(grant) {
         fire('UC_SETTINGS_ID_RESOLVED', { settingsId, sandbox: false });
     }
     fire('UC_GCM_UPDATE', GCM);
+    // Their applyConsents, on every load that carries a decision and not only
+    // when one is made: UC_CONSENT with what getConsentDetails answers. It is
+    // their v3 CustomEventService, built for every tenant whatever it
+    // configured, so a page that waits on it is told. A plainly v2 page is
+    // left its own events. The tenant's own window event names go out beside
+    // it in theirs, but those are in the settings this never fetches.
+    if ( isV2 === false ) {
+        fire('UC_CONSENT', consentDetails());
+    }
     // Last, as theirs is: the blocker marks the CMP loaded here, and for a v3
     // page re-reads the record this already wrote.
     fire('UC_UI_INITIALIZED');
@@ -841,6 +904,7 @@ function consentRRUsercentrics(grant) {
             ' ' + (GRANT ? 'granted=' : 'revoked=') +
             (Object.keys(refused.services).length || 'none') +
             ' gcm=' + (pushed ? (GRANT ? 'granted' : 'denied') : 'refused') +
+            ' status=' + statusPushed +
             ' gpc=' + (gpc ? 'on' : 'off') +
             ' cmp=' + (isV3 ? 'v3' : (isV2 ? 'v2' : 'unknown')) +
             ' answered=' + (answered ? 'true' : 'refused') +
