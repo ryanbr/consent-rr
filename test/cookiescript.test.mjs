@@ -7,7 +7,7 @@
 */
 
 import { strict as assert } from 'node:assert';
-import { JSDOM, VirtualConsole } from 'jsdom';
+import { JSDOM, VirtualConsole, requestInterceptor } from 'jsdom';
 import { before, describe, it } from 'node:test';
 import {
     cookies, filtersText, loadResources, runDom, settle, versions,
@@ -974,6 +974,143 @@ describe('cookiescript-reject', ( ) => {
 });
 
 /******************************************************************************/
+
+describe('cookiescript-reject, as a scriptlet and a redirect both', ( ) => {
+    const BUNDLE = 'https://cdn.cookie-script.com/s/e879476f7846d0f3101e83b498791e52.js';
+
+    // The scriptlet inline in <head>, at document_start, ahead of their tag;
+    // the same file served where their bundle was, as the redirect. A
+    // fixture whose tag is already parsed cannot show what the scriptlet
+    // could not see.
+    const both = ({ name, scriptlet = true, cookie } = {}) => new Promise(resolve => {
+        const out = [];
+        const navigations = [];
+        const virtualConsole = new VirtualConsole();
+        virtualConsole.on('info', line => { out.push(String(line)); });
+        virtualConsole.on('jsdomError', ex => { navigations.push(ex.message); });
+        const dom = new JSDOM('<!doctype html><html lang="en"><head>' +
+            (cookie !== undefined
+                ? '<script>document.cookie = ' + JSON.stringify(cookie) + ';</script>'
+                : '') +
+            (scriptlet ? '<script>' + reject + '</script>' : '') +
+            '<script>window.visibleBeforeTag =' +
+            ' document.documentElement.style.visibility;</script>' +
+            '<script' + (name !== undefined ? ' data-cs-cookiename="' + name + '"' : '') +
+            ' src="' + BUNDLE + '"></script>' +
+            // Right behind their tag, long before the ready event.
+            '<script>window.namedAtTag = document.cookie;</script>' +
+            '</head><body><p id="content">x</p></body></html>', {
+            url: URL,
+            runScripts: 'dangerously',
+            virtualConsole,
+            resources: {
+                interceptors: [
+                    requestInterceptor(request => request.url === BUNDLE
+                        ? new Response(reject, {
+                            headers: { 'content-type': 'application/javascript' },
+                        })
+                        : new Response('', { status: 404 })),
+                ],
+            },
+        });
+        dom.window.addEventListener('load', ( ) => {
+            resolve({
+                w: dom.window, out, navigations,
+                visibleBeforeTag: dom.window.visibleBeforeTag,
+                namedAtTag: dom.window.namedAtTag,
+            });
+        });
+    });
+
+    const refusal = 'MyConsent=' + encodeURIComponent(JSON.stringify({
+        action: 'reject', categories: [], key: 'k1',
+    })) + '; path=/';
+
+    it('writes under the tenant\'s own name, though the scriptlet ran blind', async ( ) => {
+        const { w, out, navigations, namedAtTag } = await both({ name: 'MyConsent' });
+        try {
+            // Settled as their tag parsed, not left to the ready event: the
+            // page's own scripts behind it already read the record.
+            assert.match(namedAtTag, /(^|; )MyConsent=/);
+            const named = cookies(w).get('MyConsent');
+            assert.equal(JSON.parse(decodeURIComponent(named)).action, 'reject');
+            // The default name it wrote while blind is taken back.
+            assert.equal(cookies(w).get('CookieScriptConsent'), undefined);
+            assert.equal(
+                w.CookieScript.instance.getCookieValueForQueryArg(),
+                'MyConsent=' + encodeURIComponent(named)
+            );
+            // Two lines: the blind run waiting, then its second half. The
+            // redirect met the guard and said nothing.
+            assert.equal(out.length, 2, out.join('\n'));
+            assert.match(out[0], / reload=waiting$/);
+            assert.match(out[1], / cookie=MyConsent written reload=reloading deferred$/);
+            // One reload, for the record their code reads.
+            assert.equal(navigations.length, 1);
+        } finally {
+            w.close();
+        }
+    });
+
+    it('does not reload a visitor whose refusal is under the tenant\'s name', async ( ) => {
+        // Blind, the default name says undecided; the tenant's says refused.
+        // Decided against the default, this reloaded every new session.
+        const { w, out, navigations, visibleBeforeTag } =
+            await both({ name: 'MyConsent', cookie: refusal });
+        try {
+            assert.deepEqual(navigations, []);
+            assert.match(out[1], / cookie=MyConsent written reload=had deferred$/);
+            assert.equal(JSON.parse(decodeURIComponent(
+                cookies(w).get('MyConsent'))).key, 'k1');
+            assert.equal(cookies(w).get('CookieScriptConsent'), undefined);
+            // Hidden while it waited for their tag, and shown again with no
+            // reload to make.
+            assert.equal(visibleBeforeTag, 'hidden');
+            assert.equal(w.document.documentElement.style.visibility, '');
+        } finally {
+            w.close();
+        }
+    });
+
+    it('keeps a default-name record the visitor already carried', async ( ) => {
+        const { w } = await both({
+            name: 'MyConsent',
+            cookie: 'CookieScriptConsent=' + encodeURIComponent(JSON.stringify({
+                action: 'reject', categories: [],
+            })) + '; path=/',
+        });
+        try {
+            assert.notEqual(cookies(w).get('CookieScriptConsent'), undefined);
+            assert.notEqual(cookies(w).get('MyConsent'), undefined);
+        } finally {
+            w.close();
+        }
+    });
+
+    it('settles on the default name where the tenant set none', async ( ) => {
+        const { w, out, navigations } = await both();
+        try {
+            assert.equal(record(w).action, 'reject');
+            assert.match(out[1], / cookie=CookieScriptConsent written reload=reloading deferred$/);
+            assert.equal(navigations.length, 1);
+        } finally {
+            w.close();
+        }
+    });
+
+    it('runs once, and not blind, where the redirect is alone', async ( ) => {
+        const { w, out, navigations } = await both({ name: 'MyConsent', scriptlet: false });
+        try {
+            assert.equal(out.length, 1);
+            assert.match(out[0], / reload=reloading/);
+            assert.notEqual(cookies(w).get('MyConsent'), undefined);
+            assert.equal(cookies(w).get('CookieScriptConsent'), undefined);
+            assert.equal(navigations.length, 1);
+        } finally {
+            w.close();
+        }
+    });
+});
 
 describe('filters, cookiescript', ( ) => {
     it('replaces the bundle and noops the IAB sdk', ( ) => {

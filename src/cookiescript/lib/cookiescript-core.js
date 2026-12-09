@@ -264,7 +264,27 @@ function consentRRCookieScript() {
         return '';
     };
 
-    const COOKIE = cookieName();
+    // Their own tag: the bundle, or the tag carrying their cookie name.
+    const THEIR_TAG = 'script[data-cs-cookiename],' +
+        'script[src*="cookie-script.com/s/"]';
+    const seesTheirTag = ( ) => {
+        try {
+            return doc.querySelector(THEIR_TAG) !== null;
+        } catch(ex) {
+        }
+        return false;
+    };
+
+    // Run as a scriptlet, this is at document_start, ahead of their tag: no
+    // data-cs-cookiename to read, so the name below is the default whatever
+    // the tenant configured. Served as the redirect, it runs from that tag,
+    // which is then in the document. A blind run writes the default now and
+    // settles the name once their tag parses - see settleName() - because
+    // the redirect that follows it meets the guard above and returns: left
+    // to it, a tenant with its own name never got a record it reads.
+    const blind = seesTheirTag() === false && doc.readyState === 'loading';
+
+    let COOKIE = cookieName();
     const TC_KEY = 'CookieScriptConsentString';
     const DAYS = 90;
     const STRICT = 'strict';
@@ -364,7 +384,12 @@ function consentRRCookieScript() {
         return { how: 'refused', record: next };
     };
 
-    const stored = store();
+    // Whether a record under the default name was there before this ran, so
+    // a blind run that turns out to have written under the wrong name takes
+    // back only its own.
+    const hadDefault = readCookie(COOKIE) !== undefined;
+
+    let stored = store();
 
     // Their freeing routine, kind by kind: a fresh element carrying every
     // attribute, the type back to text/javascript, the marker gone.
@@ -935,7 +960,11 @@ function consentRRCookieScript() {
     // the document here means none of the first one is ever shown. The timer
     // is the backstop: if the navigation does not happen, the page comes back
     // rather than staying blank.
+    // Hidden once, however many times asked; show() puts it back where a
+    // blind run hid it early and then found no reload to make.
+    let show = null;
     const hideUntilItGoes = ( ) => {
+        if ( show !== null ) { return true; }
         const root = doc.documentElement;
         if ( root === null ) { return false; }
         let was = '';
@@ -945,21 +974,23 @@ function consentRRCookieScript() {
         } catch(ex) {
             return false;
         }
-        try {
-            w.setTimeout(( ) => {
-                try {
-                    if ( root.style.visibility === 'hidden' ) {
-                        root.style.visibility = was;
-                    }
-                } catch(ex) {
+        show = ( ) => {
+            try {
+                if ( root.style.visibility === 'hidden' ) {
+                    root.style.visibility = was;
                 }
-            }, BLANK_FOR);
+            } catch(ex) {
+            }
+        };
+        try {
+            w.setTimeout(show, BLANK_FOR);
         } catch(ex) {
         }
         return true;
     };
 
-    const reload = ( ) => {
+    // Why not to reload, or null where it should.
+    const holdBack = ( ) => {
         if ( decided ) { return 'had'; }
         try {
             if ( w.top !== w.self ) { return 'framed'; }
@@ -969,6 +1000,15 @@ function consentRRCookieScript() {
         if ( stored.how !== 'written' ) { return 'nocookie'; }
         try {
             if ( w.sessionStorage.getItem(RELOADED) !== null ) { return 'done'; }
+        } catch(ex) {
+        }
+        return null;
+    };
+
+    const reload = ( ) => {
+        const held = holdBack();
+        if ( held !== null ) { return held; }
+        try {
             w.sessionStorage.setItem(RELOADED, '1');
         } catch(ex) {
         }
@@ -981,7 +1021,80 @@ function consentRRCookieScript() {
         return 'refused';
     };
 
-    const reloading = reload();
+    // A record under a name this did not mean to use, taken back: both of
+    // the ways store() may have written it.
+    const forget = name => {
+        const gone = '=; path=/; expires=Thu, 01 Jan 1970 00:00:00 GMT';
+        try {
+            const domain = cookieDomain();
+            if ( domain !== '' ) {
+                doc.cookie = name + gone + '; domain=' + domain;
+            }
+            doc.cookie = name + gone;
+        } catch(ex) {
+        }
+    };
+
+    // The blind run's second half, once their tag has parsed - or the
+    // document has, where no tag of theirs is in its markup. The name is read
+    // again; a tenant's own gets the record, and the default one this wrote
+    // is taken back unless the visitor had it already. Then the reload,
+    // decided against the record their code will actually read.
+    let settled = !blind;
+    const settleName = ( ) => {
+        if ( settled ) { return; }
+        settled = true;
+        const name = cookieName();
+        if ( name !== COOKIE ) {
+            const wrote = COOKIE;
+            COOKIE = name;
+            stored = store();
+            if ( hadDefault === false ) { forget(wrote); }
+        }
+        const how = reload();
+        if ( how.startsWith('reloading') === false && show !== null ) {
+            show();
+        }
+        try {
+            w.console.info(
+                '[consent-rr] ' + NAME + ' ' + VERSION +
+                ' cookie=' + COOKIE + ' ' + stored.how +
+                ' reload=' + how + ' deferred'
+            );
+        } catch(ex) {
+        }
+    };
+
+    const waitForTheirTag = ( ) => {
+        // Nothing is painted before the reload this may yet make: hidden now
+        // where one looks likely, shown again where it does not happen.
+        if ( holdBack() === null ) { hideUntilItGoes(); }
+        let observer = null;
+        const done = ( ) => {
+            try { if ( observer !== null ) { observer.disconnect(); } } catch(ex) {}
+            settleName();
+        };
+        try {
+            if ( typeof w.MutationObserver === 'function' ) {
+                observer = new w.MutationObserver(( ) => {
+                    if ( seesTheirTag() ) { done(); }
+                });
+                observer.observe(doc.documentElement || doc, {
+                    childList: true,
+                    subtree: true,
+                });
+            }
+        } catch(ex) {
+        }
+        try {
+            doc.addEventListener('DOMContentLoaded', done, { once: true });
+        } catch(ex) {
+            done();
+        }
+        return 'waiting';
+    };
+
+    const reloading = blind ? waitForTheirTag() : reload();
 
     try {
         w.console.info(
