@@ -560,6 +560,14 @@ function consentRRTarteaucitron(mode) {
             : '';
     };
 
+    // Whether a service of a known type is allowed. One predicate for both
+    // paths, because the reconsider path once checked the type alone - and a
+    // service pushed before the registry arrived, which is the usual order
+    // with the site's own build replaced, then got past REFUSED_ANYWAY.
+    const grants = (key, type) =>
+        allowedTypes().indexOf(type) !== -1 &&
+        REFUSED_ANYWAY.indexOf(key) === -1;
+
     const decide = name => {
         const key = named(name);
         if ( key === '' ) { return; }
@@ -574,8 +582,7 @@ function consentRRTarteaucitron(mode) {
             refuse(key);
             return;
         }
-        if ( allowed.indexOf(type) !== -1 &&
-            REFUSED_ANYWAY.indexOf(key) === -1 ) {
+        if ( grants(key, type) ) {
             allow(key);
             return;
         }
@@ -591,7 +598,7 @@ function consentRRTarteaucitron(mode) {
             const type = typeOf(key);
             if ( type === '' ) { continue; }
             pending.splice(pending.indexOf(key), 1);
-            if ( allowedTypes().indexOf(type) !== -1 ) { allow(key); }
+            if ( grants(key, type) ) { allow(key); }
         }
     };
     const fetchRegistry = ( ) => {

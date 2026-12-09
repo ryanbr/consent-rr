@@ -704,6 +704,40 @@ describe('tarteaucitron-reject-unblock, against a real record', ( ) => {
         assert.equal(record(w), '!acast=false');
     });
 
+    it('refuses acast pushed before their registry arrives', async ( ) => {
+        // The usual order with the site's build replaced: the push comes
+        // first, the type is unknown, and the key waits in pending. Their CDN
+        // registry then types it "video" - and reconsidering it must still
+        // honour the exception, not just the type.
+        const w = boot(unblock);
+        w.tarteaucitron.job.push('acast');
+        await settle(20);
+        assert.equal(record(w), '!acast=false');
+        w.eval('window.tarteaucitron.services.acast = { key: "acast",' +
+            ' type: "video", name: "Acast", js: function() {' +
+            '  window.acastLaunched = true; } };');
+        const node = [ ...w.document.querySelectorAll('script[src]') ]
+            .find(script => script.src.includes('tarteaucitron.services'));
+        node.onload();
+        await settle(40);
+        assert.equal(w.tarteaucitron.state.acast, false);
+        assert.equal(w.acastLaunched, undefined);
+        assert.equal(record(w), '!acast=false');
+    });
+
+    it('refuses acast defined late through addService', async ( ) => {
+        const w = boot(unblock);
+        w.tarteaucitron.job.push('acast');
+        await settle(20);
+        w.eval('window.tarteaucitron.addService("acast", { key: "acast",' +
+            ' type: "video", name: "Acast", js: function() {' +
+            '  window.acastLaunched = true; } });');
+        await settle(20);
+        assert.equal(w.tarteaucitron.state.acast, false);
+        assert.equal(w.acastLaunched, undefined);
+        assert.equal(record(w), '!acast=false');
+    });
+
     it('refuses it under either of their two typings', ( ) => {
         for ( const type of [ 'video', 'other' ] ) {
             const w = boot(unblock);
