@@ -182,3 +182,101 @@ describe('at document_start, with the page below still unparsed', ( ) => {
         );
     });
 });
+
+/******************************************************************************/
+
+// The locator frame. A vendor inside a cross-origin frame - an ad slot - finds
+// the CMP by walking up for a frame named __tcfapiLocator (or __gppLocator)
+// and then talks to it over postMessage; with no frame, it finds no CMP and
+// the refusal never reaches it. The frame goes in the body, and at
+// document_start there is no body: five resources checked for one once and
+// gave up, so on a real page they added none - while every test here that
+// ran them in a built document saw it.
+const LOCATORS = [
+    { name: 'appconsent-reject.js', frame: '__tcfapiLocator' },
+    { name: 'pubtech-reject.js', frame: '__tcfapiLocator' },
+    { name: 'cookieyes-reject.js', frame: '__tcfapiLocator' },
+    { name: 'consentmanager-reject.js', frame: '__tcfapiLocator' },
+    // Their GPP layer goes in only on the page's own evidence that GPP is
+    // on - a __gpp stub, here one that has not added a frame - and only with
+    // a TCF section to carry, which wants the page's TCF stub as well.
+    {
+        name: 'usercentrics-reject.js',
+        frame: '__gppLocator',
+        settings: 'window.__tcfapi = function() {};' +
+            ' window.__gpp = function() {};',
+    },
+];
+
+describe('the locator frame, at document_start', ( ) => {
+    for ( const testCase of LOCATORS ) {
+        it(testCase.name + ' adds ' + testCase.frame + ' once the body arrives', async ( ) => {
+            const { dom, doc } = parse(
+                testCase.name, 'https://www.example.com/page', '',
+                testCase.settings || ''
+            );
+            await loaded(dom);
+            await settle(50);
+            const frames = doc.querySelectorAll(
+                'iframe[name="' + testCase.frame + '"]');
+            assert.equal(frames.length, 1);
+            // In the body, where the IAB stub puts it, and findable the way a
+            // caller in a child frame looks: by name, on window.frames.
+            assert.equal(frames[0].parentNode, doc.body);
+            assert.notEqual(dom.window.frames[testCase.frame], undefined);
+            dom.window.close();
+        });
+    }
+
+    it('adds no second frame where the page already has one', async ( ) => {
+        // The page's own stub may have added it by the time this runs, and
+        // the check is made again on every try.
+        const { dom, doc } = parse(
+            'cookieyes-reject.js', 'https://www.example.com/page',
+            '<iframe name="__tcfapiLocator" style="display:none"></iframe>'
+        );
+        await loaded(dom);
+        await settle(50);
+        assert.equal(
+            doc.querySelectorAll('iframe[name="__tcfapiLocator"]').length, 1);
+        dom.window.close();
+    });
+
+    it('stops trying once the document has arrived with no body', async ( ) => {
+        // Waiting for a body has to end when the document has finished
+        // arriving, rather than poll every 5ms for the life of the page. An
+        // HTML page always gets one - a frameset page's is its <frameset>,
+        // which is where the IAB stub appends too - so the page here takes
+        // its body away, the only way the guard is ever reached. Counted
+        // rather than timed: the count stays flat once the trying stops.
+        const before = 'window.__timers = 0; (function() {' +
+            ' var set = window.setTimeout;' +
+            ' window.setTimeout = function() { window.__timers += 1;' +
+            '  return set.apply(window, arguments); };' +
+            ' Object.defineProperty(document, "body",' +
+            '  { get: function() { return null; }, configurable: true }); })();';
+        const html = '<!doctype html><html><head>' +
+            '<script>' + before + '</script>' +
+            '<script>' + resources.get('appconsent-reject.js') + '</script>' +
+            '</head><body><p>x</p></body></html>';
+        const dom = new JSDOM(html, {
+            url: 'https://www.example.com/page',
+            runScripts: 'dangerously',
+            virtualConsole: new VirtualConsole(),
+        });
+        // Closed whatever happens: a resource that never stops would keep
+        // the run alive for ever, and a hang is not a failure anyone reads.
+        try {
+            await loaded(dom);
+            await settle(50);
+            const settled = dom.window.__timers;
+            assert.ok(settled > 0, 'it did try while the document was arriving');
+            await settle(200);
+            assert.equal(dom.window.__timers, settled);
+            assert.equal(dom.window.document.querySelectorAll(
+                'iframe[name="__tcfapiLocator"]').length, 0);
+        } finally {
+            dom.window.close();
+        }
+    });
+});

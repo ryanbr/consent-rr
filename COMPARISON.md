@@ -133,8 +133,8 @@ the same fixture as its sibling.
 | `complianz-accept` | 14.0 KB | `cmplz_get_cookie`, `cmplz_set_cookie`, `cmplz_has_consent`, `cmplz_in_array`, `cmplz_get_banner_status`, `cmplz_set_banner_status` +9 more |
 | `zdconsent-reject` | 50.6 KB | `Optanon`, `OneTrust`, `OnetrustActiveGroups`, `OptanonActiveGroups`, `__tcfapi`, `__gpp` +2 more |
 | `zdconsent-accept` | 50.6 KB | `Optanon`, `OneTrust`, `OnetrustActiveGroups`, `OptanonActiveGroups`, `__tcfapi`, `__gpp` +2 more |
-| `consentmanager-reject` | 24.1 KB | `cmpmngr`, `__cmp`, `__uspapi`, `__tcfapi`, `wp_consent_type` |
-| `consentmanager-reject-unblock` | 24.1 KB | `cmpmngr`, `__cmp`, `__uspapi`, `__tcfapi`, `wp_consent_type` |
+| `consentmanager-reject` | 26.5 KB | `cmpmngr`, `__cmp`, `__uspapi`, `__tcfapi`, `wp_consent_type` |
+| `consentmanager-reject-unblock` | 26.5 KB | `cmpmngr`, `__cmp`, `__uspapi`, `__tcfapi`, `wp_consent_type` |
 | `ampconsent-reject` | 14.9 KB | `AMP` |
 | `ampconsent-reject-unblock` | 14.9 KB | `AMP` |
 | `iubenda-reject` | 40.0 KB | `__tcfapi`, `_cmp` |
@@ -148,21 +148,21 @@ the same fixture as its sibling.
 | `webtoffee-reject-unblock` | 18.7 KB | `CLI`, `CLI_Cookie`, `cli_show_cookiebar` |
 | `cookiez-reject` | 10.1 KB | - |
 | `cookiez-reject-unblock` | 10.2 KB | - |
-| `cookieyes-reject` | 20.1 KB | `_ckyStore`, `_ckyGetFromStore`, `_ckySetInStore`, `_ckyGetCookieMap`, `_ckySetCookie`, `_ckyIsCategoryToBeBlocked` +17 more |
-| `cookieyes-reject-unblock` | 20.1 KB | `_ckyStore`, `_ckyGetFromStore`, `_ckySetInStore`, `_ckyGetCookieMap`, `_ckySetCookie`, `_ckyIsCategoryToBeBlocked` +17 more |
+| `cookieyes-reject` | 20.4 KB | `_ckyStore`, `_ckyGetFromStore`, `_ckySetInStore`, `_ckyGetCookieMap`, `_ckySetCookie`, `_ckyIsCategoryToBeBlocked` +17 more |
+| `cookieyes-reject-unblock` | 20.4 KB | `_ckyStore`, `_ckyGetFromStore`, `_ckySetInStore`, `_ckyGetCookieMap`, `_ckySetCookie`, `_ckyIsCategoryToBeBlocked` +17 more |
 | `tarteaucitron-reject` | 20.6 KB | `uetq` |
 | `tarteaucitron-reject-unblock` | 20.6 KB | `uetq` |
 | `fundingchoices-reject` | 26.1 KB | `googlefc`, `__fcInternalApiManager`, `__fcInternalApiPostMessageReady`, `__tcfapi`, `__uspapi`, `__uspapiPostMessageReady` |
 | `didomi-reject` | 13.8 KB | `Didomi`, `didomiState`, `didomiEventListeners`, `didomiOnReady` |
 | `didomi-accept` | 13.8 KB | `Didomi`, `didomiState`, `didomiEventListeners`, `didomiOnReady` |
 | `cookiescript-reject` | 19.1 KB | `CookieScriptData`, `CookieScript` |
-| `appconsent-reject` | 16.6 KB | `__tcfapi`, `appconsent` |
-| `appconsent-accept` | 16.6 KB | `__tcfapi`, `appconsent` |
+| `appconsent-reject` | 16.9 KB | `__tcfapi`, `appconsent` |
+| `appconsent-accept` | 16.9 KB | `__tcfapi`, `appconsent` |
 | `ketch-reject` | 13.0 KB | - |
 | `ketch-reject-unblock` | 13.0 KB | - |
 | `termly-reject` | 11.4 KB | `Termly` |
-| `pubtech-reject` | 16.0 KB | `__tcfapi`, `__pub_tech_cmp_on_consent_queue__pre`, `__pub_tech_cmp_on_consent_queue`, `__pub_tech_cmp_consent_rr` |
-| `usercentrics-reject` | 35.5 KB | `__ucCmp`, `UC_UI` |
+| `pubtech-reject` | 16.3 KB | `__tcfapi`, `__pub_tech_cmp_on_consent_queue__pre`, `__pub_tech_cmp_on_consent_queue`, `__pub_tech_cmp_consent_rr` |
+| `usercentrics-reject` | 35.7 KB | `__ucCmp`, `UC_UI` |
 
 ## What each one stores and sends
 
@@ -270,8 +270,8 @@ uBlock Origin does the blocking.
 [consent-rr] complianz-accept 1.1.0 categories=all cookies=4 services=2 revived=2 told=4 prefix=cmplz_ policy=kept consenttype=optin
 [consent-rr] zdconsent-reject/onetrust 1.0.4 groups=,C0001, tcf=refused gpp=refused
 [consent-rr] zdconsent-accept/onetrust 1.0.4 groups=,C0001,C0002,C0003,C0004,C0005,V2STACK42, tcf=granted gpp=granted
-[consent-rr] consentmanager-reject 1.1.0 purposes=none vendors=none api=__cmp+__uspapi tcf=refused freed=0 events=5 told=0 banner=none crossdomain=none tracking=none
-[consent-rr] consentmanager-reject-unblock 1.1.0 purposes=none vendors=none api=__cmp+__uspapi tcf=refused freed=1 events=5 told=0 banner=none crossdomain=none tracking=none
+[consent-rr] consentmanager-reject 1.1.0 purposes=none vendors=none api=__cmp+__uspapi tcf=refused freed=0 events=5 told=waiting banner=none crossdomain=none tracking=none
+[consent-rr] consentmanager-reject-unblock 1.1.0 purposes=none vendors=none api=__cmp+__uspapi tcf=refused freed=1 events=5 told=waiting banner=none crossdomain=none tracking=none
 [consent-rr] iubenda-reject 1.0.3 cookie=_iub_cs-7654321 stored=cookie mode=per-purpose accepted=necessary surface=denied tcf=refused told=2 banner=none sent=none
 [consent-rr] iubenda-reject-unblock 1.0.3 cookie=_iub_cs-7654321 stored=cookie mode=per-purpose accepted=necessary surface=granted tcf=refused told=2 banner=none sent=none
 [consent-rr] iubenda-accept 1.0.3 cookie=_iub_cs-7654321 stored=cookie mode=per-purpose accepted=necessary,functionality,experience,measurement,marketing surface=granted tcf=granted told=2 banner=none sent=none

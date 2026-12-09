@@ -420,7 +420,12 @@ function consentRRUsercentricsGpp(tcString, section, cmpId, cmpVersion) {
     const addLocatorFrame = ( ) => {
         try {
             if ( w.frames.__gppLocator !== undefined ) { return; }
-            if ( doc.body === null ) { return; }
+            if ( doc.body === null ) {
+                if ( doc.readyState === 'loading' ) {
+                    w.setTimeout(addLocatorFrame, 5);
+                }
+                return;
+            }
             const frame = doc.createElement('iframe');
             frame.style.display = 'none';
             frame.name = '__gppLocator';

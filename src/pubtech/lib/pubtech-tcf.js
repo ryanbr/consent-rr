@@ -272,15 +272,27 @@ function consentRRPubTechTcf(language, previousString) {
         }
 
         // The frame a cross-frame caller looks for, which their stub adds.
-        try {
-            if ( w.frames.__tcfapiLocator === undefined && doc.body !== null ) {
+        // A resource runs where the CMP's tag is, in <head>, so at document_start
+        // there is no body yet: try again every 5ms while the document is still
+        // arriving, as the IAB's own stub does - and, unlike theirs, stop once
+        // it has arrived without one, rather than poll for the life of the page.
+        const addLocatorFrame = ( ) => {
+            try {
+                if ( w.frames.__tcfapiLocator !== undefined ) { return; }
+                if ( doc.body === null ) {
+                    if ( doc.readyState === 'loading' ) {
+                        w.setTimeout(addLocatorFrame, 5);
+                    }
+                    return;
+                }
                 const frame = doc.createElement('iframe');
                 frame.style.cssText = 'display:none';
                 frame.name = '__tcfapiLocator';
                 doc.body.appendChild(frame);
+            } catch(ex) {
             }
-        } catch(ex) {
-        }
+        };
+        addLocatorFrame();
 
         w.addEventListener('message', ev => {
             let payload = ev.data;

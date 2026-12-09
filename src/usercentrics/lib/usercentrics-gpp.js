@@ -177,10 +177,19 @@ function consentRRUsercentricsGpp(tcString, section, cmpId, cmpVersion) {
     }
 
     // The frame a cross-frame caller looks for, which their own CmpApi adds.
+    // A resource runs where the CMP's tag is, in <head>, so at document_start
+    // there is no body yet: try again every 5ms while the document is still
+    // arriving, as the IAB's own stub does - and, unlike theirs, stop once
+    // it has arrived without one, rather than poll for the life of the page.
     const addLocatorFrame = ( ) => {
         try {
             if ( w.frames.__gppLocator !== undefined ) { return; }
-            if ( doc.body === null ) { return; }
+            if ( doc.body === null ) {
+                if ( doc.readyState === 'loading' ) {
+                    w.setTimeout(addLocatorFrame, 5);
+                }
+                return;
+            }
             const frame = doc.createElement('iframe');
             frame.style.display = 'none';
             frame.name = '__gppLocator';

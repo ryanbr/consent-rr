@@ -523,15 +523,23 @@ function consentRRCookieYesTcf() {
             } catch ( ex ) {
             }
         }
-        try {
-            if ( w.frames.__tcfapiLocator === undefined && doc.body !== null ) {
+        const addLocatorFrame = ( ) => {
+            try {
+                if ( w.frames.__tcfapiLocator !== undefined ) { return; }
+                if ( doc.body === null ) {
+                    if ( doc.readyState === 'loading' ) {
+                        w.setTimeout(addLocatorFrame, 5);
+                    }
+                    return;
+                }
                 const frame = doc.createElement('iframe');
                 frame.style.cssText = 'display:none';
                 frame.name = '__tcfapiLocator';
                 doc.body.appendChild(frame);
+            } catch ( ex ) {
             }
-        } catch ( ex ) {
-        }
+        };
+        addLocatorFrame();
         w.addEventListener('message', ev => {
             let payload = ev.data;
             let wasString = false;
