@@ -1,0 +1,262 @@
+{
+  "_note": "One case per generic consent-rr redirect rule in filters/. test/testpage.test.mjs holds the two in step: every such rule must have a case, and every case url must match its rule.",
+  "cases": [
+    {
+      "family": "ampconsent",
+      "rule": "||cdn.ampproject.org/v0/amp-consent-0.1.mjs$script,redirect=ampconsent-reject.js",
+      "url": "https://cdn.ampproject.org/v0/amp-consent-0.1.mjs"
+    },
+    {
+      "family": "ampconsent",
+      "rule": "||cdn.ampproject.org/v0/amp-consent-0.1.js$script,redirect=ampconsent-reject.js",
+      "url": "https://cdn.ampproject.org/v0/amp-consent-0.1.js"
+    },
+    {
+      "family": "ampconsent",
+      "rule": "||cdn.ampproject.org/v0/amp-consent-latest.mjs$script,redirect=ampconsent-reject.js",
+      "url": "https://cdn.ampproject.org/v0/amp-consent-latest.mjs"
+    },
+    {
+      "family": "ampconsent",
+      "rule": "||cdn.ampproject.org/v0/amp-consent-latest.js$script,redirect=ampconsent-reject.js",
+      "url": "https://cdn.ampproject.org/v0/amp-consent-latest.js"
+    },
+    {
+      "family": "ampconsent",
+      "rule": "||cdn.ampproject.org/rtv/*/v0/amp-consent-0.1.mjs$script,redirect=ampconsent-reject.js",
+      "url": "https://cdn.ampproject.org/rtv/012608131752000/v0/amp-consent-0.1.mjs"
+    },
+    {
+      "family": "ampconsent",
+      "rule": "||cdn.ampproject.org/rtv/*/v0/amp-consent-0.1.js$script,redirect=ampconsent-reject.js",
+      "url": "https://cdn.ampproject.org/rtv/012608131752000/v0/amp-consent-0.1.js"
+    },
+    {
+      "family": "ampconsent",
+      "rule": "||cdn.ampproject.org/rtv/*/v0/amp-consent-latest.mjs$script,redirect=ampconsent-reject.js",
+      "url": "https://cdn.ampproject.org/rtv/012608131752000/v0/amp-consent-latest.mjs"
+    },
+    {
+      "family": "ampconsent",
+      "rule": "||cdn.ampproject.org/rtv/*/v0/amp-consent-latest.js$script,redirect=ampconsent-reject.js",
+      "url": "https://cdn.ampproject.org/rtv/012608131752000/v0/amp-consent-latest.js"
+    },
+    {
+      "family": "appconsent",
+      "rule": "||cdn.appconsent.io/tcf2-clear/*/core.bundle.js$script,redirect=appconsent-reject.js",
+      "url": "https://cdn.appconsent.io/tcf2-clear/current/core.bundle.js"
+    },
+    {
+      "family": "chcookieconsent",
+      "rule": "/bundles/chcookieconsent/js/cookie_consent.js$script,redirect=chcookieconsent-reject.js",
+      "url": "bundles/chcookieconsent/js/cookie_consent.js",
+      "local": true
+    },
+    {
+      "family": "civic",
+      "rule": "||cc.cdn.civiccomputing.com/9/cookieControl-9*.js$script,redirect=civic-reject.js",
+      "url": "https://cc.cdn.civiccomputing.com/9/cookieControl-9.x.min.js"
+    },
+    {
+      "family": "complianz",
+      "rule": "/wp-content/plugins/*/complianz.min.js$script,redirect=complianz-reject.js",
+      "url": "wp-content/plugins/complianz-gdpr/cookiebanner/js/complianz.min.js",
+      "local": true
+    },
+    {
+      "family": "consentmanager",
+      "rule": "||consentmanager.net/delivery/js/semiautomatic.min.js$script,redirect=consentmanager-reject.js",
+      "url": "https://cdn.consentmanager.net/delivery/js/semiautomatic.min.js"
+    },
+    {
+      "family": "consentmanager",
+      "rule": "||consentmanager.net/delivery/cmp.php$script,redirect=consentmanager-reject.js",
+      "url": "https://cdn.consentmanager.net/delivery/cmp.php"
+    },
+    {
+      "family": "consentmanager",
+      "rule": "||consentmanager.net/delivery/js/cmp_final.min.js$script,redirect=consentmanager-reject.js",
+      "url": "https://cdn.consentmanager.net/delivery/js/cmp_final.min.js"
+    },
+    {
+      "family": "cookiebot",
+      "rule": "||consent.cookiebot.com/uc.js$script,redirect=cookiebot-reject.js",
+      "url": "https://consent.cookiebot.com/uc.js"
+    },
+    {
+      "family": "cookiebot",
+      "rule": "||consent.cookiebot.eu/uc.js$script,redirect=cookiebot-reject.js",
+      "url": "https://consent.cookiebot.eu/uc.js"
+    },
+    {
+      "family": "cookieconsent",
+      "rule": "/cookieconsent.umd.js$script,redirect=cookieconsent-reject.js",
+      "url": "https://cdn.jsdelivr.net/gh/orestbida/cookieconsent@3.1.0/dist/cookieconsent.umd.js"
+    },
+    {
+      "family": "cookieinformation",
+      "rule": "||policy.app.cookieinformation.com/uc.js$script,redirect=cookieinformation-reject.js",
+      "url": "https://policy.app.cookieinformation.com/uc.js"
+    },
+    {
+      "family": "cookielawinfo",
+      "rule": "/plugins/cookie-law-info/js/cookielawinfo.js$script,redirect=cookielawinfo-reject.js",
+      "url": "wp-content/plugins/cookie-law-info/js/cookielawinfo.js",
+      "local": true
+    },
+    {
+      "family": "cookiescript",
+      "rule": "||cdn.cookie-script.com/s/*.js$script,redirect=cookiescript-reject.js",
+      "url": "https://cdn.cookie-script.com/s/e879476f7846d0f3101e83b498791e52.js"
+    },
+    {
+      "family": "cookieyes",
+      "rule": "||cdn-cookieyes.com/client_data/*/script.js$script,redirect=cookieyes-reject.js",
+      "url": "https://cdn-cookieyes.com/client_data/e5ee5d26e0341217ffb7eccd/script.js"
+    },
+    {
+      "family": "cookieyes",
+      "rule": "||cdn-cookieyes.com/client_data/*/banner.js$script,redirect=cookieyes-reject.js",
+      "url": "https://cdn-cookieyes.com/client_data/e5ee5d26e0341217ffb7eccd/banner.js"
+    },
+    {
+      "family": "cookiez",
+      "rule": "/plugins/cookiez*/assets/build/banner.js$script,redirect=cookiez-reject.js",
+      "url": "wp-content/plugins/cookiez/assets/build/banner.js",
+      "local": true,
+      "setup": "window.cookiezBannerSettings = { settings: {} };"
+    },
+    {
+      "family": "didomi",
+      "rule": "||sdk.privacy-center.org/*/loader.js$script,redirect=didomi-reject.js",
+      "url": "https://sdk.privacy-center.org/0123/loader.js"
+    },
+    {
+      "family": "fundingchoices",
+      "rule": "||fundingchoicesmessages.google.com^$script,redirect=fundingchoices-reject.js",
+      "url": "https://fundingchoicesmessages.google.com/i/pub-1234567890123456?ers=1"
+    },
+    {
+      "family": "inmobi",
+      "rule": "||cmp.inmobi.com/tcfv2/cmp2.js$script,redirect=inmobi-reject.js",
+      "url": "https://cmp.inmobi.com/tcfv2/cmp2.js"
+    },
+    {
+      "family": "inmobi",
+      "rule": "||cmp.inmobi.com/tcfv2/cmp2-polyfilled.js$script,redirect=inmobi-reject.js",
+      "url": "https://cmp.inmobi.com/tcfv2/cmp2-polyfilled.js"
+    },
+    {
+      "family": "iubenda",
+      "rule": "||cdn.iubenda.com/cs/iubenda_cs.js$script,redirect=iubenda-reject.js",
+      "url": "https://cdn.iubenda.com/cs/iubenda_cs.js",
+      "setup": "var _iub = _iub || []; _iub.csConfiguration = { siteId: 1, cookiePolicyId: 1, lang: 'en' };"
+    },
+    {
+      "family": "iubenda",
+      "rule": "||cdn.iubenda.com/cookie_solution/safemode/iubenda_cs.js$script,redirect=iubenda-reject.js",
+      "url": "https://cdn.iubenda.com/cookie_solution/safemode/iubenda_cs.js",
+      "setup": "var _iub = _iub || []; _iub.csConfiguration = { siteId: 1, cookiePolicyId: 1, lang: 'en' };"
+    },
+    {
+      "family": "ketch",
+      "rule": "||global.ketchcdn.com/web/v3/config/*/boot.js$script,redirect=ketch-reject.js",
+      "url": "https://global.ketchcdn.com/web/v3/config/realtruck/realtruck_com/boot.js"
+    },
+    {
+      "family": "onetrust",
+      "rule": "/otSDKStub.js$script,redirect=onetrust-reject.js",
+      "url": "https://cdn.cookielaw.org/scripttemplates/otSDKStub.js"
+    },
+    {
+      "family": "osano",
+      "rule": "||cmp.osano.com/*/osano.js$script,redirect=osano-reject.js",
+      "url": "https://cmp.osano.com/2sUBzx7wRdAfu6J2kkS/8e547744-886f-4a9b-a90f-7e96a47aa604/osano.js"
+    },
+    {
+      "family": "osano",
+      "rule": "||cmp.osano.com/*/osano-*.js$script,redirect=osano-reject.js",
+      "url": "https://cmp.osano.com/2sUBzx7wRdAfu6J2kkS/8e547744-886f-4a9b-a90f-7e96a47aa604/osano-ui.js"
+    },
+    {
+      "family": "pubtech",
+      "rule": "||cmp.pubtech.ai/*/pubtech-cmp-*.js$script,redirect=pubtech-reject.js",
+      "url": "https://cmp.pubtech.ai/188/pubtech-cmp-v2.js"
+    },
+    {
+      "family": "securiti",
+      "rule": "||cdn-prod.securiti.ai/consent/cookie-consent-sdk-loader.js$script,redirect=securiti-reject.js",
+      "url": "https://cdn-prod.securiti.ai/consent/cookie-consent-sdk-loader.js"
+    },
+    {
+      "family": "sourcepoint",
+      "rule": "/wrapperMessagingWithoutDetection.js$script,important,redirect=sourcepoint-reject.js",
+      "url": "https://cdn.privacy-mgmt.com/unified/wrapperMessagingWithoutDetection.js",
+      "setup": "window._sp_queue = []; window._sp_ = { config: { accountId: 1, baseEndpoint: 'https://cdn.privacy-mgmt.com', gdpr: {} } };"
+    },
+    {
+      "family": "tarteaucitron",
+      "rule": "||cdntag.tarteaucitron.io/load.js$script,redirect=tarteaucitron-reject.js",
+      "url": "https://cdntag.tarteaucitron.io/load.js"
+    },
+    {
+      "family": "tarteaucitron",
+      "rule": "/tarteaucitron.js$script,redirect=tarteaucitron-reject.js",
+      "url": "https://cdn.jsdelivr.net/npm/tarteaucitronjs@1.19.0/tarteaucitron.js"
+    },
+    {
+      "family": "tarteaucitron",
+      "rule": "/tarteaucitron.min.js$script,redirect=tarteaucitron-reject.js",
+      "url": "https://cdn.jsdelivr.net/npm/tarteaucitronjs@1.19.0/tarteaucitron.min.js"
+    },
+    {
+      "family": "tarteaucitron",
+      "rule": "/\\/tarteaucitron\\.[0-9a-f]{6,}\\.(min\\.)?js/$script,redirect=tarteaucitron-reject.js",
+      "url": "assets/tarteaucitron.3f2a1b9c.min.js",
+      "local": true
+    },
+    {
+      "family": "termly",
+      "rule": "||app.termly.io/resource-blocker/$script,redirect=termly-reject.js",
+      "url": "https://app.termly.io/resource-blocker/9598d17a-6c78-437c-83a3-52d50ae899fd?autoBlock=off"
+    },
+    {
+      "family": "transcend",
+      "rule": "||transcend-cdn.com/cm*/*/ui.js$script,redirect=transcend-reject.js",
+      "url": "https://transcend-cdn.com/cm/27549f25-ae97-4ab1-93cc-40599429e806/ui.js"
+    },
+    {
+      "family": "transcend",
+      "rule": "||transcend-cdn.com/cm*/*/uiV2.js$script,redirect=transcend-reject.js",
+      "url": "https://transcend-cdn.com/cm/27549f25-ae97-4ab1-93cc-40599429e806/uiV2.js",
+      "live": false
+    },
+    {
+      "family": "transcend",
+      "rule": "||assets.mayoclinic.org/content/dam/cpm-transcend/ui.js$script,redirect=transcend-reject.js",
+      "url": "https://assets.mayoclinic.org/content/dam/cpm-transcend/ui.js",
+      "idle": "their self-hosted ui.js waits for Transcend's airgap engine, which only their page loads"
+    },
+    {
+      "family": "usercentrics",
+      "rule": "||cmp.usercentrics.eu/ui/loader.js$script,redirect=usercentrics-reject.js",
+      "url": "https://web.cmp.usercentrics.eu/ui/loader.js"
+    },
+    {
+      "family": "usercentrics",
+      "rule": "||app.usercentrics.eu/browser-ui/*/loader.js$script,redirect=usercentrics-reject.js",
+      "url": "https://app.usercentrics.eu/browser-ui/latest/loader.js"
+    },
+    {
+      "family": "webtoffee",
+      "rule": "/public/js/cookie-law-info-public.js$script,redirect=webtoffee-reject.js",
+      "url": "wp-content/plugins/cookie-law-info/legacy/public/js/cookie-law-info-public.js",
+      "local": true
+    },
+    {
+      "family": "zdconsent",
+      "rule": "||cdn.ziffstatic.com/jst/zdconsent*.js$script,redirect=zdconsent-reject.js",
+      "url": "https://cdn.ziffstatic.com/jst/zdconsent.js"
+    }
+  ]
+}

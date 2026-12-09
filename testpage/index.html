@@ -1,0 +1,305 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>consent-rr test page</title>
+<style>
+  :root {
+    --replaced: #1f8a3b; --replaced-bg: #e3f5e8;
+    --unblocked: #c62828; --unblocked-bg: #fde7e7;
+    --blocked: #b26a00; --blocked-bg: #fff2d6;
+    --grey: #5f6368; --grey-bg: #eceff1;
+    --line: #dde1e6; --ink: #1d2125; --muted: #5f6b76;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; font: 14px/1.45 system-ui, -apple-system, "Segoe UI", sans-serif;
+    color: var(--ink); background: #f7f8fa; }
+  header { padding: 20px 24px 8px; }
+  h1 { margin: 0 0 4px; font-size: 20px; }
+  header p { margin: 0; color: var(--muted); max-width: 70em; }
+  .bar { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; padding: 12px 24px; }
+  .chip { display: inline-flex; align-items: center; gap: 6px; padding: 4px 10px;
+    border-radius: 999px; font-weight: 600; font-size: 13px; }
+  .chip b { font-size: 15px; }
+  .s-replaced { color: var(--replaced); background: var(--replaced-bg); }
+  .s-unblocked { color: var(--unblocked); background: var(--unblocked-bg); }
+  .s-blocked, .s-neutered { color: var(--blocked); background: var(--blocked-bg); }
+  .s-timeout, .s-inconclusive, .s-pending { color: var(--grey); background: var(--grey-bg); }
+  button { font: inherit; padding: 5px 12px; border: 1px solid var(--line); border-radius: 6px;
+    background: #fff; cursor: pointer; }
+  button:hover { background: #f0f2f4; }
+  .spacer { flex: 1; }
+  .note { margin: 0 24px 12px; padding: 10px 14px; border-left: 4px solid var(--blocked);
+    background: var(--blocked-bg); max-width: 70em; }
+  .note[hidden] { display: none; }
+  .wrap { padding: 0 24px 32px; overflow-x: auto; }
+  table { border-collapse: collapse; width: 100%; background: #fff;
+    border: 1px solid var(--line); }
+  th, td { text-align: left; padding: 7px 10px; border-bottom: 1px solid var(--line);
+    vertical-align: top; }
+  th { position: sticky; top: 0; background: #fff; font-size: 12px; text-transform: uppercase;
+    letter-spacing: .03em; color: var(--muted); }
+  td.family { font-weight: 600; white-space: nowrap; }
+  tr.first td { border-top: 2px solid #c9ced4; }
+  code { font: 12px/1.4 ui-monospace, SFMono-Regular, Menlo, monospace; word-break: break-all; }
+  td.status { white-space: nowrap; }
+  td.status span { display: inline-block; min-width: 92px; text-align: center; padding: 2px 8px;
+    border-radius: 4px; font-weight: 700; font-size: 12px; text-transform: uppercase; }
+  td.detail { color: var(--muted); max-width: 34em; }
+  .tag { font-size: 11px; color: var(--muted); border: 1px solid var(--line); border-radius: 4px;
+    padding: 0 4px; margin-left: 4px; white-space: nowrap; }
+  dl.legend { display: grid; grid-template-columns: max-content 1fr; gap: 4px 12px;
+    margin: 0 24px 14px; max-width: 70em; }
+  dl.legend dt span { display: inline-block; min-width: 92px; text-align: center; padding: 2px 8px;
+    border-radius: 4px; font-weight: 700; font-size: 12px; text-transform: uppercase; }
+  dl.legend dd { margin: 0; color: var(--muted); }
+  #frames { position: absolute; left: -10000px; top: 0; width: 1px; height: 1px; overflow: hidden; }
+</style>
+</head>
+<body>
+<header>
+  <h1>consent-rr test page</h1>
+  <p>Each row loads one consent manager's script, in a frame of its own, from the
+  url one of the consent-rr filter rules targets - and reports what your uBlock
+  Origin did with the request. Serve this directory over http(s); a
+  <code>file://</code> page is not filtered.</p>
+</header>
+
+<dl class="legend">
+  <dt><span class="s-replaced">Replaced</span></dt>
+  <dd>The consent-rr resource ran in place of the vendor's file. This is the goal.</dd>
+  <dt><span class="s-unblocked">Unblocked</span></dt>
+  <dd>The vendor's own file loaded and ran - no rule caught it.</dd>
+  <dt><span class="s-blocked">Blocked</span></dt>
+  <dd>The request was blocked by a network rule, or answered with an empty
+  script (<code>noopjs</code>). Nothing ran: no banner, but no recorded refusal either.</dd>
+  <dt><span class="s-inconclusive">Inconclusive</span></dt>
+  <dd>It failed, but there is no live copy of that url to compare with, so a block and
+  a 404 look the same; or no load event arrived in time.</dd>
+</dl>
+
+<p class="note" id="chromium" hidden>This looks like a Chromium browser. Chromium refuses to
+redirect a request to a <code>data:</code> url, which is the only way uBO can serve a user
+resource - so a <code>redirect=</code> to a consent-rr resource fails there, and rows show
+<b>Blocked</b> even where the rule matched. Use Firefox to test the redirect form.</p>
+
+<div class="bar" id="summary"></div>
+
+<div class="wrap">
+  <table>
+    <thead>
+      <tr><th>#</th><th>Family</th><th>Rule</th><th>Url tested</th><th>Status</th><th>Detail</th></tr>
+    </thead>
+    <tbody id="rows"></tbody>
+  </table>
+</div>
+
+<div id="frames" aria-hidden="true"></div>
+
+<script src="harness.js"></script>
+<script>
+(function() {
+  'use strict';
+
+  var CONCURRENCY = 6;
+  // Long enough for the slowest resource to speak: transcend's watchdog says
+  // its line a second after it runs.
+  var SETTLE_MS = 2500;
+  var FRAME_TIMEOUT_MS = 20000;
+
+  var LABEL = {
+    replaced: 'Replaced', unblocked: 'Unblocked', blocked: 'Blocked',
+    neutered: 'Blocked', timeout: 'Inconclusive', inconclusive: 'Inconclusive',
+    pending: 'Testing'
+  };
+  // What the counts are grouped under: the four colours.
+  var GROUP = {
+    replaced: 'replaced', unblocked: 'unblocked', blocked: 'blocked',
+    neutered: 'blocked', timeout: 'inconclusive', inconclusive: 'inconclusive',
+    pending: 'pending'
+  };
+
+  var rows = document.getElementById('rows');
+  var frames = document.getElementById('frames');
+  var summary = document.getElementById('summary');
+  var cases = [];
+  var results = [];
+  var runId = 0;
+
+  try {
+    var brands = navigator.userAgentData && navigator.userAgentData.brands;
+    if (brands && brands.some(function(b) { return /Chromium/.test(b.brand); })) {
+      document.getElementById('chromium').hidden = false;
+    }
+  } catch (e) {}
+
+  function text(tag, value, cls) {
+    var el = document.createElement(tag);
+    if (cls) { el.className = cls; }
+    el.textContent = value;
+    return el;
+  }
+
+  function code(value) {
+    var c = document.createElement('code');
+    c.textContent = value;
+    return c;
+  }
+
+  // The resource that answered, off its own console line:
+  // "[consent-rr] onetrust-reject 1.5.4 ..." -> "onetrust-reject 1.5.4".
+  function served(detail) {
+    var m = /^\[consent-rr\] (\S+)(?: (\d+\.\d+\.\d+))?/.exec(detail || '');
+    return m ? m[1] + (m[2] ? ' ' + m[2] : '') : '';
+  }
+
+  function render() {
+    rows.textContent = '';
+    var last = '';
+    cases.forEach(function(c, i) {
+      var r = results[i] || { status: 'pending', detail: '' };
+      var tr = document.createElement('tr');
+      if (c.family !== last) { tr.className = 'first'; last = c.family; }
+      tr.appendChild(text('td', String(i + 1)));
+      tr.appendChild(text('td', c.family, 'family'));
+      var rule = document.createElement('td');
+      rule.appendChild(code(c.rule));
+      tr.appendChild(rule);
+      var url = document.createElement('td');
+      url.appendChild(code(c.url));
+      if (c.local) { url.appendChild(text('span', 'self-hosted stand-in', 'tag')); }
+      if (c.live === false) { url.appendChild(text('span', 'no live copy', 'tag')); }
+      if (typeof c.idle === 'string') { url.appendChild(text('span', 'idle on a bare page', 'tag')); }
+      tr.appendChild(url);
+      var st = document.createElement('td');
+      st.className = 'status';
+      st.appendChild(text('span', LABEL[r.status] || r.status, 's-' + r.status));
+      tr.appendChild(st);
+      var name = served(r.detail);
+      var detail = document.createElement('td');
+      detail.className = 'detail';
+      if (name) { detail.appendChild(text('b', name)); detail.appendChild(document.createElement('br')); }
+      detail.appendChild(document.createTextNode(r.detail || ''));
+      tr.appendChild(detail);
+      rows.appendChild(tr);
+    });
+    renderSummary();
+  }
+
+  function renderSummary() {
+    var counts = { replaced: 0, unblocked: 0, blocked: 0, inconclusive: 0, pending: 0 };
+    cases.forEach(function(c, i) {
+      var r = results[i];
+      counts[GROUP[r ? r.status : 'pending']] += 1;
+    });
+    summary.textContent = '';
+    [['replaced', 'Replaced'], ['unblocked', 'Unblocked'], ['blocked', 'Blocked'],
+     ['inconclusive', 'Inconclusive'], ['pending', 'Testing']].forEach(function(pair) {
+      if (pair[0] === 'pending' && counts.pending === 0) { return; }
+      var chip = document.createElement('span');
+      chip.className = 'chip s-' + pair[0];
+      chip.appendChild(text('b', String(counts[pair[0]])));
+      chip.appendChild(document.createTextNode(pair[1]));
+      summary.appendChild(chip);
+    });
+    summary.appendChild(text('span', '', 'spacer'));
+    var again = text('button', 'Run again');
+    again.onclick = start;
+    summary.appendChild(again);
+    var clear = text('button', 'Clear this page\'s cookies and storage');
+    clear.title = 'The resources write their refusal here; clear it to test a first visit';
+    clear.onclick = function() { clearStorage(); start(); };
+    summary.appendChild(clear);
+  }
+
+  function clearStorage() {
+    var host = location.hostname;
+    var paths = ['/', location.pathname.replace(/[^/]*$/, '')];
+    var domains = ['', host];
+    var parts = host.split('.');
+    for (var i = 1; i < parts.length - 1; i++) { domains.push('.' + parts.slice(i).join('.')); }
+    document.cookie.split(';').forEach(function(pair) {
+      var name = pair.split('=')[0].trim();
+      if (!name) { return; }
+      paths.forEach(function(p) {
+        domains.forEach(function(d) {
+          document.cookie = name + '=; expires=Thu, 01 Jan 1970 00:00:00 GMT; path=' + p +
+            (d ? '; domain=' + d : '');
+        });
+      });
+    });
+    try { localStorage.clear(); } catch (e) {}
+    try { sessionStorage.clear(); } catch (e) {}
+  }
+
+  function runCase(index, myRun) {
+    return new Promise(function(resolve) {
+      var c = cases[index];
+      var url = new URL(c.url, location.href).href;
+      var frame = document.createElement('iframe');
+      // No allow-top-navigation: nothing in a frame may move this page.
+      frame.setAttribute('sandbox', 'allow-scripts allow-same-origin');
+      var done = false;
+      var settleTimer = 0;
+      function finish(result) {
+        if (done) { return; }
+        done = true;
+        clearInterval(poll);
+        clearTimeout(settleTimer);
+        clearTimeout(timeout);
+        if (myRun === runId) {
+          results[index] = ConsentRRTest.settle(c, result);
+          render();
+        }
+        frame.remove();
+        resolve();
+      }
+      function judge() {
+        var w;
+        try { w = frame.contentWindow; } catch (e) {}
+        if (!w) { finish({ status: 'timeout', detail: 'frame unreachable' }); return; }
+        finish(ConsentRRTest.verdict(w));
+      }
+      // Wait for the tag's own load or error, then give the resource time to
+      // say its line.
+      var poll = setInterval(function() {
+        var t;
+        try { t = frame.contentWindow && frame.contentWindow.__crr; } catch (e) {}
+        if (t && t.loaded !== null && settleTimer === 0) {
+          settleTimer = setTimeout(judge, SETTLE_MS);
+        }
+      }, 100);
+      var timeout = setTimeout(judge, FRAME_TIMEOUT_MS);
+      frame.srcdoc = ConsentRRTest.frameHtml(c, url);
+      frames.appendChild(frame);
+    });
+  }
+
+  function start() {
+    runId += 1;
+    var myRun = runId;
+    results = [];
+    frames.textContent = '';
+    render();
+    var next = 0;
+    function worker() {
+      if (myRun !== runId || next >= cases.length) { return Promise.resolve(); }
+      var i = next++;
+      return runCase(i, myRun).then(worker);
+    }
+    var workers = [];
+    for (var k = 0; k < CONCURRENCY; k++) { workers.push(worker()); }
+    return Promise.all(workers);
+  }
+
+  fetch('cases.json', { cache: 'no-store' })
+    .then(function(r) { return r.json(); })
+    .then(function(data) { cases = data.cases; start(); })
+    .catch(function(err) {
+      summary.textContent = 'Could not read cases.json (' + err + '). Serve this directory over http(s).';
+    });
+})();
+</script>
+</body>
+</html>

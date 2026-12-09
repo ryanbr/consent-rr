@@ -104,6 +104,18 @@ pointed at it. The notes below are the things that have actually gone wrong.
   tool itself changes - plus weekly, because the tests lean on jsdom and node
   behaviour that `npm ci` can change under us. It is not on every push: a
   sweep is minutes and `src/` cannot move the answer.
+- `testpage/` - a page to open in a real browser under a real uBO: one row
+  per generic `redirect=` to a consent-rr resource in `filters/`, each loading
+  that rule's url in a frame of its own, and saying what happened - replaced,
+  unblocked, or blocked (a network block, or an empty `noopjs` answer). Serve
+  it over http(s), not `file://`. `testpage/cases.json` holds a live url per
+  rule; the self-hosted families (WordPress, Symfony) get a one-line stand-in
+  under `testpage/` at a path their rule matches, never the vendor's file.
+  `test/testpage.test.mjs` fails when a list gains a rule with no row, when a
+  row's url is one its rule does not match, and checks the classifier against
+  each resource served at its url. A url that answers but does nothing on a
+  bare page is marked `idle`, so it reads inconclusive rather than blocked;
+  check that a new row does something unblocked before adding one.
 - `dist/` is committed, because that is what uBO fetches. CI fails when it does
   not match `src/`.
 

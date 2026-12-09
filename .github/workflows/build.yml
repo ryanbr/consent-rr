@@ -12,6 +12,7 @@ on:
       - 'src/**'
       - 'tools/**'
       - 'test/**'
+      - 'testpage/**'
       - 'dist/**'
       - 'package.json'
       - 'package-lock.json'
