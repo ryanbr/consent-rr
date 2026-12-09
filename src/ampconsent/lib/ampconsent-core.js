@@ -61,11 +61,12 @@
     request carries is still a refusal - and only lets the blocked elements
     build.
 
-    WHAT THIS DOES NOT ANSWER: the TCF postMessage API. A tenant with
-    "exposesTcfApi": true in its consent config gets an iframe named
-    __tcfapiLocator and __tcfapiCall messages answered by their extension.
-    Nothing here answers those, so an iframe asking gets no reply. See
-    filters/ampconsent.txt.
+    The TCF postMessage API, where the page's config has "exposesTcfApi":
+    true, answered as their extension answers it - see exposeTcf() below.
+    Their answers are built from the consent string their CMP returned, and
+    there is none: so ping says loaded, getTCData says tcloaded with no
+    tcString, and an addEventListener is held and never called, because
+    theirs calls one only once a string exists. No string is invented.
 
 */
 
@@ -138,6 +139,9 @@ function consentRRAmpConsent(mode) {
     let stored = false;
     let policyCount = 0;
     let built = 0;
+    // 'off' where the page did not ask for the TCF API, 'on' where this
+    // answers it, 'theirs' where a locator frame was already up.
+    let tcf = 'off';
     // The two services, held as they are constructed. Their element reaches
     // them through the doc service registry; this one does not have to, and a
     // registry walk is a shape of theirs that could change under it.
@@ -252,7 +256,11 @@ function consentRRAmpConsent(mode) {
             } catch ( ex ) {
             }
         }
-        return { id: id, policy: config.policy };
+        return {
+            id: id,
+            policy: config.policy,
+            tcf: config.exposesTcfApi === true,
+        };
     };
 
     /**************************************************************************/
@@ -459,6 +467,132 @@ function consentRRAmpConsent(mode) {
 
     /**************************************************************************/
 
+    // Their TCF postMessage answer, which their element puts up as it builds
+    // where the config says "exposesTcfApi": true. Read off their extension:
+    //
+    //   - nothing where a __tcfapiLocator frame is already up, so a page with
+    //     a CMP of its own keeps that one's answers. That is also why this
+    //     relay does not take shared/lib/relay.js: there is no __tcfapi here
+    //     for a page's relay to call, and a page that has one is a page
+    //     where this stays out.
+    //   - a message is taken as it arrives, ev.data, and never parsed: a call
+    //     sent as a string is not answered by theirs, so not here either.
+    //   - four commands, version 2 only, and a parameter only on
+    //     removeEventListener. Anything else gets no reply at all - theirs
+    //     logs it, and this says nothing.
+    //   - ping: their minimal return, with success left out as theirs does.
+    //   - getTCData: built from the consent string, metadata and shared data
+    //     their policy manager gives for the default policy - here none, so
+    //     no tcString - and tcfPolicyVersion 2 where none is set.
+    //   - addEventListener: held, numbered from 0, and called back only when
+    //     the policy changes to a new consent string. None comes.
+    //   - removeEventListener: success is whether that listener was held.
+    //
+    // The frame goes inside their element, hidden, as theirs does.
+    const tcfPing = ( ) => {
+        const metadata = consentInfo().consentMetadata;
+        return {
+            'gdprApplies': metadata ? metadata.gdprApplies : undefined,
+            'cmpLoaded': true,
+            'cmpStatus': 'loaded',
+            'tcfPolicyVersion': 2,
+        };
+    };
+
+    const tcfData = ( ) => {
+        const info = consentInfo();
+        const metadata = info.consentMetadata;
+        return {
+            'tcfPolicyVersion': typeof info.tcfPolicyVersion === 'number'
+                ? info.tcfPolicyVersion
+                : 2,
+            'gdprApplies': metadata ? metadata.gdprApplies : undefined,
+            'tcString': info.consentString,
+            'listenerId': undefined,
+            'cmpStatus': 'loaded',
+            'eventStatus': 'tcloaded',
+            'purposeOneTreatment': metadata ? metadata.purposeOne : undefined,
+            'additionalData': {
+                'additionalConsent': metadata
+                    ? metadata.additionalConsent
+                    : undefined,
+            },
+        };
+    };
+
+    const exposeTcf = element => {
+        if ( tcf !== 'off' ) { return tcf; }
+        try {
+            if ( w.frames.__tcfapiLocator ) { return 'theirs'; }
+        } catch ( ex ) {
+        }
+        const held = Object.create(null);
+        let next = 0;
+        const reply = (source, returnValue, callId, success) => {
+            if ( !source ) { return; }
+            try {
+                source.postMessage({
+                    '__tcfapiReturn': { returnValue, callId, success },
+                }, '*');
+            } catch ( ex ) {
+            }
+        };
+        const take = (call, source) => {
+            const { command, parameter, callId } = call;
+            switch ( command ) {
+            case 'ping':
+                reply(source, tcfPing(), callId);
+                break;
+            case 'getTCData':
+                reply(source, tcfData(), callId, true);
+                break;
+            case 'addEventListener':
+                if ( held[next] === undefined ) {
+                    held[next] = true;
+                    next += 1;
+                }
+                break;
+            case 'removeEventListener': {
+                const was = held[parameter] !== undefined;
+                if ( was ) { delete held[parameter]; }
+                reply(source, undefined, callId, was);
+                break;
+            }
+            }
+        };
+        try {
+            w.addEventListener('message', ev => {
+                const data = ev.data;
+                if ( !data || !data.__tcfapiCall ) { return; }
+                const call = data.__tcfapiCall;
+                // Theirs checks the call is an object and its command one of
+                // the four, to log what it refuses; the switch in take()
+                // answers nothing else either, and this logs nothing.
+                if ( call.parameter && call.command !== 'removeEventListener' ) {
+                    return;
+                }
+                if ( call.version != 2 ) { return; }
+                const source = ev.source;
+                // Theirs answers once its policy manager has, which is a
+                // promise away; so does this.
+                Promise.resolve().then(( ) => { take(call, source); });
+            });
+        } catch ( ex ) {
+            return 'off';
+        }
+        try {
+            const frame = doc.createElement('iframe');
+            frame.setAttribute('name', '__tcfapiLocator');
+            frame.setAttribute('aria-hidden', 'true');
+            frame.setAttribute('hidden', '');
+            element.appendChild(frame);
+        } catch ( ex ) {
+        }
+        return 'on';
+    };
+
+    /**************************************************************************/
+
     // Their element, with their own getConsentPolicy - null, so the consent
     // element does not wait on consent itself - and none of the rest: no
     // prompt, no iframe, no request. Their CSS is replaced with the one rule
@@ -488,6 +622,7 @@ function consentRRAmpConsent(mode) {
                 instanceId = read.id;
                 stored = writeRefusal(instanceId);
             }
+            if ( read.tcf ) { tcf = exposeTcf(this.element); }
             pagePolicy = pagePolicies(read.policy);
             if ( policyManager !== null ) {
                 policyManager.setLegacyConsentInstanceId(read.id);
@@ -593,6 +728,7 @@ function consentRRAmpConsent(mode) {
                             stored: stored,
                             policies: policyCount,
                             asked: built,
+                            tcf: tcf,
                         };
                     },
                 },

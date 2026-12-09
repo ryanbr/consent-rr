@@ -2867,6 +2867,12 @@ What goes in instead is their refusal, in their own vocabulary:
 - nothing requested: no `checkConsentHref` POST, no `promptUISrc` iframe, no
   `onUpdateHref` ping, and no anonymous page id minted for their check-consent
   url.
+- the TCF postMessage API where the page's config has `"exposesTcfApi": true`,
+  answered as their extension answers it: the `__tcfapiLocator` frame, then
+  `ping`, `getTCData`, `addEventListener` and `removeEventListener` at version 2.
+  Their answers come from the consent string their CMP returned, and there is
+  none, so `getTCData` says `tcloaded` with no `tcString` and a listener is
+  never called. Nothing is put up where a locator frame already is.
 
 `ampconsent-reject-unblock.js` is for a page that withholds content behind the
 default policy. It stores and reports the same refusal - what an ad request
@@ -2892,11 +2898,6 @@ real extension registers first, it wins and this resource does nothing.
 
 ### Deliberate gaps
 
-- **The TCF postMessage API.** A tenant with `"exposesTcfApi": true` gets an
-  iframe named `__tcfapiLocator` from their extension and `__tcfapiCall`
-  messages answered. Nothing here answers those, so an iframe that asks gets no
-  reply rather than a refusal. For the vendors that matters to, the iframe is an
-  ad frame uBlock Origin already stopped.
 - **Their vendors' check-consent endpoints** are left unblocked. A page names
   one with `<amp-consent type="...">` and their extension holds the url;
   nothing here asks for any of them, and a rule per vendor would be a second

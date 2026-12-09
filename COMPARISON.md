@@ -135,8 +135,8 @@ the same fixture as its sibling.
 | `zdconsent-accept` | 51.5 KB | `Optanon`, `OneTrust`, `OnetrustActiveGroups`, `OptanonActiveGroups`, `__tcfapi`, `__gpp` +2 more |
 | `consentmanager-reject` | 27.3 KB | `cmpmngr`, `__cmp`, `__uspapi`, `__tcfapi`, `wp_consent_type` |
 | `consentmanager-reject-unblock` | 27.3 KB | `cmpmngr`, `__cmp`, `__uspapi`, `__tcfapi`, `wp_consent_type` |
-| `ampconsent-reject` | 15.2 KB | `AMP` |
-| `ampconsent-reject-unblock` | 15.2 KB | `AMP` |
+| `ampconsent-reject` | 18.6 KB | `AMP` |
+| `ampconsent-reject-unblock` | 18.6 KB | `AMP` |
 | `iubenda-reject` | 40.8 KB | `__tcfapi`, `_cmp` |
 | `iubenda-reject-unblock` | 40.8 KB | `__tcfapi`, `_cmp` |
 | `iubenda-accept` | 40.8 KB | `__tcfapi`, `_cmp` |

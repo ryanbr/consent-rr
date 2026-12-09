@@ -131,13 +131,15 @@
 ! -----------------------------------------------------------------------------
 
 ! -----------------------------------------------------------------------------
-! WHAT THIS DOES NOT ANSWER YET: THE TCF POSTMESSAGE API.
+! THE TCF POSTMESSAGE API, WHERE THE PAGE ASKS FOR IT.
 !
-! A tenant with "exposesTcfApi": true in its consent config gets an iframe
-! named __tcfapiLocator from their extension, and vendor iframes send it
-! __tcfapiCall messages. Nothing here answers those, so an iframe that asks
-! gets no reply rather than a refusal. For the vendors that matters to, the
-! iframe is an ad frame that uBlock Origin has already stopped.
+! A tenant with "exposesTcfApi": true in its consent config gets the iframe
+! named __tcfapiLocator and __tcfapiCall messages answered, as their extension
+! does: ping, getTCData, addEventListener and removeEventListener, version 2.
+! Their answers are built from the consent string their CMP returned, and
+! there is none, so getTCData says tcloaded with no tcString and a listener is
+! never called - theirs calls one only once a string exists. Nothing is put up
+! where a locator frame already is.
 !
 ! THE RECORD IS WRITTEN WHERE THEIRS IS, which is not a cookie: AMP keeps it in
 ! localStorage under amp-store:<source origin>, base64 of

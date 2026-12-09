@@ -23,7 +23,10 @@ pointed at it. The notes below are the things that have actually gone wrong.
     page brought its own IAB stub relay as well, without going quiet where
     the stub has no relay. Every `__tcfapiCall`, `__gppCall` and
     `__uspapiCall` relay uses it - except sourcepoint's, which stays quiet
-    wherever a stub came first, as it did before this existed. A new relay
+    wherever a stub came first, as it did before this existed, and
+    ampconsent's, which puts up no `__tcfapi` for a page's relay to call
+    and, as AMP's own extension does, stays out wherever a locator frame is
+    already up. A new relay
     should use it and get a row in `test/relay.test.mjs`. GPP is checked on
     the command alone: the IAB GPP stub sends a version its own way.
 - `src/onetrust/lib/onetrust-core.js` - OneTrust's own API, cookies, banner

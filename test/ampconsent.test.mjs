@@ -665,6 +665,111 @@ describe('ampconsent, a publisher that already unblocks', ( ) => {
 
 /******************************************************************************/
 
+describe('ampconsent, the TCF API where the page asks for it', ( ) => {
+    const TCF_PAGE = PAGE.replace('"promptUI":"ui"}', '"promptUI":"ui","exposesTcfApi":true}');
+
+    // A vendor frame's call, at the window, with the source set on the event
+    // - jsdom will not take a stand-in window as one.
+    const ask = (w, data) => {
+        const replies = [];
+        const source = { postMessage: (message, origin) => {
+            replies.push({ message: JSON.parse(JSON.stringify(message, (k, v) =>
+                v === undefined ? '__undefined__' : v)), origin });
+        } };
+        const ev = new w.MessageEvent('message', { data });
+        Object.defineProperty(ev, 'source', { value: source });
+        w.dispatchEvent(ev);
+        return settle(10).then(( ) => replies);
+    };
+    const call = (command, extra = {}) => ({
+        __tcfapiCall: Object.assign({ command, version: 2, callId: 'c-' + command }, extra),
+    });
+    const U = '__undefined__';
+
+    const open = async (code = reject, html = TCF_PAGE) => {
+        const { w, amp } = boot(code, { html });
+        await amp.upgrade();
+        return w;
+    };
+
+    it('puts their locator frame up, hidden, inside their element', async ( ) => {
+        const w = await open();
+        const frames = w.document.querySelectorAll('iframe[name="__tcfapiLocator"]');
+        assert.equal(frames.length, 1);
+        assert.equal(frames[0].parentNode.id, 'consent');
+        assert.ok(frames[0].hasAttribute('hidden'));
+        assert.equal(w.ampConsentRR.state().tcf, 'on');
+    });
+
+    it('answers ping as theirs does, success left out', async ( ) => {
+        const w = await open();
+        const replies = await ask(w, call('ping'));
+        assert.deepEqual(replies, [ { origin: '*', message: { __tcfapiReturn: {
+            returnValue: { gdprApplies: U, cmpLoaded: true, cmpStatus: 'loaded',
+                tcfPolicyVersion: 2 },
+            callId: 'c-ping', success: U,
+        } } } ]);
+    });
+
+    it('answers getTCData with no consent string, because there is none', async ( ) => {
+        const w = await open();
+        const replies = await ask(w, call('getTCData'));
+        assert.deepEqual(replies, [ { origin: '*', message: { __tcfapiReturn: {
+            returnValue: {
+                tcfPolicyVersion: 2, gdprApplies: U, tcString: U, listenerId: U,
+                cmpStatus: 'loaded', eventStatus: 'tcloaded',
+                purposeOneTreatment: U, additionalData: { additionalConsent: U },
+            },
+            callId: 'c-getTCData', success: true,
+        } } } ]);
+    });
+
+    it('holds a listener without calling it, and says whether one was held', async ( ) => {
+        const w = await open();
+        assert.deepEqual(await ask(w, call('addEventListener')), []);
+        const removed = await ask(w, call('removeEventListener', { parameter: 0 }));
+        assert.equal(removed[0].message.__tcfapiReturn.success, true);
+        const again = await ask(w, call('removeEventListener', { parameter: 0 }));
+        assert.equal(again[0].message.__tcfapiReturn.success, false);
+    });
+
+    it('stays silent where theirs does', async ( ) => {
+        const w = await open();
+        for ( const data of [
+            call('ping', { version: 1 }),
+            call('getVendorList'),
+            call('getTCData', { parameter: [ 1 ] }),
+            JSON.stringify(call('ping')),
+            { __tcfapiCall: 'ping' },
+        ] ) {
+            assert.deepEqual(await ask(w, data), [], JSON.stringify(data));
+        }
+    });
+
+    it('puts up nothing where the page did not ask', async ( ) => {
+        const w = await open(reject, PAGE);
+        assert.equal(w.document.querySelector('iframe[name="__tcfapiLocator"]'), null);
+        assert.deepEqual(await ask(w, call('ping')), []);
+        assert.equal(w.ampConsentRR.state().tcf, 'off');
+    });
+
+    it('leaves a locator frame already up to whoever put it there', async ( ) => {
+        const html = TCF_PAGE.replace('<p id="content">',
+            '<iframe name="__tcfapiLocator"></iframe><p id="content">');
+        const w = await open(reject, html);
+        assert.equal(w.document.querySelectorAll('iframe[name="__tcfapiLocator"]').length, 1);
+        assert.deepEqual(await ask(w, call('ping')), []);
+        assert.equal(w.ampConsentRR.state().tcf, 'theirs');
+    });
+
+    it('answers the same refusal from the unblock resource', async ( ) => {
+        const w = await open(unblock);
+        const replies = await ask(w, call('getTCData'));
+        assert.equal(replies.length, 1);
+        assert.equal(replies[0].message.__tcfapiReturn.returnValue.tcString, U);
+    });
+});
+
 describe('ampconsent, the console line and the lists', ( ) => {
     it('says what it did', ( ) => {
         const { dom } = boot(reject);
@@ -733,7 +838,7 @@ describe('ampconsent, the console line and the lists', ( ) => {
     });
 
     it('is pinned at the version the package names', ( ) => {
-        assert.equal(versions.ampconsent, '1.0.1');
+        assert.equal(versions.ampconsent, '1.0.2');
         for ( const code of [ reject, unblock ] ) {
             const { dom } = boot(code);
             const line = dom.lines.find(t => t.includes('[consent-rr] ampconsent'));

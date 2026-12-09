@@ -2,7 +2,7 @@
   "name": "consent-rr",
   "version": "1.67.3",
   "resourceVersions": {
-    "ampconsent": "1.0.1",
+    "ampconsent": "1.0.2",
     "appconsent": "1.0.7",
     "civic": "1.4.3",
     "complianz": "1.1.0",
