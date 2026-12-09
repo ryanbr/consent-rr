@@ -23,12 +23,18 @@
     every tag parked behind a category is let go anyway.
 
     For sites that put the content itself behind a category and would otherwise
-    show a placeholder. Nothing is consented to: the cookies, the globals, TCF
-    and GPP all carry the same refusal onetrust-reject.js does. Un-parking a tag
-    is mechanical, and uBlock Origin still blocks whatever it asks for.
+    show a placeholder: the compatible one of the two, where onetrust-reject.js
+    is the strict one. What is stored and sent carries the same refusal
+    onetrust-reject.js does - the OptanonConsent cookie, TCF and GPP.
 
-    It cannot help where the page's own script reads OnetrustActiveGroups and
-    renders the placeholder itself - that decision is the site's, not the SDK's.
+    What the page itself reads says every category is active, because that is
+    what its own gates ask: OnetrustActiveGroups and OptanonActiveGroups, the
+    OneTrustLoaded, OptanonLoaded and OneTrustGroupsUpdated entries in
+    dataLayer, and the OneTrustGroupsUpdated event. So a tag manager keyed on
+    those - GTM's usual OneTrust triggers - fires its tags as it would after
+    an accept, and uBlock Origin's own lists are what stand between them and
+    the network. Where that matters more than the content, onetrust-reject.js
+    is the one to use.
 
     IAB TCF vendors are answered separately. See lib/onetrust-tcf.js.
 

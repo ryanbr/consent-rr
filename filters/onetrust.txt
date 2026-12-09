@@ -34,9 +34,11 @@
 
 ! -----------------------------------------------------------------------------
 ! Reject, but let the content through - for a site that parks an embed behind a
-! category and shows a placeholder instead. Consents to nothing: the cookies, the
-! globals, TCF and GPP all carry the same refusal. Un-parking a tag is mechanical,
-! and uBO still blocks whatever it asks for.
+! category and shows a placeholder instead. The compatible one, where the reject
+! rule above is the strict one: what is stored and sent - the OptanonConsent
+! cookie, TCF and GPP - carries the same refusal, but what the page reads says
+! yes, dataLayer included, so a tag manager on OneTrust's triggers fires its tags
+! and uBO's own lists are what stop them. Every parked tag is let go.
 !
 ! It also covers the other pattern, where the page's own script renders "please
 ! allow advertising cookies" from OptanonActiveGroups: the globals report every
