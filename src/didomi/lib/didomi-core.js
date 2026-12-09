@@ -57,15 +57,18 @@
     one recording the other answer - and not on every load, where a page
     that reloads on consent.changed would reload for ever.
 
-    What this version does NOT answer, deliberately, so a reader can tell:
-    IAB TCF. There is no __tcfapi, no euconsent-v2 and no addtl_consent, and
-    getUserStatus() reports an empty consent_string. A tenant whose tags wait
-    on the TCF API will still need an exception until didomi-tcf.js lands. A
-    wrong TC string is worse than none, because a vendor reads it as consent.
+    IAB TCF comes from didomi-tcf.js, and only where the page put up their
+    stub, which is how a tenant with IAB vendors says it has them. There the
+    TC string is stored as theirs stores it - under euconsent-v2, or the
+    config's cookies.iabCookieName, in the cookie and in localStorage - and
+    getUserStatus(), didomiState and getTCFVersion() report it. Elsewhere
+    there is none, and consent_string stays empty. No addtl_consent either
+    way: theirs writes one only for a tenant with Google's list switched on,
+    which is in the loader this replaces.
 
 */
 
-function consentRRDidomi(mode) {
+function consentRRDidomi(mode, tcfLayer) {
     const w = window;
     const doc = w.document;
 
@@ -87,6 +90,22 @@ function consentRRDidomi(mode) {
         return 'didomi_token';
     };
     const COOKIE = tokenName();
+
+    // Their IAB string's name, by the same rule: cookies.iabCookieName where
+    // set, euconsent-v2 otherwise.
+    const iabName = ( ) => {
+        try {
+            const config = w.didomiConfig;
+            const name = config && config.cookies &&
+                config.cookies.iabCookieName;
+            if ( typeof name === 'string' && name !== '' ) { return name; }
+        } catch(ex) {
+        }
+        return 'euconsent-v2';
+    };
+    const IAB_COOKIE = iabName();
+    // The TC string, where the TCF layer answers; empty where it does not.
+    let tcString = '';
     // 13 months, which is the retention their own configuration defaults to.
     const DAYS = 396;
 
@@ -192,8 +211,8 @@ function consentRRDidomi(mode) {
             purposes: { enabled: enabledIds(), disabled: disabledIds() },
             vendors_li: { enabled: [], disabled: [] },
             purposes_li: { enabled: enabledIds(), disabled: disabledIds() },
-            // null where no TCF version applies, which is this resource's
-            // position until didomi-tcf.js exists.
+            // Theirs writes its TCF version here, 2; null where no TC string
+            // is written beside it, which is set once the layer has answered.
             version: null,
         };
     };
@@ -250,11 +269,12 @@ function consentRRDidomi(mode) {
     // here. A cookie on a public suffix is refused by the browser without a
     // word, so the shortest registrable name that the browser accepts is the
     // one to use - the same walk the other resources here make.
-    const writeRecord = ( ) => {
-        const value = encoded();
+    const writeRecord = ( ) => store(COOKIE, encoded());
+
+    const store = (name, value) => {
         if ( value === '' ) { return false; }
         try {
-            w.localStorage.setItem(COOKIE, value);
+            w.localStorage.setItem(name, value);
         } catch(ex) {
         }
         const when = new Date();
@@ -273,16 +293,16 @@ function consentRRDidomi(mode) {
         for ( let i = parts.length - 2; i >= 0; i -= 1 ) {
             const domain = parts.slice(i).join('.');
             try {
-                doc.cookie = COOKIE + '=' + value + tail + '; domain=.' + domain;
-                if ( readCookie(COOKIE) === value ) { return true; }
+                doc.cookie = name + '=' + value + tail + '; domain=.' + domain;
+                if ( readCookie(name) === value ) { return true; }
             } catch(ex) {
             }
         }
         try {
-            doc.cookie = COOKIE + '=' + value + tail;
+            doc.cookie = name + '=' + value + tail;
         } catch(ex) {
         }
-        return readCookie(COOKIE) === value;
+        return readCookie(name) === value;
     };
 
     /**************************************************************************/
@@ -301,7 +321,7 @@ function consentRRDidomi(mode) {
             // Empty until didomi-tcf.js: there is no TC string here, and
             // inventing one would tell every vendor on the page it may
             // proceed.
-            didomiIABConsent: '',
+            didomiIABConsent: tcString,
             didomiVendorsConsent: '',
             didomiVendorsConsentUnknown: '',
             didomiVendorsConsentDenied: '',
@@ -371,7 +391,7 @@ function consentRRDidomi(mode) {
             user_id: record.user_id,
             created: record.created,
             updated: record.updated,
-            consent_string: '',
+            consent_string: tcString,
             addtl_consent: '',
         };
     };
@@ -487,7 +507,9 @@ function consentRRDidomi(mode) {
         return {};
     };
     api.getTranslatedText = text => text;
-    api.getTCFVersion = ( ) => null;
+    // Theirs answers 2.2, the version their encoder writes; null where no
+    // string was written, so a page does not go looking for one.
+    api.getTCFVersion = ( ) => tcString !== '' ? 2.2 : null;
     api.getObservableOnUserConsentStatusForVendor = ( ) => ({
         subscribe: noop,
         unsubscribe: noop,
@@ -644,6 +666,26 @@ function consentRRDidomi(mode) {
         return;
     }
 
+    // Up before anything is published, so didomiState carries the string
+    // and a didomiOnReady callback that calls __tcfapi is answered.
+    let tcf = 'off';
+    if ( typeof tcfLayer === 'function' ) {
+        try {
+            let prior = readCookie(IAB_COOKIE);
+            if ( prior === undefined ) {
+                prior = w.localStorage.getItem(IAB_COOKIE);
+            }
+            const layer = tcfLayer(accept, prior);
+            tcf = layer.install();
+            if ( tcf === 'on' ) {
+                tcString = layer.tcString;
+                record.version = 2;
+                store(IAB_COOKIE, tcString);
+            }
+        } catch(ex) {
+        }
+    }
+
     decidedHere = hadAnswer() === false;
     const wrote = writeRecord();
     publishState('didomi-ready');
@@ -664,5 +706,5 @@ function consentRRDidomi(mode) {
         ' ready=' + readyCount +
         ' listeners=' + listenerCount +
         ' decision=' + (decidedHere ? 'new' : 'had') +
-        ' tcf=absent');
+        ' tcf=' + tcf);
 }

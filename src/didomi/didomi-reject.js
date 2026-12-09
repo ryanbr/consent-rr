@@ -14,5 +14,6 @@
 (function() {
     'use strict';
     // @include lib/didomi-core.js
-    consentRRDidomi('reject');
+    // @include lib/didomi-tcf.js
+    consentRRDidomi('reject', consentRRDidomiTcf);
 })();

@@ -36,17 +36,22 @@
 ||sdk.privacy-center.org/sdk/*/modern/ui-web-*.js$script,redirect=noopjs
 
 ! -----------------------------------------------------------------------------
-! WHAT THIS DOES NOT ANSWER YET: IAB TCF.
+! IAB TCF: WHERE THE PAGE PUT UP THEIR STUB.
 !
-! There is no __tcfapi, no euconsent-v2 cookie and no addtl_consent, and
-! getUserStatus() reports an empty consent_string. A tenant whose tags wait on
-! the TCF API rather than on Didomi's own purpose read will still need an
-! exception until didomi-tcf.js lands.
+! A tenant with IAB vendors serves Didomi's snippet, which puts up the
+! standard __tcfapi stub before their loader and queues every call into
+! __tcfapiBuffer. With the loader replaced nothing replays that queue, so
+! the resource does: it answers in place of the stub, drains the buffer,
+! and stores the TC string as their SDK does - euconsent-v2, or the
+! config's cookies.iabCookieName - in the cookie and in localStorage.
+! didomi-reject refuses in the string, consent and legitimate interest
+! both; didomi-accept grants. cmpId 7, their own, or a tenant's own
+! vendors.iab.cmpId where the page's didomiConfig sets one.
 !
-! That is deliberate rather than unfinished: a TC string this resource invented
-! would be read by every vendor on the page as consent, which is worse than
-! answering nothing. onetrust, osano, usercentrics and pubtech each grew their
-! TCF module after the core had been in the field.
+! Where there is no stub there is no TCF from here: that tenant has no IAB
+! vendors. A __tcfapi that is not their stub is another CMP's, and is left
+! alone - the console line says tcf=theirs. No addtl_consent: theirs writes
+! one only where Google's list is switched on, in the loader replaced.
 ! -----------------------------------------------------------------------------
 
 ! -----------------------------------------------------------------------------
@@ -61,6 +66,6 @@
 ! To see it work: the console line names the mode, whether their token was
 ! written, and how many queued callbacks were drained -
 !
-!   [consent-rr] didomi-reject 1.0.0 purposes=none token=written ready=1
-!                listeners=2 tcf=absent
+!   [consent-rr] didomi-reject 1.0.2 purposes=none token=written ready=1
+!                listeners=2 decision=new tcf=on
 ! -----------------------------------------------------------------------------

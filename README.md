@@ -38,8 +38,8 @@ Control**, **Cookiebot**, **Securiti**, **Transcend**, **Usercentrics**,
 | `pubtech-reject.js` | PubTech CMP: no banner, their publisher-cookie string with every choice off, and `__tcfapi` answering a refusal the IAB's own library agrees is one. |
 | `usercentrics-accept.js` | Usercentrics, granting - for a wall that keeps the page shut until the answer is yes. Every service the record already names is consented to, and their Google consent mode is granted. A first visit grants nothing, because the service ids come from the settings payload this never fetches; on a TCF tenant the TC string still refuses, for the same reason. |
 | `usercentrics-reject.js` | Usercentrics: no banner, and no service consented in the record their own blocker reads - which leaves that blocker in place, blocking by it. A service a returning visitor had accepted is revoked by name. |
-| `didomi-reject.js` | Didomi: no banner, their own token with nothing consented - in the cookie and in localStorage, as their storage service writes both - and the three events their own refusal emits, in their order. No `__tcfapi` yet. |
-| `didomi-accept.js` | Didomi, granting: every purpose they define consented, plus any the tenant named in `didomiConfig`. Content a site gates on its own purpose read is shown. Still no TC string, so IAB vendors are not told anything. |
+| `didomi-reject.js` | Didomi: no banner, their own token with nothing consented - in the cookie and in localStorage, as their storage service writes both - and the three events their own refusal emits, in their order. Where the page put up their IAB stub, `__tcfapi` answers in its place with a refusal. |
+| `didomi-accept.js` | Didomi, granting: every purpose they define consented, plus any the tenant named in `didomiConfig`. Content a site gates on its own purpose read is shown. Where the page put up their IAB stub, `__tcfapi` answers with a TC string that grants. |
 | `complianz-reject.js` | Complianz (WordPress): their own refusal written per category under the site's own cookie prefix, with their policy id kept so the next page does not wipe it, and the tags their blocker parked left parked. |
 | `complianz-accept.js` | Complianz, granting: every category consented, and the elements their blocker rewrote to `data-src-cmplz` put back - script, iframe, image and stylesheet - with their content notice removed. |
 | `zdconsent-reject.js` | Ziff Davis (mashable.com, speedtest.net, askmen.com): their own Deny All record, the OneTrust record underneath that their script actually reads, and the queued work a page waits on run - which blocking the file outright leaves unrun. |
@@ -1392,14 +1392,28 @@ of the tenant. OneTrust's category ids have to be harvested from the page's
 own parked nodes; these do not. A tenant's own additions are read from
 `didomiConfig.app.customPurposes`, the only place they can be known from.
 
-**No IAB TCF yet, and that is deliberate.** There is no `__tcfapi`, no
-`euconsent-v2`, no `addtl_consent`, and `getUserStatus()` reports an empty
-`consent_string`. A tenant whose tags wait on the TCF API rather than on
-Didomi's own purpose read will still need an exception until `didomi-tcf.js`
-lands. A TC string invented here would be read by every vendor on the page as
-consent, which is worse than answering nothing - and onetrust, osano,
-usercentrics and pubtech each grew their TCF module after the core had field
-time.
+**IAB TCF where the page put up their stub.** A tenant with IAB vendors
+serves Didomi's snippet, which puts up the standard `__tcfapi` stub before
+their loader and queues every call into `__tcfapiBuffer`; with the loader
+replaced nothing would ever replay that queue, and every ad tag waits. So the
+resource answers in place of that stub, drains the buffer, and stores the TC
+string as theirs does - `euconsent-v2`, or `cookies.iabCookieName` - with
+`getUserStatus().consent_string`, `didomiState.didomiIABConsent` and
+`getTCFVersion()` reporting it. Reject refuses consent and legitimate interest
+both, as the token beside it does; accept grants. cmpId 7, theirs - or a
+tenant's own `vendors.iab.cmpId`, where the page's `didomiConfig` has one.
+
+Their stub's buffer labels its fields by position rather than meaning, so a
+page's `__tcfapi('removeEventListener', 2, cb, id)` is parked as
+`{ parameter: 2, version: id }` while a call their listener forwarded is
+parked as named. Their SDK tells the two apart by whether the callback
+mentions `postMessage`, and so does this.
+
+Where there is no stub there is no TCF: that tenant has no IAB vendors, and
+a TC string nobody asked for would only be one more thing to be wrong. A
+`__tcfapi` that is not their stub belongs to another CMP and is left alone.
+No `addtl_consent` either way - theirs writes one only where Google's list is
+switched on, which is in the loader this replaces.
 
 ## Usercentrics
 

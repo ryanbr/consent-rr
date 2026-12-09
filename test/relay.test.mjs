@@ -34,7 +34,7 @@ import { loadResources, settle } from './helpers.mjs';
 // The IAB stub's shape, written for this test: a queue, and a relay that
 // listens on the window without capturing, passes the call to whatever
 // window.<api> is when it arrives, and posts the answer back to the frame.
-const stub = (api, { relay = true, marker = '' } = {}) => '(function() {' +
+const stub = (api, { relay = true, marker = '', flagged = false } = {}) => '(function() {' +
     ' var queue = [];' +
     (marker !== '' ? ' window.' + api + 'Manager = "' + marker + '";' : '') +
     ' window.' + api + ' = function() {' +
@@ -42,6 +42,8 @@ const stub = (api, { relay = true, marker = '' } = {}) => '(function() {' +
     '  if ( args.length === 0 ) { return queue; }' +
     '  queue.push(args);' +
     ' };' +
+    // Didomi's snippet marks its stub, and theirs is what that layer answers.
+    (flagged ? ' window.' + api + '.stub = true;' : '') +
     (relay
         ? ' window.addEventListener("message", function(e) {' +
           '  var data = e.data, json = typeof data === "string";' +
@@ -91,6 +93,9 @@ const CASES = [
     // TCF stub beside. With no GPP stub there is nothing of theirs to answer.
     { resource: 'usercentrics-reject.js', api: '__gpp', command: 'ping', version: '1.1',
         before: 'window.__tcfapi = function() {};', needsStub: true },
+    // Didomi answers TCF only in place of their own stub, which says so.
+    { resource: 'didomi-reject.js', api: '__tcfapi', command: 'ping', version: 2,
+        flagged: true, needsStub: true },
 ];
 
 let resources;
@@ -140,18 +145,18 @@ for ( const testCase of CASES ) {
     describe(testCase.resource + ', ' + testCase.api + ' to a framed vendor', ( ) => {
         it('answers once where the page has the IAB stub and its relay', async ( ) => {
             assert.deepEqual(await ask(testCase, '<script>' +
-                stub(testCase.api, { marker: testCase.marker }) + '</script>'), [ 7 ]);
+                stub(testCase.api, { marker: testCase.marker, flagged: testCase.flagged }) + '</script>'), [ 7 ]);
         });
 
         it('answers once for a call sent as a string, as most are', async ( ) => {
             assert.deepEqual(await ask(testCase, '<script>' +
-                stub(testCase.api, { marker: testCase.marker }) + '</script>',
+                stub(testCase.api, { marker: testCase.marker, flagged: testCase.flagged }) + '</script>',
                 { asString: true }), [ 7 ]);
         });
 
         it('still answers where the stub keeps a queue and no relay', async ( ) => {
             assert.deepEqual(await ask(testCase, '<script>' +
-                stub(testCase.api, { relay: false, marker: testCase.marker }) +
+                stub(testCase.api, { relay: false, marker: testCase.marker, flagged: testCase.flagged }) +
                 '</script>'), [ 7 ]);
         });
 

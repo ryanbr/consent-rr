@@ -227,7 +227,7 @@ describe('didomi-reject', ( ) => {
         assert.ok(out[0].includes('didomi-reject ' + versions.didomi), out[0]);
         assert.ok(out[0].includes('purposes=none'), out[0]);
         assert.ok(out[0].includes('token=written'), out[0]);
-        assert.ok(out[0].includes('tcf=absent'), out[0]);
+        assert.ok(out[0].includes('tcf=off'), out[0]);
     });
 });
 
@@ -451,6 +451,238 @@ describe('didomi, a visit that is not the first', ( ) => {
     });
 });
 
+// Their snippet's stub, as a tenant with IAB vendors serves it - from
+// marmiton.org's page, the loader's own insertion left off. The labels its
+// buffer uses are by position: see didomi-tcf.js.
+const THEIR_STUB = '(function(){function a(e){if(!window.frames[e]){if(document.body&&document.body.firstChild){var t=document.body;var n=document.createElement("iframe");n.style.display="none";n.name=e;n.title=e;t.insertBefore(n,t.firstChild)}' +
+    'else{setTimeout(function(){a(e)},5)}}}function e(n,r,o,c,s){function e(e,t,n,a){if(typeof n!=="function"){return}if(!window[r]){window[r]=[]}var i=false;if(s){i=s(e,t,n)}if(!i){window[r].push({command:e,parameter:t,callback:n,version:a})}}e.stub=true;function t(a){if(!window[n]||window[n].stub!==true){return}if(!a.data){return}' +
+    'var i=typeof a.data==="string";var e;try{e=i?JSON.parse(a.data):a.data}catch(t){return}if(e[o]){var r=e[o];window[n](r.command,r.parameter,function(e,t){var n={};n[c]={returnValue:e,success:t,callId:r.callId};a.source.postMessage(i?JSON.stringify(n):n,"*")},r.version)}}' +
+    'if(typeof window[n]!=="function"){window[n]=e;if(window.addEventListener){window.addEventListener("message",t,false)}else{window.attachEvent("onmessage",t)}}}e("__tcfapi","__tcfapiBuffer","__tcfapiCall","__tcfapiReturn");a("__tcfapiLocator");})();';
+
+// The core segment's fields, by the IAB layout.
+const decode = text => {
+    const B64 = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_';
+    let bits = '';
+    for ( const c of text.split('.')[0] ) {
+        bits += B64.indexOf(c).toString(2).padStart(6, '0');
+    }
+    const n = (at, width) => parseInt(bits.substr(at, width), 2);
+    return {
+        version: n(0, 6), cmpId: n(78, 12), cmpVersion: n(90, 12),
+        consentScreen: n(102, 6), listVersion: n(120, 12), policy: n(132, 6),
+        specialFeatures: bits.substr(140, 12), purposes: bits.substr(152, 24),
+        purposesLi: bits.substr(176, 24), maxVendor: n(213, 16),
+        // Right after an empty vendor consent section: 16 bits and a 0.
+        maxVendorLi: n(230, 16),
+    };
+};
+
+describe('didomi, the TCF API where the page put up their stub', ( ) => {
+    const withStub = (which, extra) => boot(which, {
+        before: w_ => {
+            w_.eval(THEIR_STUB);
+            if ( typeof extra === 'function' ) { extra(w_); }
+        },
+    });
+
+    it('puts up none where the page has no stub', ( ) => {
+        let out;
+        const w = boot(reject, { before: w_ => { out = lines(w_); } });
+        assert.equal(w.__tcfapi, undefined);
+        assert.equal(cookies(w).get('euconsent-v2'), undefined);
+        assert.equal(w.Didomi.getTCFVersion(), null);
+        assert.ok(out[0].endsWith(' tcf=off'), out[0]);
+    });
+
+    it('leaves a __tcfapi that is not their stub alone', ( ) => {
+        let out;
+        const other = function() {};
+        const w = boot(reject, { before: w_ => {
+            out = lines(w_);
+            w_.__tcfapi = other;
+        } });
+        assert.equal(w.__tcfapi, other);
+        assert.equal(w.didomiState.didomiIABConsent, '');
+        assert.ok(out[0].endsWith(' tcf=theirs'), out[0]);
+    });
+
+    it('answers what their stub parked, as their SDK would', ( ) => {
+        const got = [];
+        let out;
+        const w = withStub(reject, w_ => {
+            out = lines(w_);
+            w_.__tcfapi('getTCData', 2, (data, ok) => got.push([ data, ok ]));
+            w_.__tcfapi('ping', 2, (data, ok) => got.push([ data, ok ]));
+        });
+        assert.equal(got.length, 2);
+        const [ [ data, ok ], [ ping ] ] = got;
+        assert.equal(ok, true);
+        assert.equal(data.gdprApplies, true);
+        assert.equal(data.eventStatus, 'tcloaded');
+        assert.equal(data.cmpId, 7);
+        assert.equal(ping.cmpLoaded, true);
+        assert.equal(ping.cmpId, 7);
+        assert.equal(w.__tcfapiBuffer.length, 0, 'drained');
+        assert.notEqual(w.__tcfapi.stub, true, 'theirs replaced');
+        assert.ok(out[0].endsWith(' tcf=on'), out[0]);
+    });
+
+    // A direct call parks its version under parameter and its parameter
+    // under version; a call their own listener forwarded parks them as
+    // named. Either way the listener id has to reach removeEventListener.
+    it('reads a parked call\'s parameter from where their stub put it', async ( ) => {
+        const removed = [];
+        let w;
+        // Listeners 1, 2 and 3; then 3 is removed twice, which only the right
+        // reading answers true and then false. Read the wrong way round, the
+        // version 2 removes listener 2 instead.
+        w = withStub(reject, w_ => {
+            w_.__tcfapi('addEventListener', 2, ( ) => {});
+            w_.__tcfapi('addEventListener', 2, ( ) => {});
+            w_.__tcfapi('addEventListener', 2, ( ) => {});
+            w_.__tcfapi('removeEventListener', 2, ok => removed.push(ok), 3);
+            // Framed, through their listener, while the stub is still up.
+            const frame = w_.frames.__tcfapiLocator;
+            frame.addEventListener('message', ev => {
+                const data = JSON.parse(ev.data).__tcfapiReturn;
+                removed.push([ data.callId, data.returnValue ]);
+            });
+            w_.dispatchEvent(new w_.MessageEvent('message', {
+                data: JSON.stringify({ __tcfapiCall: {
+                    command: 'removeEventListener', version: 2,
+                    parameter: 3, callId: 'x',
+                } }),
+                source: frame,
+            }));
+        });
+        await settle(30);
+        assert.deepEqual(removed, [ true, [ 'x', false ] ]);
+        w.__tcfapi('removeEventListener', 2, ok => removed.push(ok), 2);
+        assert.equal(removed[2], true, 'listener 2 untouched');
+    });
+
+    it('answers a framed vendor once, after their stub is gone', async ( ) => {
+        const w = withStub(reject);
+        const frame = w.frames.__tcfapiLocator;
+        const replies = [];
+        frame.addEventListener('message', ev => {
+            replies.push(JSON.parse(ev.data).__tcfapiReturn);
+        });
+        w.dispatchEvent(new w.MessageEvent('message', {
+            data: JSON.stringify({ __tcfapiCall: {
+                command: 'getTCData', version: 2, callId: 9,
+            } }),
+            origin: 'https://www.20minutos.es',
+            source: frame,
+        }));
+        await settle(30);
+        assert.equal(replies.length, 1);
+        assert.equal(replies[0].callId, 9);
+        assert.equal(replies[0].returnValue.tcString, w.Didomi.getUserStatus().consent_string);
+    });
+
+    it('refuses in the string, consent and legitimate interest both', ( ) => {
+        const w = withStub(reject);
+        const tc = decode(w.didomiState.didomiIABConsent);
+        assert.equal(tc.version, 2);
+        assert.equal(tc.cmpId, 7);
+        assert.equal(tc.cmpVersion, 1);
+        assert.equal(tc.consentScreen, 1);
+        assert.equal(tc.listVersion, 188);
+        assert.equal(tc.policy, 5);
+        assert.equal(tc.purposes, '0'.repeat(24));
+        assert.equal(tc.purposesLi, '0'.repeat(24));
+        assert.equal(tc.specialFeatures, '0'.repeat(12));
+        assert.equal(tc.maxVendor, 0);
+        assert.equal(tc.maxVendorLi, 0);
+        let data;
+        w.__tcfapi('getTCData', 2, d => { data = d; });
+        assert.equal(Object.keys(data.vendor.legitimateInterests).length, 0);
+    });
+
+    it('grants in the string under the accept resource', ( ) => {
+        const w = withStub(accept);
+        const tc = decode(w.didomiState.didomiIABConsent);
+        assert.equal(tc.purposes, '1'.repeat(11) + '0'.repeat(13));
+        assert.equal(tc.purposesLi, '01000011111' + '0'.repeat(13));
+        assert.equal(tc.specialFeatures, '11' + '0'.repeat(10));
+        assert.equal(tc.maxVendor, 2000);
+        let data;
+        w.__tcfapi('getTCData', 2, d => { data = d; });
+        assert.equal(data.vendor.consents[755], true);
+        assert.equal(data.purpose.consents[1], true);
+    });
+
+    it('stores the string where theirs does, and reports it', ( ) => {
+        const w = withStub(reject);
+        const tc = w.didomiState.didomiIABConsent;
+        assert.match(tc, /^C[\w-]+\.[\w-]+$/);
+        assert.equal(cookies(w).get('euconsent-v2'), tc);
+        assert.equal(w.localStorage.getItem('euconsent-v2'), tc);
+        assert.equal(w.Didomi.getUserStatus().consent_string, tc);
+        assert.equal(w.Didomi.getTCFVersion(), 2.2);
+        assert.equal(token(w).version, 2, 'their token says which TCF');
+        assert.equal(token(boot(reject)).version, null, 'and none without');
+        assert.ok(w.dataLayer.every(item => item.didomiIABConsent === tc));
+    });
+
+    // Theirs: vendors.iab.cmpId off the config's website and app blocks,
+    // their default 7 only where neither has one.
+    it('writes the tenant\'s own CMP id where the page configured one', ( ) => {
+        const id = config => {
+            const w = withStub(reject, w_ => { w_.didomiConfig = config; });
+            let ping;
+            w.__tcfapi('ping', 2, p => { ping = p; });
+            assert.equal(ping.cmpId, decode(w.didomiState.didomiIABConsent).cmpId);
+            return ping.cmpId;
+        };
+        assert.equal(id({ app: { vendors: { iab: { cmpId: 300 } } } }), 300);
+        assert.equal(id({ website: { vendors: { iab: { cmpId: 301 } } } }), 301);
+        assert.equal(id({ website: { vendors: { iab: { cmpId: 301 } } },
+            app: { vendors: { iab: { cmpId: 300 } } } }), 300);
+        assert.equal(id({ app: { vendors: { iab: { cmpId: '300' } } } }), 7);
+        assert.equal(id({ app: { vendors: { iab: { cmpId: 5000 } } } }), 7);
+    });
+
+    it('stores it under the name the page configured', ( ) => {
+        const w = withStub(reject, w_ => {
+            w_.didomiConfig = { cookies: { iabCookieName: 'site_tcf' } };
+        });
+        assert.equal(cookies(w).get('euconsent-v2'), undefined);
+        assert.equal(cookies(w).get('site_tcf'), w.didomiState.didomiIABConsent);
+    });
+
+    it('keeps the list version the visitor\'s own string carries', ( ) => {
+        const first = withStub(reject).didomiState.didomiIABConsent;
+        // The same string with version 201 at bit 120: 6 bits per character,
+        // so characters 20 to 22.
+        const B64 = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_';
+        let bits = '';
+        for ( const c of first.split('.')[0] ) {
+            bits += B64.indexOf(c).toString(2).padStart(6, '0');
+        }
+        bits = bits.slice(0, 120) + (201).toString(2).padStart(12, '0') + bits.slice(132);
+        let prior = '';
+        for ( let i = 0; i < bits.length; i += 6 ) {
+            prior += B64.charAt(parseInt(bits.substr(i, 6), 2));
+        }
+        const w = withStub(reject, w_ => {
+            w_.document.cookie = 'euconsent-v2=' + prior + '; path=/';
+        });
+        assert.equal(decode(w.didomiState.didomiIABConsent).listVersion, 201);
+    });
+
+    it('is up for a didomiOnReady callback that asks for it', ( ) => {
+        let tc;
+        withStub(reject, w_ => {
+            w_.didomiOnReady = [ ( ) => {
+                w_.__tcfapi('getTCData', 2, data => { tc = data.tcString; });
+            } ];
+        });
+        assert.match(String(tc), /^C/);
+    });
+});
+
 describe('filters, didomi', ( ) => {
     it('redirects their loader to the reject resource', ( ) => {
         assert.match(
@@ -464,8 +696,8 @@ describe('filters, didomi', ( ) => {
         assert.match(filtersText, /modern\/ui-web-\*\.js\$script,redirect=noopjs/);
     });
 
-    it('says in the list that TCF is not answered yet', ( ) => {
-        // A reader has to be able to tell a deliberate gap from an oversight.
-        assert.match(filtersText, /WHAT THIS DOES NOT ANSWER YET: IAB TCF/);
+    it('says in the list where TCF is answered', ( ) => {
+        assert.match(filtersText, /IAB TCF: WHERE THE PAGE PUT UP THEIR STUB/);
+        assert.doesNotMatch(filtersText, /WHAT THIS DOES NOT ANSWER YET: IAB TCF/);
     });
 });
