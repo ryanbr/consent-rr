@@ -396,20 +396,84 @@ function consentRRConsentManager(mode, installTcf) {
     if ( reviveAll ) {
         consentRRDeferred(w, doc, revive, NAME + ' ' + VERSION);
     }
+    const WP_CATEGORIES = [
+        'functional', 'preferences', 'statistics',
+        'statistics-anonymous', 'marketing',
+    ];
+    const WP_HOOK = 'wp_fallback_consent_type';
     let told = 0;
+    let delivered = false;
+    const tell = ( ) => {
+        let api;
+        try {
+            api = w.wp_set_consent;
+        } catch ( ex ) {
+            return false;
+        }
+        if ( typeof api !== 'function' ) { return false; }
+        delivered = true;
+        for ( const category of WP_CATEGORIES ) {
+            try {
+                api(category, 'deny');
+                told += 1;
+            } catch ( ex ) {
+            }
+        }
+        return true;
+    };
+    let hooked = false;
+    const tellLate = ( ) => {
+        if ( delivered || tell() === false ) { return; }
+        if ( typeof console === 'object' && typeof console.info === 'function' ) {
+            console.info('[consent-rr] ' + NAME + ' ' + VERSION +
+                ' told=' + told + ' deferred');
+        }
+    };
     try {
         w.wp_consent_type = 'optout';
         fireDocument('wp_consent_type_defined');
-        if ( typeof w.wp_set_consent === 'function' ) {
-            for ( const category of [
-                'functional', 'preferences', 'statistics',
-                'statistics-anonymous', 'marketing',
-            ] ) {
-                w.wp_set_consent(category, 'deny');
-                told += 1;
-            }
-        }
     } catch ( ex ) {
+    }
+    if ( tell() === false ) {
+        try {
+            if ( Object.getOwnPropertyDescriptor(w, WP_HOOK) === undefined ) {
+                let held;
+                Object.defineProperty(w, WP_HOOK, {
+                    configurable: true,
+                    enumerable: true,
+                    get: function() { return held; },
+                    set: function(value) {
+                        held = value;
+                        try {
+                            Object.defineProperty(w, WP_HOOK, {
+                                value: value,
+                                writable: true,
+                                enumerable: true,
+                                configurable: true,
+                            });
+                        } catch ( ex ) {
+                        }
+                        tellLate();
+                    },
+                });
+                hooked = true;
+            }
+        } catch ( ex ) {
+        }
+        try {
+            doc.addEventListener('DOMContentLoaded', tellLate, { once: true });
+            w.addEventListener('load', ( ) => {
+                tellLate();
+                try {
+                    const own = Object.getOwnPropertyDescriptor(w, WP_HOOK);
+                    if ( hooked && own !== undefined && own.set !== undefined ) {
+                        delete w[WP_HOOK];
+                    }
+                } catch ( ex ) {
+                }
+            }, { once: true });
+        } catch ( ex ) {
+        }
     }
     const data = cmpData();
     for ( const type of [ 'cmpready', 'consent' ] ) {
@@ -424,7 +488,7 @@ function consentRRConsentManager(mode, installTcf) {
             ' tcf=' + tcf +
             ' freed=' + revived +
             ' events=' + events +
-            ' told=' + told +
+            ' told=' + (delivered ? told : 'waiting') +
             ' banner=none crossdomain=none tracking=none'
         );
     }

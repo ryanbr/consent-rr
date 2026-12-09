@@ -539,20 +539,115 @@ function consentRRConsentManager(mode, installTcf) {
 
     // Their WordPress Consent API bridge: the type at the document, the
     // global next to it, and a call per category where the site has one.
+    //
+    // "Where the site has one" is never at document_start, and the type on
+    // its own is a yes. The API's own reader, wp-consent-api.js 2.1.0:
+    //
+    //     } else if (consent_type.indexOf('optout') !== -1 &&
+    //                cookie_value === '') {
+    //         //if it's opt out and no cookie is set we should also
+    //         //return true
+    //
+    // so with 'optout' set and the deny calls never made, every plugin that
+    // asks wp_has_consent('marketing') is told yes. The calls were made only
+    // where wp_set_consent existed when this ran - and WordPress enqueues
+    // wp-consent-api.js in the footer, so it never did.
+    //
+    // The calls go in the moment their file arrives instead, before the
+    // plugins that depend on it run: function declarations are hoisted, so
+    // wp_set_consent already exists when their file's first statement,
+    //
+    //     window.wp_fallback_consent_type = consent_api.consent_type;
+    //
+    // assigns the global this watches - in the minified build as well.
+    // DOMContentLoaded and load are there behind it, for a build that does
+    // not start that way.
+    const WP_CATEGORIES = [
+        'functional', 'preferences', 'statistics',
+        'statistics-anonymous', 'marketing',
+    ];
+    const WP_HOOK = 'wp_fallback_consent_type';
     let told = 0;
+    let delivered = false;
+    // Once only: the first call below runs before anything is delivered,
+    // and every later one comes through tellLate, which checks first.
+    const tell = ( ) => {
+        let api;
+        try {
+            api = w.wp_set_consent;
+        } catch ( ex ) {
+            return false;
+        }
+        if ( typeof api !== 'function' ) { return false; }
+        delivered = true;
+        for ( const category of WP_CATEGORIES ) {
+            try {
+                api(category, 'deny');
+                told += 1;
+            } catch ( ex ) {
+            }
+        }
+        return true;
+    };
+    let hooked = false;
+    const tellLate = ( ) => {
+        if ( delivered || tell() === false ) { return; }
+        if ( typeof console === 'object' && typeof console.info === 'function' ) {
+            console.info('[consent-rr] ' + NAME + ' ' + VERSION +
+                ' told=' + told + ' deferred');
+        }
+    };
     try {
         w.wp_consent_type = 'optout';
         fireDocument('wp_consent_type_defined');
-        if ( typeof w.wp_set_consent === 'function' ) {
-            for ( const category of [
-                'functional', 'preferences', 'statistics',
-                'statistics-anonymous', 'marketing',
-            ] ) {
-                w.wp_set_consent(category, 'deny');
-                told += 1;
-            }
-        }
     } catch ( ex ) {
+    }
+    if ( tell() === false ) {
+        // Only where their file has not run: a value already there means
+        // it has, and then wp_set_consent would have been found above.
+        try {
+            if ( Object.getOwnPropertyDescriptor(w, WP_HOOK) === undefined ) {
+                let held;
+                Object.defineProperty(w, WP_HOOK, {
+                    configurable: true,
+                    enumerable: true,
+                    get: function() { return held; },
+                    set: function(value) {
+                        held = value;
+                        // Back to a plain property first, so their file and
+                        // their reader see exactly what they wrote.
+                        try {
+                            Object.defineProperty(w, WP_HOOK, {
+                                value: value,
+                                writable: true,
+                                enumerable: true,
+                                configurable: true,
+                            });
+                        } catch ( ex ) {
+                        }
+                        tellLate();
+                    },
+                });
+                hooked = true;
+            }
+        } catch ( ex ) {
+        }
+        try {
+            doc.addEventListener('DOMContentLoaded', tellLate, { once: true });
+            w.addEventListener('load', ( ) => {
+                tellLate();
+                // A page with no API at all gets its window back as it was,
+                // rather than a name that is there and undefined for ever.
+                try {
+                    const own = Object.getOwnPropertyDescriptor(w, WP_HOOK);
+                    if ( hooked && own !== undefined && own.set !== undefined ) {
+                        delete w[WP_HOOK];
+                    }
+                } catch ( ex ) {
+                }
+            }, { once: true });
+        } catch ( ex ) {
+        }
     }
 
     // Their own, at the window, with the shape their dispatcher builds.
@@ -571,7 +666,9 @@ function consentRRConsentManager(mode, installTcf) {
             ' tcf=' + tcf +
             ' freed=' + revived +
             ' events=' + events +
-            ' told=' + told +
+            // waiting: there was no API to tell yet, and a second line says
+            // so when there is.
+            ' told=' + (delivered ? told : 'waiting') +
             ' banner=none crossdomain=none tracking=none'
         );
     }

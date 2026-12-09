@@ -17,6 +17,7 @@
 import { strict as assert } from 'node:assert';
 import { TCString } from '@iabtcf/core';
 import { before, describe, it } from 'node:test';
+import { JSDOM, VirtualConsole } from 'jsdom';
 import {
     cookies, filtersText, loadResources, runDom, settle, versions,
 } from './helpers.mjs';
@@ -617,5 +618,153 @@ describe('consentmanager, as the document arrives', ( ) => {
         late(w);
         await settle(200);
         assert.equal(copies(w), 0);
+    });
+});
+
+/******************************************************************************/
+
+// The WordPress Consent API as a WordPress page really loads it: the resource
+// where the CMP's tag is, in <head>, and wp-consent-api.js in the footer -
+// wp_enqueue_script(..., true) - with a plugin that depends on it right
+// behind, asking at once. A stand-in written to the API's 2.1.0 behaviour,
+// not a copy of their file: what matters is its first statement, the hoisted
+// declarations, and its reader's rule for an opt-out type with no cookie.
+// The counter starts here, ahead of their file: their first statement is
+// what calls wp_set_consent, so a counter set up after it misses the calls.
+const WP_CONFIG = 'var consent_api = { consent_type: "", cookie_prefix: "wp_consent",' +
+    ' cookie_expiration: 30 }; window.__wpCalls = 0;';
+const wpApi = ({ firstStatement = true } = {}) => [
+    '"use strict";',
+    firstStatement
+        ? 'window.wp_fallback_consent_type = consent_api.consent_type;'
+        : '',
+    'function consent_api_get_cookie(name) {',
+    '  name = name + "=";',
+    '  var all = document.cookie.split(";");',
+    '  for (var i = 0; i < all.length; i++) {',
+    '    var c = all[i].trim();',
+    '    if (c.indexOf(name) === 0) { return c.substring(name.length); }',
+    '  }',
+    '  return "";',
+    '}',
+    'function wp_set_consent(category, value) {',
+    '  window.__wpCalls += 1;',
+    '  if (value !== "allow" && value !== "deny") { return; }',
+    '  document.cookie = consent_api.cookie_prefix + "_" + category + "=" +',
+    '    value + ";path=/";',
+    '}',
+    // Their reader, rule for rule: no type is consent, an opt-out type with
+    // no cookie is consent, and otherwise only "allow" is.
+    'function wp_has_consent(category) {',
+    '  var type = typeof window.wp_consent_type !== "undefined"',
+    '    ? window.wp_consent_type : window.wp_fallback_consent_type;',
+    '  var value = consent_api_get_cookie(consent_api.cookie_prefix + "_" + category);',
+    '  if (!type) { return true; }',
+    '  if (type.indexOf("optout") !== -1 && value === "") { return true; }',
+    '  return value === "allow";',
+    '}',
+].join('\n');
+const PLUGIN = 'window.__asked = ["functional", "preferences", "statistics",' +
+    ' "statistics-anonymous", "marketing"].map(function(c) {' +
+    ' return c + "=" + wp_has_consent(c); });';
+
+// A plugin that waits for the document before it asks, as plenty do.
+const PLUGIN_AT_READY = 'document.addEventListener("DOMContentLoaded", function() {' +
+    ' window.__askedAtReady = wp_has_consent("marketing"); });';
+
+const wpPage = (options = {}) => {
+    const out = [];
+    const virtualConsole = new VirtualConsole();
+    virtualConsole.on('info', line => { out.push(String(line)); });
+    const footer = options.api === false ? '' :
+        '<script>' + WP_CONFIG + '</script>' +
+        '<script>' + wpApi(options) + '</script>' +
+        '<script>' + PLUGIN + '</script>' +
+        '<script>' + PLUGIN_AT_READY + '</script>';
+    const dom = new JSDOM('<!doctype html><html lang="en"><head>' +
+        '<script>' + reject + '</script>' +
+        '</head><body><p>x</p>' + footer + '</body></html>', {
+        url: URL, runScripts: 'dangerously', virtualConsole,
+    });
+    return { dom, w: dom.window, lines: out };
+};
+const loadedPage = w => new Promise(resolve => {
+    if ( w.document.readyState === 'complete' ) { return resolve(); }
+    w.addEventListener('load', resolve);
+});
+
+describe('the WordPress Consent API, loaded in the footer', ( ) => {
+    it('denies every category before a plugin behind it can ask', async ( ) => {
+        // The leak: optout with no wp_consent_<category> cookie is a yes in
+        // their reader, and the plugin asks in the same parse.
+        const { w } = wpPage();
+        await loadedPage(w);
+        assert.deepEqual([ ...w.__asked ], [
+            'functional=false', 'preferences=false', 'statistics=false',
+            'statistics-anonymous=false', 'marketing=false',
+        ]);
+        assert.equal(w.wp_consent_type, 'optout');
+        w.close();
+    });
+
+    it('writes the record through their own call, so the next page has it', async ( ) => {
+        const { w } = wpPage();
+        await loadedPage(w);
+        const jar = cookies(w);
+        for ( const category of [ 'functional', 'preferences', 'statistics',
+            'statistics-anonymous', 'marketing' ] ) {
+            assert.equal(jar.get('wp_consent_' + category), 'deny', category);
+        }
+        w.close();
+    });
+
+    it('tells it once, whichever of the three ways reaches it first', async ( ) => {
+        // Their first statement, DOMContentLoaded and load all try; five
+        // calls, not ten or fifteen.
+        const { w } = wpPage();
+        await loadedPage(w);
+        await settle(20);
+        assert.equal(w.__wpCalls, 5);
+        w.close();
+    });
+
+    it('hands their global back as a plain value', async ( ) => {
+        const { w } = wpPage();
+        await loadedPage(w);
+        assert.equal(w.wp_fallback_consent_type, '');
+        const own = Object.getOwnPropertyDescriptor(w, 'wp_fallback_consent_type');
+        assert.equal(own.set, undefined);
+        assert.equal(own.writable, true);
+        w.close();
+    });
+
+    it('still reaches a build that does not start that way, at DOMContentLoaded', async ( ) => {
+        // load would get there too, but a plugin asking at DOMContentLoaded
+        // has been told yes by then.
+        const { w } = wpPage({ firstStatement: false });
+        await loadedPage(w);
+        assert.equal(w.__askedAtReady, false);
+        assert.equal(cookies(w).get('wp_consent_marketing'), 'deny');
+        assert.equal(w.__wpCalls, 5);
+        w.close();
+    });
+
+    it('says on a second line that it told the api, once it could', async ( ) => {
+        const { w, lines } = wpPage();
+        await loadedPage(w);
+        const boot = lines.find(line => / purposes=none /.test(line));
+        assert.match(boot, / told=waiting /);
+        assert.deepEqual(lines.filter(line => / told=\d+ deferred$/.test(line)),
+            [ '[consent-rr] consentmanager-reject ' + versions.consentmanager +
+                ' told=5 deferred' ]);
+        w.close();
+    });
+
+    it('leaves a page with no api as it found it', async ( ) => {
+        const { w, lines } = wpPage({ api: false });
+        await loadedPage(w);
+        assert.equal('wp_fallback_consent_type' in w, false);
+        assert.equal(lines.some(line => / deferred$/.test(line)), false);
+        w.close();
     });
 });
