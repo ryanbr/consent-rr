@@ -714,7 +714,7 @@ describe('tcf', ( ) => {
     // reach without a network call.
     it('carries a returning visitor own vendor list version', ( ) => {
         const theirs = getTCData(run(reject)).tcString;
-        assert.equal(TCString.decode(theirs).vendorListVersion, 184,
+        assert.equal(TCString.decode(theirs).vendorListVersion, 188,
             'the list current when this was measured, on a first visit');
         const older = withVendorListVersion(theirs, 150);
         assert.equal(TCString.decode(older).vendorListVersion, 150);
@@ -731,7 +731,7 @@ describe('tcf', ( ) => {
             w.document.cookie = 'eupubconsent-v2=not-a-tc-string; path=/';
         });
         assert.equal(
-            TCString.decode(getTCData(win).tcString).vendorListVersion, 184
+            TCString.decode(getTCData(win).tcString).vendorListVersion, 188
         );
     });
 
@@ -1475,5 +1475,224 @@ describe('a site that loads OtAutoBlock.js', ( ) => {
         const active = filtersText.split('\n')
             .filter(line => line.startsWith('!') === false);
         assert.deepEqual(active.filter(line => /OtAutoBlock/i.test(line)), []);
+    });
+});
+
+/******************************************************************************/
+
+// Each of these is read off their own SDK, otSDKStub.js and otBannerSdk.js
+// 202612.1.0, rather than off their documentation.
+describe('onetrust, as their SDK does it', ( ) => {
+    const page = body => `<!DOCTYPE html><html><head></head><body>${body}</body></html>`;
+
+    // InsertHtml and InsertScript look the target up with getElementById.
+    it('inserts markup into the element its id names', ( ) => {
+        const win = run(accept, page('<div id="player"><i>old</i></div>'));
+        let called = 0;
+        win.OneTrust.InsertHtml('<iframe id="frame"></iframe>', 'player',
+            ( ) => { called += 1; }, { deleteSelectorContent: true }, 'C0004');
+        const target = win.document.getElementById('player');
+        assert.equal(target.querySelector('i'), null, 'emptied first');
+        // Theirs wraps the markup in a div of its own.
+        assert.equal(target.children.length, 1);
+        assert.equal(target.firstElementChild.tagName, 'DIV');
+        assert.ok(target.firstElementChild.querySelector('#frame'));
+        assert.equal(called, 1);
+    });
+
+    it('still refuses an id-named insert the category does not allow', ( ) => {
+        const win = run(reject, page('<div id="player"></div>'));
+        win.OneTrust.InsertHtml('<b>x</b>', 'player', undefined, undefined, 'C0004');
+        assert.equal(win.document.getElementById('player').innerHTML, '');
+    });
+
+    it('shows and removes the elements the options name', ( ) => {
+        const win = run(accept, page(
+            '<div id="box" style="display:none;color:red"></div>' +
+            '<div id="note" style="display:none"></div><p id="gone"></p>'));
+        win.OneTrust.InsertHtml('<b>x</b>', 'box', undefined, {
+            makeSelectorVisible: true,
+            makeElementsVisible: [ 'note' ],
+            deleteElements: [ 'gone' ],
+        }, 'C0004');
+        const doc = win.document;
+        assert.equal(doc.getElementById('box').style.display, 'block');
+        assert.equal(doc.getElementById('box').style.color, 'red');
+        assert.equal(doc.getElementById('note').style.display, 'block');
+        assert.equal(doc.getElementById('gone'), null);
+    });
+
+    it('puts a script into the element its id names, or head', ( ) => {
+        const win = run(accept, page(
+            '<div id="slot" style="display:none"><i>old</i></div>' +
+            // Theirs means the element by "head", whatever has that id.
+            '<div id="head"></div>'));
+        win.OneTrust.InsertScript('https://s.example/a.js', 'slot', undefined,
+            { deleteSelectorContent: true, makeSelectorVisible: true }, 'C0004');
+        win.OneTrust.InsertScript('https://s.example/b.js', 'head', undefined,
+            undefined, 'C0004');
+        const slot = win.document.getElementById('slot');
+        assert.equal(slot.querySelector('i'), null);
+        assert.equal(slot.querySelector('script').src, 'https://s.example/a.js');
+        assert.equal(slot.style.display, 'block');
+        assert.equal(win.document.head.querySelector('script').src,
+            'https://s.example/b.js');
+        assert.equal(win.document.getElementById('head').children.length, 0);
+    });
+
+    it('never takes a bare word for a tag name', ( ) => {
+        const win = run(accept, page(
+            '<main id="m"><i>keep</i></main><header id="h"></header>' +
+            '<section id="s" style="display:none"></section>'));
+        const doc = win.document;
+        win.OneTrust.InsertHtml('<b id="lost">x</b>', 'section', undefined,
+            { deleteSelectorContent: true }, 'C0004');
+        win.OneTrust.InsertScript('https://s.example/c.js', 'main', undefined, {
+            deleteSelectorContent: true,
+            // Names, not selectors: theirs finds neither "header" nor "#h".
+            deleteElements: [ 'header', '#h' ],
+            makeElementsVisible: [ 'section', '#s' ],
+        }, 'C0004');
+        assert.equal(doc.getElementById('lost'), null, 'no #section, nothing in');
+        assert.ok(doc.querySelector('#m i'), '<main> left alone');
+        assert.ok(doc.getElementById('h'), '<header> left alone');
+        assert.equal(doc.getElementById('s').style.display, 'none');
+        // The script still goes in, at the end of body.
+        assert.equal(doc.body.lastElementChild.src, 'https://s.example/c.js');
+    });
+
+    it('never empties or shows head or body for a script', ( ) => {
+        const win = run(accept, page('<p id="keep">x</p>' +
+            '<div id="body" style="display:none"><i>x</i></div>'));
+        win.document.body.style.display = 'none';
+        win.OneTrust.InsertScript('https://s.example/d.js', 'body', undefined,
+            { deleteSelectorContent: true, makeSelectorVisible: true }, 'C0004');
+        const doc = win.document;
+        assert.ok(doc.getElementById('keep'));
+        assert.equal(doc.body.style.display, 'none');
+        assert.equal(doc.body.lastElementChild.src, 'https://s.example/d.js');
+        // What theirs does with an element whose id is "body": empties it,
+        // by id, and leaves it hidden, as only a named target is shown.
+        assert.equal(doc.getElementById('body').children.length, 0);
+        assert.equal(doc.getElementById('body').style.display, 'none');
+    });
+
+    // Their stub fires it on a return visit, before OptanonWrapper runs.
+    const loadTimeEvents = async code => {
+        const seen = [];
+        const win = run(code, fixture, w => {
+            w.addEventListener('consent.onetrust', ev => {
+                seen.push('event:' + ev.detail.join('|'));
+            });
+            w.OptanonWrapper = ( ) => { seen.push('wrapper'); };
+        });
+        let viaApi = 0;
+        win.OneTrust.OnConsentChanged(( ) => { viaApi += 1; });
+        await settle(100);
+        return { seen, viaApi };
+    };
+
+    it('fires consent.onetrust once on load, before the wrapper', async ( ) => {
+        const refused = await loadTimeEvents(reject);
+        assert.deepEqual(refused.seen, [ 'event:C0001', 'wrapper' ]);
+        const granted = await loadTimeEvents(accept);
+        assert.equal(granted.seen.length, 2);
+        assert.match(granted.seen[0], /^event:C0001\|C0002\|/);
+        assert.equal(granted.seen[1], 'wrapper');
+    });
+
+    it('keeps the load-time event from OnConsentChanged listeners', async ( ) => {
+        assert.equal((await loadTimeEvents(reject)).viaApi, 0);
+        assert.equal((await loadTimeEvents(accept)).viaApi, 0);
+        // A later change still reaches them, as theirs would.
+        const win = run(reject);
+        let heard = 0;
+        win.OneTrust.OnConsentChanged(( ) => { heard += 1; });
+        await settle(100);
+        win.dispatchEvent(new win.CustomEvent('consent.onetrust', { detail: [] }));
+        assert.equal(heard, 1);
+    });
+
+    it('lets the page remove what it handed OnConsentChanged', async ( ) => {
+        const win = run(reject);
+        let heard = 0;
+        const callback = ( ) => { heard += 1; };
+        win.OneTrust.OnConsentChanged(callback);
+        await settle(100);
+        win.removeEventListener('consent.onetrust', callback);
+        // And one handed over after load, which is added straight away. Its
+        // source differs, since theirs drops a callback whose text it has seen.
+        const later = ( ) => { heard += 10; };
+        win.OneTrust.OnConsentChanged(later);
+        win.removeEventListener('consent.onetrust', later);
+        win.dispatchEvent(new win.CustomEvent('consent.onetrust', { detail: [] }));
+        assert.equal(heard, 0);
+    });
+
+    it('fires it once in reject-unblock too, after the wrapper', async ( ) => {
+        const { seen } = await loadTimeEvents(unblock);
+        assert.equal(seen.length, 2);
+        assert.equal(seen[0], 'wrapper');
+        assert.match(seen[1], /^event:C0001\|C0002\|/);
+    });
+
+    const stubTag = attributes =>
+        `<!DOCTYPE html><html><head><script src="https://cdn.cookielaw.org/scripttemplates/otSDKStub.js${attributes}></script></head><body></body></html>`;
+
+    it('pushes into the data layer the stub tag names', async ( ) => {
+        const win = run(reject, stubTag('" data-dLayer-name="otLayer"'));
+        await settle(100);
+        assert.equal(win.dataLayer, undefined);
+        assert.deepEqual(Array.from(win.otLayer, e => e.event),
+            [ 'OneTrustLoaded', 'OptanonLoaded', 'OneTrustGroupsUpdated' ]);
+    });
+
+    it('takes the name from the stub src as well', async ( ) => {
+        const win = run(reject, stubTag('?data-dLayer-name=srcLayer"'));
+        await settle(100);
+        assert.equal(win.dataLayer, undefined);
+        assert.equal(win.srcLayer.length, 3);
+    });
+
+    it('pushes nothing where the stub tag says to ignore it', async ( ) => {
+        for ( const value of [ '', 'true' ] ) {
+            const win = run(reject, stubTag(`" data-dLayer-ignore="${value}"`),
+                w => { w.dataLayer = []; });
+            await settle(100);
+            assert.equal(win.dataLayer.length, 0, JSON.stringify(value));
+        }
+        const kept = run(reject, stubTag('" data-dLayer-ignore="false"'));
+        await settle(100);
+        assert.equal(kept.dataLayer.length, 3);
+    });
+
+    it('tells analytics.js to stay off for a refused group', ( ) => {
+        const refused = run(reject);
+        refused.OneTrust.BlockGoogleAnalytics('UA-1', 'C0002');
+        refused.OneTrust.BlockGoogleAnalytics('UA-2', 'C0001');
+        assert.equal(refused['ga-disable-UA-1'], true);
+        assert.equal(refused['ga-disable-UA-2'], false);
+        const granted = run(accept);
+        granted.OneTrust.BlockGoogleAnalytics('UA-1', 'C0002');
+        assert.equal(granted['ga-disable-UA-1'], false);
+        // A call naming no group is refused, whatever was consented.
+        for ( const code of [ accept, unblock ] ) {
+            const win = run(code);
+            win.OneTrust.BlockGoogleAnalytics('UA-3');
+            assert.equal(win['ga-disable-UA-3'], true);
+        }
+        // reject-unblock answers from what is stored, which is a refusal.
+        const unblocked = run(unblock);
+        unblocked.OneTrust.BlockGoogleAnalytics('UA-4', 'C0002');
+        unblocked.OneTrust.BlockGoogleAnalytics('UA-5', 'C0001');
+        assert.equal(unblocked['ga-disable-UA-4'], true);
+        assert.equal(unblocked['ga-disable-UA-5'], false);
+    });
+
+    it('falls back to the vendor list current when last measured', ( ) => {
+        const win = run(reject);
+        let data;
+        win.__tcfapi('ping', 2, value => { data = value; });
+        assert.equal(data.gvlVersion, 188);
     });
 });

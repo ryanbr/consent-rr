@@ -477,10 +477,25 @@ reproduced.
   is reused so a site does not see a brand new visitor on every page load.
 - `dataLayer` seeded or pushed with the SDK's own `OneTrustLoaded` /
   `OptanonLoaded` events, plus the `OneTrustGroupsUpdated` entry the banner half
-  adds once consent is announced, so GTM triggers still fire.
+  adds once consent is announced, so GTM triggers still fire. A site's own
+  setting on the stub tag is honoured as their stub honours it:
+  `data-dLayer-name` (or the same name as a query parameter on its `src`)
+  picks the array, and `data-dLayer-ignore` turns the pushes off.
 - `InsertScript()` and `InsertHtml()` gated per category the way
   `canInsertForGroup()` is, so a strictly-necessary insert still goes in while
   everything else is refused, and `options.ignoreGroupCheck` still overrides.
+  The target is an element **id**, as theirs looks it up with `getElementById`
+  (and `"head"` or `"body"` for a script); a CSS selector such as `#player`
+  is still accepted after that, but a bare word is only ever an id, never a
+  tag name, so a missing `#main` cannot empty the page's `<main>`. Inserted
+  markup goes in a `div` of its own, as theirs does, and
+  `deleteSelectorContent`, `makeSelectorVisible`, `makeElementsVisible` and
+  `deleteElements` do what their names say - the last two by id only.
+- `BlockGoogleAnalytics(property, group)` sets `window['ga-disable-<property>']`
+  to whether the group is refused, which is how analytics.js is told to stay off.
+  A call naming no group is refused, as theirs refuses it. It answers from the
+  stored decision, so `onetrust-reject-unblock.js` keeps analytics.js off too:
+  that flag decides what is sent, and what is sent carries the refusal.
 - `window.OptanonWrapper()` called once, and kept looked-for a few seconds
   because pages often declare it after the SDK tag.
 - `OneTrustGroupsUpdated` dispatched on `window` with the granted ids.
@@ -572,10 +587,14 @@ reproduced.
   OneTrust itself never touches. The key records that a choice was made, not
   which way it went. A site using some other key needs a per-site
   `set-local-storage-item` rule; `filters/onetrust.txt` shows the form.
-- **`consent.onetrust` is never dispatched.** `OnConsentChanged()` registers a
-  real listener, but consent never *changes* here — exactly like a return visit
-  whose choice is already stored. A site that only initialises from that event
-  will behave as it does for a returning visitor.
+- **`consent.onetrust` is dispatched once on load, as on a return visit.**
+  Their stub fires it with the stored groups as it reads them, before the
+  banner SDK - and so before `OptanonWrapper` - has run. A listener the page
+  added itself hears it; one added through `OnConsentChanged()` does not, as
+  theirs cannot exist yet, so a wrapper that reloads the page on a change does
+  not reload it here. Such a callback is added, as itself, once the event has
+  gone, so the page can still remove it. `onetrust-reject-unblock.js` fires it after the wrapper
+  instead, so a placeholder drawn before it ran is re-checked.
 - **No claimed location.** `getGeolocationData()` answers empty rather than
   inventing a region for a site to branch on.
 - Cookies are scoped to the registered domain, as the SDK scopes its own -

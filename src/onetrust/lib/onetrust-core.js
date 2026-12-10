@@ -127,16 +127,47 @@ function consentRROneTrust(mode, installTcf, installGpp, named) {
         return active;
     };
 
+    // Which data layer, if any, is the site's own setting, carried on the stub
+    // tag: data-dLayer-name names it, data-dLayer-ignore (present, and empty
+    // or "true") turns the pushes off. The name may also come as a query
+    // parameter on the tag's src. Their stub finds its own tag by
+    // script[src*='otSDKStub'], and a redirected resource is still that tag.
+    const dataLayerSetting = ( ) => {
+        const out = { name: 'dataLayer', ignore: false };
+        try {
+            let tag = doc.currentScript;
+            const src = tag && tag.getAttribute('src');
+            if ( typeof src !== 'string' || src.indexOf('otSDKStub') === -1 ) {
+                tag = doc.querySelector('script[src*="otSDKStub"]');
+            }
+            if ( tag === null || tag === undefined ) { return out; }
+            const ignore = tag.getAttribute('data-dLayer-ignore');
+            out.ignore = ignore === '' || ignore === 'true';
+            let name = tag.getAttribute('data-dLayer-name');
+            if ( name === null || name === '' ) {
+                const query = String(tag.getAttribute('src') || '').split('?');
+                name = query.length < 2
+                    ? null
+                    : new URLSearchParams(query[1]).get('data-dLayer-name');
+            }
+            if ( typeof name === 'string' && name !== '' ) { out.name = name; }
+        } catch(ex) {
+        }
+        return out;
+    };
+    const dataLayer = dataLayerSetting();
+
     // ... and seeds the data layer with its own two load events, creating the
     // array when the page has not done so yet.
     const pushDataLayer = active => {
+        if ( dataLayer.ignore ) { return; }
         const events = [
             { event: 'OneTrustLoaded', OnetrustActiveGroups: active },
             { event: 'OptanonLoaded', OptanonActiveGroups: active },
         ];
-        const dl = w.dataLayer;
+        const dl = w[dataLayer.name];
         if ( dl === undefined ) {
-            w.dataLayer = events;
+            w[dataLayer.name] = events;
             return;
         }
         if ( Array.isArray(dl) === false ) { return; }
@@ -151,9 +182,11 @@ function consentRROneTrust(mode, installTcf, installGpp, named) {
     /**************************************************************************/
 
     const pushGroupsUpdated = active => {
-        if ( Array.isArray(w.dataLayer) === false ) { return; }
+        if ( dataLayer.ignore ) { return; }
+        const dl = w[dataLayer.name];
+        if ( Array.isArray(dl) === false ) { return; }
         try {
-            w.dataLayer.push({
+            dl.push({
                 event: 'OneTrustGroupsUpdated',
                 OnetrustActiveGroups: active,
             });
@@ -500,26 +533,52 @@ function consentRROneTrust(mode, installTcf, installGpp, named) {
     // Mirrors canInsertForGroup(): a tag goes in when every category it names
     // is consented, and options.ignoreGroupCheck skips the check outright. A
     // call naming no category has nothing to check, so it follows the mode.
-    const mayInsert = (groupId, options) => {
-        if ( typeof options === 'object' && options !== null &&
-            options.ignoreGroupCheck === true )
-        {
-            return true;
-        }
+    // What was actually consented to - the stored decision, whatever the
+    // page is told - for every category a call names. Naming none is a no.
+    const isConsented = groupId => {
         const requested = Array.isArray(groupId)
             ? groupId.map(String)
             : String(groupId === undefined || groupId === null ? '' : groupId)
                 .split(',')
                 .map(id => id.trim())
                 .filter(id => id !== '');
-        if ( reviveAll ) { return true; }
         if ( requested.length === 0 ) { return false; }
         const consented = new Set(consentedIds());
         return requested.every(id => consented.has(id));
     };
 
-    const querySelector = selector => {
+    const mayInsert = (groupId, options) => {
+        if ( typeof options === 'object' && options !== null &&
+            options.ignoreGroupCheck === true )
+        {
+            return true;
+        }
+        if ( reviveAll ) { return true; }
+        return isConsented(groupId);
+    };
+
+    // Their InsertScript and InsertHtml name the target by element id - it is
+    // getElementById in both, with "head" and "body" meaning those elements
+    // for a script. A CSS selector such as "#player" is tried after that,
+    // because a page written against this stub may already pass one. A bare
+    // word is not: theirs reads it as an id that is not there, and taken as a
+    // tag name it would find some other element - a <main> to empty, say.
+    const byId = id => {
+        if ( typeof id !== 'string' || id === '' ) { return null; }
+        try {
+            return doc.getElementById(id);
+        } catch(ex) {
+        }
+        return null;
+    };
+
+    const findTarget = (selector, forScript) => {
         if ( typeof selector !== 'string' || selector === '' ) { return null; }
+        if ( forScript && selector === 'head' ) { return doc.head; }
+        if ( forScript && selector === 'body' ) { return doc.body; }
+        const found = byId(selector);
+        if ( found !== null ) { return found; }
+        if ( /^[A-Za-z][\w-]*$/.test(selector) ) { return null; }
         try {
             return doc.querySelector(selector);
         } catch(ex) {
@@ -527,39 +586,88 @@ function consentRROneTrust(mode, installTcf, installGpp, named) {
         return null;
     };
 
+    const optionSet = options => typeof options === 'object' && options !== null
+        ? options
+        : {};
+
+    // Their show() sets display:block over whatever style the element has.
+    const showElement = node => {
+        try {
+            node.style.setProperty('display', 'block');
+        } catch(ex) {
+        }
+    };
+
+    // The options both calls share, each naming elements by id and only by
+    // id, as theirs do: makeElementsVisible shows some, deleteElements
+    // removes some.
+    const applyAfterInsert = opts => {
+        if ( Array.isArray(opts.makeElementsVisible) ) {
+            for ( const id of opts.makeElementsVisible ) {
+                const node = byId(id);
+                if ( node !== null ) { showElement(node); }
+            }
+        }
+        if ( Array.isArray(opts.deleteElements) ) {
+            for ( const id of opts.deleteElements ) {
+                const node = byId(id);
+                if ( node !== null ) { node.remove(); }
+            }
+        }
+    };
+
     const insertScript = (url, selector, callback, options, groupId, isAsync) => {
         if ( mayInsert(groupId, options) === false ) { return; }
         if ( typeof url !== 'string' || url === '' ) { return; }
-        const target = querySelector(selector) ||
-            doc.body || doc.head || doc.documentElement;
+        const opts = optionSet(options);
+        const named = findTarget(selector, true);
+        const target = named || doc.body || doc.head || doc.documentElement;
         if ( target === null ) { return; }
+        // These two go by id alone in theirs, even where the script itself
+        // went to "head" or "body": emptying <body> because a call named it
+        // is not something theirs can do.
+        const own = byId(selector);
+        if ( own !== null && opts.deleteSelectorContent === true ) {
+            own.textContent = '';
+        }
         const script = doc.createElement('script');
         if ( typeof callback === 'function' ) {
             script.addEventListener('load', callback, { once: true });
         }
+        script.type = 'text/javascript';
         if ( isAsync === true ) { script.async = true; }
         script.src = url;
         target.appendChild(script);
+        if ( own !== null && opts.makeSelectorVisible === true &&
+            selector !== 'head' && selector !== 'body' )
+        {
+            showElement(own);
+        }
+        applyAfterInsert(opts);
     };
 
     const insertHtml = (content, selector, callback, options, groupId) => {
         if ( mayInsert(groupId, options) === false ) { return; }
-        const target = querySelector(selector);
+        const target = findTarget(selector, false);
         if ( target === null ) { return; }
-        if ( typeof options === 'object' && options !== null &&
-            options.deleteSelectorContent === true )
-        {
+        const opts = optionSet(options);
+        if ( opts.deleteSelectorContent === true ) {
             target.textContent = '';
         }
+        // Theirs puts the markup in a div of its own and appends that.
         if ( content instanceof w.Node ) {
             target.appendChild(content);
         } else if ( typeof content === 'string' && content !== '' ) {
             try {
-                target.insertAdjacentHTML('beforeend', content);
+                const holder = doc.createElement('div');
+                holder.innerHTML = content;
+                target.appendChild(holder);
             } catch(ex) {
                 return;
             }
         }
+        if ( opts.makeSelectorVisible === true ) { showElement(target); }
+        applyAfterInsert(opts);
         if ( typeof callback === 'function' ) {
             try {
                 callback();
@@ -568,16 +676,37 @@ function consentRROneTrust(mode, installTcf, installGpp, named) {
         }
     };
 
+    // Theirs sets ga-disable-<property> to whether the group is refused, which
+    // is how analytics.js is told to stay quiet - and a call naming no group
+    // is refused there whatever was consented. It answers from the stored
+    // decision, not from what reject-unblock tells the page: it decides what
+    // analytics.js sends, and what is sent carries the refusal.
+    const blockGoogleAnalytics = (propertyId, groupId) => {
+        if ( typeof propertyId !== 'string' || propertyId === '' ) { return; }
+        try {
+            w['ga-disable-' + propertyId] = isConsented(groupId) === false;
+        } catch(ex) {
+        }
+    };
+
     // The SDK's OnConsentChanged() is a deduplicated window listener for
-    // "consent.onetrust". Consent never changes here, so nothing dispatches it
-    // - same as a return visit whose choice is already stored.
+    // "consent.onetrust". Theirs only exists once the banner SDK has loaded,
+    // after the stub's load-time event has gone, so nothing registered here
+    // ever hears that one - see onReady. This object exists from the start,
+    // so a callback handed over before that event is added once it has gone:
+    // the callback itself, so the page can still remove it.
     const consentChangedSeen = new Set();
+    let heldListeners = reviveAll === false || accept ? [] : null;
 
     const onConsentChanged = callback => {
         if ( typeof callback !== 'function' ) { return; }
         const key = callback.toString();
         if ( consentChangedSeen.has(key) ) { return; }
         consentChangedSeen.add(key);
+        if ( heldListeners !== null ) {
+            heldListeners.push(callback);
+            return;
+        }
         w.addEventListener('consent.onetrust', callback);
     };
 
@@ -621,7 +750,7 @@ function consentRROneTrust(mode, installTcf, installGpp, named) {
         syncConsentProfile: noopfn,
         setConsentProfile: noopfn,
         SendReceipt: noopfn,
-        BlockGoogleAnalytics: noopfn,
+        BlockGoogleAnalytics: blockGoogleAnalytics,
         TriggerGoogleAnalyticsEvent: noopfn,
         UpdateGCM: noopfn,
         testLog: noopfn,
@@ -669,13 +798,25 @@ function consentRROneTrust(mode, installTcf, installGpp, named) {
     const onReady = ( ) => {
         writeSiteChoice();
         const active = safeScan();
+        // A return visit hears consent.onetrust once: their stub fires it as
+        // it reads the stored groups, before the banner SDK - and so before
+        // OptanonWrapper - has run. A listener the page added itself hears
+        // it; one added through OnConsentChanged does not, which is what
+        // keeps a wrapper that reloads on a change from reloading here.
+        if ( heldListeners !== null ) {
+            dispatchOn('consent.onetrust', reportedIds());
+            const held = heldListeners;
+            heldListeners = null;
+            for ( const callback of held ) {
+                w.addEventListener('consent.onetrust', callback);
+            }
+        }
         executeOptanonWrapper();
         pushGroupsUpdated(active);
         dispatchGroupsUpdated();
-        // Only where the point is to make the page look again: a site that drew
-        // a placeholder before this ran re-checks from OnConsentChanged, which
-        // is a listener on this event. reject and accept stay silent, as a
-        // return visit with a stored decision does.
+        // reject-unblock fires it after the wrapper instead, to make the page
+        // look again: a site that drew a placeholder before this ran re-checks
+        // from OnConsentChanged, which is a listener on this event.
         if ( reviveAll && accept === false ) {
             dispatchOn('consent.onetrust', reportedIds());
         }
