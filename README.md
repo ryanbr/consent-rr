@@ -2458,14 +2458,19 @@ self-hosted build, `info.gouv.fr/build/tarteaucitron.<hash>.js`:
   its service list inlined - `tarteaucitron.init({36 keys})` and
   `tarteaucitron.job=["twitterembed"]` are in the file itself. Replacing it
   takes both with it, so the resource works from their own defaults. The one
-  that matters, `cookieName`, is usually theirs but not always: bnf.fr's is
-  `tarteaucitronbnf`. A record of theirs already in the jar - a cookie named
-  `tarteaucitron...` holding `!key=status` entries - names it, and the refusal
-  goes there; where their default record is there too, or the page's own
-  `init` names one, those win. The site's linked URL is often
+  that matters, `cookieName`, is theirs on most sites but not all: 7 of 15
+  tenants measured name their own - `tarteaucitronbnf`, `nf_cookieconsent`,
+  `Site Ircam`, `cookie`. So the value is the clue rather than the name: a
+  cookie already in the jar whose whole value is their `!key=status` entries
+  names it, and the refusal goes there. Where their default record is there
+  too, or the page's own `init` names one, those win. That only helps a
+  returning visitor - a first visit has no record to read the name from - and
+  a site's `cookieDomain` (ircam.fr, jet.fr) cannot be read back, so there the
+  refusal is a host-only copy beside theirs rather than over it. The site's linked URL is often
   `tarteaucitron.io/load.js`, which answers with a 301 to `cdntag`; the rule
-  above is anchored on the domain so it takes both directly. Five tenants
-  measured in December 2026 all run 1.39.0.
+  above is anchored on the domain so it takes both directly. Fifteen tenants
+  measured in December 2026 all run 1.39.0, bar one whose licence had expired
+  and whose file is a single `console.error`.
 - the **self-hosted build** inlines neither: the page calls
   `tarteaucitron.init({...})` and pushes its services afterwards. Both arrive
   after the resource, so `init()` merges what it is given the way theirs does -

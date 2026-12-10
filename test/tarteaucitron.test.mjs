@@ -1148,6 +1148,30 @@ describe('tarteaucitron, their record', ( ) => {
         assert.equal(all.has('tarteaucitron'), false);
     });
 
+    // Sites name it anything: the value is what says it is theirs.
+    for ( const name of [ 'nf_cookieconsent', 'cookie', 'Site Ircam' ] ) {
+        it('writes into a record of theirs named ' + name, ( ) => {
+            const w = jar(name + '=!xiti=wait!gtag=false').window;
+            const all = cookies(w);
+            assert.equal(all.get(name), '!xiti=wait!gtag=false!googleads=false');
+            assert.equal(all.has('tarteaucitron'), false);
+        });
+    }
+
+    it('adopts no cookie whose value is only partly their shape', ( ) => {
+        const dom = runDom(reject, URL, PAGE, ww => {
+            ww.document.cookie = 'session=!xiti=maybe; path=/';
+            ww.document.cookie = 'other=x!xiti=false; path=/';
+            ww.document.cookie = 'third=!xiti=false!; path=/';
+        });
+        dom.window.tarteaucitron.job.push('googleads');
+        const all = cookies(dom.window);
+        assert.equal(all.get('tarteaucitron'), '!googleads=false');
+        assert.equal(all.get('session'), '!xiti=maybe');
+        assert.equal(all.get('other'), 'x!xiti=false');
+        assert.equal(all.get('third'), '!xiti=false!');
+    });
+
     it('keeps their default where their default record is there', ( ) => {
         const w = jar('tarteaucitron=!xiti=false').window;
         assert.equal(cookies(w).get('tarteaucitron'), '!xiti=false!googleads=false');

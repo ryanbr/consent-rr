@@ -85,7 +85,7 @@ function consentRRTarteaucitron(mode) {
             const at = pair.indexOf('=');
             if ( at === -1 ) { continue; }
             const name = pair.slice(0, at).trim();
-            if ( name.indexOf('tarteaucitron') !== 0 ) { continue; }
+            if ( name === '' ) { continue; }
             if ( RECORD.test(pair.slice(at + 1).trim()) === false ) { continue; }
             if ( name === DEFAULTS.cookieName ) { return ''; }
             if ( found === '' ) { found = name; }

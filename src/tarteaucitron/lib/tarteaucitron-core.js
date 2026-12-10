@@ -195,8 +195,8 @@ function consentRRTarteaucitron(mode) {
     // page has not set a key. The hosted loader carries a site's answers to
     // these inside the file this replaces, so on that deployment these are
     // what is left. cookieName, the one that decides where the record goes,
-    // is usually the default but not always - bnf.fr's is tarteaucitronbnf -
-    // so a record of theirs already in the jar names it; see storedName.
+    // is the default on most sites measured but not all - 7 of 15 name their
+    // own - so a record of theirs already in the jar names it; see storedName.
     const DEFAULTS = {
         adblocker: false,
         hashtag: '#tarteaucitron',
@@ -239,11 +239,14 @@ function consentRRTarteaucitron(mode) {
     const cookieName = ( ) => String(parameters.cookieName || 'tarteaucitron');
 
     // The hosted loader carries the site's cookieName inside the file this
-    // replaces - bnf.fr names it tarteaucitronbnf - so a refusal written under
-    // the default would land beside their record rather than in it. A record
-    // of theirs already in the jar says what the name is: one of their
-    // !key=status entries, under a name that starts with theirs. The page's
-    // own init still wins.
+    // replaces, so a refusal written under the default would land beside their
+    // record rather than in it. Sites name it anything - tarteaucitronbnf,
+    // nf_cookieconsent, "Site Ircam", cookie - so the name is not the clue;
+    // the value is. A record of theirs already in the jar, a value made only
+    // of their !key=status entries, says what the name is. Their default
+    // record, where there is one, wins; the page's own init wins over both.
+    // Their cookieDomain cannot be read back, so where a site set one this
+    // writes a host-only copy beside theirs rather than over it.
     const RECORD = /^(![A-Za-z0-9_.-]+=(wait|true|false))+$/;
     const storedName = ( ) => {
         let found = '';
@@ -251,7 +254,7 @@ function consentRRTarteaucitron(mode) {
             const at = pair.indexOf('=');
             if ( at === -1 ) { continue; }
             const name = pair.slice(0, at).trim();
-            if ( name.indexOf('tarteaucitron') !== 0 ) { continue; }
+            if ( name === '' ) { continue; }
             if ( RECORD.test(pair.slice(at + 1).trim()) === false ) { continue; }
             if ( name === DEFAULTS.cookieName ) { return ''; }
             if ( found === '' ) { found = name; }
