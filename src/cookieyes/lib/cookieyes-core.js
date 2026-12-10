@@ -338,14 +338,7 @@ function consentRRCookieYes(mode, installTcf) {
     // secure. Theirs adds secure unconditionally, which on an http page means
     // the browser drops the cookie and no decision is recorded at all - so it
     // is added where it can hold.
-    const write = ( ) => {
-        const value = compose();
-        for ( const slug of CATEGORIES ) {
-            store[slug] = slug === 'necessary' ? 'yes' : 'no';
-        }
-        store.consent = 'no';
-        store.action = 'yes';
-        store.consentid = consentId;
+    const put = (name, value) => {
         // Their own default, and the only value available: a tenant's
         // scriptExpiry comes down with the banner configuration inside the
         // file being replaced, and there is no page-side way to set it - so
@@ -363,7 +356,7 @@ function consentRRCookieYes(mode, installTcf) {
         if ( sameSite === 'None' && https === false ) { sameSite = 'Strict'; }
         for ( const domain of scopes() ) {
             try {
-                doc.cookie = COOKIE + '=' + value +
+                doc.cookie = name + '=' + value +
                     // expires, as theirs writes it, not max-age.
                     '; expires=' +
                     new Date(Date.now() + days * 86400000).toUTCString() +
@@ -374,6 +367,41 @@ function consentRRCookieYes(mode, installTcf) {
             } catch ( ex ) {
             }
         }
+    };
+
+    const write = ( ) => {
+        for ( const slug of CATEGORIES ) {
+            store[slug] = slug === 'necessary' ? 'yes' : 'no';
+        }
+        store.consent = 'no';
+        store.action = 'yes';
+        store.consentid = consentId;
+        put(COOKIE, compose());
+    };
+
+    // Their IAB build keeps its TC string in a cookie of its own, euconsent,
+    // as the string, a comma, and their encoding of Google's additional
+    // consent string:
+    //
+    //     e._ckySetCookie("euconsent", tcStringValue + "," +
+    //         e._ckyEncodeACString(e._addtlConsent || ""), scriptExpiry)
+    //
+    // and their encoding of an empty one is empty. Where one is already
+    // there - an IAB tenant, and a decision stored - it carries whatever the
+    // visitor chose before, which may be acceptance, beside a __tcfapi that
+    // now refuses. So it is rewritten to the refusal, as theirs stores one.
+    // Where none is, none is made: a tenant without their IAB build never
+    // writes it, and which build a tenant has is in the file being replaced.
+    const IAB_COOKIE = 'euconsent';
+    let euconsent = 'none';
+    const rewriteIab = tcString => {
+        if ( typeof tcString !== 'string' || tcString === '' ) { return; }
+        if ( readCookie(IAB_COOKIE) === '' ) { return; }
+        const value = tcString + ',';
+        put(IAB_COOKIE, value);
+        ckyStore._prevTCString = tcString;
+        ckyStore._prevGoogleACMString = '';
+        euconsent = readCookie(IAB_COOKIE) === value ? 'rewritten' : 'refused';
     };
 
     /**************************************************************************/
@@ -635,9 +663,12 @@ function consentRRCookieYes(mode, installTcf) {
         }
     };
 
-    const tcf = typeof installTcf === 'function'
-        ? (installTcf().install() ? 'refused' : 'theirs')
-        : 'absent';
+    let tcf = 'absent';
+    if ( typeof installTcf === 'function' ) {
+        const iab = installTcf();
+        tcf = iab.install() ? 'refused' : 'theirs';
+        rewriteIab(iab.tcString);
+    }
 
     // Their public three, and the object their script puts up.
     try {
@@ -678,6 +709,7 @@ function consentRRCookieYes(mode, installTcf) {
                 ' events=' + events +
                 ' tags=' + told +
                 ' tcf=' + tcf +
+                ' euconsent=' + euconsent +
                 ' gpc=' + (gpc ? 'set' : 'unset') +
                 ' banner=none log=none'
             );

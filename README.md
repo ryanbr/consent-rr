@@ -2682,9 +2682,18 @@ and a page cannot argue a refused category into a yes through any of them.
 published list - with `gdprApplies: true` and a string that grants nothing in
 any set it carries. The vendor list version it reports, **179** with policy
 version 5, is read off the vendor list *their own file ships*, not a third
-party's copy. Nothing is stored for it: theirs keeps the TC string and the
-Google additional-consent string inside the `cookieyes-consent` record, which
-is the one being refused.
+party's copy.
+
+**Their IAB build keeps its TC string in a cookie of its own**, `euconsent` -
+not `euconsent-v2` - as the string, a comma, and their encoding of Google's
+additional-consent string, which their `script.js` reads back on the next
+visit. Measured on three IAB tenants: fontspace.com, galeriasavaria.hu and
+rotowire.com. Where one is already there, it holds whatever the visitor chose
+before - possibly acceptance, beside a `__tcfapi` that now refuses - so it is
+**rewritten to the refusal**, `<TC string>,`, the way theirs stores one, in
+every scope `cookieyes-consent` is written to. Where there is none, none is
+made: a tenant without their IAB build never writes it. The console line says
+`euconsent=rewritten` or `euconsent=none`.
 
 ### CCPA, GPC and DNT
 

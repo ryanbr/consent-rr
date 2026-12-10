@@ -124,8 +124,8 @@
 ! freed= counts what the passes up to then let go. To see it work:
 !
 !   [consent-rr] cookieyes-reject 1.3.0 categories=necessary cookie=written
-!                consentid=none freed=0 events=2 tags=1 tcf=refused gpc=unset
-!                banner=none log=none
+!                consentid=none freed=0 events=2 tags=1 tcf=refused
+!                euconsent=none gpc=unset banner=none log=none
 ! -----------------------------------------------------------------------------
 
 ! -----------------------------------------------------------------------------

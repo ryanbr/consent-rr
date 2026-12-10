@@ -417,7 +417,8 @@ describe('cookieyes-reject', ( ) => {
             '[consent-rr] cookieyes-reject ' + versions.cookieyes));
         assert.ok(out[0].includes(' categories=necessary '), out[0]);
         assert.ok(out[0].includes(' consentid=none '), out[0]);
-        assert.ok(out[0].endsWith(' tcf=refused gpc=unset banner=none log=none'));
+        assert.ok(out[0].endsWith(
+            ' tcf=refused euconsent=none gpc=unset banner=none log=none'));
     });
 
     it('says refused where the browser kept no record', async ( ) => {
@@ -712,14 +713,81 @@ describe('cookieyes, the IAB layer', ( ) => {
         assert.notEqual(boot(reject).frames.__tcfapiLocator, undefined);
     });
 
-    it('stores nothing for it', ( ) => {
-        // Theirs keeps the TC string and the Google additional-consent
-        // string inside their own record, which is the one being refused.
+    it('makes no euconsent, euconsent-v2 or IABTCF_ key where none was', ( ) => {
+        // A tenant without their IAB build never writes euconsent, and
+        // which build a tenant has is not visible from here.
         const w = boot(reject);
+        assert.equal(cookies(w).get('euconsent'), undefined);
         assert.equal(cookies(w).get('euconsent-v2'), undefined);
         assert.deepEqual(
             Object.keys(w.localStorage).filter(key => key.startsWith('IABTCF')),
             []);
+    });
+
+    // What their IAB build stored after an acceptance: the TC string, a
+    // comma, their encoding of the additional-consent string. Its contents
+    // do not matter here, only that it does not survive.
+    const accepted = ( ) => 'CONSENTED-TC-STRING,1~89.2008';
+
+    for ( const [ name, which ] of [ [ 'reject', ( ) => reject ],
+        [ 'reject-unblock', ( ) => unblock ] ] ) {
+        it(name + ' rewrites a stored euconsent to the refusal', ( ) => {
+            const stored = accepted();
+            const w = boot(which(), {
+                before: ww => {
+                    ww.document.cookie = 'euconsent=' + stored + '; path=/';
+                },
+            });
+            const value = cookies(w).get('euconsent');
+            assert.notEqual(value, stored);
+            assert.ok(value.endsWith(','), value);
+            const string = value.slice(0, -1);
+            assert.equal(string, tcData(w).tcString, 'what __tcfapi answers');
+            const decoded = TCString.decode(string);
+            assert.equal(decoded.cmpId, 401);
+            assert.equal(decoded.purposeConsents.size, 0);
+            assert.equal(decoded.vendorConsents.size, 0);
+            assert.equal(w.cookieyes._ckyStore._prevTCString, string);
+            assert.equal(w.cookieyes._ckyStore._prevGoogleACMString, '');
+        });
+    }
+
+    it('writes it where theirs writes it, in every scope', ( ) => {
+        const writes = [];
+        boot(reject, {
+            before: ww => {
+                ww.document.cookie = 'euconsent=' + accepted() + '; path=/';
+                const jar = Object.getOwnPropertyDescriptor(
+                    ww.Document.prototype, 'cookie');
+                Object.defineProperty(ww.document, 'cookie', {
+                    configurable: true,
+                    get( ) { return jar.get.call(this); },
+                    set(value) {
+                        writes.push(String(value));
+                        jar.set.call(this, value);
+                    },
+                });
+            },
+        });
+        const iab = writes.filter(line => line.startsWith('euconsent='));
+        const ours = writes.filter(line => line.startsWith('cookieyes-consent='));
+        const attributes = line => line.replace(/^[^;]*;/, '');
+        assert.deepEqual(iab.map(attributes), ours.map(attributes));
+        assert.ok(iab.length >= 2, 'host-only and the domain');
+    });
+
+    it('says so on its console line', async ( ) => {
+        let out;
+        runDom(reject, URL, PAGE, w => {
+            out = lines(w);
+            w.document.cookie = 'euconsent=' + accepted() + '; path=/';
+        });
+        await settle(50);
+        assert.ok(out[0].includes(' euconsent=rewritten '), out[0]);
+        let none;
+        runDom(reject, URL, PAGE, w => { none = lines(w); });
+        await settle(50);
+        assert.ok(none[0].includes(' euconsent=none '), none[0]);
     });
 });
 

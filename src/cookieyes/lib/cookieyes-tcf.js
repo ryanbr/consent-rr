@@ -46,10 +46,13 @@
       publisher country AA      which is what "not stated" looks like. Theirs
                                 is per tenant and in the replaced file.
 
-    NOTHING IS STORED FOR IT. No euconsent-v2 and no IABTCF_ key: theirs keeps
-    the TC string and the Google additional-consent string inside their own
-    cookieyes-consent record, which is the one being refused, so a refusal
-    that wrote a string next to it would be answering twice.
+    THEIR STRING GOES IN A COOKIE OF ITS OWN, euconsent - not euconsent-v2,
+    and no IABTCF_ key - written by their IAB build's banner.js as the TC
+    string, a comma, and their encoding of Google's additional-consent
+    string, and read back by script.js as _prevTCString. Measured on three IAB
+    tenants in December 2026: fontspace.com, galeriasavaria.hu and
+    rotowire.com. The core rewrites one already there to this string, and
+    makes none where there is none; see rewriteIab there.
 
 */
 

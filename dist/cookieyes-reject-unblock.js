@@ -209,14 +209,7 @@ function consentRRCookieYes(mode, installTcf) {
         }
         return out;
     };
-    const write = ( ) => {
-        const value = compose();
-        for ( const slug of CATEGORIES ) {
-            store[slug] = slug === 'necessary' ? 'yes' : 'no';
-        }
-        store.consent = 'no';
-        store.action = 'yes';
-        store.consentid = consentId;
+    const put = (name, value) => {
         const days = 365;
         let sameSite = 'Strict';
         try {
@@ -229,7 +222,7 @@ function consentRRCookieYes(mode, installTcf) {
         if ( sameSite === 'None' && https === false ) { sameSite = 'Strict'; }
         for ( const domain of scopes() ) {
             try {
-                doc.cookie = COOKIE + '=' + value +
+                doc.cookie = name + '=' + value +
                     '; expires=' +
                     new Date(Date.now() + days * 86400000).toUTCString() +
                     '; path=/' +
@@ -239,6 +232,26 @@ function consentRRCookieYes(mode, installTcf) {
             } catch ( ex ) {
             }
         }
+    };
+    const write = ( ) => {
+        for ( const slug of CATEGORIES ) {
+            store[slug] = slug === 'necessary' ? 'yes' : 'no';
+        }
+        store.consent = 'no';
+        store.action = 'yes';
+        store.consentid = consentId;
+        put(COOKIE, compose());
+    };
+    const IAB_COOKIE = 'euconsent';
+    let euconsent = 'none';
+    const rewriteIab = tcString => {
+        if ( typeof tcString !== 'string' || tcString === '' ) { return; }
+        if ( readCookie(IAB_COOKIE) === '' ) { return; }
+        const value = tcString + ',';
+        put(IAB_COOKIE, value);
+        ckyStore._prevTCString = tcString;
+        ckyStore._prevGoogleACMString = '';
+        euconsent = readCookie(IAB_COOKIE) === value ? 'rewritten' : 'refused';
     };
     let events = 0;
     const fire = (name, detail) => {
@@ -429,9 +442,12 @@ function consentRRCookieYes(mode, installTcf) {
         } catch ( ex ) {
         }
     };
-    const tcf = typeof installTcf === 'function'
-        ? (installTcf().install() ? 'refused' : 'theirs')
-        : 'absent';
+    let tcf = 'absent';
+    if ( typeof installTcf === 'function' ) {
+        const iab = installTcf();
+        tcf = iab.install() ? 'refused' : 'theirs';
+        rewriteIab(iab.tcString);
+    }
     try {
         w.getCkyConsent = consentState;
         w.revisitCkyConsent = noopfn;
@@ -462,6 +478,7 @@ function consentRRCookieYes(mode, installTcf) {
                 ' events=' + events +
                 ' tags=' + told +
                 ' tcf=' + tcf +
+                ' euconsent=' + euconsent +
                 ' gpc=' + (gpc ? 'set' : 'unset') +
                 ' banner=none log=none'
             );
