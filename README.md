@@ -1879,8 +1879,17 @@ code's own words decide: advertising, analytics, marketing, targeting,
 tracking, sale, selling, sharing, data broking, non-essential and session
 recording read off, as do every `tcf_purpose_` code and OneTrust's group ids
 for performance and targeting, `C0002` and `C0004`, which properties migrated
-from OneTrust carry - ticketmaster's do. Social media reads on: its embeds are
-content, as tarteaucitron's unblock grants them too. Everything else reads on, realtruck's
+from OneTrust carry - ticketmaster's do - and the usual names for an analytics
+or profiling category: performance, measurement, statistics, profiling and
+retargeting. Social media reads on: its embeds are content, as tarteaucitron's
+unblock grants them too.
+
+Only a key that starts with a letter or a digit is answered as a purpose, as
+every code in those configs does. The keys frameworks probe an object with -
+Vue's `__v_isRef`, React's `$$typeof`, Immutable's
+`@@__IMMUTABLE_ITERABLE__@@` - read through to the object underneath, so Vue
+does not take the answer for a ref, nor Immutable for one of its
+collections. Everything else reads on, realtruck's
 `optional` included. Across the configs of realtruck, forbes, chipotle and
 accuweather, a first visit and a returning one get the same answer. A purpose
 read wrongly as not tracking is granted, which is what every purpose was

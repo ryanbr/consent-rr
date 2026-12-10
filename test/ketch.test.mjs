@@ -440,7 +440,11 @@ describe('ketch-reject-unblock', ( ) => {
             // performance and targeting. And replay, which nova maps to
             // analytics, and klaviyo's sale of information.
             'C0002', 'C0004', 'targeting_cookies_', 'session_recording',
-            'sale_of_info' ] ) {
+            'sale_of_info',
+            // The usual names for an analytics or profiling category.
+            'performance', 'performance_cookies', 'measurement',
+            'audience_measurement', 'statistics', 'profiling',
+            'retargeting' ] ) {
             assert.equal(purposes[code], false, code);
         }
         // Words that only start like one stay on.
@@ -449,7 +453,9 @@ describe('ketch-reject-unblock', ( ) => {
             'video', 'salesforce_chat', 'C0001', 'C0003', 'C00021',
             // Social media is content: embeds, as kenzo and OneTrust name it.
             'social_media_cookies', 'C0005', 'functional_cookies',
-            'records_access' ] ) {
+            'records_access',
+            // Other words that only begin like one.
+            'profile_settings', 'performer_bios' ] ) {
             assert.equal(purposes[code], true, code);
         }
         // Off is still a key that is there.
@@ -526,6 +532,26 @@ describe('ketch-reject-unblock', ( ) => {
         assert.equal(w.eval('(function(o) { return "optional" in o; })')(purposes), true);
         // And a prototype read gets a prototype, not a consent value.
         assert.equal(typeof purposes.__proto__, 'object');
+    });
+
+    it('answers no consent value to the keys frameworks probe with', async ( ) => {
+        const w = runDom(unblock, 'https://realtruck.com/america-250/', PAGE,
+            w_ => { w_.eval(SITE); }
+        ).window;
+        const purposes = (await w.semaphore.ketch.getConsent()).purposes;
+        // Answered true, Vue would take the answer for a ref, or for
+        // something already reactive, and Immutable for its own collection.
+        for ( const key of [ '__v_isRef', '__v_isReactive', '__v_skip',
+            '__ob__', '_isVue', '$$typeof', '@@__IMMUTABLE_ITERABLE__@@' ] ) {
+            assert.equal(purposes[key], undefined, key);
+            assert.equal(w.eval('(function(o, k) { return k in o; })')(purposes, key),
+                false, key);
+        }
+        // Nor does asking leave one behind for a site that iterates.
+        assert.deepEqual(plain(Object.keys(purposes)), []);
+        // A code still answers, digits first included.
+        assert.equal(purposes.optional, true);
+        assert.equal(purposes['1st_party'], true);
     });
 
     it('leaves the object methods alone, so an await does not hang',

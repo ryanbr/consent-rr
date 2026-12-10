@@ -303,13 +303,18 @@ function consentRRKetch(unblockAll) {
     // ad ecosystem's. So are OneTrust's group ids for performance and
     // targeting, C0002 and C0004, which a property migrated from OneTrust
     // carries as its codes - ticketmaster's do. Session recording is replay
-    // tracking, and nova maps it to analytics. Social media is not on the
+    // tracking, and nova maps it to analytics. The usual names for an
+    // analytics or profiling category - performance, measurement,
+    // statistics, profiling, retargeting - read as what they are: as whole
+    // words where another word begins the same (a profile is not profiling,
+    // a performer not performance). Social media is not on the
     // list: its embeds are content, the video and posts this releases -
     // kenzo's social_media_cookies, OneTrust's C0005 - as tarteaucitron's
     // unblock grants them too. A purpose read wrongly as not tracking is
     // granted, which is what every purpose was before.
     const TRACKING = new RegExp('^(ads?$|advertis|analytic|market|mktg|target|' +
-        'track|sales?$|sell|sharing|brok|nonessential|recording$|c000[24]$)');
+        'track|sales?$|sell|sharing|brok|nonessential|recording$|c000[24]$|' +
+        'performance$|measur|statistic|profiling$|retarget)');
     // Any word of the name, as behavioral_advertising or targetedAds has it.
     const named = name => String(name).replace(/([a-z])([A-Z])/g, '$1_$2')
         .toLowerCase().split(/[^a-z0-9]+/).some(word => TRACKING.test(word));
@@ -334,7 +339,13 @@ function consentRRKetch(unblockAll) {
         '__proto__', 'prototype',
     ];
 
+    // And a purpose code starts with a letter or a digit - every one in the
+    // fifteen configs read does - while the keys frameworks probe an object
+    // with do not: Vue's __v_isRef and __v_skip, React's $$typeof,
+    // Immutable's @@__IMMUTABLE_ITERABLE__@@. Answered true, those make Vue
+    // take the answer for a ref, or Immutable for one of its collections.
     const isPurposeKey = property => typeof property === 'string' &&
+        /^[A-Za-z0-9]/.test(property) &&
         NOT_PURPOSES.indexOf(property) === -1;
 
     const permissive = ( ) => {
