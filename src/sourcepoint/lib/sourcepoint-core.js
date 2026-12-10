@@ -13,7 +13,8 @@
     Everything here was measured in the file being replaced -
     cdn.privacy-mgmt.com/unified/wrapperMessagingWithoutDetection.js, build
     4.40.3 - and in the campaign chunk it loads for a GDPR property,
-    unified/4.40.3/gdpr-tcf.<hash>.bundle.js. Nothing is from their docs.
+    unified/4.40.3/gdpr-tcf.<hash>.bundle.js; the wrapper checked again at
+    4.42.0. Nothing is from their docs.
 
     WHY THE WHOLE THING GOES WITH ONE RULE. That file is a webpack bundle with
     its chunks behind __webpack_require__.e, and its publicPath is
@@ -93,7 +94,7 @@ function consentRRSourcepoint(installTcf) {
     // and its publicPath both carry it. A page reads _sp_.version for their
     // metrics payload; it is not a gate anywhere, so claiming it is a
     // description of what was replaced rather than a version of this.
-    const SCRIPT_VERSION = '4.40.3';
+    const SCRIPT_VERSION = '4.42.0';
     // Their own default baseEndpoint, from the constants module that also
     // holds the cmp id: a = ccpa-pm.sp-prod.net, c = preprod-cdn, d = this.
     const DEFAULT_ORIGIN = 'https://cdn.privacy-mgmt.com';
@@ -609,25 +610,10 @@ function consentRRSourcepoint(installTcf) {
             dispatchAt('sp:onAfterShowMessages', { messageCount: 0 });
         };
 
-        // Their non-SPA path runs the pass at once and again on a persisted
-        // pageshow - a back-forward restore, where their own code re-runs
-        // the whole of it. An SPA gets executeMessaging to call instead,
-        // which is the one they hand over.
-        if ( config.isSPA === true ) {
-            sp.executeMessaging = messaging;
-        } else {
-            try {
-                w.addEventListener('pageshow', ev => {
-                    if ( ev.persisted === true ) { messaging(); }
-                });
-            } catch ( ex ) {
-            }
-            messaging();
-        }
-
-        if ( typeof console !== 'object' ) { return; }
-        if ( typeof console.info !== 'function' ) { return; }
-        console.info(
+        const report = ( ) => {
+            if ( typeof console !== 'object' ) { return; }
+            if ( typeof console.info !== 'function' ) { return; }
+            console.info(
             '[consent-rr] ' + NAME + ' ' + VERSION +
             ' campaigns=' + (present.length !== 0 ? present.join(',') : 'none') +
             ' tcf=' + tcfState +
@@ -636,7 +622,45 @@ function consentRRSourcepoint(installTcf) {
             ' events=' + fired +
             ' queued=' + drained +
             ' banner=none'
-        );
+            );
+        };
+
+        // Their non-SPA path runs the pass, and again on a persisted
+        // pageshow - a back-forward restore, where their own code re-runs
+        // the whole of it. An SPA gets executeMessaging to call instead,
+        // which is the one they hand over.
+        //
+        // Never in the same turn as the install. Theirs runs the pass in a
+        // Promise.all(...).then, behind the campaign modules it fetches, so a
+        // page that registers a listener after their tag - through _sp_queue,
+        // as their own snippet does, or on _sp_ directly - is heard. Run here
+        // at once, that listener came too late for every event. So the pass
+        // waits for the document to be parsed, which every inline script
+        // after the tag has run by, or for the next task where it already is.
+        if ( config.isSPA === true ) {
+            sp.executeMessaging = messaging;
+            report();
+            return;
+        }
+        try {
+            w.addEventListener('pageshow', ev => {
+                if ( ev.persisted === true ) { messaging(); }
+            });
+        } catch ( ex ) {
+        }
+        const first = ( ) => {
+            messaging();
+            report();
+        };
+        try {
+            if ( doc.readyState === 'loading' ) {
+                doc.addEventListener('DOMContentLoaded', first, { once: true });
+            } else {
+                w.setTimeout(first, 0);
+            }
+        } catch ( ex ) {
+            first();
+        }
     };
 
     /**************************************************************************/

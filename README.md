@@ -4187,6 +4187,16 @@ with `onSPPMObjectReady` and `onSPReady` fired before it, then
 `onInteractionComplete` and `sp:onAfterShowMessages`. That order is reproduced
 exactly, with `messageCount` 0.
 
+**And at their time, not at once.** Theirs runs that pass in a
+`Promise.all(...).then`, behind the campaign modules it fetches, so a listener a
+page registers after their tag - through `_sp_queue`, as their own snippet
+does, or on `_sp_` directly - is heard. Until 1.0.4 this ran the pass in the
+same turn as the install, and such a listener missed every event. The pass now
+waits for the document to be parsed, or for the next task where it already is;
+the queue hand-off, `_sp_.gdpr` and `__tcfapi` are still there at once, and an
+SPA's `executeMessaging` is untouched. Checked again against their wrapper at
+build 4.42.0, whose number `_sp_.version` now carries.
+
 **Their campaigns do not answer alike**, which only reading each chunk says.
 With nothing to show, their own `checkForMessage` fires:
 

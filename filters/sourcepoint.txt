@@ -52,7 +52,7 @@
 ! -----------------------------------------------------------------------------
 ! WHAT THE RESOURCE REPRODUCES is the state their own script reaches on a
 ! property with nothing to show. All of it measured in build 4.40.3 of that
-! file and in its gdpr-tcf chunk:
+! file and in its gdpr-tcf chunk, the wrapper checked again at 4.42.0:
 !
 !   window._sp_, with their own surface on it - addEventListener,
 !   removeEventListener, destroyMessages, destroyMessaging, resetUserState,

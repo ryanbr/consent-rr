@@ -6,7 +6,8 @@
 
     Sourcepoint's unified wrapper, replaced.
 
-    The oracle for all of this is the file being replaced - build 4.40.3 of
+    The oracle for all of this is the file being replaced - build 4.40.3,
+    checked again at 4.42.0, of
     cdn.privacy-mgmt.com/unified/wrapperMessagingWithoutDetection.js - and the
     campaign chunk it fetches for a GDPR property, so every constant asserted
     here was read out of one of those two rather than from a doc page. The TC
@@ -18,6 +19,7 @@
 import { strict as assert } from 'node:assert';
 import { before, describe, it } from 'node:test';
 import { TCString } from '@iabtcf/core';
+import { JSDOM, VirtualConsole, requestInterceptor } from 'jsdom';
 import {
     cookies, cookiesInJar, filtersText, loadResources, runDom, settle,
     versions, watchObservers, withVendorListVersion,
@@ -59,6 +61,14 @@ const boot = (options = {}) => runDom(
         }
     }
 );
+
+// The message pass runs a task after the install, never in its turn - as
+// theirs runs it behind a network round trip.
+const booted = async (options = {}) => {
+    const dom = boot(options);
+    await settle(5);
+    return dom;
+};
 
 const lines = w => {
     const said = [];
@@ -122,8 +132,8 @@ describe('sourcepoint-reject, on a GDPR property', ( ) => {
             versions.sourcepoint + "'"));
     });
 
-    it('takes over their own _sp_ surface', ( ) => {
-        const w = boot().window;
+    it('takes over their own _sp_ surface', async ( ) => {
+        const w = (await booted()).window;
         // Compared through JSON: an object built in the page's realm is not
         // deep-equal to a literal here, which reads as a difference and is
         // not one.
@@ -142,7 +152,7 @@ describe('sourcepoint-reject, on a GDPR property', ( ) => {
         assert.equal(typeof w._sp_.requestUUID, 'string');
         assert.match(w._sp_.requestUUID, /^[0-9a-f-]{36}$/);
         // Theirs, measured: the build of the file this stands in for.
-        assert.equal(w._sp_.version, '4.40.3');
+        assert.equal(w._sp_.version, '4.42.0');
         assert.equal(
             w._sp_.metricUrl,
             'https://cdn.privacy-mgmt.com/metrics/v1/custom-metrics'
@@ -202,9 +212,9 @@ describe('sourcepoint-reject, on a GDPR property', ( ) => {
         assert.equal(w._sp_queue.length, 0);
     });
 
-    it('fires their callbacks in their order, campaign first', ( ) => {
+    it('fires their callbacks in their order, campaign first', async ( ) => {
         const { calls, events } = recorder();
-        const w = boot({ config: { events } }).window;
+        const w = (await booted({ config: { events } })).window;
         assert.deepEqual(calls.map(call => call[0]), [
             'onSPPMObjectReady',
             'onSPReady',
@@ -236,10 +246,10 @@ describe('sourcepoint-reject, on a GDPR property', ( ) => {
     });
 
     it('dispatches their two sp: events at the window, with no messages',
-        ( ) => {
+        async ( ) => {
             const atWindow = [];
             const atDocument = [];
-            const w = boot({
+            const w = (await booted({
                 before: w_ => {
                     for ( const name of [
                         'sp:onBeforeShowMessages', 'sp:onAfterShowMessages',
@@ -252,7 +262,7 @@ describe('sourcepoint-reject, on a GDPR property', ( ) => {
                         });
                     }
                 },
-            }).window;
+            })).window;
             assert.deepEqual(atWindow, [
                 [ 'sp:onBeforeShowMessages', 0 ],
                 [ 'sp:onAfterShowMessages', 0 ],
@@ -265,9 +275,15 @@ describe('sourcepoint-reject, on a GDPR property', ( ) => {
         }
     );
 
-    it('says one line, with what went in', ( ) => {
+    // Said after the pass, so the events it counts are the ones it fired.
+    it('says one line, with what went in', async ( ) => {
         let said;
-        const w = boot({ before: w_ => { said = lines(w_); } }).window;
+        const { events } = recorder();
+        const w = (await booted({
+            config: { events },
+            before: w_ => { said = lines(w_); },
+        })).window;
+        assert.ok(said[0].includes(' events=5'), said[0]);
         assert.equal(said.length, 1, said.join('|'));
         assert.match(said[0], /^\[consent-rr\] sourcepoint-reject /);
         assert.ok(said[0].includes(' campaigns=gdpr'), said[0]);
@@ -555,12 +571,12 @@ describe('sourcepoint-reject, the IAB layer', ( ) => {
         }
     );
 
-    it('stays out of it where the property turned their module off', ( ) => {
+    it('stays out of it where the property turned their module off', async ( ) => {
         let said;
-        const w = boot({
+        const w = (await booted({
             config: { gdpr: { includeTcfApi: false } },
             before: w_ => { said = lines(w_); },
-        }).window;
+        })).window;
         // Their own test: includeTcfApi false loads the plain gdpr chunk,
         // which defines no __tcfapi - so neither does this.
         assert.equal(w.__tcfapi, undefined);
@@ -599,9 +615,9 @@ describe('sourcepoint-reject, what it stores', ( ) => {
     );
 
     it('clears a record the visitor consented to before this was installed',
-        ( ) => {
+        async ( ) => {
             let said;
-            const w = boot({
+            const w = (await booted({
                 before: w_ => {
                     said = lines(w_);
                     w_.localStorage.setItem(
@@ -615,7 +631,7 @@ describe('sourcepoint-reject, what it stores', ( ) => {
                     // site, which is the scope a refusal has to reach.
                     w_.document.cookie = 'consentUUID=a-real-uuid; path=/';
                 },
-            }).window;
+            })).window;
             assert.equal(w.localStorage.getItem('_sp_user_consent_11223'),
                 null);
             assert.equal(w.localStorage.getItem('_sp_sync_consent_11223'),
@@ -626,10 +642,10 @@ describe('sourcepoint-reject, what it stores', ( ) => {
         }
     );
 
-    it('leaves their gdprApplies alone', ( ) => {
-        const w = boot({
+    it('leaves their gdprApplies alone', async ( ) => {
+        const w = (await booted({
             before: w_ => { w_.document.cookie = 'gdprApplies=true'; },
-        }).window;
+        })).window;
         // It says whether the regulation applies to this visitor, which is
         // not an answer the visitor gave.
         assert.equal(cookies(w).get('gdprApplies'), 'true');
@@ -688,9 +704,9 @@ describe('sourcepoint-reject, how it is installed', ( ) => {
     });
 
     it('installs once where a user has the rule and the scriptlet both',
-        ( ) => {
+        async ( ) => {
             const { calls, events } = recorder();
-            const dom = boot({ config: { events } });
+            const dom = await booted({ config: { events } });
             const w = dom.window;
             const first = calls.length;
             assert.ok(first !== 0);
@@ -699,9 +715,68 @@ describe('sourcepoint-reject, how it is installed', ( ) => {
         }
     );
 
-    it('hands an SPA their executeMessaging instead of running it', ( ) => {
+    // Theirs runs the pass behind a network round trip, so a page that
+    // registers after their tag - their own _sp_queue snippet, or _sp_ direct
+    // - is heard. The resource inline in <head>, as a redirect lands, with
+    // the registrations in scripts after it.
+    const LATE = ( ) => '<!doctype html><html><head><script>' +
+        'window.__heard = []; window._sp_queue = [];' +
+        ' window._sp_ = { config: { accountId: 1, gdpr: {}, events: {' +
+        ' onConsentReady: function(c) { __heard.push("config:" + c); } } } };' +
+        '</script><script>' + reject + '</script><script>' +
+        '_sp_queue.push(function() { _sp_.addEventListener("onConsentReady",' +
+        ' function(c) { __heard.push("queued:" + c); }); });' +
+        '_sp_.addEventListener("onConsentReady", function(c) {' +
+        ' __heard.push("direct:" + c); });' +
+        'addEventListener("sp:onBeforeShowMessages", function() {' +
+        ' __heard.push("before"); });' +
+        '</script></head><body><script>__heard.push("body");</script></body></html>';
+
+    it('answers listeners a page registers after their tag', async ( ) => {
+        const dom = new JSDOM(LATE(), { url: URL, runScripts: 'dangerously',
+            virtualConsole: new VirtualConsole() });
+        await settle(10);
+        assert.deepEqual(Array.from(dom.window.__heard), [
+            'body', 'config:gdpr', 'queued:gdpr', 'direct:gdpr', 'before',
+        ]);
+        dom.window.close();
+    });
+
+    // A browser's parse stops at an external script and comes back to it
+    // tasks later; jsdom parses a string in one turn, so a script served
+    // through a loader is what pauses it here. The pass waits for the parse,
+    // not merely for the next task.
+    it('waits out a parse that stops at an external script', async ( ) => {
+        const slow = requestInterceptor(request => {
+            if ( request.url.endsWith('/late.js') === false ) { return; }
+            return new Promise(resolve => setTimeout(( ) => resolve(new Response(
+                '_sp_.addEventListener("onConsentReady", function(c) {' +
+                ' __heard.push("external:" + c); });',
+                { headers: { 'Content-Type': 'application/javascript' } }
+            )), 20));
+        });
+        const html = LATE().replace('<body>', '<body><script src="https://cdn.example/late.js"></script>');
+        const dom = new JSDOM(html, { url: URL, runScripts: 'dangerously',
+            resources: { interceptors: [ slow ] }, virtualConsole: new VirtualConsole() });
+        await new Promise(resolve => dom.window.addEventListener('load', resolve));
+        await settle(5);
+        assert.ok(Array.from(dom.window.__heard).includes('external:gdpr'),
+            JSON.stringify(Array.from(dom.window.__heard)));
+        dom.window.close();
+    });
+
+    it('runs the pass once, after the install, where the page is parsed', async ( ) => {
         const { calls, events } = recorder();
-        const w = boot({ config: { events, isSPA: true } }).window;
+        const dom = boot({ config: { events } });
+        assert.deepEqual(calls, []);
+        await settle(5);
+        assert.equal(calls.filter(call => call[0] === 'onConsentReady').length, 1);
+        dom.window.close();
+    });
+
+    it('hands an SPA their executeMessaging instead of running it', async ( ) => {
+        const { calls, events } = recorder();
+        const w = (await booted({ config: { events, isSPA: true } })).window;
         assert.deepEqual(calls, []);
         assert.equal(typeof w._sp_.executeMessaging, 'function');
         w._sp_.executeMessaging();
@@ -715,13 +790,13 @@ describe('sourcepoint-reject, how it is installed', ( ) => {
     });
 
     it('treats any falsy runMessaging as off, as their normaliser does',
-        ( ) => {
+        async ( ) => {
             // Theirs is `void 0 === S || S`, so a 0 or an empty string turns
             // the pass off just as a false does - only an absent value runs
             // it.
             for ( const value of [ 0, '', null ] ) {
                 const { calls, events } = recorder();
-                boot({ config: { events, runMessaging: value } });
+                await booted({ config: { events, runMessaging: value } });
                 assert.deepEqual(
                     calls.map(call => call[0]),
                     [ 'onSPPMObjectReady', 'onSPReady' ],
@@ -729,17 +804,17 @@ describe('sourcepoint-reject, how it is installed', ( ) => {
                 );
             }
             const { calls, events } = recorder();
-            boot({ config: { events } });
+            await booted({ config: { events } });
             assert.ok(calls.some(call => call[0] === 'onConsentReady'));
         }
     );
 
     it('says nothing of a message where the property turned messaging off',
-        ( ) => {
+        async ( ) => {
             const { calls, events } = recorder();
-            const w = boot({
+            const w = (await booted({
                 config: { events, runMessaging: false },
-            }).window;
+            })).window;
             // Their normaliser defaults runMessaging to true and honours a
             // false, and the message pass is behind it.
             assert.deepEqual(calls.map(call => call[0]), [
@@ -753,11 +828,11 @@ describe('sourcepoint-reject, how it is installed', ( ) => {
     );
 
     it('answers a US campaign in the shape their US chunks answer in',
-        ( ) => {
+        async ( ) => {
             const { calls, events } = recorder();
-            const w = boot({
+            const w = (await booted({
                 config: { events, ccpa: {}, usnat: {} },
-            }).window;
+            })).window;
             const ready = calls.filter(call => call[0] === 'onConsentReady');
             assert.deepEqual(ready.map(call => call[1]),
                 [ 'ccpa', 'gdpr', 'usnat' ]);
@@ -783,9 +858,9 @@ describe('sourcepoint-reject, how it is installed', ( ) => {
         }
     );
 
-    it('hands a US campaign the GPC signal their own wrapper reads', ( ) => {
+    it('hands a US campaign the GPC signal their own wrapper reads', async ( ) => {
         const { calls, events } = recorder();
-        boot({
+        await booted({
             config: { events, usnat: {} },
             before: w_ => {
                 Object.defineProperty(w_.navigator, 'globalPrivacyControl', {
@@ -800,9 +875,9 @@ describe('sourcepoint-reject, how it is installed', ( ) => {
     });
 
     it('fires nothing but onMessageReceiveData for custom and preferences',
-        ( ) => {
+        async ( ) => {
             const { calls, events } = recorder();
-            boot({ config: { events, custom: {}, preferences: {} } });
+            await booted({ config: { events, custom: {}, preferences: {} } });
             // Their custom and preferences chunks stop after that one call -
             // no onConsentReady anywhere in either bundle.
             const received = calls
@@ -817,9 +892,9 @@ describe('sourcepoint-reject, how it is installed', ( ) => {
         }
     );
 
-    it('names the campaigns the property has, and only those', ( ) => {
+    it('names the campaigns the property has, and only those', async ( ) => {
         let said;
-        boot({
+        await booted({
             config: { usnat: {}, ccpa: {} },
             before: w_ => { said = lines(w_); },
         });
