@@ -1639,6 +1639,13 @@ service ids in the decision, so a record naming none says nothing:
   settings, which this never fetches, so Clarity is only ever told a refusal:
   a grant theirs might not have sent is not sent.
 
+UET is not given the same care, and may be told a grant theirs would not send:
+the tenant switch is `enableMicrosoftUET`, and the one tenant's settings seen
+(`api.usercentrics.eu/settings/<id>/latest/en.json`) had it `false`. That
+tenant names no UET service, so it is told nothing here either; one that names
+one and has the switch off gets `granted` under accept - which UET assumes
+anyway unless told otherwise - and `denied` under the refusal.
+
 v3 does it differently (`GdprCmpController` 4.37.0): its applyConsents sends
 the consent-mode update first, then UET, Amazon's ACS (`amznConsent`) and
 Clarity, each only where the tenant's settings switch it on. UET and ACS are
@@ -1749,17 +1756,21 @@ it.
 - **No US or Canadian GPP section.** Which one applies needs the jurisdiction
   their location lookup returns, and a replaced CMP never makes it. Section 2
   is carried, and `hasSection("usnat")` answers false rather than guessing.
-- **The legacy CMP before v2 is not targeted.** The blocker still has a branch
-  for it - `window.usercentrics.getConsents()`, off
-  `usercentrics.eu/latest/main.js` - and nothing here answers that. v2 does not
-  define `window.usercentrics` either, so this is the generation before it.
-- **The legacy CMP before v2 cannot be reached at all.** Their blocker still
-  has a branch for it - `window.usercentrics.getConsents()`, off
-  `usercentrics.eu/latest/main.js` - but that script is gone: the url answers
-  404 with their marketing page. On a site still carrying the tag the blocker
-  takes that branch, finds no `window.usercentrics`, and whitelists nothing, so
-  everything is blocked without this. What it also does is throw out of its own
-  `setItem` hook, which is why writes here are retried once.
+- **The legacy CMP before v2 is not handled.** Its loader,
+  `app.usercentrics.eu/latest/main.js`, is served again (it answered 404 with
+  their marketing page in October 2026), and loads `latest/bundle.js`, its own
+  banner. Its tag is `<script id="<settingsId>" src=".../latest/main.js">`; it
+  defines `window.usercentrics` with `getConsents()`, keeps its decision in
+  `localStorage` under `usercentrics`, `ucSettings` and `ucConsents`, frees
+  parked tags itself and tells the privacy-proxy blocker through
+  `uc.setStatus`. No filter here matches it and no record written here is one
+  it reads, so a v1 site shows its own banner as if this were not installed.
+  Building it would be close to a new resource, and waits on field evidence
+  that v1 tags are still out there. Their blocker keeps a branch for it,
+  guarded on `window.usercentrics` as of 3.3.22. While `main.js` was gone, a
+  blocker of the time threw out of its own `setItem` hook on a page carrying
+  the tag, which is why writes here are retried once; the retry costs nothing
+  and stays.
 - **No cross-domain record.** Their `cross-domain-bridge.html`, an iframe on
   their own origin, is how a decision reaches a sibling domain, and v3's
   lz-string `ucString` is what it carries. Neither is written: nothing on the

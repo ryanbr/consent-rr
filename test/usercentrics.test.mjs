@@ -767,10 +767,10 @@ describe('usercentrics-reject', ( ) => {
 
     it('writes through a storage hook that throws the first time', ( ) => {
         // Their blocker patches Storage.prototype.setItem and its hook runs
-        // before the real write. On a page still carrying the legacy script
-        // tag it throws every time: that script is gone from their CDN, so
-        // window.usercentrics never exists and the hook's first act is to ask
-        // it for the service list. It sets its own loaded flag before that, so
+        // before the real write. One of October 2026 threw there every time
+        // on a page carrying the legacy v1 tag while v1's main.js was gone, so
+        // window.usercentrics never existed and the hook's first act was to
+        // ask it for the service list. It sets its own loaded flag before that, so
         // a second attempt gets through - and the record would otherwise be
         // silently missing.
         let thrown = 0;

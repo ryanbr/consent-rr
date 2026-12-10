@@ -233,12 +233,13 @@ function consentRRUsercentrics(grant) {
         };
 
     // Writing can throw, because the blocker patches Storage.prototype.setItem
-    // and its hook runs before the real write. On a page still carrying the
-    // legacy script tag it does throw every time: that script is gone from
-    // their CDN now, so window.usercentrics never exists, and the hook's first
-    // act is to ask it for the service list. The hook sets its own loaded flag
-    // before that, so a second attempt skips the branch and lands - and the
-    // record would otherwise be silently missing.
+    // and its hook runs before the real write. A blocker of October 2026 threw
+    // there every time on a page carrying the legacy v1 tag while v1's
+    // main.js was gone from their CDN and window.usercentrics never existed.
+    // The hook sets its own loaded flag before that, so a second attempt
+    // skips the branch and lands - and the record would otherwise be silently
+    // missing. 3.3.22 guards that branch, and main.js is served again; the
+    // retry costs nothing and stays.
     const write = (name, value_) => {
         for ( let attempt = 0; attempt < 2; attempt += 1 ) {
             try {
