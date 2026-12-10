@@ -1642,7 +1642,14 @@ where without one it would take `__tcfapi` back into a queue nothing drains.
 Injected as a scriptlet and as the redirect both, the second run takes over
 the first one's listener rather than adding its own - two listeners answered
 every framed call twice, on GPP as well - and the `consent_status` push is made
-once, because a push stays in the layer and fires its triggers again.
+once, because a push stays in the layer and fires its triggers again. Once
+where it is still there, that is: a page whose own head assigns the layer
+between the two runs - `window.dataLayer = [ ... ]` - throws the scriptlet's
+push away, so the redirect checks for its entry in the layer rather than
+trusting that it was made, and pushes it again where it is gone. The
+consent-mode update goes in on both runs: the redirect's lands where theirs
+does, at their tag and after a site's own consent default, where the
+scriptlet's went in before any page script.
 
 The record goes in their own `uc_tcf`, `{ acString, tcString, timestamp,
 vendors }`, with the AC string left empty rather than invented: it lists

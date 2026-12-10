@@ -1753,7 +1753,7 @@ describe('usercentrics-reject, as a scriptlet and a redirect both', ( ) => {
     const LOADER_V3 = 'https://web.eu1.cmp.usercentrics.eu/ui/loader.js';
     const LOADER_V2 = 'https://app.usercentrics.eu/browser-ui/latest/loader.js';
 
-    const both = (tag, loader, { scriptlet = true, iab = false } = {}) => new Promise(resolve => {
+    const both = (tag, loader, { scriptlet = true, iab = false, between = '' } = {}) => new Promise(resolve => {
         const out = [];
         const virtualConsole = new VirtualConsole();
         virtualConsole.on('info', line => { out.push(String(line)); });
@@ -1763,6 +1763,8 @@ describe('usercentrics-reject, as a scriptlet and a redirect both', ( ) => {
             (iab ? '<script>localStorage.setItem("uc_tcf", "{}");' +
                 ' window.__gpp = function() {};</script>' : '') +
             (scriptlet ? '<script>' + reject + '</script>' : '') +
+            // The page's own head, between the scriptlet and their tag.
+            (between !== '' ? '<script>' + between + '</script>' : '') +
             tag + '</head><body><p>x</p></body></html>', {
             url: URL,
             runScripts: 'dangerously',
@@ -1783,6 +1785,41 @@ describe('usercentrics-reject, as a scriptlet and a redirect both', ( ) => {
     // Each run used to put up its own push and its own listeners, so a
     // framed vendor was answered twice and every consent_status trigger
     // fired twice. The redirect takes over from the scriptlet instead.
+    const layerOf = w => Array.from(w.dataLayer).map(item => item.event ||
+        (item[0] !== undefined ? item[0] + ':' + item[1] : JSON.stringify(item)));
+
+    // The redirect's update lands where theirs does, after a site's own
+    // consent default; the scriptlet's went in before any page script.
+    it('pushes the consent-mode update after a site\'s own default, run twice', async ( ) => {
+        const { w } = await both(TAG, LOADER_V3, {
+            between: 'window.dataLayer = window.dataLayer || [];' +
+                ' window.dataLayer.push([ "consent", "default", {} ]);',
+        });
+        try {
+            assert.deepEqual(layerOf(w), [
+                'consent:update', 'set:ads_data_redaction', 'consent_status',
+                'consent:default',
+                'consent:update', 'set:ads_data_redaction' ]);
+        } finally {
+            w.close();
+        }
+    });
+
+    // A head snippet that assigns the layer throws away what the scriptlet
+    // pushed, so the redirect has to push it again rather than trust a flag.
+    it('pushes again where the page replaced its layer between the runs', async ( ) => {
+        const { w, out } = await both(TAG, LOADER_V3, {
+            between: 'window.dataLayer = [ { pageType: "home" } ];',
+        });
+        try {
+            assert.deepEqual(layerOf(w), [ '{"pageType":"home"}',
+                'consent:update', 'set:ads_data_redaction', 'consent_status' ]);
+            assert.match(out[1], / gcm=denied status=pushed /);
+        } finally {
+            w.close();
+        }
+    });
+
     it('pushes once and answers a framed vendor once, run twice', async ( ) => {
         const { w, out } = await both(TAG, LOADER_V3, { iab: true });
         try {

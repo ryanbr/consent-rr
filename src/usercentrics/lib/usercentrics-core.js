@@ -534,12 +534,31 @@ function consentRRUsercentrics(grant) {
     };
 
     const pushConsentStatus = ( ) => {
+        const pushed = [];
         try {
             for ( const name of record.gcmStatus.dataLayerNames ) {
                 if ( Array.isArray(w[name]) === false ) { w[name] = []; }
-                w[name].push(consentStatusEvent(consentDetails()));
+                const entry = consentStatusEvent(consentDetails());
+                w[name].push(entry);
+                pushed.push(entry);
             }
-            return true;
+            return pushed;
+        } catch(ex) {
+        }
+        return null;
+    };
+
+    // Whether what a run before pushed is still in the layer. A page's own
+    // head snippet - window.dataLayer = [ ... ] - replaces the array between
+    // the scriptlet and the redirect and takes those pushes with it.
+    const stillIn = entries => {
+        if ( Array.isArray(entries) === false || entries.length === 0 ) {
+            return false;
+        }
+        try {
+            const layer = w.dataLayer;
+            if ( Array.isArray(layer) === false ) { return false; }
+            return entries.every(entry => layer.includes(entry));
         } catch(ex) {
         }
         return false;
@@ -839,18 +858,32 @@ function consentRRUsercentrics(grant) {
     const stored = store();
     const storedLegacy = storeLegacy();
     const answered = storeInteraction();
+    // The consent-mode update goes in on every run. The redirect's lands
+    // where theirs does, at their tag, after a site's own consent default;
+    // the scriptlet's went in before any page script.
     const pushed = pushGcm();
     // Theirs pushes the decision after the consent-mode update, in the same
     // pass: early from their stored snapshot, or out of applyConsents - once.
-    // A push stays in the layer, so where the scriptlet already made it a
-    // second one would fire every consent_status trigger twice; both runs
-    // read the same record, so the second has nothing to add.
-    let statusPushed = 'kept';
-    if ( blind === null || blind.consentRRStatusPushed !== true ) {
-        statusPushed = pushConsentStatus() ? 'pushed' : 'refused';
+    // Where the scriptlet already pushed it and it is still in the layer, a
+    // second push would fire every consent_status trigger twice; both runs
+    // read the same record, so it has nothing to add. Where the page replaced
+    // the layer since, it is gone, and goes in again.
+    let before = {};
+    try {
+        if ( blind !== null && blind.consentRRPushed !== null &&
+            typeof blind.consentRRPushed === 'object' )
+        {
+            before = blind.consentRRPushed;
+        }
+    } catch(ex) {
     }
-    cmp.consentRRStatusPushed = statusPushed !== 'refused';
-    ui.consentRRStatusPushed = statusPushed !== 'refused';
+    let statusEntries = before.status;
+    let statusPushed = 'kept';
+    if ( stillIn(statusEntries) === false ) {
+        statusEntries = pushConsentStatus();
+        statusPushed = statusEntries !== null ? 'pushed' : 'refused';
+    }
+    cmp.consentRRPushed = ui.consentRRPushed = { status: statusEntries };
     let iab = 'off';
     if ( tcf !== null ) {
         const kept = write(TCF, JSON.stringify(tcf.record()));
