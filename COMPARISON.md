@@ -150,8 +150,8 @@ the same fixture as its sibling.
 | `webtoffee-wcc-reject-unblock` | 17.6 KB | `webtoffee`, `getWccConsent`, `revisitWccConsent` |
 | `cookiez-reject` | 11.6 KB | - |
 | `cookiez-reject-unblock` | 11.6 KB | - |
-| `cookieyes-reject` | 26.0 KB | `_ckyStore`, `_ckyGetFromStore`, `_ckySetInStore`, `_ckyGetCookieMap`, `_ckySetCookie`, `_ckyIsCategoryToBeBlocked` +19 more |
-| `cookieyes-reject-unblock` | 26.0 KB | `_ckyStore`, `_ckyGetFromStore`, `_ckySetInStore`, `_ckyGetCookieMap`, `_ckySetCookie`, `_ckyIsCategoryToBeBlocked` +19 more |
+| `cookieyes-reject` | 26.1 KB | `_ckyStore`, `_ckyGetFromStore`, `_ckySetInStore`, `_ckyGetCookieMap`, `_ckySetCookie`, `_ckyIsCategoryToBeBlocked` +19 more |
+| `cookieyes-reject-unblock` | 26.1 KB | `_ckyStore`, `_ckyGetFromStore`, `_ckySetInStore`, `_ckyGetCookieMap`, `_ckySetCookie`, `_ckyIsCategoryToBeBlocked` +19 more |
 | `cookieyes-wp-reject` | 17.6 KB | `cookieyes`, `getCkyConsent`, `revisitCkyConsent` |
 | `cookieyes-wp-reject-unblock` | 17.6 KB | `cookieyes`, `getCkyConsent`, `revisitCkyConsent` |
 | `tarteaucitron-reject` | 21.7 KB | `uetq` |

@@ -468,20 +468,23 @@ function consentRRCookieYes(mode, installTcf) {
         consentRRDeferred(w, doc, revive, NAME + ' ' + VERSION);
     }
     const say = ( ) => {
-        if ( typeof console === 'object' && typeof console.info === 'function' ) {
-            console.info(
-                '[consent-rr] ' + NAME + ' ' + VERSION +
-                ' categories=' + CATEGORIES.filter(slug => reported(slug)).join('+') +
-                ' cookie=' + (readCookie(COOKIE) === compose() ? 'written' : 'refused') +
-                ' consentid=' + (consentId !== '' ? 'kept' : 'none') +
-                ' freed=' + revived +
-                ' events=' + events +
-                ' tags=' + told +
-                ' tcf=' + tcf +
-                ' euconsent=' + euconsent +
-                ' gpc=' + (gpc ? 'set' : 'unset') +
-                ' banner=none log=none'
-            );
+        try {
+            if ( typeof console === 'object' && typeof console.info === 'function' ) {
+                console.info(
+                    '[consent-rr] ' + NAME + ' ' + VERSION +
+                    ' categories=' + CATEGORIES.filter(slug => reported(slug)).join('+') +
+                    ' cookie=' + (readCookie(COOKIE) === compose() ? 'written' : 'refused') +
+                    ' consentid=' + (consentId !== '' ? 'kept' : 'none') +
+                    ' freed=' + revived +
+                    ' events=' + events +
+                    ' tags=' + told +
+                    ' tcf=' + tcf +
+                    ' euconsent=' + euconsent +
+                    ' gpc=' + (gpc ? 'set' : 'unset') +
+                    ' banner=none log=none'
+                );
+            }
+        } catch ( ex ) {
         }
     };
     const ready = ( ) => {

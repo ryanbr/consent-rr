@@ -709,21 +709,26 @@ function consentRRCookieYes(mode, installTcf) {
     }
 
     // Said once, at the end, so it reports what actually went in.
+    // A page that has swapped console.info for one that throws gets no
+    // line, rather than an error out of this resource's timer.
     const say = ( ) => {
-        if ( typeof console === 'object' && typeof console.info === 'function' ) {
-            console.info(
-                '[consent-rr] ' + NAME + ' ' + VERSION +
-                ' categories=' + CATEGORIES.filter(slug => reported(slug)).join('+') +
-                ' cookie=' + (readCookie(COOKIE) === compose() ? 'written' : 'refused') +
-                ' consentid=' + (consentId !== '' ? 'kept' : 'none') +
-                ' freed=' + revived +
-                ' events=' + events +
-                ' tags=' + told +
-                ' tcf=' + tcf +
-                ' euconsent=' + euconsent +
-                ' gpc=' + (gpc ? 'set' : 'unset') +
-                ' banner=none log=none'
-            );
+        try {
+            if ( typeof console === 'object' && typeof console.info === 'function' ) {
+                console.info(
+                    '[consent-rr] ' + NAME + ' ' + VERSION +
+                    ' categories=' + CATEGORIES.filter(slug => reported(slug)).join('+') +
+                    ' cookie=' + (readCookie(COOKIE) === compose() ? 'written' : 'refused') +
+                    ' consentid=' + (consentId !== '' ? 'kept' : 'none') +
+                    ' freed=' + revived +
+                    ' events=' + events +
+                    ' tags=' + told +
+                    ' tcf=' + tcf +
+                    ' euconsent=' + euconsent +
+                    ' gpc=' + (gpc ? 'set' : 'unset') +
+                    ' banner=none log=none'
+                );
+            }
+        } catch ( ex ) {
         }
     };
 

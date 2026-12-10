@@ -1016,6 +1016,22 @@ describe('cookieyes, as a page meets it', ( ) => {
         assert.equal(map.analytics, undefined);
     });
 
+    it('throws nothing where the page made console.info throw', async ( ) => {
+        const errors = [];
+        const virtualConsole = new VirtualConsole();
+        virtualConsole.on('jsdomError', error => errors.push(error.message));
+        const w = new JSDOM('<!doctype html><html><head>' +
+            '<script>console.info = function() { throw new Error("x"); };' +
+            'window.dataLayer = [];</script>' +
+            '<script id="cookieyes">' + reject + '</script>' +
+            '</head><body></body></html>', {
+            url: URL, runScripts: 'dangerously', virtualConsole,
+        }).window;
+        await settle(50);
+        assert.deepEqual(errors, []);
+        assert.equal(w.dataLayer.length, 2, 'and the rest went in first');
+    });
+
     it('takes a page key into their store, never a category', async ( ) => {
         const w = open_(reject);
         await settle(50);
