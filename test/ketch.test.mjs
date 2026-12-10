@@ -8,6 +8,7 @@
 
 import { strict as assert } from 'node:assert';
 import { JSDOM, VirtualConsole, requestInterceptor } from 'jsdom';
+import { GppModel } from '@iabgpp/cmpapi';
 import { before, describe, it } from 'node:test';
 import {
     cookies, cookiesInJar, filtersText, loadResources, runDom, settle, versions,
@@ -346,7 +347,7 @@ describe('ketch-reject', ( ) => {
             out[0],
             '[consent-rr] ketch-reject ' + versions.ketch +
             ' purposes=none known record=nocodes gcm=denied usprivacy=none' +
-            ' tcf=waiting queue=ready drained=0'
+            ' tcf=waiting gpp=waiting queue=ready drained=0'
         );
     });
 
@@ -545,11 +546,14 @@ describe('filters, ketch', ( ) => {
         ] ) {
             assert.ok(loader.some(r => matches(r, url)), 'no rule matches ' + url);
         }
-        // Their TCF stub is what the IAB layer takes over, so nothing keeps
-        // it out: blocked, a framed vendor would have nothing to answer it.
+        // Their TCF and GPP stubs are what the IAB layers take over, so
+        // nothing keeps them out: blocked, a framed vendor would have nothing
+        // to answer it.
         for ( const rule of rules ) {
-            assert.equal(matches(rule, 'https://cdn.ketchjs.com/plugins/v1/tcf/stub.js'),
-                false, rule);
+            for ( const api of [ 'tcf', 'gpp' ] ) {
+                assert.equal(matches(rule,
+                    'https://cdn.ketchjs.com/plugins/v1/' + api + '/stub.js'), false, rule);
+            }
         }
         const noops = rules.filter(line => line.includes('noopjs'));
         assert.ok(noops.some(r => matches(r,
@@ -595,6 +599,41 @@ const KETCH_STUB = '(function() {' +
     ' }, false);' +
     '})();';
 
+// Their GPP stub, plugins/v1/gpp/stub.js, as it behaves: it stands down
+// beside a __gpp already there; otherwise it answers ping and
+// addEventListener out of the cache their SDK keeps, keeping its queue and
+// its listeners on the function, read through the global at call time, and
+// relays framed calls to whatever window.__gpp is when they arrive.
+const KETCH_GPP_STUB = '(function() {' +
+    ' if ( typeof window.__gpp === "function" ) { return; }' +
+    ' window.__gpp = function(c, cb, p) {' +
+    '  __gpp.queue = __gpp.queue || []; __gpp.events = __gpp.events || [];' +
+    '  if ( arguments.length === 0 ) { return __gpp.queue; }' +
+    '  var hit = localStorage.getItem("_ketch_gpp_v1_");' +
+    '  var cached = hit ? JSON.parse(atob(hit)) : { cmpStatus: "stub", gppString: "" };' +
+    '  if ( c === "ping" ) { cb(cached, true); return; }' +
+    '  if ( c === "addEventListener" ) {' +
+    '   __gpp.events.push({ id: __gpp.events.length + 1, callback: cb, parameter: p });' +
+    '   cb({ eventName: "listenerRegistered", data: true, pingData: cached }, true);' +
+    '   return;' +
+    '  }' +
+    '  __gpp.queue.push([].slice.call(arguments));' +
+    ' };' +
+    ' window.addEventListener("message", function(e) {' +
+    '  var d = typeof e.data === "string" ? JSON.parse(e.data) : e.data;' +
+    '  var c = d && d.__gppCall; if ( !c ) { return; }' +
+    '  window.__gpp(c.command, function(v, ok) {' +
+    '   e.source.postMessage({ __gppReturn: { returnValue: v, success: ok,' +
+    '    callId: c.callId } }, "*");' +
+    '  }, c.parameter, c.version);' +
+    ' }, false);' +
+    '})();';
+
+// A "did not opt out" their SDK cached on an earlier page.
+const NOT_OPTED_OUT = { gppVersion: '1.1', cmpStatus: 'loaded', cmpId: 340,
+    gppString: 'DBABLA~BVVqqqqqAqA.QA', sectionList: [ 7 ],
+    applicableSections: [ 7 ], parsedSections: { usnat: { SaleOptOut: 2 } } };
+
 // An acceptance their SDK cached on an earlier page.
 const ACCEPTED_TC = { cmpId: 340, tcString: 'accepted', eventStatus: 'tcloaded',
     purpose: { consents: { 1: true } } };
@@ -603,6 +642,7 @@ const ACCEPTED_TC = { cmpId: 340, tcString: 'accepted', eventStatus: 'tcloaded',
 // stub loaded from their CDN, as a page does, so its load event is the real
 // one - the redirect comes after their stub's tag, the scriptlet before it.
 const STUB_TAG = { src: 'https://cdn.ketchjs.com/plugins/v1/tcf/stub.js' };
+const GPP_TAG = { src: 'https://cdn.ketchjs.com/plugins/v1/gpp/stub.js' };
 const page = async (parts, before) => {
     const html = '<!doctype html><html lang="en"><head>' + parts.map(part =>
         typeof part === 'string'
@@ -612,7 +652,8 @@ const page = async (parts, before) => {
     const dom = new JSDOM(html, {
         url: URL, runScripts: 'dangerously', virtualConsole: new VirtualConsole(),
         resources: { interceptors: [ requestInterceptor(request => new Response(
-            request.url === STUB_TAG.src ? KETCH_STUB : '',
+            request.url === STUB_TAG.src ? KETCH_STUB
+                : request.url === GPP_TAG.src ? KETCH_GPP_STUB : '',
             { headers: { 'content-type': 'application/javascript' } })) ] },
         beforeParse: before,
     });
@@ -693,6 +734,88 @@ describe('ketch-reject, their TCF stub', ( ) => {
         const replies = await frameCall(w, 'ping');
         assert.equal(replies.length, 1);
         assert.equal(replies[0].returnValue.cmpId, 340);
+        w.close();
+    });
+});
+
+const gppFrameCall = async w => {
+    const child = w.frames[0];
+    const replies = [];
+    child.addEventListener('message', ev => {
+        const answer = ev.data && ev.data.__gppReturn;
+        if ( answer !== undefined ) { replies.push(answer); }
+    });
+    w.dispatchEvent(new w.MessageEvent('message', {
+        data: { __gppCall: { command: 'ping', version: '1.1', callId: 7 } },
+        origin: 'https://www.realtruck.com', source: child,
+    }));
+    await settle(30);
+    return replies;
+};
+
+const LISTEN = 'var told = []; __gpp("addEventListener", function(d) {' +
+    ' told.push(d.pingData.gppString); });';
+
+describe('ketch-reject, their GPP stub', ( ) => {
+    it('puts up nothing where the property has no GPP', async ( ) => {
+        const w = await page([ BOOT, reject ]);
+        assert.equal('__gpp' in w, false);
+        assert.equal(w.document.querySelector('iframe[name="__gppLocator"]'), null);
+        w.close();
+    });
+
+    it('answers a usnat refusal, as the IAB library reads it', async ( ) => {
+        const w = await page([ GPP_TAG, BOOT, reject ]);
+        let ping;
+        w.__gpp('ping', d => { ping = d; });
+        assert.equal(ping.cmpId, 340);
+        assert.deepEqual(plain(ping.applicableSections), [ 7 ]);
+        const model = new GppModel(ping.gppString);
+        assert.equal(model.getFieldValue('usnat', 'SaleOptOut'), 1);
+        assert.equal(model.getFieldValue('usnat', 'SharingOptOut'), 1);
+        assert.equal(model.getFieldValue('usnat', 'TargetedAdvertisingOptOut'), 1);
+        w.close();
+    });
+
+    it('tells what their stub registered the refusal, and rewrites the cache', async ( ) => {
+        const w = await page([ GPP_TAG, LISTEN,
+            'var later = []; __gpp("getGPPData", function(v, ok) { later.push(ok); });',
+            BOOT, reject ], w_ => {
+            w_.localStorage.setItem('_ketch_gpp_v1_', encode(NOT_OPTED_OUT));
+        });
+        // The cached answer first, from their stub; then this one's.
+        assert.equal(w.told.length, 2);
+        assert.equal(w.told[0], NOT_OPTED_OUT.gppString);
+        assert.equal(new GppModel(w.told[1]).getFieldValue('usnat', 'SaleOptOut'), 1);
+        // What it queued is answered, not left waiting.
+        assert.deepEqual(plain(w.later), [ false ]);
+        const cache = JSON.parse(Buffer.from(
+            w.localStorage.getItem('_ketch_gpp_v1_'), 'base64').toString());
+        assert.equal(cache.gppString, w.told[1]);
+        assert.equal(cache.cmpId, 340);
+        w.close();
+    });
+
+    it('takes over a stub that arrives after it, and answers once', async ( ) => {
+        const w = await page([ BOOT, reject, GPP_TAG, LISTEN ], w_ => {
+            w_.localStorage.setItem('_ketch_gpp_v1_', encode(NOT_OPTED_OUT));
+        });
+        assert.equal(w.told.length, 1);
+        assert.notEqual(w.told[0], NOT_OPTED_OUT.gppString);
+        const replies = await gppFrameCall(w);
+        assert.equal(replies.length, 1);
+        assert.equal(replies[0].returnValue.gppString, w.told[0]);
+        w.close();
+    });
+
+    it('takes over both stubs with one watch', async ( ) => {
+        const w = await page([ BOOT, reject, STUB_TAG, GPP_TAG ]);
+        let tc;
+        let gpp;
+        w.__tcfapi('ping', 2, d => { tc = d; });
+        w.__gpp('ping', d => { gpp = d; });
+        assert.equal(tc.cmpId, 340);
+        assert.equal(gpp.cmpId, 340);
         w.close();
     });
 });

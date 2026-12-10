@@ -46,9 +46,9 @@
     Their stub is the evidence, so nothing starts without it - realtruck and
     chipotle get no __tcfapi and no locator frame. It is there already where
     it ran before this did, and arrives later where this runs at
-    document_start, which is watched for by its script's load event. Either
-    way this takes its queue and its place, and their stub's message relay
-    then forwards framed calls here.
+    document_start, where the core watches for its script's load event.
+    Either way this takes its queue and its place, and their stub's message
+    relay then forwards framed calls here.
 
     Vendors their stub answered from the cache before this ran - which only
     happens where this is the redirect and their stub came first - have had
@@ -348,27 +348,8 @@ function consentRRKetchTcf() {
             drain(stub);
             return w.__tcfapi === api;
         };
-        if ( takeOver() ) { return 'answered'; }
-
-        // Not there yet, where this runs at document_start. Nothing is put on
-        // the window meanwhile - a page testing "__tcfapi" in window must
-        // still find no CMP - and their stub's tag is watched for instead: a
-        // script's load event comes straight after it has run.
-        const STUB = /\/plugins\/v[0-9]+\/tcf\/stub\.js/;
-        const onLoad = ev => {
-            const el = ev.target;
-            if ( el === null || el.tagName !== 'SCRIPT' ) { return; }
-            if ( STUB.test(el.src) ) { takeOver(); }
-        };
-        try {
-            doc.addEventListener('load', onLoad, true);
-            w.addEventListener('load', ( ) => {
-                doc.removeEventListener('load', onLoad, true);
-            });
-        } catch ( ex ) {
-        }
-        return 'waiting';
+        return takeOver;
     };
 
-    return { watch };
+    return { takeOver: watch() };
 }

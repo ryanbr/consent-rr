@@ -76,10 +76,11 @@
 
 */
 
-// The IAB layer, for a property whose own TCF stub is on the page, and the
-// relay watch it answers framed vendors with.
+// The IAB layers, for a property whose own TCF or GPP stub is on the page,
+// and the relay watch they answer framed vendors with.
 // @include ../../shared/lib/relay.js
 // @include ketch-tcf.js
+// @include ketch-gpp.js
 
 function consentRRKetch(unblockAll) {
     const w = window;
@@ -242,7 +243,36 @@ function consentRRKetch(unblockAll) {
         return changed !== 0 ? 'optout' : 'none';
     };
     const usp = optOut();
-    const tcf = consentRRKetchTcf().watch();
+    // Their TCF and GPP stubs, each taken over where it has run already, or
+    // when it does: nothing goes on the window otherwise - a page testing
+    // "__tcfapi" in window must still find no CMP - so their stubs' tags are
+    // watched for instead, one listener for both, since a script's load event
+    // comes straight after it has run.
+    const iab = [
+        { layer: consentRRKetchTcf(),
+            stub: /\/plugins\/v[0-9]+\/tcf\/stub\.js/ },
+        { layer: consentRRKetchGpp(),
+            stub: /\/plugins\/v[0-9]+\/gpp\/stub\.js/ },
+    ];
+    for ( const entry of iab ) {
+        entry.state = entry.layer.takeOver() ? 'answered' : 'waiting';
+    }
+    if ( iab.some(entry => entry.state === 'waiting') ) {
+        const onLoad = ev => {
+            const el = ev.target;
+            if ( el === null || el.tagName !== 'SCRIPT' ) { return; }
+            for ( const entry of iab ) {
+                if ( entry.stub.test(el.src) ) { entry.layer.takeOver(); }
+            }
+        };
+        try {
+            doc.addEventListener('load', onLoad, true);
+            w.addEventListener('load', ( ) => {
+                doc.removeEventListener('load', onLoad, true);
+            });
+        } catch(ex) {
+        }
+    }
 
     // The shape their own retrieveConsent() answers with nothing recorded,
     // plus the codes this knows about, all refused. This is what goes into
@@ -568,7 +598,8 @@ function consentRRKetch(unblockAll) {
             ' record=' + stored +
             ' gcm=' + pushed +
             ' usprivacy=' + usp +
-            ' tcf=' + tcf +
+            ' tcf=' + iab[0].state +
+            ' gpp=' + iab[1].state +
             ' queue=' + (installed ? 'ready' : 'refused') +
             ' drained=' + answered
         );

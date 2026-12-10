@@ -1898,19 +1898,23 @@ is told no rather than being sent down an iterate path that throws.
 
 ### Deliberate gaps
 
-- **IAB only where their own stub shows it.** Their SDK carries `__tcfapi`,
+- **IAB only where their own stubs show it.** Their SDK carries `__tcfapi`,
   `__gpp` and `__uspapi`, each switched on by a plugin in a property
-  configuration a replaced loader never sees. TCF is the one with evidence on
-  the page: a property with it loads their stub,
-  `cdn.ketchjs.com/plugins/v1/tcf/stub.js` - forbes.com does - which answers
-  from two localStorage caches, `_ketch_tcf_ping_v1_` and
-  `_ketch_tcf_tcdata_v1_`. Where that stub runs, before this or after it (its
-  load event is watched), a refusal takes its queue and its place, under their
-  CMP id 340, and both caches are rewritten with it. Elsewhere nothing is put
-  on the window, not even an empty `__tcfapi`. No `__gpp` or `__uspapi` is put
-  back, but their `usprivacy` and `us_privacy` cookies, where they already say
-  a notice was given (`1Y..`), are turned into the sale opt-out `1YY`, keeping
-  the property's LSPA flag; `1---` and absent ones are left alone.
+  configuration a replaced loader never sees. TCF and GPP are the ones with
+  evidence on the page: a property can load their stubs,
+  `cdn.ketchjs.com/plugins/v1/tcf/stub.js` (forbes.com does) and
+  `.../plugins/v1/gpp/stub.js`, which answer vendors from localStorage caches
+  the SDK keeps - `_ketch_tcf_ping_v1_`, `_ketch_tcf_tcdata_v1_` and
+  `_ketch_gpp_v1_`. Where a stub runs, before this or after it (one listener
+  watches for their load events), a refusal takes its queue and its place,
+  under their CMP id 340, and its caches are rewritten with it. GPP answers
+  `usnat` opted out of everything, and the listeners their stub registered
+  from the cache are told it. Elsewhere nothing is put on the window, not even
+  an empty `__tcfapi` or `__gpp`; accuweather.com, whose properties turn TCF
+  and GPP on but load no stub, gets neither. No `__uspapi` is put back, but
+  their `usprivacy` and `us_privacy` cookies, where they already say a notice
+  was given (`1Y..`), are turned into the sale opt-out `1YY`, keeping the
+  property's LSPA flag; `1---` and absent ones are left alone.
 - **A property that loads the SDK without the loader** gets no stub from the
   redirect, since there is no `boot.js` request to replace. The scriptlet form
   covers it, and `filters/ketch.txt` says so.
