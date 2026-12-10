@@ -348,6 +348,18 @@ describe('chcookieconsent-reject', ( ) => {
         assert.equal(cookies(w).get(CATEGORY + 'analytics'), 'false');
     });
 
+    // Their serializeForm sends the checked radio, disabled or not: one
+    // locked off posts false, and is refused like any other.
+    it('refuses a category their form locks off', async ( ) => {
+        const locked = lookandfin().replace(' checked="checked" />', ' disabled="disabled" />')
+            .replace(' disabled="disabled" value="false" />',
+                ' disabled="disabled" value="false" checked="checked" />');
+        assert.ok(locked.includes('value="false" checked="checked"'));
+        const w = win({ html: page(locked) });
+        await settle(150);
+        assert.equal(cookies(w).get(CATEGORY + 'functional'), 'false');
+    });
+
     // Their banner is gone on the next page, so the record is the list -
     // where a pass reads functional=true before any form can say it is
     // required.

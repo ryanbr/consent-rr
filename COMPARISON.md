@@ -120,7 +120,7 @@ the same fixture as its sibling.
 | `onetrust-reject` | 42.7 KB | `Optanon`, `OneTrust`, `OnetrustActiveGroups`, `OptanonActiveGroups`, `__tcfapi`, `__gpp` |
 | `onetrust-accept` | 42.7 KB | `Optanon`, `OneTrust`, `OnetrustActiveGroups`, `OptanonActiveGroups`, `__tcfapi`, `__gpp` |
 | `onetrust-reject-unblock` | 42.7 KB | `Optanon`, `OneTrust`, `OnetrustActiveGroups`, `OptanonActiveGroups`, `__tcfapi`, `__gpp` |
-| `chcookieconsent-reject` | 17.2 KB | `serializeForm` |
+| `chcookieconsent-reject` | 17.6 KB | `serializeForm` |
 | `cookieinformation-reject` | 10.9 KB | `CookieInformation`, `CookieConsent`, `CookieConsentDialog`, `cicc`, `cicl`, `isCookieInformationAPIReady` |
 | `inmobi-reject` | 27.9 KB | `__gpp`, `__uspapi`, `__tcfapiui` |
 | `osano-reject` | 35.0 KB | `Osano`, `__uspapi`, `__tcfapi`, `__gpp` |
@@ -164,7 +164,7 @@ the same fixture as its sibling.
 | `appconsent-accept` | 17.7 KB | `__tcfapi`, `appconsent` |
 | `ketch-reject` | 34.6 KB | - |
 | `ketch-reject-unblock` | 34.6 KB | - |
-| `chcookieconsent-reject-unblock` | 17.3 KB | `serializeForm` |
+| `chcookieconsent-reject-unblock` | 17.6 KB | `serializeForm` |
 | `termly-reject` | 11.4 KB | `Termly` |
 | `pubtech-reject` | 17.2 KB | `__tcfapi`, `__pub_tech_cmp_on_consent_queue__pre`, `__pub_tech_cmp_on_consent_queue`, `__pub_tech_cmp_consent_rr` |
 | `usercentrics-reject` | 42.0 KB | `__ucCmp`, `UC_UI` |

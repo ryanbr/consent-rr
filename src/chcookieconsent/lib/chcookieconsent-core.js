@@ -285,8 +285,13 @@ function consentRRChCookieConsent(allowEmbeds) {
     // disabled, measured on lookandfin.com for one named functional - is
     // posted true by their own refusal, because their serializeForm sends
     // the checked radio. So it is written true here too: refusing it would
-    // switch off whatever the site renders behind it.
+    // switch off whatever the site renders behind it. Both halves are read:
+    // their serializeForm sends a disabled radio as readily as any other, so
+    // a category locked off - false checked, both disabled - posts false, and
+    // only one whose false is disabled and whose true is checked posts true.
     const required = [];
+    const lockedOn = [];
+    const lockedOff = [];
     const hasForm = ( ) => {
         try {
             return doc.querySelector(
@@ -312,14 +317,18 @@ function consentRRChCookieConsent(allowEmbeds) {
             const slug = name.slice('cookie_consent['.length, -1);
             if ( slug === '' || slug.charAt(0) === '_' ) { continue; }
             if ( BUTTONS.indexOf(slug) !== -1 ) { continue; }
-            if (
-                node.disabled === true && node.value === REFUSED &&
-                required.indexOf(slug) === -1
-            ) {
-                required.push(slug);
+            if ( node.value === REFUSED && node.disabled === true ) {
+                if ( lockedOff.indexOf(slug) === -1 ) { lockedOff.push(slug); }
+            } else if ( node.value === ALLOWED && node.checked === true ) {
+                if ( lockedOn.indexOf(slug) === -1 ) { lockedOn.push(slug); }
             }
             if ( out.indexOf(slug) !== -1 ) { continue; }
             out.push(slug);
+        }
+        for ( const slug of lockedOff ) {
+            if ( lockedOn.indexOf(slug) === -1 ) { continue; }
+            if ( required.indexOf(slug) !== -1 ) { continue; }
+            required.push(slug);
         }
         return out;
     };

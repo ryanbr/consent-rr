@@ -164,6 +164,8 @@ function consentRRChCookieConsent(allowEmbeds) {
         return head.slice(-8) + tail.slice(-5);
     };
     const required = [];
+    const lockedOn = [];
+    const lockedOff = [];
     const hasForm = ( ) => {
         try {
             return doc.querySelector(
@@ -189,14 +191,18 @@ function consentRRChCookieConsent(allowEmbeds) {
             const slug = name.slice('cookie_consent['.length, -1);
             if ( slug === '' || slug.charAt(0) === '_' ) { continue; }
             if ( BUTTONS.indexOf(slug) !== -1 ) { continue; }
-            if (
-                node.disabled === true && node.value === REFUSED &&
-                required.indexOf(slug) === -1
-            ) {
-                required.push(slug);
+            if ( node.value === REFUSED && node.disabled === true ) {
+                if ( lockedOff.indexOf(slug) === -1 ) { lockedOff.push(slug); }
+            } else if ( node.value === ALLOWED && node.checked === true ) {
+                if ( lockedOn.indexOf(slug) === -1 ) { lockedOn.push(slug); }
             }
             if ( out.indexOf(slug) !== -1 ) { continue; }
             out.push(slug);
+        }
+        for ( const slug of lockedOff ) {
+            if ( lockedOn.indexOf(slug) === -1 ) { continue; }
+            if ( required.indexOf(slug) !== -1 ) { continue; }
+            required.push(slug);
         }
         return out;
     };
