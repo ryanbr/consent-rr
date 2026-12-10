@@ -93,12 +93,14 @@
 
 // @include ../../shared/lib/deferred.js
 
-function consentRRChCookieConsent() {
+function consentRRChCookieConsent(allowEmbeds) {
     'use strict';
 
     const w = window;
     const doc = w.document;
-    const NAME = 'chcookieconsent-reject';
+    const NAME = allowEmbeds === true
+        ? 'chcookieconsent-reject-unblock'
+        : 'chcookieconsent-reject';
     const VERSION = '@@VERSION@@';
 
     // Once only. A site that names categories to allow needs two lines - the
@@ -125,6 +127,22 @@ function consentRRChCookieConsent() {
     // away, so a list of tracking-sounding words would have allowed it.
     const named = [ '{{1}}', '{{2}}', '{{3}}' ];
 
+    //
+    // Served as the unblock resource, which a redirect cannot hand names to,
+    // a category is also allowed where its whole name is one of these: the
+    // names sites give the category they put an embedded player or map
+    // behind - measured on zoo-frankfurt.de, youtube, podigee and
+    // open_street_map. It is a list of what to let through, not of what to
+    // keep out, for the reason above: a name it does not know - matomo,
+    // kulturkurier, anything a site makes up - stays refused. Whole names
+    // only, so media is not social_media and maps is not heatmaps.
+    const EMBEDS = [
+        'youtube', 'youtube_nocookie', 'vimeo', 'dailymotion',
+        'video', 'videos', 'podigee', 'podcast', 'podcasts', 'spotify',
+        'soundcloud', 'audio', 'open_street_map', 'openstreetmap',
+        'google_maps', 'googlemaps', 'maps', 'map', 'media', 'external_media',
+    ];
+
     const allows = slug => {
         const plain = String(slug).toLowerCase();
         for ( const entry of named ) {
@@ -132,7 +150,7 @@ function consentRRChCookieConsent() {
             if ( wanted === '*' ) { return true; }
             if ( wanted === plain ) { return true; }
         }
-        return false;
+        return allowEmbeds === true && EMBEDS.indexOf(plain) !== -1;
     };
 
     // Their own names.
@@ -707,7 +725,7 @@ function consentRRChCookieConsent() {
             value: {
                 name: NAME,
                 version: VERSION,
-                mode: 'reject',
+                mode: allowEmbeds === true ? 'reject-unblock' : 'reject',
                 state: function() {
                     return {
                         consent: CONSENT_COOKIE,

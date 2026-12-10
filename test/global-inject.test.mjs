@@ -38,7 +38,7 @@ import { loadResources, settle } from './helpers.mjs';
 const UNGATED = new Set([
     'ampconsent-reject-unblock.js', 'ampconsent-reject.js',
     'appconsent-accept.js', 'appconsent-reject.js',
-    'chcookieconsent-reject.js',
+    'chcookieconsent-reject-unblock.js', 'chcookieconsent-reject.js',
     'civic-reject-unblock.js', 'civic-reject.js',
     'complianz-accept.js', 'complianz-reject.js',
     'consentmanager-reject-unblock.js', 'consentmanager-reject.js',

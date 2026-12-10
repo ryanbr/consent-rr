@@ -40,6 +40,7 @@ describe('resources file', ( ) => {
                 'ampconsent-reject.js',
                 'appconsent-accept.js',
                 'appconsent-reject.js',
+                'chcookieconsent-reject-unblock.js',
                 'chcookieconsent-reject.js',
                 'civic-reject-unblock.js',
                 'civic-reject.js',

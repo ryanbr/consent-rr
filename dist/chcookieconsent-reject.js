@@ -75,17 +75,25 @@ function consentRRDeferred(w, doc, scan, label) {
     } catch ( ex ) {
     }
 }
-function consentRRChCookieConsent() {
+function consentRRChCookieConsent(allowEmbeds) {
     'use strict';
     const w = window;
     const doc = w.document;
-    const NAME = 'chcookieconsent-reject';
+    const NAME = allowEmbeds === true
+        ? 'chcookieconsent-reject-unblock'
+        : 'chcookieconsent-reject';
     const VERSION = '1.2.0';
     try {
         if ( w.chCookieConsentRR !== undefined ) { return; }
     } catch ( ex ) {
     }
     const named = [ '{{1}}', '{{2}}', '{{3}}' ];
+    const EMBEDS = [
+        'youtube', 'youtube_nocookie', 'vimeo', 'dailymotion',
+        'video', 'videos', 'podigee', 'podcast', 'podcasts', 'spotify',
+        'soundcloud', 'audio', 'open_street_map', 'openstreetmap',
+        'google_maps', 'googlemaps', 'maps', 'map', 'media', 'external_media',
+    ];
     const allows = slug => {
         const plain = String(slug).toLowerCase();
         for ( const entry of named ) {
@@ -93,7 +101,7 @@ function consentRRChCookieConsent() {
             if ( wanted === '*' ) { return true; }
             if ( wanted === plain ) { return true; }
         }
-        return false;
+        return allowEmbeds === true && EMBEDS.indexOf(plain) !== -1;
     };
     const CONSENT_COOKIE = 'Cookie_Consent';
     const KEY_COOKIE = 'Cookie_Consent_Key';
@@ -457,7 +465,7 @@ function consentRRChCookieConsent() {
             value: {
                 name: NAME,
                 version: VERSION,
-                mode: 'reject',
+                mode: allowEmbeds === true ? 'reject-unblock' : 'reject',
                 state: function() {
                     return {
                         consent: CONSENT_COOKIE,
@@ -481,5 +489,5 @@ function consentRRChCookieConsent() {
     } catch ( ex ) {
     }
 }
-    consentRRChCookieConsent();
+    consentRRChCookieConsent(false);
 })();

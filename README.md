@@ -70,6 +70,7 @@ Control**, **Cookiebot**, **Securiti**, **Transcend**, **Usercentrics**,
 | `webtoffee-wcc-reject.js` | WebToffee Cookie Consent 3.x (webtoffee-cookie-consent) - a different plugin from the one above: CookieYes's WordPress engine renamed. The site's own categories refused in their `wt_consent` record at the site's own cookie path, their category cookies erased, `wcc_consent_update` and their dataLayer push fired, and their Google consent mode file told denied. |
 | `webtoffee-wcc-reject-unblock.js` | The same stored refusal - Google consent mode still denied - while `getWccConsent` tells the page every category is on. |
 | `chcookieconsent-reject.js` | ConnectHolland's CookieConsentBundle for Symfony, where the consent is written by their *server*: their script only POSTs the banner's form, and their Twig helper gates trackers at render time. Their own refusal goes straight into their cookies - `Cookie_Consent`, `Cookie_Consent_Key` and `Cookie_Category_<category>` set to `false` - and their server-rendered banner is removed, because their own buttons are `type="button"` and blocking the file leaves a banner that cannot be dismissed. A filter can name the categories to allow - `+js(chcookieconsent-reject, youtube, open_street_map, podigee)` - for a site that puts its videos or its maps behind one. |
+| `chcookieconsent-reject-unblock.js` | ConnectHolland's CookieConsentBundle, for a site that renders its embeds only once their category is true: the same refusal, except a category whose whole name is one sites give their embeds - `youtube`, `vimeo`, `podigee`, `open_street_map`, `google_maps`, `video`, `media` and the like - is written `true`. Anything the list does not know, analytics such as `matomo` included, stays refused. For a redirect, which takes no names; pointed at a site with `domain=`. |
 | `osano-reject.js` | Osano: their own default state, which is already a refusal - `ESSENTIAL` accepted, `STORAGE`, `MARKETING`, `PERSONALIZATION` and `ANALYTICS` denied - stored where they store it, with `Osano.cm`, `__tcfapi`, `__gpp` and `__uspapi` answering. |
 | `onetrust-reject-unblock.js` | Stores and sends the same refusal as reject - cookie, TCF and GPP all say no - while telling the page's own scripts - and a tag manager reading its dataLayer - every category is on, and letting every parked tag go. |
 
@@ -122,6 +123,7 @@ files, not described.
    https://raw.githubusercontent.com/ryanbr/consent-rr/v1.67.15/dist/webtoffee-wcc-reject.js
    https://raw.githubusercontent.com/ryanbr/consent-rr/v1.67.15/dist/webtoffee-wcc-reject-unblock.js
    https://raw.githubusercontent.com/ryanbr/consent-rr/v1.67.15/dist/chcookieconsent-reject.js
+   https://raw.githubusercontent.com/ryanbr/consent-rr/v1.67.15/dist/chcookieconsent-reject-unblock.js
    https://raw.githubusercontent.com/ryanbr/consent-rr/v1.67.15/dist/inmobi-reject.js
    https://raw.githubusercontent.com/ryanbr/consent-rr/v1.67.15/dist/iubenda-reject.js
    https://raw.githubusercontent.com/ryanbr/consent-rr/v1.67.15/dist/iubenda-reject-unblock.js
@@ -3774,6 +3776,33 @@ everything is refused.
 **There is no guessing from the names here.** `matomo` is an analytics tool
 and reads like none of the words that would give it away, so the kind of
 word list `civic-reject-unblock.js` uses would have allowed it. Name them.
+
+### For a redirect: chcookieconsent-reject-unblock.js
+
+A redirect carries no arguments, so where the scriptlet line is not wanted,
+`chcookieconsent-reject-unblock.js` stands in for their file on the sites it is
+pointed at, above the plain rule:
+
+```
+/chcookieconsent/js/cookie_consent.js$script,redirect=chcookieconsent-reject-unblock.js:10,domain=zoo-frankfurt.de
+```
+
+It is the same refusal, except that a category whose **whole name** is on a
+short list of the names sites give their embeds is written `true`: `youtube`,
+`youtube_nocookie`, `vimeo`, `dailymotion`, `video(s)`, `podigee`,
+`podcast(s)`, `spotify`, `soundcloud`, `audio`, `open_street_map`,
+`openstreetmap`, `google_maps`, `googlemaps`, `map(s)`, `media`,
+`external_media`. It is a list of what to let through rather than of what to
+keep out, for the reason above - so `matomo`, `kulturkurier` and any name a
+site makes up stay refused, and `social_media` is not `media`. On
+zoo-frankfurt.de:
+
+```
+[consent-rr] chcookieconsent-reject-unblock 1.2.0 cookie=Cookie_Consent written=7 blocked=0 refused=kulturkurier,matomo allowed=podigee,youtube,open_street_map removed=1 told=1 ...
+```
+
+A scriptlet line naming categories on the same site wins, because it runs
+first and this runs once.
 
 ### Deliberate gaps
 

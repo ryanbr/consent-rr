@@ -17,14 +17,16 @@
     own script is what positions it and their own buttons are type="button":
     with the file blocked the banner sits in the page and cannot be dismissed.
 
-    One resource. Their gating is server-side, in Twig, so nothing in the page
-    is parked for an un-block to free - and an accept would be their
-    Cookie_Category cookies set to true, which is simply consenting.
+    Their gating is server-side, in Twig, so nothing in the page is parked
+    for an un-block to free - and an accept would be their Cookie_Category
+    cookies set to true, which is simply consenting. For a site that puts its
+    embeds behind a category, chcookieconsent-reject-unblock.js allows the
+    categories named for one, and this takes the exact names as arguments.
 
 */
 
 (function() {
     'use strict';
     // @include lib/chcookieconsent-core.js
-    consentRRChCookieConsent();
+    consentRRChCookieConsent(false);
 })();

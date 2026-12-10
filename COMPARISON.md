@@ -109,7 +109,7 @@ Sizes: `reject` 42.7 KB, `reject-unblock` 42.7 KB, `accept` 42.7 KB.
 
 # Every resource, side by side
 
-30 consent managers, 50 resources. Each one was booted on a page its own
+30 consent managers, 51 resources. Each one was booted on a page its own
 consent manager would recognise, and the rows below are what it did there - the
 globals it defined, the cookies it wrote, the signals it sent. A resource that
 shares a page with another (the OneTrust three, the Civic two) was measured on
@@ -120,7 +120,7 @@ the same fixture as its sibling.
 | `onetrust-reject` | 42.7 KB | `Optanon`, `OneTrust`, `OnetrustActiveGroups`, `OptanonActiveGroups`, `__tcfapi`, `__gpp` |
 | `onetrust-accept` | 42.7 KB | `Optanon`, `OneTrust`, `OnetrustActiveGroups`, `OptanonActiveGroups`, `__tcfapi`, `__gpp` |
 | `onetrust-reject-unblock` | 42.7 KB | `Optanon`, `OneTrust`, `OnetrustActiveGroups`, `OptanonActiveGroups`, `__tcfapi`, `__gpp` |
-| `chcookieconsent-reject` | 16.8 KB | `serializeForm` |
+| `chcookieconsent-reject` | 17.2 KB | `serializeForm` |
 | `cookieinformation-reject` | 10.9 KB | `CookieInformation`, `CookieConsent`, `CookieConsentDialog`, `cicc`, `cicl`, `isCookieInformationAPIReady` |
 | `inmobi-reject` | 27.9 KB | `__gpp`, `__uspapi`, `__tcfapiui` |
 | `osano-reject` | 35.0 KB | `Osano`, `__uspapi`, `__tcfapi`, `__gpp` |
@@ -164,6 +164,7 @@ the same fixture as its sibling.
 | `appconsent-accept` | 17.7 KB | `__tcfapi`, `appconsent` |
 | `ketch-reject` | 34.6 KB | - |
 | `ketch-reject-unblock` | 34.6 KB | - |
+| `chcookieconsent-reject-unblock` | 17.3 KB | `serializeForm` |
 | `termly-reject` | 11.4 KB | `Termly` |
 | `pubtech-reject` | 17.2 KB | `__tcfapi`, `__pub_tech_cmp_on_consent_queue__pre`, `__pub_tech_cmp_on_consent_queue`, `__pub_tech_cmp_consent_rr` |
 | `usercentrics-reject` | 42.0 KB | `__ucCmp`, `UC_UI` |
@@ -219,6 +220,7 @@ the same fixture as its sibling.
 | `appconsent-accept` | - | `IABTCF_CmpSdkID`, `IABTCF_CmpSdkVersion`, `IABTCF_DisclosedVendors`, `IABTCF_PolicyVersion` +13 more | - | `__tcfapi` | no |
 | `ketch-reject` | `_ketch_consent_v1_` | - | update: granted security_storage | - | no |
 | `ketch-reject-unblock` | `_ketch_consent_v1_` | - | update: granted security_storage | - | no |
+| `chcookieconsent-reject-unblock` | `Cookie_Consent`, `Cookie_Consent_Key`, `Cookie_Category_analytics`, `Cookie_Category_tracking` | - | - | - | no |
 | `termly-reject` | - | `TERMLY_API_CACHE` | default: granted security_storage | - | no |
 | `pubtech-reject` | `pubtech-cmp-pcstring`, `euconsent-v2`, `ac_euconsent-v2` | `ac_euconsent-v2` | - | `__tcfapi` | no |
 | `usercentrics-reject` | - | `ucData`, `uc_interaction_type`, `uc_user_interaction` | update: granted nothing | - | no |
@@ -230,7 +232,7 @@ The last column is measured by booting each one twice, with the clock and the
 randomness pinned so the two runs differ in nothing but the signal, and then
 comparing what the visitor is left carrying. The 10 it changes carry a
 field for it to change - OneTrust's own `browserGpcFlag`, InMobi's
-legitimate interest, Osano's opt-out. The 40 it does not have nowhere to
+legitimate interest, Osano's opt-out. The 41 it does not have nowhere to
 put it: every category is refused with or without the signal either way.
 
 ## What each one does to a parked tag
@@ -307,6 +309,7 @@ uBlock Origin does the blocking.
 [consent-rr] appconsent-accept 1.0.7 tcf=granted cmp=2/33/default cc=FR keys=17 state=absent drained=0
 [consent-rr] ketch-reject 1.4.1 purposes=2 denied record=revoked gcm=denied usprivacy=none tcf=waiting gpp=waiting queue=ready drained=0
 [consent-rr] ketch-reject 1.4.1 purposes=2 denied surface=untracked stored=denied record=revoked gcm=denied usprivacy=none tcf=waiting gpp=waiting queue=ready drained=0
+[consent-rr] chcookieconsent-reject-unblock 1.2.0 cookie=Cookie_Consent written=4 blocked=0 refused=analytics,tracking allowed=none removed=1 told=1 banner=none parked=none posted=none logged=none
 [consent-rr] termly-reject 1.1.0 consented=essential denied=advertising,analytics,performance,social_networking,unclassified dns=true gcm=denied freed=1 api=ready tcf=off cache=written
 [consent-rr] pubtech-reject 1.0.3 pc=0-000 tcf=refused cc=AA/default ac=empty queues=drained gtm=sent
 [consent-rr] usercentrics-reject 1.9.5 settings=sROYKApBP lang=de revoked=none gcm=denied status=pushed gpc=off cmp=v3 answered=true iab=off gpp=off data=written

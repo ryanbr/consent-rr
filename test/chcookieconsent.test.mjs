@@ -92,9 +92,12 @@ const PAGE = '<!doctype html><html lang="es"><head>' +
 const CATEGORY = 'Cookie_Category_';
 
 let reject;
+let unblock;
 
 before(async ( ) => {
-    reject = (await loadResources()).get('chcookieconsent-reject.js');
+    const all = await loadResources();
+    reject = all.get('chcookieconsent-reject.js');
+    unblock = all.get('chcookieconsent-reject-unblock.js');
 });
 
 // uBlock Origin passes a scriptlet's arguments to a resource like this one by
@@ -1086,6 +1089,86 @@ describe('chcookieconsent, at document_start', ( ) => {
         assert.equal(said.length, 1);
         assert.match(said[0], /written=0 blocked=5/);
         assert.match(said[0], /removed=0 told=0 banner=left/);
+    });
+});
+
+/******************************************************************************/
+
+describe('chcookieconsent-reject-unblock', ( ) => {
+    // Their five on zoo-frankfurt.de, in the order their /de page has them.
+    const ZOO = [ 'podigee', 'youtube', 'open_street_map', 'kulturkurier', 'matomo' ];
+    const zooPage = slugs => '<!doctype html><html lang="de"><head>' +
+        '<script src="' + SRC + '"></script></head><body>' +
+        saveOnly(slugs) + '</body></html>';
+
+    it('allows the categories their embeds sit behind, and no others', async ( ) => {
+        const w = win({ code: unblock, html: zooPage(ZOO) });
+        await settle(150);
+        const c = cookies(w);
+        assert.equal(c.get(CATEGORY + 'youtube'), 'true');
+        assert.equal(c.get(CATEGORY + 'podigee'), 'true');
+        assert.equal(c.get(CATEGORY + 'open_street_map'), 'true');
+        assert.equal(c.get(CATEGORY + 'matomo'), 'false', 'their analytics');
+        assert.equal(c.get(CATEGORY + 'kulturkurier'), 'false', 'a name it does not know');
+        assert.equal(w.chCookieConsentRR.name, 'chcookieconsent-reject-unblock');
+        assert.equal(w.chCookieConsentRR.mode, 'reject-unblock');
+    });
+
+    it('matches whole names, not words inside one', async ( ) => {
+        const w = win({ code: unblock,
+            html: zooPage([ 'social_media', 'heatmaps', 'youtube_tracking', 'Media' ]) });
+        await settle(150);
+        const c = cookies(w);
+        assert.equal(c.get(CATEGORY + 'social_media'), 'false');
+        assert.equal(c.get(CATEGORY + 'heatmaps'), 'false');
+        assert.equal(c.get(CATEGORY + 'youtube_tracking'), 'false');
+        assert.equal(c.get(CATEGORY + 'Media'), 'true', 'but not their case');
+    });
+
+    // The list is the unblock resource's alone: the plain one, served as a
+    // redirect with no names, refuses all five.
+    it('leaves the plain resource refusing them', async ( ) => {
+        const w = win({ html: zooPage(ZOO) });
+        await settle(150);
+        assert.equal(cookies(w).get(CATEGORY + 'youtube'), 'false');
+        assert.deepEqual(Array.from(w.chCookieConsentRR.state().allowed), []);
+    });
+
+    // On a later page there is no form; the record is the list, and the
+    // embeds stay allowed off it.
+    it('keeps them allowed on a later page', async ( ) => {
+        const w = win({ code: unblock,
+            html: '<!doctype html><html><head><script src="' + SRC +
+                '"></script></head><body><p>page</p></body></html>',
+            before: ww => {
+                ww.document.cookie = 'Cookie_Consent=old; path=/';
+                for ( const slug of ZOO ) {
+                    ww.document.cookie = CATEGORY + slug + '=false; path=/';
+                }
+            },
+        });
+        await settle(150);
+        assert.equal(cookies(w).get(CATEGORY + 'youtube'), 'true');
+        assert.equal(cookies(w).get(CATEGORY + 'matomo'), 'false');
+    });
+
+    it('says its own name on its line', async ( ) => {
+        const w = win({ code: unblock, html: zooPage(ZOO),
+            before: ww => { ww.__lines = lines(ww); } });
+        await settle(150);
+        assert.ok(w.__lines.some(line =>
+            line.startsWith('[consent-rr] chcookieconsent-reject-unblock ') &&
+            line.includes('allowed=podigee,youtube,open_street_map')), w.__lines.join('\n'));
+    });
+
+    it('is pointed at zoo-frankfurt.de, above the plain rule', ( ) => {
+        const rules = filtersText.split('\n').filter(line =>
+            line.startsWith('!') === false &&
+            line.includes('redirect=chcookieconsent-reject-unblock.js'));
+        assert.deepEqual(rules, [
+            '/chcookieconsent/js/cookie_consent.js$script,' +
+            'redirect=chcookieconsent-reject-unblock.js:10,domain=zoo-frankfurt.de',
+        ]);
     });
 });
 

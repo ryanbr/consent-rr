@@ -692,6 +692,7 @@ const FIXTURES = [
         },
     },
     { resource: 'ketch-reject-unblock.js', cmp: 'Ketch', sameAs: 'ketch-reject.js' },
+    { resource: 'chcookieconsent-reject-unblock.js', cmp: 'ConnectHolland CookieConsentBundle', sameAs: 'chcookieconsent-reject.js' },
     {
         resource: 'termly-reject.js',
         cmp: 'Termly',

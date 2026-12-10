@@ -180,6 +180,21 @@
 ! no longer there - and so is the form's action, which on the site sampled is
 ! /cookies/save, a route of the site's own.
 !
-! ONE RESOURCE. An un-block has nothing to free, and an accept would be their
-! Cookie_Category cookies set to true, which is simply consenting.
+! No accept resource: that would be their Cookie_Category cookies set to
+! true, which is simply consenting.
 ! -----------------------------------------------------------------------------
+
+! -----------------------------------------------------------------------------
+! THE UNBLOCK RESOURCE, for a site whose embeds come back only once their
+! category is true, served as a redirect - which carries no names. The same
+! refusal, except a category whose whole name is one sites give their embeds -
+! youtube, vimeo, podigee, spotify, open_street_map, google_maps, video, media
+! and the like - goes in as true. Matomo, kulturkurier and any name the list
+! does not know stay refused. Only on the sites listed here; the :10 puts it
+! above the rule at the top, which matches the same request. A scriptlet line
+! naming categories, as above, wins on the same site, because it runs first.
+!
+!   [consent-rr] chcookieconsent-reject-unblock 1.2.0 ... refused=kulturkurier,
+!                matomo allowed=podigee,youtube,open_street_map ...
+! -----------------------------------------------------------------------------
+/chcookieconsent/js/cookie_consent.js$script,redirect=chcookieconsent-reject-unblock.js:10,domain=zoo-frankfurt.de
