@@ -695,7 +695,7 @@ function consentRRUsercentrics(grant) {
     // wins. Nothing is ever taken off; only consent:true entries count.
     // Under accept too: it grants only what the record names, which on a
     // first visit is nothing, and this click names the one it wants.
-    let pending = [];
+    let pending = new Set();
     const clicked = ( ) => {
         try {
             const activation = w.navigator.userActivation;
@@ -711,15 +711,15 @@ function consentRRUsercentrics(grant) {
                 if ( entry === null || typeof entry !== 'object' ) { continue; }
                 if ( entry.consent !== true ) { continue; }
                 if ( typeof entry.id !== 'string' || entry.id === '' ) { continue; }
-                pending.push(entry.id);
+                pending.add(entry.id);
             }
         }
         return Promise.resolve();
     };
     const saveConsents = ( ) => {
-        if ( pending.length !== 0 ) {
+        if ( pending.size !== 0 ) {
             const ids = pending;
-            pending = [];
+            pending = new Set();
             for ( const id of ids ) {
                 const service = refused.services[id];
                 refused.services[id] = service !== null && typeof service === 'object'
@@ -1113,8 +1113,34 @@ function consentRRUsercentrics(grant) {
             // and a release then would cost it its configuration. The page
             // waits for async scripts before load, and the autoblocker's own
             // wait only begins there.
+            // By load a GTM tag may have set ucCmpGTMConfig, which their
+            // loader reads the settings from - and with no usercentrics-cmp
+            // tag the redirect stands aside, so nothing else would tell the
+            // autoblocker. Told the settings, it configures itself and blocks
+            // by the record already written, rather than letting all go. Only
+            // while it still waits, so a redirect that told it is not doubled.
+            const late = ( ) => {
+                const lateId = gtmConfig('settingsId');
+                if ( lateId !== '' ) {
+                    try {
+                        const blocker = w.AutoblockerInstance;
+                        if ( blocker !== null && typeof blocker === 'object' &&
+                            blocker.waitingForSettings === true )
+                        {
+                            fire('UC_SETTINGS_ID_RESOLVED', {
+                                settingsId: lateId,
+                                sandbox: false,
+                            });
+                        }
+                    } catch(ex) {
+                    }
+                }
+                // Theirs takes the settings in the same turn; one that did not
+                // is still waiting, and is let go rather than left hanging.
+                releaseAutoblocker();
+            };
             try {
-                w.addEventListener('load', releaseAutoblocker, { once: true });
+                w.addEventListener('load', late, { once: true });
             } catch(ex) {
             }
         }

@@ -2031,6 +2031,59 @@ describe('usercentrics with their v3 autoblocker', ( ) => {
         dom.window.close();
     });
 
+    // A GTM tenant: no usercentrics-cmp tag, ucCmpGTMConfig set after the
+    // scriptlet ran. Their autoblocker's listener, as theirs: the settings id
+    // taken, done waiting, in the same turn.
+    const gtmPage = (config, listen) => '<!doctype html><html><head>' +
+        '<script>' + reject + '</script></head><body><script>' +
+        'window.AutoblockerInstance = { waitingForSettings: true,' +
+        ' waitingForConfiguration: true, apiDisabled: false, settingsId: "" };' +
+        'window.__told = [];' +
+        (listen ? 'addEventListener("UC_SETTINGS_ID_RESOLVED", function(e) {' +
+            ' __told.push(e.detail); AutoblockerInstance.settingsId = e.detail.settingsId;' +
+            ' AutoblockerInstance.waitingForSettings = false; });' : '') +
+        config + '</script></body></html>';
+    const loaded = async html => {
+        const dom = new JSDOM(html, { url: URL, runScripts: 'dangerously',
+            virtualConsole: new VirtualConsole() });
+        await new Promise(resolve => dom.window.addEventListener('load', resolve));
+        return dom;
+    };
+
+    it('tells a waiting autoblocker the settings GTM set by load', async ( ) => {
+        const dom = await loaded(gtmPage('window.ucCmpGTMConfig = { settingsId: "gTmS3ttngs" };', true));
+        const ab = dom.window.AutoblockerInstance;
+        assert.deepEqual(JSON.parse(JSON.stringify(dom.window.__told)),
+            [ { settingsId: 'gTmS3ttngs', sandbox: false } ]);
+        assert.equal(ab.settingsId, 'gTmS3ttngs');
+        assert.equal(ab.apiDisabled, false);
+        assert.equal(ab.waitingForConfiguration, true);
+        dom.window.close();
+    });
+
+    it('releases it still, where GTM set no settings by load', async ( ) => {
+        for ( const config of [ '', 'window.ucCmpGTMConfig = { rulesetId: "r" };' ] ) {
+            const dom = await loaded(gtmPage(config, true));
+            assert.deepEqual(dom.window.__told.length, 0);
+            assert.equal(dom.window.AutoblockerInstance.apiDisabled, true);
+            dom.window.close();
+        }
+    });
+
+    it('lets it go where it did not take the settings', async ( ) => {
+        const dom = await loaded(gtmPage('window.ucCmpGTMConfig = { settingsId: "gTmS3ttngs" };', false));
+        assert.equal(dom.window.AutoblockerInstance.apiDisabled, true);
+        dom.window.close();
+    });
+
+    it('tells it nothing where something told it already', async ( ) => {
+        const dom = await loaded(gtmPage('window.ucCmpGTMConfig = { settingsId: "gTmS3ttngs" };' +
+            ' AutoblockerInstance.waitingForSettings = false;', true));
+        assert.equal(dom.window.__told.length, 0);
+        assert.equal(dom.window.AutoblockerInstance.apiDisabled, false);
+        dom.window.close();
+    });
+
     // Their overlay's Accept: updateServicesConsents, saveConsents, then it
     // waits on UC_CONSENT.
     const accepted = ( ) => w_ => {

@@ -1609,11 +1609,16 @@ own `data-disableapi` does: done waiting, with no configuration to fetch.
 Where the scriptlet runs before the autoblocker exists, the release waits for
 window `load`, not `DOMContentLoaded`: their snippet loads the loader `async`,
 so the redirect that can name the settings may not have run by then, and a
-release before it would cost the autoblocker its configuration. One case is
-left short: a tenant configured through `ucCmpGTMConfig`, with no
-`usercentrics-cmp` tag, injected as the scriptlet and the redirect both - the
-redirect stands aside for want of a tag, so the autoblocker is released at
-load rather than configured.
+release before it would cost the autoblocker its configuration. A tenant
+configured through `ucCmpGTMConfig`, with no `usercentrics-cmp` tag, is caught
+there too: the redirect stands aside for want of a tag, and GTM usually sets
+the config after the scriptlet has run, so at load the scriptlet reads it
+again. If it names the settings now and the autoblocker still waits, it is told
+them in `UC_SETTINGS_ID_RESOLVED` - as their loader would, `sandbox: false`,
+since only the tag carries that - and configures itself, blocking by the record
+already written instead of letting everything go. A ruleset id alone cannot be
+resolved here, and an autoblocker that did not take the settings is released as
+before. Nothing of this has been seen on a GTM tenant in the field.
 
 Its overlay over a blocked embed has an Accept button, which calls
 `__ucCmp.updateServicesConsents([ { id, consent: true } ])` and
