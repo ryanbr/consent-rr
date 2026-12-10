@@ -815,7 +815,7 @@ describe('usercentrics-reject', ( ) => {
             out[0],
             '[consent-rr] usercentrics-reject ' + versions.usercentrics +
             ' settings=sROYKApBP lang=de revoked=none gcm=denied status=pushed gpc=off' +
-            ' cmp=v3 answered=true iab=off gpp=off data=written'
+            ' cmp=v3 answered=true iab=off gpp=off data=written clarity=denied'
         );
     });
 
@@ -1928,5 +1928,318 @@ describe('usercentrics-reject, as a scriptlet and a redirect both', ( ) => {
         w.eval(reject);
         assert.equal(w.localStorage.getItem('uc_settings'), before);
         assert.equal(w.dataLayer.length, pushes);
+    });
+});
+
+/******************************************************************************/
+
+// Their v3 autoblocker and loader 4.37.0, read off
+// web.cmp.usercentrics.eu/modules/autoblocker.js and /ui/loader.js.
+describe('usercentrics with their v3 autoblocker', ( ) => {
+    const LOADER = 'https://web.cmp.usercentrics.eu/ui/loader.js';
+    const RULESET = '<script id="usercentrics-cmp" data-ruleset-id="rS1"' +
+        ' src="' + LOADER + '"></script>';
+    const waiting = ( ) => ({
+        waitingForSettings: true, waitingForConfiguration: true, apiDisabled: false,
+    });
+    const run = (head, before) => {
+        const out = [];
+        const dom = runDom(reject, URL, page(head), w => {
+            w.console.info = line => { out.push(String(line)); };
+            if ( typeof before === 'function' ) { before(w); }
+        });
+        return { w: dom.window, out };
+    };
+    const resolvedWith = (head, before) => {
+        const seen = [];
+        run(head, w => {
+            w.addEventListener('UC_SETTINGS_ID_RESOLVED', ev => {
+                seen.push(JSON.parse(JSON.stringify(ev.detail)));
+            });
+            if ( typeof before === 'function' ) { before(w); }
+        });
+        return seen;
+    };
+
+    // Their loader: the tag's data-settings-id, else ucCmpGTMConfig's.
+    it('names the settings a tag manager template left on the window', ( ) => {
+        const seen = resolvedWith('<script src="' + LOADER + '"></script>', w => {
+            w.ucCmpGTMConfig = { settingsId: 'gTm1' };
+        });
+        assert.deepEqual(seen, [ { settingsId: 'gTm1', sandbox: false } ]);
+    });
+
+    it('prefers the tag\'s settings to the template\'s, as their loader does', ( ) => {
+        const seen = resolvedWith(TAG, w => { w.ucCmpGTMConfig = { settingsId: 'gTm1' }; });
+        assert.equal(seen[0].settingsId, 'sROYKApBP');
+    });
+
+    it('passes on a sandbox tag, which their autoblocker builds its url off', ( ) => {
+        const seen = resolvedWith(TAG.replace(' data-language', ' data-sandbox="true" data-language'));
+        assert.deepEqual(seen, [ { settingsId: 'sROYKApBP', sandbox: true } ]);
+    });
+
+    // With no settings to name, nothing would end its wait.
+    it('releases a waiting autoblocker where it names no settings', ( ) => {
+        const { w, out } = run(RULESET, w_ => { w_.AutoblockerInstance = waiting(); });
+        const blocker = w.AutoblockerInstance;
+        assert.equal(blocker.waitingForSettings, false);
+        assert.equal(blocker.waitingForConfiguration, false);
+        assert.equal(blocker.apiDisabled, true);
+        assert.match(out[0], / autoblocker=released /);
+    });
+
+    it('leaves it to their own handler where it names the settings', ( ) => {
+        const { w, out } = run(TAG, w_ => { w_.AutoblockerInstance = waiting(); });
+        assert.deepEqual(plain(w.AutoblockerInstance), waiting());
+        assert.doesNotMatch(out[0], /autoblocker=/);
+    });
+
+    it('leaves one alone that has stopped waiting, and an element by that id', ( ) => {
+        const done = { waitingForSettings: false, waitingForConfiguration: true, apiDisabled: false };
+        const { w } = run(RULESET, w_ => { w_.AutoblockerInstance = Object.assign({}, done); });
+        assert.deepEqual(plain(w.AutoblockerInstance), done);
+        const el = run(RULESET + '<div id="AutoblockerInstance"></div>');
+        assert.equal(el.w.document.getElementById('AutoblockerInstance').apiDisabled, undefined);
+    });
+
+    // Their snippet loads the loader async, so at DOMContentLoaded the
+    // redirect may still be to come; the release waits for load.
+    it('waits for load before releasing one that arrives after it', async ( ) => {
+        const dom = new JSDOM('<!doctype html><html><head>' +
+            '<script>' + reject + '</script></head><body><script>window.AutoblockerInstance =' +
+            ' { waitingForSettings: true, waitingForConfiguration: true, apiDisabled: false };' +
+            ' window.atReady = null; document.addEventListener("DOMContentLoaded", function() {' +
+            ' window.atReady = window.AutoblockerInstance.apiDisabled; });' +
+            '</script></body></html>', { url: URL, runScripts: 'dangerously',
+            virtualConsole: new VirtualConsole() });
+        await new Promise(resolve => dom.window.addEventListener('load', resolve));
+        assert.equal(dom.window.atReady, false);
+        assert.equal(dom.window.AutoblockerInstance.apiDisabled, true);
+        dom.window.close();
+    });
+
+    it('releases one that arrives after it, once the document is in', async ( ) => {
+        const dom = new JSDOM('<!doctype html><html><head>' + RULESET.replace(' src="' + LOADER + '"', '') +
+            '<script>' + reject + '</script></head><body><script>window.AutoblockerInstance =' +
+            ' { waitingForSettings: true, waitingForConfiguration: true, apiDisabled: false };' +
+            '</script></body></html>', { url: URL, runScripts: 'dangerously',
+            virtualConsole: new VirtualConsole() });
+        await new Promise(resolve => dom.window.addEventListener('load', resolve));
+        assert.equal(dom.window.AutoblockerInstance.waitingForSettings, false);
+        assert.equal(dom.window.AutoblockerInstance.apiDisabled, true);
+        dom.window.close();
+    });
+
+    // Their overlay's Accept: updateServicesConsents, saveConsents, then it
+    // waits on UC_CONSENT.
+    const accepted = ( ) => w_ => {
+        w_.localStorage.setItem('ucData', JSON.stringify({ consent: { services: {
+            yt: { name: 'YouTube Video', consent: true },
+            ga: { name: 'Google Analytics', consent: true },
+        } } }));
+    };
+    const click = (w, active) => {
+        Object.defineProperty(w.navigator, 'userActivation', {
+            value: { isActive: active }, configurable: true,
+        });
+    };
+    const overlayAccept = async (w, list) => {
+        const seen = [];
+        w.addEventListener('UC_CONSENT', ev => { seen.push(ev.detail); });
+        await w.__ucCmp.updateServicesConsents(list);
+        await w.__ucCmp.saveConsents();
+        return seen;
+    };
+
+    it('lets the one service a visitor clicked for go', async ( ) => {
+        const { w } = run(TAG, accepted());
+        click(w, true);
+        const seen = await overlayAccept(w, [ { id: 'yt', consent: true } ]);
+        assert.equal(seen.length, 1);
+        assert.equal(seen[0].services.yt.consent.given, true);
+        assert.equal(seen[0].services.ga.consent.given, false);
+        assert.equal(data(w).consent.services.yt.consent, true);
+        assert.equal(data(w).consent.services.ga.consent, false);
+        assert.equal(data(w).gcmStatus.consentStatus.services['YouTube Video'], true);
+        const yt = (await w.__ucCmp.getServicesBaseInfo()).find(s => s.id === 'yt');
+        assert.equal(yt.isEssential, false);
+    });
+
+    it('takes nothing from a page calling it without a click', async ( ) => {
+        const { w } = run(TAG, accepted());
+        click(w, false);
+        const seen = await overlayAccept(w, [ { id: 'yt', consent: true } ]);
+        assert.deepEqual(seen, []);
+        assert.equal(data(w).consent.services.yt.consent, false);
+        const absent = run(TAG, accepted());
+        assert.deepEqual(await overlayAccept(absent.w, [ { id: 'yt', consent: true } ]), []);
+    });
+
+    // Accept grants only what the record names - nothing, on a first visit.
+    it('lets a clicked service go under accept too, named or not', async ( ) => {
+        const dom = runDom(accept, URL, page(TAG), ( ) => {});
+        const w = dom.window;
+        click(w, true);
+        const seen = await overlayAccept(w, [ { id: 'yt', consent: true } ]);
+        assert.equal(seen.length, 1);
+        assert.equal(seen[0].services.yt.consent.given, true);
+        assert.equal(data(w).consent.services.yt.consent, true);
+    });
+
+    it('only ever turns a service on', async ( ) => {
+        const { w } = run(TAG, accepted());
+        click(w, true);
+        const seen = await overlayAccept(w, [ { id: 'yt', consent: false }, null, { consent: true } ]);
+        assert.deepEqual(seen, []);
+        assert.equal(data(w).consent.services.yt.consent, false);
+    });
+});
+
+/******************************************************************************/
+
+// v2's Microsoft signals, read off browser-ui 3.116.0: UET by their six
+// template ids, Clarity by its own, both ahead of the consent-mode update.
+describe('usercentrics v2, Microsoft UET and Clarity', ( ) => {
+    const UET = 'BkeKqEjuoZQ';
+    const CLARITY = 'jzMEq56vW';
+    const settings = ids => w => {
+        w.localStorage.setItem('uc_settings', JSON.stringify({
+            controllerId: 'c1', id: 'sROYKApBP', language: 'de', version: '1',
+            services: ids.map(id => ({ id, name: 'Service ' + id, status: true, history: [] })),
+        }));
+    };
+    const run = (which, head, before) => {
+        const out = [];
+        const events = [];
+        const dom = runDom(which, URL, page(head), w => {
+            w.console.info = line => { out.push(String(line)); };
+            for ( const name of [ 'UC_UET_UPDATE', 'UC_CLARITY_UPDATE' ] ) {
+                w.addEventListener(name, ev => {
+                    events.push([ name, JSON.parse(JSON.stringify(ev.detail)) ]);
+                });
+            }
+            before(w);
+        });
+        return { w: dom.window, out, events };
+    };
+
+    it('tells UET and Clarity a refusal, where the record names them', ( ) => {
+        const { w, out, events } = run(reject, TAG_V2, settings([ UET, CLARITY, 'other' ]));
+        assert.deepEqual(plain(Array.from(w.uetq)),
+            [ 'consent', 'update', { ad_storage: 'denied' } ]);
+        assert.deepEqual(plain(w.clarity.q), [ [ 'consentv2',
+            { source: 151, ad_Storage: 'denied', analytics_Storage: 'denied' } ] ]);
+        assert.deepEqual(events, [
+            [ 'UC_UET_UPDATE', { adStorage: 'denied' } ],
+            [ 'UC_CLARITY_UPDATE', { adStorage: 'denied', analyticsStorage: 'denied' } ],
+        ]);
+        assert.match(out[0], / uet=denied clarity=denied$/);
+    });
+
+    // Theirs grants UET only where every one of its services is consented.
+    // A refusal keeps a service it reads as essential - a CDN by name - so
+    // the two can disagree.
+    it('denies UET where any one of its services is refused', ( ) => {
+        const { w } = run(reject, TAG_V2, w_ => {
+            w_.localStorage.setItem('uc_settings', JSON.stringify({ services: [
+                { id: UET, name: 'Bing CDN', status: true },
+                { id: 'dUzxiHb6Q', name: 'Microsoft Advertising', status: true },
+            ] }));
+        });
+        assert.equal(w.uetq[2].ad_storage, 'denied');
+    });
+
+    it('goes ahead of the consent-mode update, as theirs does', ( ) => {
+        const order = [];
+        run(reject, TAG_V2, w => {
+            settings([ UET, CLARITY ])(w);
+            w.dataLayer = [];
+            w.dataLayer.push = function(x) { order.push('gcm'); return Array.prototype.push.call(this, x); };
+            w.uetq = [];
+            w.uetq.push = function() { order.push('uet'); };
+            w.clarity = function() { order.push('clarity'); };
+        });
+        assert.deepEqual(order.slice(0, 3), [ 'uet', 'clarity', 'gcm' ]);
+    });
+
+    it('grants UET under accept, and tells Clarity nothing it may not have', ( ) => {
+        const { w, out } = run(accept, TAG_V2, settings([ UET, CLARITY ]));
+        assert.deepEqual(plain(Array.from(w.uetq)),
+            [ 'consent', 'update', { ad_storage: 'granted' } ]);
+        assert.equal(w.clarity, undefined);
+        assert.match(out[0], / uet=granted$/);
+    });
+
+    it('hands Clarity to the page\'s own queue where it has one', ( ) => {
+        const calls = [];
+        run(reject, TAG_V2, w => {
+            settings([ CLARITY ])(w);
+            w.clarity = function() { calls.push(Array.from(arguments)[0]); };
+        });
+        assert.deepEqual(calls, [ 'consentv2' ]);
+    });
+
+    it('leaves UET alone where the tag turned it off', ( ) => {
+        const head = TAG_V2.replace(' data-language', ' data-disable-uet="true" data-language');
+        const { w, out } = run(reject, head, settings([ UET, CLARITY ]));
+        assert.equal(w.uetq, undefined);
+        assert.match(out[0], / clarity=denied$/);
+    });
+
+    it('says nothing without their ids, or on a v3 page', ( ) => {
+        const none = run(reject, TAG_V2, settings([ 'other' ]));
+        assert.equal(none.w.uetq, undefined);
+        assert.equal(none.w.clarity, undefined);
+        assert.deepEqual(none.events, []);
+        const v3 = run(reject, TAG, settings([ UET, CLARITY ]));
+        assert.equal(v3.w.uetq, undefined);
+        assert.equal(v3.w.clarity, undefined);
+        assert.deepEqual(v3.events.map(([ name ]) => name), [ 'UC_CLARITY_UPDATE' ]);
+    });
+
+    // v3's own, from GdprCmpController 4.37.0: after the consent-mode update,
+    // denied whether or not the tenant has their Clarity service, and
+    // window.clarity only where the page loaded it.
+    it('tells Clarity a refusal on v3, after the consent-mode update', ( ) => {
+        const order = [];
+        const { out, events } = run(reject, TAG, w => {
+            w.dataLayer = [];
+            w.dataLayer.push = function(x) { order.push('gcm'); return Array.prototype.push.call(this, x); };
+            w.clarity = function(name, detail) { order.push('clarity'); order.push(JSON.stringify(detail)); };
+        });
+        assert.deepEqual(order.slice(0, 3), [ 'gcm', 'gcm', 'clarity' ]);
+        assert.equal(order[3], JSON.stringify({ source: 151, ad_Storage: 'denied', analytics_Storage: 'denied' }));
+        assert.deepEqual(events, [ [ 'UC_CLARITY_UPDATE', { adStorage: 'denied', analyticsStorage: 'denied' } ] ]);
+        assert.match(out[0], / clarity=denied$/);
+    });
+
+    it('leaves v3 Clarity to the page that turned it off, and under accept', ( ) => {
+        const off = run(reject, TAG, w => { w.ucCmpConfig = { clarityConfig: { disabled: true } }; });
+        assert.deepEqual(off.events, []);
+        assert.doesNotMatch(off.out[0], /clarity=/);
+        const granted = run(accept, TAG, ( ) => {});
+        assert.deepEqual(granted.events, []);
+    });
+
+    it('leaves v3 Clarity alone where the visitor consented to it', ( ) => {
+        const { events } = run(reject, TAG, w => {
+            w.localStorage.setItem('ucData', JSON.stringify({
+                consent: { services: { [CLARITY]: { name: 'Clarity', consent: true } } },
+                gcmStatus: { consentStatus: { updatedBy: 'onDenyAllServices' } },
+            }));
+        });
+        assert.deepEqual(events, []);
+    });
+
+    it('does not tell Clarity twice, run as scriptlet and redirect', async ( ) => {
+        const dom = new JSDOM('<!doctype html><html><head><script>' + reject +
+            '</script><script>window.__heard = 0; addEventListener("UC_CLARITY_UPDATE",' +
+            ' function() { __heard++; });</script></head><body></body></html>',
+            { url: URL, runScripts: 'dangerously', virtualConsole: new VirtualConsole() });
+        dom.window.document.head.insertAdjacentHTML('beforeend', TAG);
+        dom.window.eval(reject);
+        assert.equal(dom.window.__heard, 1);
+        dom.window.close();
     });
 });

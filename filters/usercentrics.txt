@@ -63,7 +63,7 @@
 !
 ! That is the other half: their blocker, served from
 ! privacy-proxy.usercentrics.eu - at /latest/ or at a pinned version, 3.3.10
-! seen in the field, both the same mechanism - and it is the thing that
+! seen in the field and 3.3.22 at /latest/, all the same mechanism - and it is the thing that
 ! enforces a refusal rather than the CMP. Its translations come off the same
 ! host, /latest/<lang>.json, and are what the placeholders it leaves behind
 ! are written in, so they are left alone too. It carries a list of some 111 providers with the
@@ -77,6 +77,24 @@
 ! by a refusal it blocks everything - 89 script patterns and 86 iframe patterns
 ! in the bundle sampled. Blocking or nooping this file would switch that off
 ! and leave uBlock Origin to do all of it alone, so it is deliberately kept.
+! -----------------------------------------------------------------------------
+
+! -----------------------------------------------------------------------------
+! Leave modules/autoblocker.js alone too.
+!
+! Their v3 blocker, web.cmp.usercentrics.eu/modules/autoblocker.js, on its own
+! tag, id usercentrics-autoblocker, ahead of the loader. Same reasoning: it
+! enforces the refusal. It reads ucData at start, and UC_CONSENT once
+! UC_SETTINGS_ID_RESOLVED has named the settings, which the resource fires
+! from data-settings-id or ucCmpGTMConfig. A ruleset tenant names none - their
+! loader resolves it over the network - and the resource releases it the way
+! its own data-disableapi does, or it would hold the scripts it caught for
+! good. Its configuration comes from
+!
+!   v1.api.service.cmp.usercentrics.eu/latest/autoblocker/<settingsId>
+!
+! which is left alone: where that fetch fails outright, it holds them for good
+! as well.
 ! -----------------------------------------------------------------------------
 
 ! -----------------------------------------------------------------------------

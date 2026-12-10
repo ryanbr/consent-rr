@@ -1594,6 +1594,62 @@ from, and they are global template ids pinned per tenant -
 `HkocEodjb7@52.11.43` is Google Analytics, `H1Vl5NidjWX@40.18.46` their own
 CMP.
 
+**Their v3 autoblocker is left in place as well**, for the same reason:
+`web.cmp.usercentrics.eu/modules/autoblocker.js`, on its own tag ahead of the
+loader, is what enforces the refusal. It reads `ucData` as it starts, and
+`UC_CONSENT` from the moment `UC_SETTINGS_ID_RESOLVED` names the settings -
+which is when it fetches its configuration, and until then it holds every
+script it caught. Their loader always fires that event; so does this, with the
+settings id off the tag or, as their loader falls back to, off
+`window.ucCmpGTMConfig`, and `sandbox` off `data-sandbox`. A ruleset tenant -
+`data-ruleset-id`, which their loader resolves over the network - leaves no id
+to name, and an autoblocker that never hears one polls every millisecond from
+window load on and never lets those scripts go. There this releases it as its
+own `data-disableapi` does: done waiting, with no configuration to fetch.
+Where the scriptlet runs before the autoblocker exists, the release waits for
+window `load`, not `DOMContentLoaded`: their snippet loads the loader `async`,
+so the redirect that can name the settings may not have run by then, and a
+release before it would cost the autoblocker its configuration. One case is
+left short: a tenant configured through `ucCmpGTMConfig`, with no
+`usercentrics-cmp` tag, injected as the scriptlet and the redirect both - the
+redirect stands aside for want of a tag, so the autoblocker is released at
+load rather than configured.
+
+Its overlay over a blocked embed has an Accept button, which calls
+`__ucCmp.updateServicesConsents([ { id, consent: true } ])` and
+`saveConsents()` and waits for `UC_CONSENT`. That is honoured for the one
+service, under the refusal and under accept alike - accept grants only what the
+record names, which on a first visit is nothing - and only while the click is
+live
+(`navigator.userActivation.isActive`): the record names it consented and
+`UC_CONSENT` lets the embed go. A page calling the same functions without a
+click changes nothing, and nothing is ever turned off through them.
+
+**v2 tells Microsoft too**, as of browser-ui 3.116.0, ahead of the
+consent-mode update, and so does this on a v2 page. Both are decided by the
+service ids in the decision, so a record naming none says nothing:
+
+- **UET**, where the record names one of their six UET template ids:
+  `uetq.push('consent', 'update', { ad_storage })` and `UC_UET_UPDATE`,
+  `granted` only where every one of them is consented - unless the tag carries
+  `data-disable-uet="true"`.
+- **Clarity**, where it names theirs, `jzMEq56vW`:
+  `clarity('consentv2', { source: 151, ad_Storage, analytics_Storage })` and
+  `UC_CLARITY_UPDATE`. Theirs also needs Clarity switched on in the tenant's
+  settings, which this never fetches, so Clarity is only ever told a refusal:
+  a grant theirs might not have sent is not sent.
+
+v3 does it differently (`GdprCmpController` 4.37.0): its applyConsents sends
+the consent-mode update first, then UET, Amazon's ACS (`amznConsent`) and
+Clarity, each only where the tenant's settings switch it on. UET and ACS are
+decided by flags on each service in those settings, which no record here
+carries, so a v3 page is told neither. Clarity it tells `denied` unless their
+Clarity service was explicitly consented, whether or not the tenant has it at
+all - so under the refusal a v3 page gets that, after the consent-mode update:
+`consentv2` to `window.clarity` where the page loaded it (v3 makes no queue of
+its own) and `UC_CLARITY_UPDATE` either way, unless the page set
+`ucCmpConfig.clarityConfig.disabled`. As on v2, never a grant.
+
 ### The IAB layer
 
 A TCF tenant's `__tcfapi` comes from the SDK a redirect keeps out, so a page

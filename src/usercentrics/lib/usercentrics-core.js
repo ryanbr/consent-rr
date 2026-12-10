@@ -176,7 +176,24 @@ function consentRRUsercentrics(grant) {
         return '';
     };
 
-    const settingsId = attribute('data-settings-id');
+    // Their loader's own order: the tag, then the configuration a tag
+    // manager template leaves on the window when there is no tag.
+    const gtmConfig = name => {
+        try {
+            const config = w.ucCmpGTMConfig;
+            if ( config === null || typeof config !== 'object' ) { return ''; }
+            if ( config.nodeType !== undefined ) { return ''; }
+            const value_ = config[name];
+            return typeof value_ === 'string' ? value_ : '';
+        } catch(ex) {
+        }
+        return '';
+    };
+
+    const settingsId = attribute('data-settings-id') || gtmConfig('settingsId');
+    // Theirs passes it on as !!dataset.sandbox, and their autoblocker builds
+    // its configuration url off it.
+    const sandbox = attribute('data-sandbox') !== '';
 
     // Their languages are lowercase two-letter codes, so a document language
     // of en-GB is read as en. Only the blocker reads this, to pick the
@@ -584,6 +601,10 @@ function consentRRUsercentrics(grant) {
     // Their fields that are theirs to issue are left out, the way consentHash
     // is: version, processorId, description and legalBasis come from the
     // configuration this never fetches. What is here is what the record knows.
+    // Services the visitor turned on themselves, one click on their
+    // autoblocker's overlay at a time - see saveConsents.
+    const optedIn = new Set();
+
     const serviceEntries = ( ) => {
         const entries = [];
         for ( const id of Object.keys(refused.services) ) {
@@ -592,7 +613,7 @@ function consentRRUsercentrics(grant) {
             const entry = {
                 id,
                 consent: { status: consented, history: [] },
-                isEssential: consented && GRANT === false,
+                isEssential: consented && GRANT === false && optedIn.has(id) === false,
                 isHidden: false,
                 subServices: [],
                 subServicesLength: 0,
@@ -664,6 +685,54 @@ function consentRRUsercentrics(grant) {
         };
     };
 
+    // Their autoblocker's overlay over a blocked embed: its Accept button
+    // calls updateServicesConsents([ { id, consent: true } ]) and then
+    // saveConsents(), and waits for UC_CONSENT to let the embed go. That is
+    // the visitor asking for one service by a click, so it is honoured - but
+    // only while the click is live: a page calling it on its own, with no
+    // user activation, is a page arguing with the filter, and the filter
+    // wins. Nothing is ever taken off; only consent:true entries count.
+    // Under accept too: it grants only what the record names, which on a
+    // first visit is nothing, and this click names the one it wants.
+    let pending = [];
+    const clicked = ( ) => {
+        try {
+            const activation = w.navigator.userActivation;
+            return activation !== undefined && activation !== null &&
+                activation.isActive === true;
+        } catch(ex) {
+        }
+        return false;
+    };
+    const updateServicesConsents = list => {
+        if ( Array.isArray(list) && clicked() ) {
+            for ( const entry of list ) {
+                if ( entry === null || typeof entry !== 'object' ) { continue; }
+                if ( entry.consent !== true ) { continue; }
+                if ( typeof entry.id !== 'string' || entry.id === '' ) { continue; }
+                pending.push(entry.id);
+            }
+        }
+        return Promise.resolve();
+    };
+    const saveConsents = ( ) => {
+        if ( pending.length !== 0 ) {
+            const ids = pending;
+            pending = [];
+            for ( const id of ids ) {
+                const service = refused.services[id];
+                refused.services[id] = service !== null && typeof service === 'object'
+                    ? Object.assign({}, service, { consent: true })
+                    : { consent: true };
+                optedIn.add(id);
+            }
+            consentStatus.services = byName();
+            write(DATA, JSON.stringify(record));
+            fire('UC_CONSENT', consentDetails());
+        }
+        return Promise.resolve();
+    };
+
     // Their __ucCmp facade, which answers with promises as theirs does. The
     // ones that would show a layer, save a decision or take one resolve
     // without doing anything: there is no UI, and nothing is granted here.
@@ -693,10 +762,10 @@ function consentRRUsercentrics(grant) {
         closeCmp: resolved(undefined),
         acceptAllConsents: resolved(undefined),
         denyAllConsents: resolved(undefined),
-        updateServicesConsents: resolved(undefined),
+        updateServicesConsents: list => updateServicesConsents(list),
         updateCategoriesConsents: resolved(undefined),
         updateTcfConsents: resolved(undefined),
-        saveConsents: resolved(undefined),
+        saveConsents: ( ) => saveConsents(),
         changeLanguage: resolved(undefined),
         updateTheme: resolved(undefined),
         refreshScripts: resolved(undefined),
@@ -858,10 +927,104 @@ function consentRRUsercentrics(grant) {
     const stored = store();
     const storedLegacy = storeLegacy();
     const answered = storeInteraction();
+    // v2's own Microsoft signals, which its data-layer pass sends ahead of the
+    // consent-mode update - read off browser-ui 3.116.0. Both are decided by
+    // service ids in the decision, so a record that names none says nothing,
+    // as theirs would not on a decision without them. v3 decides UET off a
+    // per-service flag in settings this never fetches, so it is left alone.
+    //   UET       any of their six UET template ids: uetq gets ad_storage,
+    //             granted only where every one of them is consented, unless
+    //             the tag turned it off with data-disable-uet
+    //   Clarity   their Clarity id: consentv2 to window.clarity. Theirs also
+    //             needs Clarity switched on in the tenant's settings, which
+    //             cannot be read - so it is told a refusal, never a grant
+    //             theirs might not have sent.
+    const UET_IDS = [
+        'BkeKqEjuoZQ', 'dUzxiHb6Q', 'dsS7z9Hv4', 'l5j0HxFqd', '2AMblLg3I', '00xb_vkGq',
+    ];
+    const CLARITY_ID = 'jzMEq56vW';
+    const stateOf = ids => ids.every(id => refused.services[id].consent === true)
+        ? 'granted'
+        : 'denied';
+    const microsoft = ( ) => {
+        if ( isV2 === false ) { return ''; }
+        const ids = Object.keys(refused.services);
+        const told = [];
+        const uet = ids.filter(id => UET_IDS.includes(id));
+        if ( uet.length !== 0 && attribute('data-disable-uet') !== 'true' ) {
+            const adStorage = stateOf(uet);
+            try {
+                w.uetq = w.uetq || [];
+                w.uetq.push('consent', 'update', { ad_storage: adStorage });
+            } catch(ex) {
+            }
+            fire('UC_UET_UPDATE', { adStorage });
+            told.push('uet=' + adStorage);
+        }
+        if ( ids.includes(CLARITY_ID) && stateOf([ CLARITY_ID ]) === 'denied' ) {
+            try {
+                if ( typeof w.clarity !== 'function' ) {
+                    const queue = function() {
+                        queue.q = queue.q || [];
+                        queue.q.push(Array.from(arguments));
+                    };
+                    w.clarity = queue;
+                }
+                w.clarity('consentv2', {
+                    source: 151,
+                    ad_Storage: 'denied',
+                    analytics_Storage: 'denied',
+                });
+            } catch(ex) {
+            }
+            fire('UC_CLARITY_UPDATE', { adStorage: 'denied', analyticsStorage: 'denied' });
+            told.push('clarity=denied');
+        }
+        return told.join(' ');
+    };
+    const microsoftTold = microsoft();
+
     // The consent-mode update goes in on every run. The redirect's lands
     // where theirs does, at their tag, after a site's own consent default;
     // the scriptlet's went in before any page script.
     const pushed = pushGcm();
+    // v3's Clarity, after the consent-mode update as their applyConsents
+    // orders it - read off GdprCmpController 4.37.0. Theirs tells it denied
+    // unless their Clarity service is explicitly consented, whether or not the
+    // tenant has that service at all, but only where the tenant switched
+    // Clarity on in settings this never fetches - so, as on v2, only a
+    // refusal is told. Theirs calls window.clarity only where the page loaded
+    // it, and fires the event either way. The page can turn it off itself,
+    // with ucCmpConfig.clarityConfig.disabled.
+    const clarityV3 = ( ) => {
+        if ( isV3 === false || GRANT ) { return ''; }
+        try {
+            const config = w.ucCmpConfig;
+            if ( config !== null && typeof config === 'object' &&
+                config.clarityConfig !== null && typeof config.clarityConfig === 'object' &&
+                config.clarityConfig.disabled )
+            {
+                return '';
+            }
+        } catch(ex) {
+        }
+        const consented = refused.services[CLARITY_ID] !== undefined &&
+            refused.services[CLARITY_ID].consent === true;
+        if ( consented ) { return ''; }
+        try {
+            if ( typeof w.clarity === 'function' ) {
+                w.clarity('consentv2', {
+                    source: 151,
+                    ad_Storage: 'denied',
+                    analytics_Storage: 'denied',
+                });
+            }
+        } catch(ex) {
+        }
+        fire('UC_CLARITY_UPDATE', { adStorage: 'denied', analyticsStorage: 'denied' });
+        return 'clarity=denied';
+    };
+    const clarityTold = clarityV3();
     // Theirs pushes the decision after the consent-mode update, in the same
     // pass: early from their stored snapshot, or out of applyConsents - once.
     // Where the scriptlet already pushed it and it is still in the layer, a
@@ -913,7 +1076,47 @@ function consentRRUsercentrics(grant) {
     define('UC_UI', ui);
 
     if ( settingsId !== '' ) {
-        fire('UC_SETTINGS_ID_RESOLVED', { settingsId, sandbox: false });
+        fire('UC_SETTINGS_ID_RESOLVED', { settingsId, sandbox });
+    }
+    // Their v3 autoblocker, modules/autoblocker.js, holds the scripts it
+    // caught until it has its configuration, and only asks for that once
+    // UC_SETTINGS_ID_RESOLVED names the settings. Their loader always fires
+    // it - resolving a ruleset id over the network if it has to. With no id
+    // to name, nothing would: the autoblocker then polls every millisecond
+    // from window load on and never lets the held scripts go. So where this
+    // names none, it is released the way their own data-disableapi does it.
+    // Never once it has stopped waiting, whoever stopped it.
+    const releaseAutoblocker = ( ) => {
+        try {
+            const blocker = w.AutoblockerInstance;
+            if ( blocker === null || typeof blocker !== 'object' ) { return false; }
+            // Theirs only, waiting: an element with that id is a window
+            // property too, and carries no such flag.
+            if ( blocker.waitingForSettings !== true ) { return false; }
+            blocker.waitingForSettings = false;
+            blocker.apiDisabled = true;
+            blocker.waitingForConfiguration = false;
+            return true;
+        } catch(ex) {
+        }
+        return false;
+    };
+    let autoblocker = '';
+    if ( settingsId === '' ) {
+        if ( releaseAutoblocker() ) {
+            autoblocker = 'released';
+        } else if ( doc.readyState !== 'complete' ) {
+            // A scriptlet runs before the autoblocker exists. Not at
+            // DOMContentLoaded: their snippet loads the loader async, so the
+            // redirect, which can name the settings, may not have run yet,
+            // and a release then would cost it its configuration. The page
+            // waits for async scripts before load, and the autoblocker's own
+            // wait only begins there.
+            try {
+                w.addEventListener('load', releaseAutoblocker, { once: true });
+            } catch(ex) {
+            }
+        }
     }
     fire('UC_GCM_UPDATE', GCM);
     // Their applyConsents, on every load that carries a decision and not only
@@ -946,7 +1149,10 @@ function consentRRUsercentrics(grant) {
             ' gpp=' + gpp +
             (gppEvidence !== '' ? ' gppvia=' + gppEvidence : '') +
             ' data=' + stored +
-            (storedLegacy !== 'absent' ? ' v2=' + storedLegacy : '')
+            (storedLegacy !== 'absent' ? ' v2=' + storedLegacy : '') +
+            (autoblocker !== '' ? ' autoblocker=' + autoblocker : '') +
+            (microsoftTold !== '' ? ' ' + microsoftTold : '') +
+            (clarityTold !== '' ? ' ' + clarityTold : '')
         );
     } catch(ex) {
     }
