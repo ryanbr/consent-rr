@@ -2593,10 +2593,18 @@ their real 1.35.0 bundle, their YouTube launcher builds
 The registry those launchers live in is their services bundle. Where the page
 loaded it itself, it is adopted. Where it did not - the hosted loader fetches
 it with `addInternalScript(pathToServices)` - this fetches that one file and
-nothing else, which is the request the replaced file would have made anyway.
-**A service whose type is not known yet is refused in the meantime**, so a
-bundle that never arrives leaves everything refused rather than everything
-open. The filter patterns above are written so they cannot catch that bundle,
+nothing else, which is the request the replaced file would have made anyway -
+sent with `referrerpolicy="no-referrer"`, since a static file needs no page
+address. **A service whose type is not known yet is held in the meantime** at
+their own undecided status, `!youtube=wait`, with no event, and decided once
+when the bundle answers. Refusing it first told a page
+`youtube_consentModeKo` and then `youtube_consentModeOk` a moment later - for
+every service a hosted page pushes itself, since there the bundle is never in
+place first. A page's own `setConsent(key, false)` is final, held or not. Nothing starts while it is held, consent mode is already
+denied, and a bundle that fails leaves everything refused rather than
+everything open. A name refused whatever its type - `acast` and the `gcm*`
+consent-mode services - is refused at once, and nothing is held once the
+bundle has answered. The filter patterns above are written so they cannot catch that bundle,
 or this variant would be a no-op.
 
 A page cannot argue its way past the cut either: `respondAll(true)` and

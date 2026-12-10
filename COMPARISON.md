@@ -154,8 +154,8 @@ the same fixture as its sibling.
 | `cookieyes-reject-unblock` | 26.1 KB | `_ckyStore`, `_ckyGetFromStore`, `_ckySetInStore`, `_ckyGetCookieMap`, `_ckySetCookie`, `_ckyIsCategoryToBeBlocked` +19 more |
 | `cookieyes-wp-reject` | 17.6 KB | `cookieyes`, `getCkyConsent`, `revisitCkyConsent` |
 | `cookieyes-wp-reject-unblock` | 17.6 KB | `cookieyes`, `getCkyConsent`, `revisitCkyConsent` |
-| `tarteaucitron-reject` | 25.6 KB | `pdl`, `uetq` |
-| `tarteaucitron-reject-unblock` | 25.6 KB | `pdl`, `uetq` |
+| `tarteaucitron-reject` | 27.1 KB | `pdl`, `uetq` |
+| `tarteaucitron-reject-unblock` | 27.1 KB | `pdl`, `uetq` |
 | `fundingchoices-reject` | 27.1 KB | `googlefc`, `__fcInternalApiManager`, `__fcInternalApiPostMessageReady`, `__tcfapi`, `__uspapi`, `__uspapiPostMessageReady` |
 | `didomi-reject` | 29.0 KB | `Didomi`, `didomiState`, `didomiEventListeners`, `didomiOnReady` |
 | `didomi-accept` | 29.0 KB | `Didomi`, `didomiState`, `didomiEventListeners`, `didomiOnReady` |

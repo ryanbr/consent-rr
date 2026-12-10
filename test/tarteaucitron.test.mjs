@@ -103,6 +103,13 @@ const withRegistry = (which, options = {}) => {
 
 const record = w => cookies(w).get('tarteaucitron');
 
+// Their registry request answering - onload after the definitions landed, or
+// onerror where it never came.
+const registryNode = w => [ ...w.document.querySelectorAll('script[src]') ]
+    .find(node => node.id === 'tarteaucitronServices');
+const answerRegistry = (w, how = 'onload') => { registryNode(w)[how](); };
+const entries = text => String(text).split('!').filter(Boolean).sort();
+
 const lines = w => {
     const out = [];
     w.console.info = line => { out.push(String(line)); };
@@ -480,6 +487,9 @@ describe('tarteaucitron, their do-not-track switch', ( ) => {
         w.tarteaucitron.init({ handleBrowserDNTRequest: flag });
         w.tarteaucitron.job.push('youtube');
         w.tarteaucitron.job.push('eulerian');
+        // eulerian is a tenant's own, not in the registry: held until it
+        // answers. Where nothing is allowed nothing was asked for.
+        if ( registryNode(w) !== undefined ) { answerRegistry(w); }
         void which2;
         return w;
     };
@@ -592,13 +602,15 @@ describe('tarteaucitron-reject-unblock', ( ) => {
         assert.equal(w.__events.includes('youtube_consentModeKo'), false);
     });
 
-    it('refuses what it cannot yet place, and asks for their registry', async ( ) => {
+    it('holds what it cannot yet place at wait, and asks for their registry', async ( ) => {
         const w = boot(unblock);
         w.tarteaucitron.job.push('youtube');
         await settle(40);
-        // Fail closed: unknown type means refused, not allowed.
-        assert.equal(record(w), '!youtube=false');
-        assert.equal(w.tarteaucitron.state.youtube, false);
+        // Their own undecided status, and nothing said: a Ko now would be
+        // taken back by an Ok when the registry lands.
+        assert.equal(record(w), '!youtube=wait');
+        assert.equal(w.tarteaucitron.state.youtube, undefined);
+        assert.equal(w.__events.includes('youtube_consentModeKo'), false);
         const srcs = [ ...w.document.querySelectorAll('script[src]') ]
             .map(node => node.src);
         assert.ok(srcs.some(
@@ -606,19 +618,20 @@ describe('tarteaucitron-reject-unblock', ( ) => {
         ), srcs.join(' '));
     });
 
-    it('reconsiders once their registry answers', async ( ) => {
+    it('decides once their registry answers, with no Ko taken back', async ( ) => {
         const w = boot(unblock);
         w.tarteaucitron.job.push('youtube');
         w.tarteaucitron.job.push('googleads');
         await settle(20);
-        assert.equal(record(w), '!youtube=false!googleads=false');
+        assert.equal(record(w), '!youtube=wait!googleads=wait');
         // What the bundle arriving looks like: the definitions, then onload.
         w.eval(REGISTRY);
-        const node = [ ...w.document.querySelectorAll('script[src]') ]
-            .find(script => script.src.includes('tarteaucitron.services'));
-        node.onload();
+        answerRegistry(w);
         await settle(40);
-        assert.equal(record(w), '!googleads=false!youtube=true');
+        assert.equal(record(w), '!youtube=true!googleads=false');
+        assert.equal(w.__events.includes('youtube_consentModeKo'), false);
+        assert.ok(w.__events.includes('youtube_consentModeOk'));
+        assert.ok(w.__events.includes('googleads_consentModeKo'));
         assert.match(
             w.document.querySelector('.youtube_player').innerHTML, /<iframe/);
     });
@@ -641,6 +654,7 @@ describe('tarteaucitron-reject-unblock', ( ) => {
         const w = boot(unblock);
         w.tarteaucitron.job.push('maVideo');
         await settle(20);
+        answerRegistry(w);
         assert.equal(record(w), '!maVideo=false');
         w.tarteaucitron.addService('maVideo', {
             key: 'maVideo', type: 'video', name: 'Ma video',
@@ -710,7 +724,11 @@ describe('tarteaucitron-reject-unblock, against a real record', ( ) => {
             ' window.tarteaucitron.services[key] = { key: key,' +
             '  type: window.__types[key], name: key, js: function() {} }; }');
         for ( const key of ORDER ) { w.tarteaucitron.job.push(key); }
-        assert.equal(record(w), REAL);
+        answerRegistry(w);
+        // Entry for entry. The five the registry does not carry are decided
+        // when it answers, and a rewrite moves an entry to the end - as
+        // their writer does - so the order is not the reader's.
+        assert.deepEqual(entries(record(w)), entries(REAL));
     });
 
     it('refuses acast, which two of their bundles type differently', ( ) => {
@@ -781,7 +799,54 @@ describe('tarteaucitron-reject-unblock, against a real record', ( ) => {
         for ( const key of [ 'locala', 'kword', 'azerion' ] ) {
             w.tarteaucitron.job.push(key);
         }
+        answerRegistry(w);
         assert.equal(record(w), '!locala=false!kword=false!azerion=false');
+    });
+
+    it('keeps a page\'s own no for a held service when their registry lands', ( ) => {
+        const w = boot(unblock);
+        w.tarteaucitron.job.push('youtube');
+        w.tarteaucitron.setConsent('youtube', false);
+        w.eval(REGISTRY);
+        answerRegistry(w);
+        assert.equal(record(w), '!youtube=false');
+        assert.equal(w.__events.includes('youtube_consentModeOk'), false);
+    });
+
+    it('keeps holding where a page says yes to a held service', ( ) => {
+        const w = boot(unblock);
+        w.tarteaucitron.job.push('youtube');
+        w.tarteaucitron.setConsent('youtube', true);
+        assert.equal(record(w), '!youtube=wait');
+        assert.equal(w.__events.includes('youtube_consentModeKo'), false);
+    });
+
+    it('refuses everything it held where their registry fails', ( ) => {
+        const w = boot(unblock);
+        w.tarteaucitron.job.push('youtube');
+        answerRegistry(w, 'onerror');
+        assert.equal(record(w), '!youtube=false');
+        assert.ok(w.__events.includes('youtube_consentModeKo'));
+    });
+
+    it('holds nothing once their registry has answered', ( ) => {
+        const w = boot(unblock);
+        w.tarteaucitron.job.push('youtube');
+        answerRegistry(w);
+        w.tarteaucitron.job.push('maVideo');
+        assert.equal(record(w), '!youtube=false!maVideo=false');
+    });
+
+    it('refuses at once what is refused by name, rather than holding it', ( ) => {
+        const w = boot(unblock);
+        w.tarteaucitron.job.push('gcmsecurity');
+        assert.equal(record(w), '!gcmsecurity=false');
+    });
+
+    it('asks for their registry without the page address', ( ) => {
+        const w = boot(unblock);
+        w.tarteaucitron.job.push('youtube');
+        assert.equal(registryNode(w).getAttribute('referrerpolicy'), 'no-referrer');
     });
 });
 

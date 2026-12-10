@@ -696,9 +696,26 @@ function consentRRTarteaucitron(mode) {
     };
 
     // A service whose type is not known yet, because their registry has not
-    // arrived. Refused in the meantime, and reconsidered when it does: a
-    // bundle that never comes leaves everything refused.
+    // arrived. Held at their own undecided status, wait, with no event, until
+    // it answers or fails - then decided once. Refusing it in the meantime
+    // told a page youtube_consentModeKo and then youtube_consentModeOk a
+    // moment later - for every service a hosted page pushes itself, since
+    // there the registry is never in place first. A registry that fails leaves everything held refused. One
+    // still unknown after it answered - a site's own service - stays listed,
+    // refused, and is reconsidered if the site defines it later.
     const pending = [];
+    const held = [];
+    let answered = false;
+    const hold = key => {
+        describe(key);
+        if ( held.indexOf(key) !== -1 ) { return; }
+        held.push(key);
+        writeCookie(key, 'wait');
+    };
+    const unhold = key => {
+        const at = held.indexOf(key);
+        if ( at !== -1 ) { held.splice(at, 1); }
+    };
 
     // Their <key>_added, fired at the document for every service their load
     // step processes - their own glue waits on googleads_added. Held until
@@ -739,7 +756,15 @@ function consentRRTarteaucitron(mode) {
         const type = typeOf(key);
         if ( type === '' ) {
             if ( pending.indexOf(key) === -1 ) { pending.push(key); }
-            refuse(key);
+            // Refused by name whatever their registry says, so nothing to
+            // wait for.
+            const known = REFUSED_ANYWAY.indexOf(key) !== -1 ||
+                Object.prototype.hasOwnProperty.call(GCM, key);
+            if ( answered || known ) {
+                refuse(key);
+                return;
+            }
+            hold(key);
             return;
         }
         if ( grants(key, type) ) {
@@ -758,8 +783,22 @@ function consentRRTarteaucitron(mode) {
             const type = typeOf(key);
             if ( type === '' ) { continue; }
             pending.splice(pending.indexOf(key), 1);
-            if ( grants(key, type) ) { allow(key); }
+            unhold(key);
+            if ( grants(key, type) ) {
+                allow(key);
+            } else {
+                refuse(key);
+            }
         }
+        if ( answered === false ) { return; }
+        for ( const key of held.slice() ) {
+            unhold(key);
+            refuse(key);
+        }
+    };
+    const answer = ( ) => {
+        answered = true;
+        reconsider();
     };
     const fetchRegistry = ( ) => {
         // pending is only filled where a type was allowed to matter, so it is
@@ -767,7 +806,25 @@ function consentRRTarteaucitron(mode) {
         // this one. One condition, in one place.
         if ( asked || pending.length === 0 ) { return; }
         asked = true;
-        addScript(BUNDLE, 'tarteaucitronServices', ( ) => { reconsider(); });
+        // Not through addScript, which is theirs and wires onload alone: a
+        // registry that fails has to settle what it held. And sent without
+        // the page's address - a static file needs no referrer, and this
+        // request is this resource's, not one a launcher makes.
+        try {
+            const node = doc.createElement('script');
+            node.async = true;
+            node.id = 'tarteaucitronServices';
+            node.setAttribute('referrerpolicy', 'no-referrer');
+            node.onload = answer;
+            node.onerror = answer;
+            node.src = BUNDLE;
+            const head = doc.getElementsByTagName('head')[0] ||
+                doc.documentElement;
+            head.appendChild(node);
+            fetched += 1;
+        } catch ( ex ) {
+            answer();
+        }
     };
 
     // Their job list, which is a live pushable in their own build too: theirs
@@ -874,8 +931,18 @@ function consentRRTarteaucitron(mode) {
         },
         userInterface: userInterface,
         sendEvent: sendEvent,
+        // A no from the page is final: off the waiting list too, or their
+        // registry landing afterwards would answer it with a yes.
         setConsent: (id, status) => {
-            if ( status === false ) { refuse(id); } else { decide(id); }
+            if ( status !== false ) {
+                decide(id);
+                return;
+            }
+            const key = named(id);
+            unhold(key);
+            const at = pending.indexOf(key);
+            if ( at !== -1 ) { pending.splice(at, 1); }
+            refuse(id);
         },
         // Reporting. Theirs posts the visitor's choice to
         // logs.tarteaucitron.io/collect; these keep the shape and send nothing.

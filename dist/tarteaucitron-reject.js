@@ -427,6 +427,18 @@ function consentRRTarteaucitron(mode) {
         waiting.push(key);
     };
     const pending = [];
+    const held = [];
+    let answered = false;
+    const hold = key => {
+        describe(key);
+        if ( held.indexOf(key) !== -1 ) { return; }
+        held.push(key);
+        writeCookie(key, 'wait');
+    };
+    const unhold = key => {
+        const at = held.indexOf(key);
+        if ( at !== -1 ) { held.splice(at, 1); }
+    };
     const added = [];
     let landed = false;
     const noteAdded = key => {
@@ -455,7 +467,13 @@ function consentRRTarteaucitron(mode) {
         const type = typeOf(key);
         if ( type === '' ) {
             if ( pending.indexOf(key) === -1 ) { pending.push(key); }
-            refuse(key);
+            const known = REFUSED_ANYWAY.indexOf(key) !== -1 ||
+                Object.prototype.hasOwnProperty.call(GCM, key);
+            if ( answered || known ) {
+                refuse(key);
+                return;
+            }
+            hold(key);
             return;
         }
         if ( grants(key, type) ) {
@@ -470,13 +488,41 @@ function consentRRTarteaucitron(mode) {
             const type = typeOf(key);
             if ( type === '' ) { continue; }
             pending.splice(pending.indexOf(key), 1);
-            if ( grants(key, type) ) { allow(key); }
+            unhold(key);
+            if ( grants(key, type) ) {
+                allow(key);
+            } else {
+                refuse(key);
+            }
         }
+        if ( answered === false ) { return; }
+        for ( const key of held.slice() ) {
+            unhold(key);
+            refuse(key);
+        }
+    };
+    const answer = ( ) => {
+        answered = true;
+        reconsider();
     };
     const fetchRegistry = ( ) => {
         if ( asked || pending.length === 0 ) { return; }
         asked = true;
-        addScript(BUNDLE, 'tarteaucitronServices', ( ) => { reconsider(); });
+        try {
+            const node = doc.createElement('script');
+            node.async = true;
+            node.id = 'tarteaucitronServices';
+            node.setAttribute('referrerpolicy', 'no-referrer');
+            node.onload = answer;
+            node.onerror = answer;
+            node.src = BUNDLE;
+            const head = doc.getElementsByTagName('head')[0] ||
+                doc.documentElement;
+            head.appendChild(node);
+            fetched += 1;
+        } catch ( ex ) {
+            answer();
+        }
     };
     const job = Array.isArray(standing !== null ? standing.job : null)
         ? standing.job
@@ -556,7 +602,15 @@ function consentRRTarteaucitron(mode) {
         userInterface: userInterface,
         sendEvent: sendEvent,
         setConsent: (id, status) => {
-            if ( status === false ) { refuse(id); } else { decide(id); }
+            if ( status !== false ) {
+                decide(id);
+                return;
+            }
+            const key = named(id);
+            unhold(key);
+            const at = pending.indexOf(key);
+            if ( at !== -1 ) { pending.splice(at, 1); }
+            refuse(id);
         },
         pro: noopfn,
         proPing: noopfn,
