@@ -31,8 +31,10 @@
             CLI.generateConsent();
         }
 
-    so a refusal ERASES each non-necessary category cookie rather than setting
-    it to no, and then writes three records of its own:
+    so a refusal ERASES rather than setting to no - the cookies nn_cookie_ids
+    names, which on a live payload is the site's cookie table, less any the
+    site filed under a necessary category (see below) - and then writes three
+    records of its own:
 
       viewed_cookie_policy      'no', their CLI_ACCEPT_COOKIE_NAME
       cli_user_preference       <lang>-cli-no-<id>-no-<id>-no..., their own
@@ -116,6 +118,22 @@ function consentRRWebToffee(mode) {
         named('CLI_PREFERNCE_COOKIE', 'CookieLawInfoConsent')
     );
     const EXPIRE_DAYS = Number(named('CLI_ACCEPT_COOKIE_EXPIRE', 365)) || 365;
+    // Theirs assigns all four as globals at the top of its file, and their
+    // own cookie-law-info-ccpa.js reads CLI_PREFERNCE_COOKIE and
+    // CLI_ACCEPT_COOKIE_EXPIRE by name: without them it throws before its
+    // opt-out link is wired. A value the page printed is kept, as theirs
+    // keeps it.
+    for ( const [ name, value ] of [
+        [ 'CLI_ACCEPT_COOKIE_NAME', ACCEPT_COOKIE ],
+        [ 'CLI_PREFERNCE_COOKIE', PREFERENCE_COOKIE ],
+        [ 'CLI_ACCEPT_COOKIE_EXPIRE', named('CLI_ACCEPT_COOKIE_EXPIRE', 365) ],
+        [ 'CLI_COOKIEBAR_AS_POPUP', named('CLI_COOKIEBAR_AS_POPUP', false) ],
+    ] ) {
+        try {
+            if ( w[name] === undefined ) { w[name] = value; }
+        } catch ( ex ) {
+        }
+    }
 
     const data = ( ) => {
         const given = w.Cli_Data;
@@ -209,10 +227,13 @@ function consentRRWebToffee(mode) {
 
     // Their category ids. Their own generateConsent takes them off the
     // checkboxes their banner carries - data-id, with the "checkbox-" prefix
-    // stripped - and their nn_cookie_ids is the same list as cookie names,
-    // for the non-necessary ones only. The checkboxes are read first, because
-    // they carry the necessary category too, and the cookie names behind
-    // them where their banner is not in the page at all.
+    // stripped. Those are read first, but this runs at document_start, ahead
+    // of their banner, so on a real page they are not there yet and the ids
+    // come from Cli_Data instead: the keys of their non_necessary_cookies,
+    // which are the category slugs, and any cookielawinfo-checkbox-<slug>
+    // in nn_cookie_ids. Every other name there is a cookie, not a category -
+    // live payloads carry _ga, PHPSESSID, XSRF-TOKEN - and is never read as
+    // one.
     const nonNecessary = ( ) => {
         const given = field('nn_cookie_ids', []);
         const out = [];
@@ -226,6 +247,19 @@ function consentRRWebToffee(mode) {
         return out;
     };
 
+    // Their non_necessary_cookies: category slug to the cookie names filed
+    // under it, necessary included.
+    const cookiesByCategory = ( ) => {
+        const given = field('non_necessary_cookies', {});
+        const out = {};
+        if ( given === null || typeof given !== 'object' ) { return out; }
+        for ( const slug of Object.keys(given) ) {
+            const names = given[slug];
+            out[slug] = Array.isArray(names) ? names.map(String) : [];
+        }
+        return out;
+    };
+
     const categories = ( ) => {
         const out = [];
         const add = (id, necessary) => {
@@ -235,7 +269,10 @@ function consentRRWebToffee(mode) {
             out.push({
                 slug: slug,
                 cookie: 'cookielawinfo-checkbox-' + slug,
-                dataId: String(id),
+                // Their data-id, which is "checkbox-" and the slug: what
+                // cli_user_preference carries, with or without a box to
+                // read it off.
+                dataId: 'checkbox-' + slug,
                 necessary: necessary,
             });
         };
@@ -277,9 +314,22 @@ function consentRRWebToffee(mode) {
             add(id, strictly(String(id).replace('checkbox-', '')));
         }
         for ( const name of nonNecessary() ) {
-            add(String(name).replace('cookielawinfo-checkbox-', ''), false);
+            if ( name.startsWith('cookielawinfo-checkbox-') === false ) {
+                continue;
+            }
+            add(name.slice('cookielawinfo-checkbox-'.length), false);
         }
-        if ( out.length === 0 ) { add('necessary', true); }
+        if ( boxes.length === 0 ) {
+            for ( const slug of Object.keys(cookiesByCategory()) ) {
+                add(slug, strictly(slug));
+            }
+        }
+        // A site that files no cookie under its necessary category leaves
+        // it out of non_necessary_cookies - unicaen.fr lists only its two
+        // optional ones - so it is put back, under their default name.
+        if ( out.some(entry => entry.necessary) === false ) {
+            add('necessary', true);
+        }
         return out;
     };
 
@@ -294,8 +344,34 @@ function consentRRWebToffee(mode) {
 
     /**************************************************************************/
 
-    // Their refusal, in their own order.
-    for ( const name of nonNecessary() ) { eraseCookie(name); }
+    // Their refusal, in their own order - with one difference. Their reject
+    // button erases every name in nn_cookie_ids once, and that list is the
+    // site's whole cookie table: a live one carries XSRF-TOKEN, csrftoken,
+    // laravel_session and __stripe_mid, filed by the site itself under
+    // necessary. Theirs then only erases, on each load, the cookies their
+    // removeCookieByCategory finds under a refused category. This runs on
+    // every load, so it does what both do between them and nothing more: a
+    // cookie the site filed under a category kept as necessary is left
+    // alone, every time.
+    const keptCookies = new Set();
+    const byCategory = cookiesByCategory();
+    for ( const entry of known ) {
+        if ( entry.necessary === false ) { continue; }
+        for ( const name of byCategory[entry.slug] || [] ) {
+            keptCookies.add(name);
+        }
+    }
+    const toErase = new Set(nonNecessary());
+    for ( const entry of known ) {
+        if ( entry.necessary ) { continue; }
+        for ( const name of byCategory[entry.slug] || [] ) {
+            toErase.add(name);
+        }
+    }
+    for ( const name of toErase ) {
+        if ( keptCookies.has(name) ) { continue; }
+        eraseCookie(name);
+    }
     if ( setCookie(ACCEPT_COOKIE, 'no', EXPIRE_DAYS) ) { written += 1; }
 
     // Their own toggleUserPreferenceCheckBox, which runs on load and writes a

@@ -3292,10 +3292,27 @@ All of them with their attributes: `path=/`, 365 days, `secure` and `domain`
 from `Cli_Data.secure_cookies` and `Cli_Data.cookieDomain`.
 
 Their per-category cookies are handled the way theirs does, which is not
-symmetrical: their reject **erases** every name in `Cli_Data.nn_cookie_ids`,
-while their load-time `toggleUserPreferenceCheckBox` leaves the necessary one
-set to `yes`. That is what a refusal looks like in their own storage, so that is
-what goes in.
+symmetrical: their reject **erases**, while their load-time
+`toggleUserPreferenceCheckBox` leaves the necessary one set to `yes`. That is
+what a refusal looks like in their own storage, so that is what goes in.
+
+**What is erased, and what never is.** `Cli_Data.nn_cookie_ids` is the site's
+whole cookie table on a live payload - `paykickstart.com`'s carries
+`XSRF-TOKEN`, `csrftoken`, `laravel_session` and `__stripe_mid` beside `_ga` and
+`_fbp` - and `non_necessary_cookies` files those names by category, the
+necessary one included. Their reject button erases the whole table once; on
+each load after that, their `removeCookieByCategory` erases only what is filed
+under a refused category. This runs on every load, so it erases what both
+would, less anything the site filed under a category kept as necessary: a CSRF
+token or a payment cookie is never touched. An older payload lists category
+cookies (`cookielawinfo-checkbox-analytics`) in `nn_cookie_ids` instead, and
+those are erased as before.
+
+**Their globals.** Theirs defines `CLI_ACCEPT_COOKIE_NAME`,
+`CLI_PREFERNCE_COOKIE`, `CLI_ACCEPT_COOKIE_EXPIRE` and `CLI_COOKIEBAR_AS_POPUP`
+at the top of its file, and their separate `cookie-law-info-ccpa.js` reads two
+of them by name - without them it throws before its opt-out link is wired. They
+are defined here too, unless the page printed its own.
 
 ### Which category is theirs to keep
 
@@ -3307,8 +3324,14 @@ is only how their CSS stops a click. The payload measured carries
 own language, and a stub that read the attribute instead would write `yes` for a
 category their own reject erases.
 
-The category list itself comes off their `.cli-user-preference-checkbox` boxes
-where the banner is in the page, and off `nn_cookie_ids` where it is not.
+The category list comes off their `.cli-user-preference-checkbox` boxes where
+they are in the page - but this runs at `document_start`, ahead of their
+banner, so on a real page it comes from `Cli_Data`: the keys of
+`non_necessary_cookies`, which are the category slugs, and any
+`cookielawinfo-checkbox-<slug>` in `nn_cookie_ids`. Any other name there is a
+cookie and is never read as a category. A necessary category is always
+recorded, under their default `necessary` where the payload names none, since
+theirs only ever records with its banner - and so its necessary box - present.
 
 ### Their banner is server-rendered
 

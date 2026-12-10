@@ -144,8 +144,8 @@ the same fixture as its sibling.
 | `cookieconsent-reject-unblock` | 26.7 KB | `CookieConsent`, `_ccRun` |
 | `cookieconsent-accept` | 26.7 KB | `CookieConsent`, `_ccRun` |
 | `cookielawinfo-reject` | 6.4 KB | `cli_show_cookiebar`, `l1hs` |
-| `webtoffee-reject` | 19.7 KB | `CLI`, `CLI_Cookie`, `cli_show_cookiebar` |
-| `webtoffee-reject-unblock` | 19.7 KB | `CLI`, `CLI_Cookie`, `cli_show_cookiebar` |
+| `webtoffee-reject` | 21.4 KB | `CLI_ACCEPT_COOKIE_NAME`, `CLI_PREFERNCE_COOKIE`, `CLI_ACCEPT_COOKIE_EXPIRE`, `CLI_COOKIEBAR_AS_POPUP`, `CLI`, `CLI_Cookie` +1 more |
+| `webtoffee-reject-unblock` | 21.4 KB | `CLI_ACCEPT_COOKIE_NAME`, `CLI_PREFERNCE_COOKIE`, `CLI_ACCEPT_COOKIE_EXPIRE`, `CLI_COOKIEBAR_AS_POPUP`, `CLI`, `CLI_Cookie` +1 more |
 | `cookiez-reject` | 10.1 KB | - |
 | `cookiez-reject-unblock` | 10.2 KB | - |
 | `cookieyes-reject` | 21.2 KB | `_ckyStore`, `_ckyGetFromStore`, `_ckySetInStore`, `_ckyGetCookieMap`, `_ckySetCookie`, `_ckyIsCategoryToBeBlocked` +17 more |
@@ -279,8 +279,8 @@ uBlock Origin does the blocking.
 [consent-rr] cookieconsent-reject-unblock 1.0.1 store=cookie name=cc_cookie accepted=necessary type=necessary surface=all parked=1 freed=1 cleared=0 told=2 banner=none
 [consent-rr] cookieconsent-accept 1.0.1 store=cookie name=cc_cookie accepted=necessary,analytics type=all surface=all parked=1 freed=1 cleared=0 told=2 banner=none
 [consent-rr] cookielawinfo-reject 1.0.0 cookie=viewed_cookie_policy=no stored=yes was=absent removed=2 banner=none blocked=none sent=none
-[consent-rr] webtoffee-reject 1.0.1 cookie=viewed_cookie_policy=no written=4 erased=0 categories=necessary,analytics surface=necessary removed=3 parked=1 freed=0 told=1 banner=none logged=none
-[consent-rr] webtoffee-reject-unblock 1.0.1 cookie=viewed_cookie_policy=no written=4 erased=0 categories=necessary,analytics surface=all removed=3 parked=1 freed=1 told=1 banner=none logged=none
+[consent-rr] webtoffee-reject 1.0.2 cookie=viewed_cookie_policy=no written=4 erased=0 categories=necessary,analytics surface=necessary removed=3 parked=1 freed=0 told=1 banner=none logged=none
+[consent-rr] webtoffee-reject-unblock 1.0.2 cookie=viewed_cookie_policy=no written=4 erased=0 categories=necessary,analytics surface=all removed=3 parked=1 freed=1 told=1 banner=none logged=none
 [consent-rr] cookiez-reject 1.1.2 categories=necessary cookie=written hash=theirs consentid=none told=1 freed=0 gpc=unset banner=none log=none
 [consent-rr] cookiez-reject-unblock 1.1.2 categories=necessary cookie=written hash=theirs consentid=none told=1 freed=1 gpc=unset banner=none log=none
 [consent-rr] cookieyes-reject 1.1.3 categories=necessary cookie=written consentid=none freed=0 events=2 tcf=refused gpc=unset banner=none log=none

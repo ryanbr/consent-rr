@@ -246,8 +246,10 @@ describe('webtoffee-reject', ( ) => {
         );
     });
 
-    // Where their banner is not in the page at all, their nn_cookie_ids is
-    // the only list there is.
+    // Where their banner is not in the page - which on a real page is always,
+    // since this runs ahead of it - the ids come from Cli_Data, with their
+    // necessary category put back: theirs only ever records with its banner,
+    // and so with the necessary box, there.
     it('falls back to their nn_cookie_ids', ( ) => {
         const html = '<!doctype html><html lang="en"><head>' +
             '<script src="' + SRC + '"></script>' +
@@ -255,9 +257,9 @@ describe('webtoffee-reject', ( ) => {
         const w = win(reject, { html });
         assert.deepEqual(
             Array.from(w.webToffeeRR.state().categories),
-            [ 'analytics', 'advertisement' ],
-            'theirs records nothing at all without the checkboxes'
+            [ 'analytics', 'advertisement', 'necessary' ]
         );
+        assert.equal(decode(w).necessary, 'true');
         assert.equal(decode(w).analytics, 'false');
         assert.equal(decode(w).advertisement, 'false');
     });
@@ -517,7 +519,7 @@ describe('webtoffee, the console line and the lists', ( ) => {
     });
 
     it('is pinned at the version the package names', ( ) => {
-        assert.equal(versions.webtoffee, '1.0.1');
+        assert.equal(versions.webtoffee, '1.0.2');
     });
 
     // One rule by path: the file name is the same under both plugin slugs,
@@ -728,5 +730,82 @@ describe('webtoffee, CCPA', ( ) => {
             before: w => { w.console.info = line => { out.push(String(line)); }; },
         });
         assert.ok(out.some(line => / ccpa=opted-out /.test(line)), out.join('\n'));
+    });
+});
+
+/******************************************************************************/
+
+// The shape live payloads carry: nn_cookie_ids is the site's cookie table,
+// and non_necessary_cookies files those cookies by category - the necessary
+// one included. Trimmed from paykickstart.com's, 2.3.8, and unicaen.fr's.
+describe('webtoffee, a cookie table in nn_cookie_ids', ( ) => {
+    const TABLE = {
+        // The long one is theirs too, and long enough that a cookie name
+        // cut as if it were a category cookie leaves a slug behind.
+        nn_cookie_ids: [ 'XSRF-TOKEN', 'csrftoken', '__stripe_mid', '_ga',
+            '_fbp', 'zapsession', 'offerit_adtool_unique_285_88_1' ],
+        non_necessary_cookies: {
+            necessary: [ 'XSRF-TOKEN', 'csrftoken', '__stripe_mid' ],
+            analytics: [ '_ga', '_gid' ],
+            advertisement: [ '_fbp' ],
+        },
+    };
+    const bare = '<!doctype html><html lang="en"><head>' +
+        '<script src="' + SRC + '"></script></head><body></body></html>';
+    const seeded = names => w => {
+        for ( const name of names ) { w.document.cookie = name + '=1; path=/'; }
+    };
+    const held = w => new Set(cookies(w).keys());
+
+    it('leaves what the site filed as necessary, every load', ( ) => {
+        const names = [ 'XSRF-TOKEN', 'csrftoken', '__stripe_mid', '_ga', '_gid',
+            '_fbp', 'zapsession' ];
+        for ( const code of [ reject, unblock ] ) {
+            const w = win(code, { html: bare, data: TABLE, before: seeded(names) });
+            const left = held(w);
+            for ( const name of [ 'XSRF-TOKEN', 'csrftoken', '__stripe_mid' ] ) {
+                assert.ok(left.has(name), name + ' kept');
+            }
+            // A refused category's cookies, and what nn_cookie_ids alone names.
+            for ( const name of [ '_ga', '_gid', '_fbp', 'zapsession' ] ) {
+                assert.equal(left.has(name), false, name + ' erased');
+            }
+        }
+    });
+
+    it('takes its categories from their table, not its cookie names', ( ) => {
+        const w = win(reject, { html: bare, data: TABLE });
+        assert.deepEqual(Array.from(w.webToffeeRR.state().categories),
+            [ 'necessary', 'analytics', 'advertisement' ]);
+        assert.deepEqual(decode(w), { ver: '1', necessary: 'true',
+            analytics: 'false', advertisement: 'false' });
+        assert.equal(cookies(w).get('cli_user_preference'),
+            'en-cli-no-checkbox-necessary-yes-checkbox-analytics-no' +
+            '-checkbox-advertisement-no');
+    });
+
+    it('keeps a translated site its necessary category', ( ) => {
+        const w = win(reject, { html: bare, data: {
+            nn_cookie_ids: [],
+            non_necessary_cookies: { fonctionnel: [], publicite: [ '_fbp' ] },
+            strictlyEnabled: [ 'necessary', 'obligatoire', 'necessaire' ],
+        } });
+        assert.deepEqual(Array.from(w.webToffeeRR.state().categories),
+            [ 'fonctionnel', 'publicite', 'necessary' ]);
+    });
+
+    // Their cookie-law-info-ccpa.js reads both by name, as globals their
+    // main file defines.
+    it('defines the globals their CCPA script reads', ( ) => {
+        const w = win(reject, { data: { ccpaEnabled: '1', ccpaType: 'ccpa_gdpr' } });
+        assert.equal(w.CLI_ACCEPT_COOKIE_NAME, 'viewed_cookie_policy');
+        assert.equal(w.CLI_ACCEPT_COOKIE_EXPIRE, 365);
+        assert.equal(w.CLI_COOKIEBAR_AS_POPUP, false);
+        // Their setCheckboxState's own read, which threw without them.
+        const raw = w.eval('CLI_Cookie.read(CLI_PREFERNCE_COOKIE)');
+        assert.equal(JSON.parse(w.atob(raw)).ccpaOptout, true);
+        // A value the page printed is its own.
+        const own = win(reject, { consts: 'var CLI_ACCEPT_COOKIE_EXPIRE = 30;' });
+        assert.equal(own.CLI_ACCEPT_COOKIE_EXPIRE, 30);
     });
 });
