@@ -766,6 +766,24 @@ withdraws legitimate interest as well.
   `countryCode` come from a location lookup, `revision`, `cmpContentHash` and
   `publishTimestamp` from the tenant's own configuration. `gdprApplies` answers
   `true`, the protective answer where it cannot be known.
+- **Cross-domain sync is not copied.** A tenant with `crossDomain` on - 6 of 12
+  sampled, builds 2026.10.20 to 2026.12.3 - mirrors its record into a hidden
+  frame on `cmp.osano.com`, so a company's other domains can read it. Nothing on
+  the page reads that frame, so it is never loaded here and each domain refuses
+  on its own.
+- **No `usnat` section in `__gpp`.** Their IAB builds ship GPP's US National
+  section (7), but a tenant switches it on in its own configuration, and only
+  for a visitor in the US; none of the 12 had it on. Their code counts a
+  denied `MARKETING` as an opt-out of sale and targeted advertising there, so
+  adding it later would say what this refusal already says.
+- **Signals told where the tenant may not send them.** Consent mode and UET
+  are each a tenant setting that cannot be seen from outside, so both go out on
+  every page: of the 12, consent mode was on in 10 and UET in none. Where a
+  tenant has them off, theirs is silent, and this sends a `denied` that only
+  makes a tag more cautious. Amazon's `amznConsent` is the third such setting
+  (2 of 12); theirs calls it only where Amazon's tag already defined it, which
+  it never has at document_start, so it is left out.
+
 ## Civic Cookie Control
 
 ```
