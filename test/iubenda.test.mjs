@@ -19,6 +19,7 @@ import {
     cookies, cookiesInJar, filtersText, loadResources, runDom, settle,
     versions, watchObservers,
 } from './helpers.mjs';
+import { freesListener } from './helpers.mjs';
 
 const URL_PAGE = 'https://example.it/pagina';
 const LOADER = 'https://cdn.iubenda.com/cs/iubenda_cs.js';
@@ -466,6 +467,13 @@ describe('iubenda, the IAB layer', ( ) => {
         });
         assert.deepEqual(answers, [ [ true, 123 ] ]);
         assert.equal(typeof w.__tcfapi, 'function');
+    });
+
+    // The answer never changes, so a listener is never called again;
+    // keeping it kept a framed caller's window alive with the closure.
+    it('does not hold on to a TCF listener it will never call again', async ( ) => {
+        const w = (win(reject)).window;
+        assert.equal(await freesListener(cb => w.__tcfapi('addEventListener', 2, cb)), true);
     });
 
     it('answers ping, getTCData and the listeners', ( ) => {
@@ -1038,7 +1046,7 @@ describe('iubenda, the console line and the lists', ( ) => {
     });
 
     it('is pinned at the version the package names', ( ) => {
-        assert.equal(versions.iubenda, '1.0.6');
+        assert.equal(versions.iubenda, '1.0.7');
     });
 
     it('names their loader and both of their cores', ( ) => {

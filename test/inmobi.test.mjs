@@ -13,6 +13,7 @@ import { GppModel } from '@iabgpp/cmpapi';
 import {
     cookies, cookiesInJar, filtersText, loadResources, runDom, versions,
 } from './helpers.mjs';
+import { freesListener } from './helpers.mjs';
 
 const URL = 'https://www.fantacalcio.it/serie-a/';
 
@@ -149,6 +150,13 @@ describe('inmobi-reject', ( ) => {
     //
     // so a vendor that asked while their bundle was still loading is answered
     // rather than left waiting.
+    // The answer never changes, so a listener is never called again;
+    // keeping it kept a framed caller's window alive with the closure.
+    it('does not hold on to a TCF listener it will never call again', async ( ) => {
+        const w = (boot()).window;
+        assert.equal(await freesListener(cb => w.__tcfapi('addEventListener', 2, cb)), true);
+    });
+
     it('answers what the stub parked before it landed', ( ) => {
         const answers = [];
         const w = boot({

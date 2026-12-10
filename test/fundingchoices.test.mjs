@@ -21,6 +21,7 @@ import { before, describe, it } from 'node:test';
 import {
     cookies, filtersText, loadResources, runDom, settle, versions,
 } from './helpers.mjs';
+import { freesListener } from './helpers.mjs';
 
 const URL = 'https://news.example.co.uk/article';
 const SRC = 'https://fundingchoicesmessages.google.com/i/pub-1234567890123456?ers=1';
@@ -548,6 +549,13 @@ describe('fundingchoices-reject, the IAB layer', ( ) => {
         assert.equal(data.cmpId, 300);
         assert.equal(data.gvlVersion, 179);
         assert.equal(data.tcfPolicyVersion, 5);
+    });
+
+    // The answer never changes, so a listener is never called again;
+    // keeping it kept a framed caller's window alive with the closure.
+    it('does not hold on to a TCF listener it will never call again', async ( ) => {
+        const w = (boot()).window;
+        assert.equal(await freesListener(cb => w.__tcfapi('addEventListener', 2, cb)), true);
     });
 
     it('hands back a listener id and takes it off again', ( ) => {

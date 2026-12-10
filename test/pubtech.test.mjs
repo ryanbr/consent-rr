@@ -10,6 +10,7 @@ import { strict as assert } from 'node:assert';
 import { before, describe, it } from 'node:test';
 import { TCString } from '@iabtcf/core';
 import { cookies, filtersText, loadResources, runDom, versions } from './helpers.mjs';
+import { freesListener } from './helpers.mjs';
 
 const URL = 'https://www.example.it/';
 
@@ -113,6 +114,13 @@ describe('pubtech-reject', ( ) => {
             },
         }).window;
         assert.equal(cookies(w).get('pubtech-cmp-pcstring'), '22-000');
+    });
+
+    // The answer never changes, so a listener is never called again;
+    // keeping it kept a framed caller's window alive with the closure.
+    it('does not hold on to a TCF listener it will never call again', async ( ) => {
+        const w = (boot()).window;
+        assert.equal(await freesListener(cb => w.__tcfapi('addEventListener', 2, cb)), true);
     });
 
     it('installs anyway over a cookie that will not decode', ( ) => {

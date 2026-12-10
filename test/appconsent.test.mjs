@@ -10,6 +10,7 @@ import { strict as assert } from 'node:assert';
 import { before, describe, it } from 'node:test';
 import { TCString } from '@iabtcf/core';
 import { filtersText, loadResources, runDom, versions } from './helpers.mjs';
+import { freesListener } from './helpers.mjs';
 
 const URL = 'https://www.example.fr/';
 
@@ -317,6 +318,13 @@ describe('appconsent', ( ) => {
             },
         }).window;
         assert.deepEqual(plain(w.__answers), [ [ true, true ] ]);
+    });
+
+    // The answer never changes, so a listener is never called again;
+    // keeping it kept a framed caller's window alive with the closure.
+    it('does not hold on to a TCF listener it will never call again', async ( ) => {
+        const w = (boot(reject)).window;
+        assert.equal(await freesListener(cb => w.__tcfapi('addEventListener', 2, cb)), true);
     });
 
     it('adds the locator frame, and answers ping', ( ) => {

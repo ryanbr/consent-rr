@@ -13,6 +13,8 @@
 
 import * as fs from 'node:fs/promises';
 import * as path from 'node:path';
+import * as v8 from 'node:v8';
+import * as vm from 'node:vm';
 import { JSDOM, VirtualConsole } from 'jsdom';
 
 const root = path.join(import.meta.dirname, '..');
@@ -181,3 +183,23 @@ export const withVendorListVersion = (tcString, value) => {
 export const settle = (ms = 30) => new Promise(resolve => {
     setTimeout(resolve, ms);
 });
+
+// Whether a callback handed to register() can be collected once the caller
+// lets go of it. A TCF answer never changes, so a CMP layer that keeps a
+// listener only to answer removeEventListener holds it for nothing - and a
+// framed caller's postMessage closure holds that frame's window with it.
+export const freesListener = async register => {
+    v8.setFlagsFromString('--expose-gc');
+    const gc = vm.runInNewContext('gc');
+    let ref;
+    (( ) => {
+        const callback = ( ) => {};
+        ref = new WeakRef(callback);
+        register(callback);
+    })();
+    for ( let i = 0; i < 6 && ref.deref() !== undefined; i++ ) {
+        await new Promise(resolve => setImmediate(resolve));
+        gc();
+    }
+    return ref.deref() === undefined;
+};

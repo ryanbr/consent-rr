@@ -16,6 +16,7 @@ import { before, describe, it } from 'node:test';
 import {
     cookies, filtersText, loadResources, runDom, settle, versions,
 } from './helpers.mjs';
+import { freesListener } from './helpers.mjs';
 
 const URL = 'https://www.20minutos.es/noticia/';
 const LOADER = 'https://sdk.privacy-center.org/' +
@@ -530,6 +531,13 @@ describe('didomi, the TCF API where the page put up their stub', ( ) => {
     // A direct call parks its version under parameter and its parameter
     // under version; a call their own listener forwarded parks them as
     // named. Either way the listener id has to reach removeEventListener.
+    // The answer never changes, so a listener is never called again;
+    // keeping it kept a framed caller's window alive with the closure.
+    it('does not hold on to a TCF listener it will never call again', async ( ) => {
+        const w = (withStub(reject)).window;
+        assert.equal(await freesListener(cb => w.__tcfapi('addEventListener', 2, cb)), true);
+    });
+
     it('reads a parked call\'s parameter from where their stub put it', async ( ) => {
         const removed = [];
         let w;

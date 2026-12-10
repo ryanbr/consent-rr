@@ -268,7 +268,9 @@ function consentRRIubendaTcf(grant, tenantVersion) {
         tcfPolicyVersion: POLICY_VERSION,
     });
 
-    const listeners = new Map();
+    // Ids only: the answer never changes, so no callback is called again,
+    // and keeping one would keep a framed caller's window alive with it.
+    const listeners = new Set();
     let nextListenerId = 1;
 
     const callSafely = (callback, value, success) => {
@@ -299,7 +301,7 @@ function consentRRIubendaTcf(grant, tenantVersion) {
         case 'addEventListener': {
             const listenerId = nextListenerId;
             nextListenerId += 1;
-            listeners.set(listenerId, callback);
+            listeners.add(listenerId);
             callSafely(callback, tcData(listenerId), true);
             break;
         }

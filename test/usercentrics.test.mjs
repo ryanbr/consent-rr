@@ -11,6 +11,7 @@ import { before, describe, it } from 'node:test';
 import { GppModel } from '@iabgpp/cmpapi';
 import { TCString } from '@iabtcf/core';
 import { filtersText, loadResources, runDom, settle, versions } from './helpers.mjs';
+import { freesListener } from './helpers.mjs';
 import { JSDOM, VirtualConsole, requestInterceptor } from 'jsdom';
 
 const URL = 'https://example.de/';
@@ -1034,6 +1035,13 @@ describe('usercentrics-reject, the IAB layer', ( ) => {
         w.eval('window.__ucCmp = undefined; window.UC_UI = undefined;');
         w.eval(reject);
         assert.deepEqual(plain(w.__answers), [ [ true, true ] ]);
+    });
+
+    // The answer never changes, so a listener is never called again;
+    // keeping it kept a framed caller's window alive with the closure.
+    it('does not hold on to a TCF listener it will never call again', async ( ) => {
+        const w = (withStub()).window;
+        assert.equal(await freesListener(cb => w.__tcfapi('addEventListener', 2, cb)), true);
     });
 
     it('answers ping, and takes a listener off again', ( ) => {

@@ -366,7 +366,9 @@ function consentRRConsentManager(mode, installTcf) {
         'gpp.getField', 'gpp.getGPPData', 'dsa.collect',
     ];
 
-    const listeners = new Map();
+    // Ids only: the answer never changes, so no callback is called again,
+    // and keeping one would keep a framed caller's window alive with it.
+    const listeners = new Set();
     let nextId = 0;
     let answered = 0;
 
@@ -393,7 +395,7 @@ function consentRRConsentManager(mode, installTcf) {
         }
         if ( name === 'addEventListener' ) {
             nextId += 1;
-            listeners.set(nextId, callback);
+            listeners.add(nextId);
             const data = cmpData();
             data.listenerId = nextId;
             return cb(callback, data, true);

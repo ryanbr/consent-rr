@@ -13,6 +13,7 @@ import { GppModel } from '@iabgpp/cmpapi';
 import {
     cookies, cookiesInJar, filtersText, loadResources, runDom, settle, versions,
 } from './helpers.mjs';
+import { freesListener } from './helpers.mjs';
 
 const URL = 'https://www.lucid.co/pricing';
 const PAGE = '<html lang="en"><head></head><body><p id="content">x</p></body></html>';
@@ -584,6 +585,13 @@ describe('osano-reject', ( ) => {
             stub: false,
         }).window;
         assert.equal(TCString.decode(tcData(w).tcString).consentLanguage, 'FR');
+    });
+
+    // The answer never changes, so a listener is never called again;
+    // keeping it kept a framed caller's window alive with the closure.
+    it('does not hold on to a TCF listener it will never call again', async ( ) => {
+        const w = (boot()).window;
+        assert.equal(await freesListener(cb => w.__tcfapi('addEventListener', 2, cb)), true);
     });
 
     it('answers the TCF commands theirs answers, and refuses the rest', ( ) => {

@@ -16,6 +16,7 @@ import {
     consentParams, cookies, cookiesInJar, filtersText, fixture, loadResources,
     run, runDom, settle, versions, withVendorListVersion,
 } from './helpers.mjs';
+import { freesListener } from './helpers.mjs';
 
 let accept;
 let reject;
@@ -892,22 +893,8 @@ describe('tcf', ( ) => {
     // The answer never changes, so no callback is called twice; keeping one
     // kept a framed caller's window alive with the closure.
     it('does not hold on to a listener it will never call again', async ( ) => {
-        const v8 = await import('node:v8');
-        const vm = await import('node:vm');
-        v8.setFlagsFromString('--expose-gc');
-        const gc = vm.runInNewContext('gc');
         const win = run(reject);
-        let ref;
-        (( ) => {
-            const callback = ( ) => {};
-            ref = new WeakRef(callback);
-            win.__tcfapi('addEventListener', 2, callback);
-        })();
-        for ( let i = 0; i < 5 && ref.deref() !== undefined; i++ ) {
-            await new Promise(resolve => setImmediate(resolve));
-            gc();
-        }
-        assert.equal(ref.deref(), undefined);
+        assert.equal(await freesListener(cb => win.__tcfapi('addEventListener', 2, cb)), true);
     });
 
     it('refuses a command or version it does not implement', ( ) => {

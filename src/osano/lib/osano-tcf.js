@@ -244,7 +244,9 @@ function consentRROsanoTcf(gpc, language) {
         VendorsAllowed: [],
     };
 
-    const listeners = new Map();
+    // Ids only: the answer never changes, so no callback is called again,
+    // and keeping one would keep a framed caller's window alive with it.
+    const listeners = new Set();
     let nextListenerId = 1;
 
     const callSafely = (callback, value, success) => {
@@ -274,7 +276,7 @@ function consentRROsanoTcf(gpc, language) {
         case 'addEventListener': {
             const listenerId = nextListenerId;
             nextListenerId += 1;
-            listeners.set(listenerId, callback);
+            listeners.add(listenerId);
             callSafely(callback, tcData(listenerId), true);
             break;
         }

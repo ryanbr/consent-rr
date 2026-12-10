@@ -13,6 +13,7 @@ import { before, describe, it } from 'node:test';
 import {
     cookies, cookiesInJar, filtersText, loadResources, runDom, settle, versions,
 } from './helpers.mjs';
+import { freesListener } from './helpers.mjs';
 
 const URL = 'https://www.realtruck.com/';
 
@@ -819,6 +820,13 @@ describe('ketch-reject, their TCF stub', ( ) => {
         assert.equal(cached(w, '_ketch_tcf_ping_v1_').cmpId, 340);
         assert.equal(cached(w, '_ketch_tcf_ping_v1_').gdprApplies, true);
         w.close();
+    });
+
+    // The answer never changes, so a listener is never called again;
+    // keeping it kept a framed caller's window alive with the closure.
+    it('does not hold on to a TCF listener it will never call again', async ( ) => {
+        const w = (await page([ BOOT, reject, STUB_TAG ])).window;
+        assert.equal(await freesListener(cb => w.__tcfapi('addEventListener', 2, cb)), true);
     });
 
     it('takes over a stub that arrives after it, and answers once', async ( ) => {

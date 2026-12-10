@@ -21,6 +21,7 @@ import { JSDOM, VirtualConsole } from 'jsdom';
 import {
     cookies, filtersText, loadResources, runDom, settle, versions,
 } from './helpers.mjs';
+import { freesListener } from './helpers.mjs';
 
 const URL = 'https://www.fasthosts.co.uk/article';
 const BOOT = 'https://cdn.consentmanager.net/delivery/js/semiautomatic.min.js';
@@ -216,6 +217,14 @@ describe('consentmanager-reject', ( ) => {
             assert.deepEqual(ask(boot(reject), invented), [ null, false ],
                 invented);
         }
+    });
+
+    // The answer never changes, so a listener is never called again;
+    // keeping it kept a framed caller's window alive with the closure.
+    it('does not hold on to a TCF listener it will never call again', async ( ) => {
+        const w = (boot(reject)).window;
+        assert.equal(await freesListener(cb => w.__tcfapi('addEventListener', 2, cb)), true);
+        assert.equal(await freesListener(cb => w.__cmp('addEventListener', 2, cb)), true);
     });
 
     it('hands back a listener id and takes it off again', ( ) => {

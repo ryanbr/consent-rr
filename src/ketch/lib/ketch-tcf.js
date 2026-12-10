@@ -199,7 +199,9 @@ function consentRRKetchTcf() {
 
     const watch = ( ) => {
         const doc = w.document;
-        const listeners = new Map();
+        // Ids only: the answer never changes, so no callback is called again,
+        // and keeping one would keep a framed caller's window alive with it.
+        const listeners = new Set();
         let nextId = 0;
         // A relay the page brought with it, so a framed vendor is answered
         // once - see shared/lib/relay.js. Watched only once this starts.
@@ -227,7 +229,7 @@ function consentRRKetchTcf() {
             }
             if ( command === 'addEventListener' ) {
                 nextId += 1;
-                listeners.set(nextId, callback);
+                listeners.add(nextId);
                 const data = tcData();
                 data.listenerId = nextId;
                 callback(data, true);
