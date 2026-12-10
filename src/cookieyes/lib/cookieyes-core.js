@@ -31,6 +31,16 @@
     on the first visit either way, the same sendBeacon to log.cookieyes.com on
     load, and script.js requesting nothing but banner.js.
 
+    THE CATEGORIES ARE A TENANT'S OWN, though, which four more tenants in
+    December 2026 showed: domaintools.com and fontspace.com carry those six,
+    prezi.com four - necessary, functional, analytics, advertisement, with
+    functional defaulting to yes - and zamzar.com two, necessary and
+    analytics. The list is in the file being replaced, so this writes all six
+    the first two carry, every one but necessary as no. A tenant with fewer
+    gets a category or two it never asks about, each a refusal, and readers
+    look a category up by name. One defaulting to yes is no difference:
+    their own reject-all writes no for it, as this does.
+
     WHERE THEY DIFFER:
 
       _rootDomain   "www.fontsquirrel.com" on one and "" on the other, which
@@ -78,8 +88,12 @@
 
     with e the functional category and t the advertisement one, into
     window[ckySettings.dataLayerName || "dataLayer"] where that is an array,
-    and window.uetq.push("consent", "update", {ad_storage: t}). The same
-    pushes go in here, each value off the record - so denied, in both modes,
+    and window.uetq.push("consent", "update", {ad_storage: t}) - though UET,
+    with Clarity's consentv2 on a click, is only in some tenants' banner.js:
+    domaintools.com and prezi.com, not fontspace.com or zamzar.com. UET is
+    told here on every page, since which a tenant is cannot be seen from
+    outside; on one without it that is a single denied update queued in a
+    window.uetq nothing reads. The same pushes go in here, each value off the record - so denied, in both modes,
     as the TCF answer is. Their developer_id set is left out: it is
     CookieYes's own Google partner id.
 
@@ -219,9 +233,10 @@ function consentRRCookieYes(mode, installTcf) {
     const reviveAll = mode === 'reject-unblock';
 
     const COOKIE = 'cookieyes-consent';
-    // Their six, from the _categories array in the file: necessary carries
-    // isNecessary true and a default consent of true under both gdpr and
-    // ccpa, and the other five default to false under both.
+    // The six in the _categories array of the first tenants sampled:
+    // necessary carries isNecessary true and a default consent of true under
+    // both gdpr and ccpa, and the other five default to false under both. A
+    // tenant's own list can be shorter - see above.
     const CATEGORIES = [
         'necessary', 'functional', 'analytics', 'performance',
         'advertisement', 'other',

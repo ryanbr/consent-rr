@@ -2581,7 +2581,7 @@ So a tenant's loader booted anywhere else does nothing at all. Nothing in the
 resource checks a domain.
 
 **Measured on two tenants** - fontsquirrel.com and domaintools.com - which
-agree on the six categories and their `isNecessary` flags, the cookie shape and
+agree on six categories and their `isNecessary` flags, the cookie shape and
 pair order, the minted `consentid`, the log beacon, and `script.js` requesting
 nothing but `banner.js`. They differ in two ways worth knowing: `_rootDomain` is
 a full host on one and **empty** on the other, so their own cookie is host-only
@@ -2614,6 +2614,16 @@ cookieyes-consent=consentid:c3pOWHhYcHNXT3Byb2ljcTFtazJSeUFNZlZVcGV3Y2c,
                   consent:,action:,necessary:,functional:,analytics:,
                   performance:,advertisement:,other:
 ```
+
+**The categories are a tenant's own.** Four more tenants checked in December
+2026 - domaintools.com, fontspace.com, prezi.com and zamzar.com - carry six,
+six, four and two: prezi.com has `necessary`, `functional`, `analytics` and
+`advertisement`, with `functional` defaulting to yes, and zamzar.com only
+`necessary` and `analytics`. The list is in the file being replaced, so the
+refusal writes the six the first tenants carry, every one but `necessary` as
+`no`. A tenant with fewer gets a category or two it never asks about, each a
+refusal; readers look categories up by name. One that defaults to yes makes no
+difference: their own reject-all writes `no` for it too.
 
 Six categories - `necessary`, `functional`, `analytics`, `performance`,
 `advertisement`, `other` - each `yes` or `no`, with `consent` the decision and
@@ -2659,6 +2669,12 @@ Each value comes off the record, so every one is `denied` but
 scripts yes, but what goes to Google and Microsoft is the refusal, as the IAB
 answer is. Their `set developer_id` is left out: it is CookieYes's own Google
 partner id. The console line counts these as `tags=`.
+
+UET is only in some tenants' `banner.js` - domaintools.com and prezi.com, not
+fontspace.com or zamzar.com - along with Clarity's `consentv2`, which theirs
+sends only on a click. Which kind a tenant is cannot be seen from outside, so
+UET is told on every page; where the tenant never had it, that is one denied
+update queued in a `window.uetq` nothing reads.
 `getCkyConsent()`, `performBannerAction()` and `revisitCkyConsent()` all answer,
 and a page cannot argue a refused category into a yes through any of them.
 
