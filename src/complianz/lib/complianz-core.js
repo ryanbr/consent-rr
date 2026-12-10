@@ -178,10 +178,11 @@ function consentRRComplianz(mode) {
     // Their auto-blocker parks a tag with the category and, optionally, the
     // service on the element. Both are read rather than assumed, because a
     // service is a tenant's own name.
-    const parked = ( ) => {
+    const parked = added => {
         const out = [];
         try {
-            const nodes = doc.querySelectorAll('[data-category], [data-service]');
+            const nodes = consentRRDeferredFind(doc, added,
+                '[data-category], [data-service]');
             for ( const node of Array.from(nodes) ) {
                 out.push(node);
             }
@@ -282,13 +283,14 @@ function consentRRComplianz(mode) {
     // Reviving a parked tag the way theirs does, which is only reached in
     // accept mode. A refusal leaves every one of them exactly where it is -
     // that is the whole point of their blocker, and this does not undo it.
-    const revive = ( ) => {
+    const revive = added => {
         if ( accept === false ) { return 0; }
         let count = 0;
         // Their placeholder notices go first, so the page is not left with a
         // "click to accept" box over content that has been released.
         try {
-            const notices = doc.querySelectorAll('.cmplz-blocked-content-notice');
+            const notices = consentRRDeferredFind(doc, added,
+                '.cmplz-blocked-content-notice');
             for ( const notice of Array.from(notices) ) {
                 try {
                     notice.parentNode.removeChild(notice);
@@ -297,7 +299,7 @@ function consentRRComplianz(mode) {
             }
         } catch(ex) {
         }
-        for ( const node of parked() ) {
+        for ( const node of parked(added) ) {
             let category = '';
             try {
                 category = String(node.getAttribute('data-category') || '');
@@ -452,8 +454,8 @@ function consentRRComplianz(mode) {
     // Only where there is something to free: a mode that frees nothing by
     // design does not want an observer watching the page for it.
     if ( accept ) {
-        consentRRDeferred(w, doc, ( ) => {
-            const freed = revive();
+        consentRRDeferred(w, doc, added => {
+            const freed = revive(added);
             revived += freed;
             return freed;
         }, NAME + ' ' + VERSION);

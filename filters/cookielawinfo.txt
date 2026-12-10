@@ -79,7 +79,7 @@
 !
 ! To see it work:
 !
-!   [consent-rr] cookielawinfo-reject 1.0.0 cookie=viewed_cookie_policy=no
+!   [consent-rr] cookielawinfo-reject 1.0.1 cookie=viewed_cookie_policy=no
 !                stored=yes was=absent removed=2 banner=none blocked=none
 !                sent=none
 ! -----------------------------------------------------------------------------

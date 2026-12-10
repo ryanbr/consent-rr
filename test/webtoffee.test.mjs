@@ -519,7 +519,7 @@ describe('webtoffee, the console line and the lists', ( ) => {
     });
 
     it('is pinned at the version the package names', ( ) => {
-        assert.equal(versions.webtoffee, '1.1.1');
+        assert.equal(versions.webtoffee, '1.1.2');
     });
 
     // One rule by path: the file name is the same under both plugin slugs,
@@ -617,6 +617,56 @@ describe('webtoffee, their blocker after a refusal', ( ) => {
         });
         await settle(80);
         assert.equal(w.document.getElementById('nec').type, 'text/plain');
+    });
+
+    // A pass after load looks only at what was added. A tag already on the
+    // page that their list turned down is looked at again where the list
+    // changes - on the next change to the page, whatever it adds.
+    it('runs a tag already parked once their list takes it in', async ( ) => {
+        const w = win(reject, { html: page(parked('ana', 'analytics', 'false')) });
+        await settle(150);
+        const doc = w.document;
+        const live = ( ) => doc.querySelectorAll(
+            'script[type="text/javascript"][src="https://n.example/ana.js"]').length;
+        doc.body.appendChild(doc.createElement('span'));
+        await settle(200);
+        assert.equal(live(), 0, 'not before the list says so');
+        w.Cli_Data.strictlyEnabled = [ 'necessary', 'analytics' ];
+        doc.body.appendChild(doc.createElement('span'));
+        await settle(200);
+        assert.equal(live(), 1);
+    });
+
+    // A parked script with a src holds the tags after it until it loads,
+    // which here it never does; a pass over the page has always gone on to
+    // them without waiting, and a pass after load must still do so.
+    it('does not leave tags waiting behind a script that has not loaded', async ( ) => {
+        // Added after load, so no pass over the whole page is due: the one
+        // that frees them is narrowed to what was added.
+        const w = win(unblock, { html: page('') });
+        await settle(150);
+        w.document.body.insertAdjacentHTML('beforeend',
+            parked('slow', 'analytics', 'true') +
+            '<iframe id="fr" data-cli-class="cli-blocker-script"' +
+            ' data-cli-script-type="analytics" data-cli-src="https://n.example/f"></iframe>');
+        await settle(200);
+        w.document.body.appendChild(w.document.createElement('span'));
+        await settle(200);
+        assert.equal(w.document.getElementById('fr').getAttribute('src'),
+            'https://n.example/f');
+        // Once it loads nothing is waiting, and passes are narrowed again.
+        const doc = w.document;
+        doc.querySelector('script[src="https://n.example/slow.js"]')
+            .dispatchEvent(new w.Event('load'));
+        const whole = [];
+        const qsa = doc.querySelectorAll;
+        doc.querySelectorAll = function(selector) {
+            whole.push(String(selector));
+            return qsa.call(this, selector);
+        };
+        doc.body.appendChild(doc.createElement('span'));
+        await settle(200);
+        assert.deepEqual(JSON.parse(JSON.stringify(whole)), []);
     });
 
     it('takes a parked script from its own src', async ( ) => {

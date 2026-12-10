@@ -824,13 +824,13 @@ function consentRRIubendaInstall(mode, installTcf) {
     };
 
     const seen = new WeakSet();
-    const scan = ( ) => {
+    const scan = added => {
         if ( activate === false ) { return 0; }
         let count = 0;
         const selector = FREEABLE.map(name => '.' + name).join(',');
         let nodes = [];
         try {
-            nodes = Array.from(doc.querySelectorAll(selector));
+            nodes = consentRRDeferredFind(doc, added, selector);
         } catch ( ex ) {
             return 0;
         }
@@ -849,7 +849,7 @@ function consentRRIubendaInstall(mode, installTcf) {
         // Their covers go with the tags they were covering.
         try {
             for ( const node of Array.from(
-                doc.querySelectorAll('.' + OVERLAY + ',.' + PROMPT)
+                consentRRDeferredFind(doc, added, '.' + OVERLAY + ',.' + PROMPT)
             ) ) {
                 if ( node.parentNode === null ) { continue; }
                 node.parentNode.removeChild(node);

@@ -69,7 +69,7 @@
 ! that frees anything at all - and a later pass that frees something says so on
 ! its own line:
 !
-!   [consent-rr] complianz-accept 1.1.0 freed=1 deferred
+!   [consent-rr] complianz-accept 1.1.1 freed=1 deferred
 !
 ! Their cmplz-activated class is what stops a pass answering its own work.
 !

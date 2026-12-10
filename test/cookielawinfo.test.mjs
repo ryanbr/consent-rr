@@ -261,7 +261,7 @@ describe('cookielawinfo, the console line and the list', ( ) => {
     });
 
     it('is pinned at the version the package names', ( ) => {
-        assert.equal(versions.cookielawinfo, '1.0.0');
+        assert.equal(versions.cookielawinfo, '1.0.1');
     });
 
     // One rule by path: every copy is served by the site itself, so there is

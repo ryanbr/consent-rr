@@ -237,10 +237,10 @@ function consentRRTermly() {
         return false;
     };
 
-    const releaseEssentials = ( ) => {
+    const releaseEssentials = added => {
         let freed = 0;
         try {
-            const parked = doc.querySelectorAll('[data-categories]');
+            const parked = consentRRDeferredFind(doc, added, '[data-categories]');
             for ( const element of Array.from(parked) ) {
                 if ( seen.has(element) ) { continue; }
                 seen.add(element);
@@ -260,8 +260,8 @@ function consentRRTermly() {
     let freed = 0;
     // Their essentials path is the only one here that frees anything, and it
     // is always on, so this watches the page for as long as the page loads.
-    consentRRDeferred(w, doc, ( ) => {
-        const released = releaseEssentials();
+    consentRRDeferred(w, doc, added => {
+        const released = releaseEssentials(added);
         freed += released;
         return released;
     }, NAME + ' ' + VERSION);

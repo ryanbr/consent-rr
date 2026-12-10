@@ -499,11 +499,11 @@ function consentRRWebToffee(mode) {
 
     // Their banner is printed into the page, so it is taken out rather than
     // left for a script that is no longer there to hide.
-    const sweep = ( ) => {
+    const sweep = added => {
         for ( const selector of UI ) {
             let nodes = [];
             try {
-                nodes = Array.from(doc.querySelectorAll(selector));
+                nodes = consentRRDeferredFind(doc, added, selector);
             } catch ( ex ) {
                 continue;
             }
@@ -539,12 +539,12 @@ function consentRRWebToffee(mode) {
 
     // What they parked, counted in both modes: the refusing mode leaves them
     // where they are, and the line should say how many that was.
-    const countParked = ( ) => {
+    const countParked = added => {
         let nodes = [];
         try {
-            nodes = Array.from(doc.querySelectorAll(
+            nodes = consentRRDeferredFind(doc, added,
                 '[data-cli-class="cli-blocker-script"]'
-            ));
+            );
         } catch ( ex ) {
             return;
         }
@@ -592,12 +592,15 @@ function consentRRWebToffee(mode) {
         return type !== null && strictlyEnabled().indexOf(type) !== -1;
     };
 
-    const release = ( ) => {
+    // Chains still waiting on a script to load before they go on to the tags
+    // after it.
+    let waiting = 0;
+    const release = added => {
         let nodes = [];
         try {
-            nodes = Array.from(doc.querySelectorAll(
+            nodes = consentRRDeferredFind(doc, added,
                 '[data-cli-class="cli-blocker-script"]'
-            ));
+            );
         } catch ( ex ) {
             return 0;
         }
@@ -650,7 +653,10 @@ function consentRRWebToffee(mode) {
                     copy.textContent = node.textContent;
                 }
                 if ( chained ) {
-                    copy.onload = copy.onerror = ( ) => { run(index + 1); };
+                    copy.onload = copy.onerror = ( ) => {
+                        waiting -= 1;
+                        run(index + 1);
+                    };
                 }
                 const parent = node.parentNode;
                 if ( parent === null ) { chained = false; } else {
@@ -658,6 +664,7 @@ function consentRRWebToffee(mode) {
                     parent.removeChild(node);
                     freed += 1;
                     freedHere += 1;
+                    if ( chained ) { waiting += 1; }
                 }
             } catch ( ex ) {
                 chained = false;
@@ -668,10 +675,24 @@ function consentRRWebToffee(mode) {
         return freedHere;
     };
 
-    const pass = ( ) => {
-        sweep();
-        countParked();
-        return release();
+    // A pass after load looks only at what was added, though two kinds of
+    // tag already on the page still want looking at. One release() turned
+    // down is not remembered, and their list of categories that are always on
+    // can change under it. And the tags after a script still loading wait on
+    // that script; a pass over the page is what has always gone on to them
+    // without waiting, so while a chain waits, every pass is one.
+    let enabledBefore;
+    const pass = added => {
+        sweep(added);
+        countParked(added);
+        let enabled = enabledBefore;
+        try {
+            enabled = strictlyEnabled().join(',');
+        } catch ( ex ) {
+        }
+        const changed = enabledBefore !== undefined && enabled !== enabledBefore;
+        enabledBefore = enabled;
+        return release(changed || waiting > 0 ? undefined : added);
     };
 
     // Their markup and their parked tags are below this script, so the pass

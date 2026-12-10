@@ -36,12 +36,53 @@
 
 */
 
+//  WHAT A PASS AFTER LOAD IS HANDED. The observer is kept for the life of
+//  the page, and a caller's scan is a selector over the whole document - on a
+//  page that keeps changing, that is the whole document searched on every
+//  batch, for ever. So once the document is parsed, a pass the observer
+//  starts hands its scan the elements added since the last one, and a scan
+//  that looks through consentRRDeferredFind(doc, added, selector) searches
+//  those and what is inside them instead. A scan that ignores the argument
+//  searches everything, as before. Every pass while the document is still
+//  loading, the decisive ones at DOMContentLoaded and load, and any batch too
+//  large to be worth narrowing are handed nothing: the whole document.
+//
+//  That is only the same answer for a scan whose verdict on an element rests
+//  on the element and what is inside it - not on its ancestors, and not on
+//  anything elsewhere in the page that could change without an element
+//  being added. Each caller that opts in is one of those.
+
+const consentRRDeferredFind = (doc, added, selector) => {
+    if ( Array.isArray(added) === false ) {
+        return Array.from(doc.querySelectorAll(selector));
+    }
+    const found = new Set();
+    for ( const root of added ) {
+        if ( root.isConnected === false ) { continue; }
+        if ( root.matches(selector) ) { found.add(root); }
+        for ( const node of root.querySelectorAll(selector) ) {
+            found.add(node);
+        }
+    }
+    // In document order, as the whole-document search returns them: a scan
+    // that releases scripts one after another must not run a later one
+    // first because it was inserted first.
+    return Array.from(found).sort((a, b) =>
+        a.compareDocumentPosition(b) & 4 ? -1 : 1);
+};
+
 function consentRRDeferred(w, doc, scan, label) {
     'use strict';
+
+    // The most added elements a pass is narrowed to; past this the whole
+    // document is searched once, which is cheaper than this many searches.
+    const MOST = 64;
 
     let observer;
     let timer;
     let stopped = false;
+    let added = [];
+    let whole = false;
 
     // A scan that is finished takes the watch down with it, rather than being
     // called for the rest of the page's life to return at once. A throwing
@@ -64,11 +105,15 @@ function consentRRDeferred(w, doc, scan, label) {
     // page is nothing, because nothing is there yet. So a pass after the first
     // that frees something says so, and a pass that frees nothing stays quiet.
     let passes = 0;
-    const run = ( ) => {
+    // narrowed is the list of added elements, or undefined for the whole
+    // document; either way what was collected for the next pass is spent.
+    const run = narrowed => {
         if ( stopped ) { return; }
+        added = [];
+        whole = false;
         let freed = 0;
         try {
-            freed = scan();
+            freed = Array.isArray(narrowed) ? scan(narrowed) : scan();
         } catch ( ex ) {
         }
         if ( freed === false ) {
@@ -85,10 +130,29 @@ function consentRRDeferred(w, doc, scan, label) {
 
     const flush = ( ) => {
         timer = undefined;
-        run();
+        run(whole ? undefined : added);
     };
 
-    const defer = ( ) => {
+    const defer = records => {
+        // While the parser is still delivering the document, every pass
+        // searches all of it, as before; the narrowing is for after.
+        try {
+            if ( doc.readyState === 'loading' || Array.isArray(records) === false ) {
+                whole = true;
+            } else if ( whole === false ) {
+                for ( const record of records ) {
+                    for ( const node of record.addedNodes ) {
+                        if ( node.nodeType !== 1 ) { continue; }
+                        if ( added.length >= MOST ) { whole = true; break; }
+                        added.push(node);
+                    }
+                    if ( whole ) { break; }
+                }
+            }
+        } catch ( ex ) {
+            whole = true;
+        }
+        if ( whole ) { added = []; }
         if ( timer !== undefined ) { return; }
         try {
             timer = w.setTimeout(flush, 100);
@@ -119,10 +183,11 @@ function consentRRDeferred(w, doc, scan, label) {
     // something it parked before the parser finished.
     try {
         if ( doc.readyState === 'loading' ) {
-            doc.addEventListener('DOMContentLoaded', run, { once: true });
+            doc.addEventListener('DOMContentLoaded', ( ) => { run(); },
+                { once: true });
         }
         if ( doc.readyState !== 'complete' ) {
-            w.addEventListener('load', run, { once: true });
+            w.addEventListener('load', ( ) => { run(); }, { once: true });
         }
     } catch ( ex ) {
     }

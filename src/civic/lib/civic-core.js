@@ -357,12 +357,12 @@ function consentRRCivic(installTcf, unblockAll) {
     // category accepted so far.
     const acceptedNames = [];
 
-    const freeParked = ( ) => {
+    const freeParked = added => {
         let freed = 0;
         for ( const name of acceptedNames ) {
             let parked;
             try {
-                parked = doc.querySelectorAll(
+                parked = consentRRDeferredFind(doc, added,
                     '[data-cc-category="' + name + '"]'
                 );
             } catch(ex) {

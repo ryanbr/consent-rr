@@ -3719,7 +3719,7 @@ back as something else is theirs) and says so rather than reporting a refusal it
 did not store:
 
 ```
-[consent-rr] chcookieconsent-reject 1.2.0 cookie=Cookie_Consent written=0 blocked=5 ...
+[consent-rr] chcookieconsent-reject 1.2.1 cookie=Cookie_Consent written=0 blocked=5 ...
 ```
 
 Where a site sets `http_only: false`, a stored acceptance is overwritten
@@ -3788,7 +3788,7 @@ writes nothing, and the line prints both lists so a typo shows up as a name in
 neither:
 
 ```
-[consent-rr] chcookieconsent-reject 1.2.0 cookie=Cookie_Consent written=5 blocked=0 refused=matomo allowed=youtube,open_street_map,podigee removed=1 told=1 ...
+[consent-rr] chcookieconsent-reject 1.2.1 cookie=Cookie_Consent written=5 blocked=0 refused=matomo allowed=youtube,open_street_map,podigee removed=1 told=1 ...
 ```
 
 The event then carries their `save` button rather than their
@@ -3827,7 +3827,7 @@ site makes up stay refused, and `social_media` is not `media`. On
 zoo-frankfurt.de:
 
 ```
-[consent-rr] chcookieconsent-reject-unblock 1.2.0 cookie=Cookie_Consent written=7 blocked=0 refused=kulturkurier,matomo allowed=podigee,youtube,open_street_map removed=1 told=1 ...
+[consent-rr] chcookieconsent-reject-unblock 1.2.1 cookie=Cookie_Consent written=7 blocked=0 refused=kulturkurier,matomo allowed=podigee,youtube,open_street_map removed=1 told=1 ...
 ```
 
 A scriptlet line naming categories on the same site wins, because it runs

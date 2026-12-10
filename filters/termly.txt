@@ -39,7 +39,7 @@
 ! The boot line therefore reports nothing freed on a real page, and a later
 ! pass that frees something says so on its own line:
 !
-!   [consent-rr] termly-reject 1.2.0 freed=1 deferred
+!   [consent-rr] termly-reject 1.2.1 freed=1 deferred
 !
 ! Their clone keeps data-categories, so it matches their own selector too -
 ! this remembers what it has already released rather than answering its own

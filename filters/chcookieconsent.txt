@@ -82,7 +82,7 @@
 !
 ! To see it work:
 !
-!   [consent-rr] chcookieconsent-reject 1.2.0 cookie=Cookie_Consent written=5
+!   [consent-rr] chcookieconsent-reject 1.2.1 cookie=Cookie_Consent written=5
 !                blocked=0 refused=analytics,tracking,marketing allowed=none
 !                removed=1 told=1 banner=none parked=none posted=none
 !                logged=none
@@ -101,7 +101,7 @@
 ! line prints both lists, so a name the site does not use shows up as a name
 ! in neither:
 !
-!   [consent-rr] chcookieconsent-reject 1.2.0 cookie=Cookie_Consent written=5
+!   [consent-rr] chcookieconsent-reject 1.2.1 cookie=Cookie_Consent written=5
 !                blocked=0 refused=matomo allowed=youtube,open_street_map,
 !                podigee removed=1 told=1 banner=none ...
 !
@@ -194,7 +194,7 @@
 ! above the rule at the top, which matches the same request. A scriptlet line
 ! naming categories, as above, wins on the same site, because it runs first.
 !
-!   [consent-rr] chcookieconsent-reject-unblock 1.2.0 ... refused=kulturkurier,
+!   [consent-rr] chcookieconsent-reject-unblock 1.2.1 ... refused=kulturkurier,
 !                matomo allowed=podigee,youtube,open_street_map ...
 ! -----------------------------------------------------------------------------
 /chcookieconsent/js/cookie_consent.js$script,redirect=chcookieconsent-reject-unblock.js:10,domain=zoo-frankfurt.de

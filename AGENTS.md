@@ -589,6 +589,18 @@ disagree with the shipped SDK in several places (`InsertHTML` vs `InsertHtml`,
   (`data-cmp-ab`, `cmplz-activated`) and honour it; where there is none, keep a
   `WeakSet` here rather than writing a marker onto their page. Pin it with a
   test that counts after settling twice.
+- **Search what was added, not the page, once the page is parsed.** The
+  observer stays for the life of the page, so a scan that walks the whole
+  document runs on every batch of changes for ever - about 450us a pass on a
+  thousand-element page in jsdom. `deferred.js` hands a pass after load the
+  elements added since the last one; look through
+  `consentRRDeferredFind(doc, added, selector)` instead of
+  `doc.querySelectorAll` and the pass searches those and what is inside them,
+  in document order. That is only the same answer where a scan's verdict on
+  an element rests on the element and its contents - not its ancestors, not
+  page state that changes without an element being added. Prove it the way
+  the families here do: break the narrowed lookup and the late-tag tests have
+  to fail.
 - **A resource that cannot store the refusal must not remove the UI that
   could.** ConnectHolland's cookies are HttpOnly by default and no page may
   replace an HttpOnly cookie, so on a visitor who had already accepted, every

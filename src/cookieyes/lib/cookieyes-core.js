@@ -389,12 +389,12 @@ function consentRRCookieYes(mode, installTcf) {
     const DEAD = [ 'text/plain', 'javascript/blocked' ];
 
     let revived = 0;
-    const revive = ( ) => {
+    const revive = added => {
         if ( reviveAll === false ) { return 0; }
         let freed = 0;
         let nodes = [];
         try {
-            nodes = Array.from(doc.querySelectorAll(PARKED));
+            nodes = consentRRDeferredFind(doc, added, PARKED);
         } catch ( ex ) {
             return 0;
         }

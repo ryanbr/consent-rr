@@ -342,7 +342,7 @@ function consentRRCookiezInstall(mode) {
     // original position. A refusal frees nothing, because their own filter
     // returns early when no category is consented.
     let revived = 0;
-    const revive = ( ) => {
+    const revive = added => {
         if ( reviveAll === false ) { return 0; }
         let freed = 0;
         const wanted = CATEGORIES.filter(name => name !== 'necessary');
@@ -352,7 +352,7 @@ function consentRRCookiezInstall(mode) {
         ).join(',');
         let nodes = [];
         try {
-            nodes = Array.from(doc.querySelectorAll(selector));
+            nodes = consentRRDeferredFind(doc, added, selector);
         } catch ( ex ) {
             return;
         }

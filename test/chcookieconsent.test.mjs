@@ -1275,7 +1275,7 @@ describe('chcookieconsent-reject-unblock', ( ) => {
 
 describe('chcookieconsent, the list', ( ) => {
     it('is pinned at the version the package names', ( ) => {
-        assert.equal(versions.chcookieconsent, '1.2.0');
+        assert.equal(versions.chcookieconsent, '1.2.1');
     });
 
     // Every Symfony app serves the bundle's assets from the same path.

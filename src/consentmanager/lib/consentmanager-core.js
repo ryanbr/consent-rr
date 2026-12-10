@@ -283,12 +283,12 @@ function consentRRConsentManager(mode, installTcf) {
     // insertion is a mutation, so an observer would do it without end. Held
     // here rather than written onto the page, because the page is theirs.
     const seen = new WeakSet();
-    const revive = ( ) => {
+    const revive = added => {
         if ( reviveAll === false ) { return 0; }
         let freed = 0;
         let nodes = [];
         try {
-            nodes = Array.from(doc.querySelectorAll('.cmplazyload'));
+            nodes = consentRRDeferredFind(doc, added, '.cmplazyload');
         } catch ( ex ) {
             return 0;
         }
