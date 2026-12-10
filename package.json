@@ -1,6 +1,6 @@
 {
   "name": "consent-rr",
-  "version": "1.67.17",
+  "version": "1.67.18",
   "resourceVersions": {
     "ampconsent": "1.0.2",
     "appconsent": "1.0.7",
