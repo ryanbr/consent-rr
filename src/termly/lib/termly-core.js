@@ -50,6 +50,17 @@
                               initialized, and both carry categories as the
                               LIST of consented names - ['essential'] for a
                               refusal - beside consentState, the object
+      their boot              waits for the document to be interactive, then
+                              fires initialized, releases what it releases and
+                              dispatches termlyConsent at the document with
+                              that list as its detail, then onWidgetLoadComplete
+                              at the window. The consent event, and the
+                              getUpdatedCookieWhitelistByTermly hook a page
+                              defines, come after a fetch of the cookie list
+      their load guard        TERMLY_RESOURCE_BLOCKER_LOADED, which both their
+                              files check first and throw on
+      displayPreferenceModal  the window function their Consent Preferences
+                              links and placeholders call
       their WordPress bridge  window.wp_consent_type from the region's
                               consent_mode, wp_consent_type_defined at the
                               document, and wp_set_consent per category:
@@ -94,6 +105,23 @@ function consentRRTermly() {
 
     if ( w.Termly !== null && typeof w.Termly === 'object' ) {
         if ( w.Termly.consentRR !== undefined ) { return; }
+    }
+
+    // Their own guard, which both their files check before anything else and
+    // throw on: a copy of theirs that gets past the filter - another path, a
+    // self-hosted file - stops there rather than putting a banner over this.
+    try {
+        w.TERMLY_RESOURCE_BLOCKER_LOADED = true;
+    } catch(ex) {
+    }
+
+    // What a Consent Preferences link calls. There is nothing to open, and
+    // without it the click throws.
+    try {
+        if ( typeof w.displayPreferenceModal !== 'function' ) {
+            w.displayPreferenceModal = function() {};
+        }
+    } catch(ex) {
     }
 
     const CACHE = 'TERMLY_API_CACHE';
@@ -295,7 +323,25 @@ function consentRRTermly() {
     });
     const EVENTS = { consent: detail, initialized: initialized };
 
-    const announce = ( ) => {
+    // Their moments, not this one's. Theirs boots once the document is
+    // interactive, so a page has had its whole head and body to define a hook
+    // or register a listener - and a handler may read the body. initialized,
+    // termlyConsent and onWidgetLoadComplete go then; consent and the hook
+    // follow a fetch in theirs, so a task later here.
+    const done = { initialized: false, consent: false };
+
+    const notify = name => {
+        for ( const callback of (listeners.get(name) || []).slice() ) {
+            try {
+                callback(EVENTS[name]());
+            } catch(ex) {
+            }
+        }
+    };
+
+    const finish = ( ) => {
+        if ( done.consent ) { return; }
+        done.consent = true;
         try {
             const hook = w.getUpdatedCookieWhitelistByTermly;
             if ( typeof hook === 'function' ) {
@@ -307,20 +353,39 @@ function consentRRTermly() {
             }
         } catch(ex) {
         }
-        for ( const name of [ 'initialized', 'consent' ] ) {
-            for ( const callback of (listeners.get(name) || []).slice() ) {
-                try {
-                    callback(EVENTS[name]());
-                } catch(ex) {
-                }
-            }
+        notify('consent');
+    };
+
+    const ready = ( ) => {
+        if ( done.initialized ) { return; }
+        done.initialized = true;
+        notify('initialized');
+        // Not bubbling, at the document and the window, where theirs puts
+        // them - a listener at the other one hears nothing from theirs.
+        try {
+            doc.dispatchEvent(new w.CustomEvent('termlyConsent', {
+                detail: consented(),
+            }));
+        } catch(ex) {
+        }
+        try {
+            w.dispatchEvent(new w.Event('onWidgetLoadComplete'));
+        } catch(ex) {
+        }
+        try {
+            w.setTimeout(finish, 0);
+        } catch(ex) {
+            finish();
         }
     };
 
+    const interactive = ( ) =>
+        doc.readyState === 'interactive' || doc.readyState === 'complete';
+
     const api = {
         consentRR: VERSION,
-        // Theirs grants everything. Nothing here does that, so it records the
-        // refusal again rather than pretending to have run.
+        // Theirs grants everything and reloads nothing. This grants nothing:
+        // the refusal stands, and the promise resolves as theirs does.
         consentAll: ( ) => Promise.resolve(),
         getConsentState: ( ) => Object.assign({}, state),
         checkConsentLoadOrder: ( ) => undefined,
@@ -330,9 +395,10 @@ function consentRRTermly() {
             if ( typeof callback !== 'function' ) { return; }
             if ( listeners.has(name) === false ) { listeners.set(name, []); }
             listeners.get(name).push(callback);
-            // A listener for an event that has already happened is answered,
-            // rather than left waiting for one that will not come again - but
-            // not from inside this call. Theirs never calls a listener while
+            // One registered before the event is answered with everyone else
+            // when it happens. One for an event that has already happened is
+            // answered rather than left waiting for one that will not come
+            // again - but not from inside this call. Theirs never calls a listener while
             // it is being registered, so a page may register one and only
             // then set up what it reads,
             //
@@ -341,7 +407,7 @@ function consentRRTermly() {
             // and answering here would run handler before config exists. A
             // microtask runs once the page's own script has finished, and a
             // listener taken off again by then is not called.
-            if ( Object.prototype.hasOwnProperty.call(EVENTS, name) ) {
+            if ( Object.prototype.hasOwnProperty.call(EVENTS, name) && done[name] ) {
                 const deliver = ( ) => {
                     const current = listeners.get(name);
                     if ( current === undefined ) { return; }
@@ -533,7 +599,20 @@ function consentRRTermly() {
         }
     }
 
-    announce();
+    try {
+        if ( interactive() ) {
+            // As theirs: already past loading, so the next microtask.
+            Promise.resolve().then(ready);
+        } else {
+            const onChange = ( ) => {
+                if ( interactive() === false ) { return; }
+                doc.removeEventListener('readystatechange', onChange);
+                ready();
+            };
+            doc.addEventListener('readystatechange', onChange);
+        }
+    } catch(ex) {
+    }
 
     try {
         w.console.info(

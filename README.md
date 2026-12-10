@@ -1832,6 +1832,22 @@ as `consentState`; `getUpdatedCookieWhitelistByTermly` gets the same list.
 `initialized` carries their keys with the account and geo values left empty
 rather than guessed.
 
+They happen when theirs makes them happen, which is not at document_start:
+their file waits for the document to be interactive, so a page has had its
+whole head and body to define the hook or register a listener, and a handler
+may read the body. At that moment `initialized` goes out, then `termlyConsent`
+at the document - not bubbling, with `['essential']` as its detail - then
+`onWidgetLoadComplete` at the window. `consent` and the hook follow a fetch of
+the cookie list in theirs, so here a task later. A listener registered after
+any of these is still answered, on the next microtask.
+
+`window.displayPreferenceModal` is a no-op, so a "Consent Preferences" link
+wired to it does not throw - there is no preference screen to open. A page's
+own is kept. And `TERMLY_RESOURCE_BLOCKER_LOADED` is set: both their files
+check it first and throw "already been loaded", so a copy of theirs that gets
+past the filter - another path, a self-hosted file - stops there instead of
+putting its banner over the refusal.
+
 Their WordPress Consent API bridge goes too: `wp_consent_type` and
 `wp_consent_type_defined` at the document, and `wp_set_consent` with their own
 mapping - `functional` allowed, `statistics`, `statistics-anonymous`,

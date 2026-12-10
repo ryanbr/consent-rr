@@ -165,7 +165,7 @@ the same fixture as its sibling.
 | `ketch-reject` | 34.6 KB | - |
 | `ketch-reject-unblock` | 34.6 KB | - |
 | `chcookieconsent-reject-unblock` | 20.2 KB | `serializeForm` |
-| `termly-reject` | 16.5 KB | `Termly`, `wp_consent_type` |
+| `termly-reject` | 17.9 KB | `TERMLY_RESOURCE_BLOCKER_LOADED`, `displayPreferenceModal`, `Termly`, `wp_consent_type` |
 | `pubtech-reject` | 17.2 KB | `__tcfapi`, `__pub_tech_cmp_on_consent_queue__pre`, `__pub_tech_cmp_on_consent_queue`, `__pub_tech_cmp_consent_rr` |
 | `usercentrics-reject` | 42.0 KB | `__ucCmp`, `UC_UI` |
 
@@ -310,7 +310,7 @@ uBlock Origin does the blocking.
 [consent-rr] ketch-reject 1.4.1 purposes=2 denied record=revoked gcm=denied usprivacy=none tcf=waiting gpp=waiting queue=ready drained=0
 [consent-rr] ketch-reject 1.4.1 purposes=2 denied surface=untracked stored=denied record=revoked gcm=denied usprivacy=none tcf=waiting gpp=waiting queue=ready drained=0
 [consent-rr] chcookieconsent-reject-unblock 1.2.1 cookie=Cookie_Consent written=4 blocked=0 refused=analytics,tracking allowed=none removed=1 told=1 banner=none parked=none posted=none logged=none
-[consent-rr] termly-reject 1.2.1 consented=essential denied=advertising,analytics,performance,social_networking,unclassified dns=true gcm=denied freed=1 api=ready tcf=off wp=waiting cache=written
+[consent-rr] termly-reject 1.3.0 consented=essential denied=advertising,analytics,performance,social_networking,unclassified dns=true gcm=denied freed=1 api=ready tcf=off wp=waiting cache=written
 [consent-rr] pubtech-reject 1.0.3 pc=0-000 tcf=refused cc=AA/default ac=empty queues=drained gtm=sent
 [consent-rr] usercentrics-reject 1.9.5 settings=sROYKApBP lang=de revoked=none gcm=denied status=pushed gpc=off cmp=v3 answered=true iab=off gpp=off data=written
 ```

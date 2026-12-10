@@ -212,7 +212,7 @@ describe('termly-reject', ( ) => {
             '  detail.consentState.advertising ]); });');
         // The event has already happened, so a listener arriving later is
         // answered rather than left waiting for one that will not come again.
-        await settle(0);
+        await settle(50);
         assert.deepEqual(plain(w.__seen), [ [ true, false ] ]);
         w.eval('window.Termly.off("consent", function(){});');
     });
@@ -225,7 +225,7 @@ describe('termly-reject', ( ) => {
             'window.Termly.on("consent", function(detail) {' +
             ' window.__seen.push(detail.categories.includes("analytics"),' +
             '  detail.categories.includes("essential")); });');
-        await settle(0);
+        await settle(50);
         assert.deepEqual(plain(w.__seen), [ false, true ]);
     });
 
@@ -261,7 +261,7 @@ describe('termly-reject', ( ) => {
             'Termly.on("consent", handler);' +
             'const config = { name: "site" };' +
             'function handler(d) { window.__got = config.name + ":" + d.categories; }');
-        await settle(0);
+        await settle(50);
         assert.equal(w.__got, 'site:essential');
     });
 
@@ -273,7 +273,7 @@ describe('termly-reject', ( ) => {
         assert.equal(w.__n, 0);
     });
 
-    it('calls the whitelist hook a page may define', ( ) => {
+    it('calls the whitelist hook a page may define', async ( ) => {
         const seen = [];
         boot({
             before: w_ => {
@@ -282,6 +282,7 @@ describe('termly-reject', ( ) => {
                     ' function(arg) { window.__seen.push(arg.categories); };');
             },
         });
+        await settle(50);
         assert.equal(seen.length, 1);
         assert.deepEqual(plain(seen[0]), [ 'essential' ]);
     });
@@ -533,5 +534,162 @@ describe('termly, as the document arrives', ( ) => {
                 .getAttribute('type'),
             'text/plain'
         );
+    });
+});
+
+/******************************************************************************/
+
+// Their boot waits for the document to be interactive. This one is in the
+// head, as their tag is, and the page's own code is in the body below it.
+describe('termly-reject, as a page meets it', ( ) => {
+    const open = (head, body) => new JSDOM('<!doctype html><html><head>' +
+        head + '<script>' + reject + '</script></head><body>' + body +
+        '<p id="late">x</p></body></html>',
+    { url: URL, runScripts: 'dangerously',
+        virtualConsole: new VirtualConsole() }).window;
+
+    it('calls a whitelist hook the page defines in the body', async ( ) => {
+        const w = open('', '<script>window.__hook = [];' +
+            'window.getUpdatedCookieWhitelistByTermly = function(arg) {' +
+            ' window.__hook.push(arg.categories); };</script>');
+        await settle(50);
+        assert.deepEqual(plain(w.__hook), [ [ 'essential' ] ]);
+    });
+
+    it('calls a hook defined before it once, and not at document_start', async ( ) => {
+        const w = open('<script>window.__hook = [];' +
+            'window.getUpdatedCookieWhitelistByTermly = function(arg) {' +
+            ' window.__hook.push(document.getElementById("late") !== null); };' +
+            '</script>', '');
+        assert.deepEqual(plain(w.__hook), [], 'nothing while the head loads');
+        await settle(50);
+        assert.deepEqual(plain(w.__hook), [ true ]);
+    });
+
+    it('answers listeners registered while loading once the body is there', async ( ) => {
+        const w = open('', '<script>window.__got = [];</script>' +
+            '<script>' +
+            'Termly.on("initialized", function() {' +
+            ' window.__got.push("initialized:" + !!document.getElementById("late")); });' +
+            'Termly.on("consent", function(d) {' +
+            ' window.__got.push("consent:" + !!document.getElementById("late") +' +
+            ' ":" + d.categories); });' +
+            '</script>');
+        await settle(50);
+        assert.deepEqual(plain(w.__got),
+            [ 'initialized:true', 'consent:true:essential' ]);
+    });
+
+    it('answers a consent listener added between their two moments once', async ( ) => {
+        const w = open('', '<script>window.__n = 0;' +
+            'Termly.on("initialized", function() {' +
+            ' Termly.on("consent", function() { window.__n += 1; }); });' +
+            '</script>');
+        await settle(50);
+        assert.equal(w.__n, 1);
+    });
+
+    it('dispatches termlyConsent at the document, with the released list', async ( ) => {
+        const w = open('<script>window.__doc = []; window.__win = 0;' +
+            'document.addEventListener("termlyConsent", function(e) {' +
+            ' window.__doc.push(e.detail); });' +
+            'window.addEventListener("termlyConsent", function() {' +
+            ' window.__win += 1; });</script>', '');
+        await settle(50);
+        assert.deepEqual(plain(w.__doc), [ [ 'essential' ] ]);
+        // Not bubbling, as theirs is not: the window hears nothing.
+        assert.equal(w.__win, 0);
+    });
+
+    it('dispatches onWidgetLoadComplete at the window', async ( ) => {
+        const w = open('<script>window.__win = 0; window.__doc = 0;' +
+            'window.addEventListener("onWidgetLoadComplete", function() {' +
+            ' window.__win += 1; });' +
+            'document.addEventListener("onWidgetLoadComplete", function() {' +
+            ' window.__doc += 1; });</script>', '');
+        await settle(50);
+        assert.equal(w.__win, 1);
+        assert.equal(w.__doc, 0);
+    });
+
+    it('fires in their order: initialized, termlyConsent, the window event, then consent',
+        async ( ) => {
+            const w = open('', '<script>window.__order = [];' +
+                'Termly.on("initialized", function() { __order.push("initialized"); });' +
+                'Termly.on("consent", function() { __order.push("consent"); });' +
+                'document.addEventListener("termlyConsent", function() {' +
+                ' __order.push("termlyConsent"); });' +
+                'window.addEventListener("onWidgetLoadComplete", function() {' +
+                ' __order.push("onWidgetLoadComplete"); });' +
+                'window.getUpdatedCookieWhitelistByTermly = function() {' +
+                ' __order.push("hook"); };</script>');
+            await settle(50);
+            assert.deepEqual(plain(w.__order), [ 'initialized', 'termlyConsent',
+                'onWidgetLoadComplete', 'hook', 'consent' ]);
+        }
+    );
+
+    // jsdom parses a whole page inside its constructor, so a microtask queued
+    // in the head runs after the body exists there and cannot show that this
+    // waits. A page still loading can: nothing is answered until it is not.
+    // One gap this cannot close: jsdom flips readyState from Node's nextTick
+    // queue, which drains before promise microtasks, so here a microtask
+    // queued at boot already lands after interactive - in a browser it would
+    // run while the head is still loading. Answering at boot itself is caught.
+    it('answers nothing while the document is still loading', async ( ) => {
+        const w = boot({
+            before: w_ => {
+                // Registered before the resource's own, so this runs first at
+                // the moment the document turns interactive.
+                w_.eval('window.__got = []; window.__doc = 0;' +
+                    'window.__atInteractive = null;' +
+                    'document.addEventListener("readystatechange", function() {' +
+                    ' if (document.readyState === "interactive")' +
+                    '  window.__atInteractive = __got.length + __doc; });');
+            },
+        }).window;
+        assert.equal(w.document.readyState, 'loading');
+        w.eval('Termly.on("initialized", function() { __got.push("initialized"); });' +
+            'document.addEventListener("termlyConsent", function() { __doc += 1; });');
+        await settle(50);
+        assert.equal(w.__atInteractive, 0, 'nothing before interactive');
+        assert.deepEqual(plain(w.__got), [ 'initialized' ]);
+        assert.equal(w.__doc, 1);
+    });
+
+    it('fires them where it is injected after the page loaded', async ( ) => {
+        const dom = new JSDOM('<!doctype html><html><head></head><body></body></html>',
+            { url: URL, runScripts: 'outside-only',
+                virtualConsole: new VirtualConsole() });
+        const w = dom.window;
+        await settle(50);
+        assert.equal(w.document.readyState, 'complete');
+        w.eval('window.__doc = 0; document.addEventListener("termlyConsent",' +
+            ' function() { window.__doc += 1; });');
+        w.eval(reject);
+        await settle(50);
+        assert.equal(w.__doc, 1);
+    });
+
+    it('lets a Consent Preferences link call displayPreferenceModal', ( ) => {
+        const w = open('', '<a id="prefs" href="#"' +
+            ' onclick="displayPreferenceModal(); window.__clicked = true;' +
+            ' return false;">Consent Preferences</a>');
+        w.document.getElementById('prefs').click();
+        assert.equal(w.__clicked, true);
+    });
+
+    it('keeps a displayPreferenceModal the page already has', ( ) => {
+        const w = open('<script>window.__own = function() {};' +
+            'window.displayPreferenceModal = window.__own;</script>', '');
+        assert.equal(w.displayPreferenceModal, w.__own);
+    });
+
+    it('sets their load guard, so a copy of theirs stops at its own check', ( ) => {
+        const w = open('', '<script>window.__stopped = false; try {' +
+            ' if (window.TERMLY_RESOURCE_BLOCKER_LOADED) throw new Error("loaded");' +
+            '} catch (e) { window.__stopped = true; }</script>');
+        assert.equal(w.TERMLY_RESOURCE_BLOCKER_LOADED, true);
+        assert.equal(w.__stopped, true);
     });
 });
