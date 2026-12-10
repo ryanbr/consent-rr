@@ -2670,11 +2670,26 @@ scripts yes, but what goes to Google and Microsoft is the refusal, as the IAB
 answer is. Their `set developer_id` is left out: it is CookieYes's own Google
 partner id. The console line counts these as `tags=`.
 
-UET is only in some tenants' `banner.js` - domaintools.com and prezi.com, not
-fontspace.com or zamzar.com - along with Clarity's `consentv2`, which theirs
-sends only on a click. Which kind a tenant is cannot be seen from outside, so
-UET is told on every page; where the tenant never had it, that is one denied
-update queued in a `window.uetq` nothing reads.
+**Both are a tenant's own setting**, compiled into its `banner.js` or left out.
+Of 20 tenants with a banner, most push consent mode and only a few tell UET
+(with Clarity's `consentv2`, which theirs sends only on a click);
+factorydirectcraft.com tells UET and not consent mode, and rotowire.com
+neither. Which a tenant has cannot be seen from outside, so both are told on
+every page - where the tenant never had one, that is a denied update nothing
+reads.
+
+**Two stubs are served at the same URL** in place of their loader: about 15 KB
+of browser polyfills ending in
+
+```js
+console.log("Pageview limit exceeded: Banner disabled")  // over the plan's quota
+console.log("Banner disabled")                           // switched off by the owner
+```
+
+Neither has a banner, a blocker, a record or a request for `banner.js`, so the
+page has no CMP at all. The rule still takes it, and there the resource does
+more than theirs - the refusal is stored and answered, as on a tenant without
+their IAB build - because a stored no is never weaker than no answer.
 `getCkyConsent()`, `performBannerAction()` and `revisitCkyConsent()` all answer,
 and a page cannot argue a refused category into a yes through any of them.
 

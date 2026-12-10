@@ -88,13 +88,24 @@
 
     with e the functional category and t the advertisement one, into
     window[ckySettings.dataLayerName || "dataLayer"] where that is an array,
-    and window.uetq.push("consent", "update", {ad_storage: t}) - though UET,
-    with Clarity's consentv2 on a click, is only in some tenants' banner.js:
-    domaintools.com and prezi.com, not fontspace.com or zamzar.com. UET is
-    told here on every page, since which a tenant is cannot be seen from
-    outside; on one without it that is a single denied update queued in a
-    window.uetq nothing reads. The same pushes go in here, each value off the record - so denied, in both modes,
-    as the TCF answer is. Their developer_id set is left out: it is
+    and window.uetq.push("consent", "update", {ad_storage: t}). Each is a
+    tenant's own setting, compiled into its banner.js or left out: of 20
+    tenants with a banner, most push consent mode and only a few tell UET
+    (with Clarity's consentv2 on a click); factorydirectcraft.com tells UET
+    and not consent mode, and rotowire.com neither. Which a tenant has cannot
+    be seen from outside, so both are told here on every page - on one
+    without them, a denied update nothing reads, or one in a window.uetq
+    nothing reads. The same pushes go in here, each value off the record -
+    so denied, in both modes, as the TCF answer is.
+
+    TWO STUBS ARE SERVED AT THE SAME URL in place of their loader: 15KB of
+    browser polyfills ending in console.log("Pageview limit exceeded: Banner
+    disabled") where a site's plan is over its quota, or console.log("Banner
+    disabled") where its owner switched the banner off. Neither has a banner,
+    a blocker, a record or a request for banner.js - the page has no CMP at
+    all. The rule still takes it, so there this does more than theirs: the
+    refusal is stored and answered, as on a tenant without their IAB build,
+    because a stored no is never weaker than no answer. Their developer_id set is left out: it is
     CookieYes's own Google partner id.
 
     ONE FILE IS THE WHOLE INSTALL. script.js carries the IAB TCF stub, their
