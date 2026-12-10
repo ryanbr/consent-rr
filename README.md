@@ -3547,7 +3547,9 @@ stored is kept.
 
 ## ConnectHolland CookieConsentBundle (Symfony)
 
-`/bundles/chcookieconsent/js/cookie_consent.js` - composer package
+`/bundles/chcookieconsent/js/cookie_consent.js` (the rule matches from
+`/chcookieconsent/` on, for a theme's own copy deeper in, such as expodom.hu's
+`/bundles/_themes/expodom/hu/chcookieconsent/...`) - composer package
 `connectholland/cookie-consent-bundle`. Every Symfony app publishes a bundle's
 assets under the same path, so one rule by path covers every site that uses it.
 
@@ -3643,9 +3645,16 @@ skipped. Their banner renders only until `Cookie_Consent` exists, so from a
 visitor's second page on there is no form; the `Cookie_Category_` cookies
 already readable are the list then, so a category a filter names later is
 still found and allowed. The four names are only the fallback for a page with
-neither - and that fallback waits for the document to finish,
+neither, on a first visit - their form with no category in it (teigundzeug.de)
+means the site has none - and that fallback waits for the document to finish,
 because their banner is parsed *after* their script tag and a fallback at that
 point would refuse a category the site does not have.
+
+A category their form will not let anyone refuse - its `false` radio
+`disabled`, measured on lookandfin.com for `functional` - is written `true`,
+which is what their own refusal posts. On a later page, with no form to say
+so, a category named `functional`, `necessary`, `essential`, `required` or
+`technical` is left as their server set it rather than refused.
 
 ### It cannot be blocked instead
 

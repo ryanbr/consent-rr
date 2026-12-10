@@ -15,8 +15,13 @@
 ! assets under the same path, so one rule by path covers all of them:
 !
 !   <any site>/bundles/chcookieconsent/js/cookie_consent.js
+!
+! and the rule stops short of /bundles/ for a theme that serves its own copy
+! from deeper in - measured on expodom.hu:
+!
+!   /bundles/_themes/expodom/hu/chcookieconsent/js/cookie_consent.js?v=...
 ! -----------------------------------------------------------------------------
-/bundles/chcookieconsent/js/cookie_consent.js$script,redirect=chcookieconsent-reject.js
+/chcookieconsent/js/cookie_consent.js$script,redirect=chcookieconsent-reject.js
 
 ! -----------------------------------------------------------------------------
 ! THEIR SERVER WRITES THE CONSENT, which makes this family a different shape
@@ -155,6 +160,16 @@
 ! and their README hands it to sites to act on - a reload is the usual use. So
 ! it fires only where a banner of theirs is answered and taken out: never on a
 ! later page with no banner, nor beside one left standing.
+!
+! A CATEGORY THEIR FORM WILL NOT LET ANYONE REFUSE - its false radio disabled,
+! measured on lookandfin.com for one named functional - is written true, as
+! their own refusal posts it. Off the record, with no form to say so, one
+! named functional, necessary, essential, required or technical is left as
+! their server set it.
+!
+! THEIR FOUR DEFAULT NAMES are written only on a first visit with no form in
+! the page. Their form with no category in it - teigundzeug.de renders only
+! the two buttons - means the site has none.
 !
 ! LATER PAGES carry no form - their banner renders only until Cookie_Consent
 ! exists - so the categories are read off the Cookie_Category_ cookies already

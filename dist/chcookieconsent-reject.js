@@ -102,6 +102,7 @@ function consentRRChCookieConsent() {
     const REFUSED = 'false';
     const ALLOWED = 'true';
     const BUTTONS = [ 'save', 'use_all_cookies', 'use_only_functional_cookies' ];
+    const NECESSARY = /^(functional|necessary|essential|required|technical)$/i;
     const read = name => {
         try {
             const nameEQ = name + '=';
@@ -154,6 +155,16 @@ function consentRRChCookieConsent() {
         while ( tail.length < 5 ) { tail = '0' + tail; }
         return head.slice(-8) + tail.slice(-5);
     };
+    const required = [];
+    const hasForm = ( ) => {
+        try {
+            return doc.querySelector(
+                '.ch-cookie-consent__form, form[name="cookie_consent"]'
+            ) !== null;
+        } catch ( ex ) {
+        }
+        return false;
+    };
     const fromForm = ( ) => {
         const out = [];
         let nodes = [];
@@ -170,6 +181,12 @@ function consentRRChCookieConsent() {
             const slug = name.slice('cookie_consent['.length, -1);
             if ( slug === '' || slug.charAt(0) === '_' ) { continue; }
             if ( BUTTONS.indexOf(slug) !== -1 ) { continue; }
+            if (
+                node.disabled === true && node.value === REFUSED &&
+                required.indexOf(slug) === -1
+            ) {
+                required.push(slug);
+            }
             if ( out.indexOf(slug) !== -1 ) { continue; }
             out.push(slug);
         }
@@ -188,21 +205,38 @@ function consentRRChCookieConsent() {
         }
         return out;
     };
+    const hadRecord = read(CONSENT_COOKIE) !== null;
     const refused = [];
     const allowed = [];
     let sawForm = false;
     const recordCategories = ( ) => {
         let found = fromForm();
-        if ( found.length !== 0 ) { sawForm = true; }
+        let fromRecord = false;
+        if ( found.length !== 0 || (sawForm === false && hasForm()) ) {
+            sawForm = true;
+        }
         if ( found.length === 0 && sawForm === false ) {
             found = fromCookies();
+            fromRecord = found.length !== 0;
         }
-        if ( found.length === 0 && (sawForm || doc.readyState === 'loading') ) {
+        if (
+            found.length === 0 &&
+            (sawForm || hadRecord || doc.readyState === 'loading')
+        ) {
             return;
         }
         for ( const slug of found.length !== 0 ? found : KNOWN ) {
+            if ( required.indexOf(slug) !== -1 ) {
+                if ( allowed.indexOf(slug) !== -1 ) { continue; }
+                const at = refused.indexOf(slug);
+                if ( at !== -1 ) { refused.splice(at, 1); }
+                allowed.push(slug);
+                write(CATEGORY_PREFIX + slug, ALLOWED);
+                continue;
+            }
             if ( refused.indexOf(slug) !== -1 ) { continue; }
             if ( allowed.indexOf(slug) !== -1 ) { continue; }
+            if ( fromRecord && NECESSARY.test(slug) ) { continue; }
             if ( allows(slug) ) {
                 allowed.push(slug);
                 write(CATEGORY_PREFIX + slug, ALLOWED);

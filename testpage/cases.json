@@ -48,7 +48,7 @@
     },
     {
       "family": "chcookieconsent",
-      "rule": "/bundles/chcookieconsent/js/cookie_consent.js$script,redirect=chcookieconsent-reject.js",
+      "rule": "/chcookieconsent/js/cookie_consent.js$script,redirect=chcookieconsent-reject.js",
       "url": "bundles/chcookieconsent/js/cookie_consent.js",
       "local": true
     },

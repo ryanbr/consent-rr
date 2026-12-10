@@ -147,6 +147,9 @@ function consentRRChCookieConsent() {
     const ALLOWED = 'true';
     // Their own names for the buttons, which are not categories.
     const BUTTONS = [ 'save', 'use_all_cookies', 'use_only_functional_cookies' ];
+    // Names a site gives a category it will not let anyone refuse. Only used
+    // where their form is not in the page to say so itself - see below.
+    const NECESSARY = /^(functional|necessary|essential|required|technical)$/i;
 
     /**************************************************************************/
 
@@ -259,6 +262,22 @@ function consentRRChCookieConsent() {
     //
     // beside their buttons and their CSRF token, which are in the same
     // namespace and are not categories.
+    //
+    // A category their form will not let anyone refuse - its false radio
+    // disabled, measured on lookandfin.com for one named functional - is
+    // posted true by their own refusal, because their serializeForm sends
+    // the checked radio. So it is written true here too: refusing it would
+    // switch off whatever the site renders behind it.
+    const required = [];
+    const hasForm = ( ) => {
+        try {
+            return doc.querySelector(
+                '.ch-cookie-consent__form, form[name="cookie_consent"]'
+            ) !== null;
+        } catch ( ex ) {
+        }
+        return false;
+    };
     const fromForm = ( ) => {
         const out = [];
         let nodes = [];
@@ -275,6 +294,12 @@ function consentRRChCookieConsent() {
             const slug = name.slice('cookie_consent['.length, -1);
             if ( slug === '' || slug.charAt(0) === '_' ) { continue; }
             if ( BUTTONS.indexOf(slug) !== -1 ) { continue; }
+            if (
+                node.disabled === true && node.value === REFUSED &&
+                required.indexOf(slug) === -1
+            ) {
+                required.push(slug);
+            }
             if ( out.indexOf(slug) !== -1 ) { continue; }
             out.push(slug);
         }
@@ -313,24 +338,53 @@ function consentRRChCookieConsent() {
         }
         return out;
     };
+    //
+    // Their four names are the fallback only for a first visit to a page
+    // with no form at all. Their form in the page, even one with no category
+    // in it - measured on teigundzeug.de, which renders only the two buttons
+    // - says the site has none of them; and a visitor who already had
+    // Cookie_Consent but no category cookie a page can read is on a site
+    // with no categories, or behind their http_only flag where nothing can
+    // be written anyway.
+    const hadRecord = read(CONSENT_COOKIE) !== null;
     const refused = [];
     const allowed = [];
     let sawForm = false;
     const recordCategories = ( ) => {
         let found = fromForm();
-        if ( found.length !== 0 ) { sawForm = true; }
+        let fromRecord = false;
+        if ( found.length !== 0 || (sawForm === false && hasForm()) ) {
+            sawForm = true;
+        }
         // And once their form has been read, it stays read: the pass runs
         // again after the banner has been taken out, and the fallback would
         // then add a category the site never had.
         if ( found.length === 0 && sawForm === false ) {
             found = fromCookies();
+            fromRecord = found.length !== 0;
         }
-        if ( found.length === 0 && (sawForm || doc.readyState === 'loading') ) {
+        if (
+            found.length === 0 &&
+            (sawForm || hadRecord || doc.readyState === 'loading')
+        ) {
             return;
         }
         for ( const slug of found.length !== 0 ? found : KNOWN ) {
+            // Their form says this one cannot be refused - and says it after
+            // an earlier pass may have refused it off the record.
+            if ( required.indexOf(slug) !== -1 ) {
+                if ( allowed.indexOf(slug) !== -1 ) { continue; }
+                const at = refused.indexOf(slug);
+                if ( at !== -1 ) { refused.splice(at, 1); }
+                allowed.push(slug);
+                write(CATEGORY_PREFIX + slug, ALLOWED);
+                continue;
+            }
             if ( refused.indexOf(slug) !== -1 ) { continue; }
             if ( allowed.indexOf(slug) !== -1 ) { continue; }
+            // Off the record there is no form to say a category is required,
+            // so one named as such is left as their server set it.
+            if ( fromRecord && NECESSARY.test(slug) ) { continue; }
             if ( allows(slug) ) {
                 allowed.push(slug);
                 write(CATEGORY_PREFIX + slug, ALLOWED);

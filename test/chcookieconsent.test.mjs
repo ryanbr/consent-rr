@@ -321,6 +321,93 @@ describe('chcookieconsent-reject', ( ) => {
         assert.deepEqual(Array.from(w.chCookieConsentRR.state().allowed), [ 'youtube' ]);
     });
 
+    // Measured on lookandfin.com: a functional category their form will not
+    // let anyone refuse - its false radio disabled - so their own refusal
+    // posts it true.
+    const lookandfin = (slug = 'functional') => saveOnly([ 'analytics' ]).replace(
+        '<div class="ch-cookie-consent__category">',
+        '<div class="ch-cookie-consent__category">' +
+        '<input type="radio" id="cookie_consent_' + slug + '_0"' +
+        ' name="cookie_consent[' + slug + ']" required="required" value="true"' +
+        ' checked="checked" />' +
+        '<input type="radio" id="cookie_consent_' + slug + '_1"' +
+        ' name="cookie_consent[' + slug + ']" required="required"' +
+        ' disabled="disabled" value="false" /></div>' +
+        '<div class="ch-cookie-consent__category">');
+    const page = body => '<!doctype html><html><head>' +
+        '<script src="' + SRC + '"></script></head><body>' + body +
+        '</body></html>';
+
+    it('writes true for a category their form will not let anyone refuse', async ( ) => {
+        const w = win({ html: page(lookandfin()) });
+        await settle(150);
+        assert.equal(cookies(w).get(CATEGORY + 'functional'), 'true');
+        assert.equal(cookies(w).get(CATEGORY + 'analytics'), 'false');
+    });
+
+    // Their banner is gone on the next page, so the record is the list -
+    // where a pass reads functional=true before any form can say it is
+    // required.
+    it('leaves a required-sounding category alone off the record', async ( ) => {
+        const w = win({
+            html: page('<p id="content">page</p>'),
+            before: ww => {
+                ww.document.cookie = 'Cookie_Consent=old; path=/';
+                ww.document.cookie = CATEGORY + 'functional=true; path=/';
+                ww.document.cookie = CATEGORY + 'analytics=true; path=/';
+            },
+        });
+        await settle(150);
+        assert.equal(cookies(w).get(CATEGORY + 'functional'), 'true');
+        assert.equal(cookies(w).get(CATEGORY + 'analytics'), 'false');
+    });
+
+    // And where the record refused it at boot - under a name that gives
+    // nothing away - their form, once parsed, puts it right.
+    it('takes back a refusal their form says it cannot make', async ( ) => {
+        // Inline in <head>, so the boot pass runs before their form is
+        // parsed and refuses the category off the record first.
+        const jar = new CookieJar();
+        const url = 'https://www.trapicheos.net/';
+        jar.setCookieSync('Cookie_Consent=old; Path=/', url);
+        jar.setCookieSync(CATEGORY + 'basis=true; Path=/', url);
+        let early = null;
+        const dom = new JSDOM('<!doctype html><html><head><script>' + reject +
+            '</script><script>window.__early = ' +
+            'window.chCookieConsentRR.state().refused.slice();</script>' +
+            '</head><body><div class="cookie-consent-div" style="display:none">' +
+            lookandfin('basis') + '</div></body></html>',
+            { url, cookieJar: jar, runScripts: 'dangerously',
+                virtualConsole: new VirtualConsole() });
+        early = Array.from(dom.window.__early);
+        assert.deepEqual(early, [ 'basis' ], 'refused off the record at boot');
+        await settle(150);
+        const w = dom.window;
+        assert.equal(cookies(w).get(CATEGORY + 'basis'), 'true');
+        assert.ok(w.chCookieConsentRR.state().allowed.includes('basis'));
+        assert.equal(w.chCookieConsentRR.state().refused.includes('basis'), false);
+    });
+
+    // Measured on teigundzeug.de: their form with no category in it, only
+    // their two buttons. The site has none of their four.
+    it('writes none of their four names beside a form with no category', async ( ) => {
+        const w = win({ html: page(saveOnly([])) });
+        await settle(150);
+        assert.deepEqual(Array.from(w.chCookieConsentRR.state().refused), []);
+        assert.equal(cookies(w).get(CATEGORY + 'analytics'), undefined);
+        assert.equal(w.chCookieConsentRR.state().removed, 1);
+    });
+
+    it('writes none of them on a later page of such a site', async ( ) => {
+        const w = win({
+            html: page('<p id="content">page</p>'),
+            before: ww => { ww.document.cookie = 'Cookie_Consent=old; path=/'; },
+        });
+        await settle(150);
+        assert.deepEqual(Array.from(w.chCookieConsentRR.state().refused), []);
+        assert.equal(cookies(w).get(CATEGORY + 'analytics'), undefined);
+    });
+
     it('never widens past the form once it has read one', async ( ) => {
         const w = win();
         await settle(300);
@@ -1012,13 +1099,33 @@ describe('chcookieconsent, the list', ( ) => {
     // Every Symfony app serves the bundle's assets from the same path.
     it('names their bundle path, not a host', ( ) => {
         assert.ok(filtersText.includes(
-            '/bundles/chcookieconsent/js/cookie_consent.js$script,' +
+            '\n/chcookieconsent/js/cookie_consent.js$script,' +
             'redirect=chcookieconsent-reject.js'
         ));
         for ( const line of filtersText.split('\n') ) {
             if ( line.startsWith('!') ) { continue; }
             if ( line.includes('chcookieconsent') === false ) { continue; }
             assert.equal(/trapicheos/.test(line), false, line);
+        }
+    });
+
+    // Every one of these served on a live page; expodom.hu's is a theme's
+    // own copy, deeper than the bundle path.
+    it('matches the urls their sites serve', ( ) => {
+        const rule = filtersText.split('\n').find(line =>
+            line.includes('redirect=chcookieconsent-reject.js'));
+        const path = rule.slice(0, rule.indexOf('$'));
+        for ( const url of [
+            'https://www.guichetdusavoir.org/bundles/chcookieconsent/js/cookie_consent.js',
+            'https://scientaomicron.com/bundles/chcookieconsent/js/cookie_consent.js',
+            'https://www.trapicheos.net/bundles/chcookieconsent/js/cookie_consent.js',
+            'https://commune-cransmontana.ch/bundles/chcookieconsent/js/cookie_consent.js',
+            'https://www.expodom.hu/bundles/_themes/expodom/hu/chcookieconsent/js/cookie_consent.js?v=1795701499',
+            'https://teigundzeug.de/bundles/chcookieconsent/js/cookie_consent.js',
+            'https://static.lookandfin.com/bundles/chcookieconsent/js/cookie_consent.js',
+            'https://www.zoo-frankfurt.de/bundles/chcookieconsent/js/cookie_consent.js',
+        ] ) {
+            assert.ok(url.includes(path), url);
         }
     });
 

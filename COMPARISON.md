@@ -120,7 +120,7 @@ the same fixture as its sibling.
 | `onetrust-reject` | 42.7 KB | `Optanon`, `OneTrust`, `OnetrustActiveGroups`, `OptanonActiveGroups`, `__tcfapi`, `__gpp` |
 | `onetrust-accept` | 42.7 KB | `Optanon`, `OneTrust`, `OnetrustActiveGroups`, `OptanonActiveGroups`, `__tcfapi`, `__gpp` |
 | `onetrust-reject-unblock` | 42.7 KB | `Optanon`, `OneTrust`, `OnetrustActiveGroups`, `OptanonActiveGroups`, `__tcfapi`, `__gpp` |
-| `chcookieconsent-reject` | 15.6 KB | `serializeForm` |
+| `chcookieconsent-reject` | 16.8 KB | `serializeForm` |
 | `cookieinformation-reject` | 10.9 KB | `CookieInformation`, `CookieConsent`, `CookieConsentDialog`, `cicc`, `cicl`, `isCookieInformationAPIReady` |
 | `inmobi-reject` | 27.9 KB | `__gpp`, `__uspapi`, `__tcfapiui` |
 | `osano-reject` | 35.0 KB | `Osano`, `__uspapi`, `__tcfapi`, `__gpp` |
