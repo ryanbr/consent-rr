@@ -506,9 +506,11 @@ reproduced.
   A call naming no group is refused, as theirs refuses it. It answers from the
   stored decision, so `onetrust-reject-unblock.js` keeps analytics.js off too:
   that flag decides what is sent, and what is sent carries the refusal.
-- `window.OptanonWrapper()` called once, and kept looked-for a few seconds
+- `OneTrustGroupsUpdated` dispatched on `window` with the granted ids, and
+  pushed to the data layer.
+- `window.OptanonWrapper()` called once, after that, as their banner SDK calls
+  it after their stub has told the groups; kept looked-for a few seconds
   because pages often declare it after the SDK tag.
-- `OneTrustGroupsUpdated` dispatched on `window` with the granted ids.
 - Server-rendered banner markup (`#onetrust-consent-sdk` and friends) removed,
   as it arrives.
 - The IAB **GPP** layer, the US counterpart, which `otSDKStub.js` installs

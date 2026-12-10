@@ -427,7 +427,9 @@ function consentRROneTrust(mode, installTcf, installGpp, named) {
     };
 
     // Two passes over one list, keeping the SDK's order - tags carrying data-src
-    // first, then scripts parked at text/plain.
+    // first, then scripts parked at text/plain. Each script in its own try:
+    // one whose text is refused under Trusted Types stays parked, and does
+    // not leave every script after it parked too.
     const activateGatedTags = nodes => {
         const consented = new Set(consentedIds());
         for ( const node of nodes ) {
@@ -440,7 +442,10 @@ function consentRROneTrust(mode, installTcf, installGpp, named) {
             if ( node.tagName !== 'SCRIPT' ) { continue; }
             if ( node.getAttribute('type') !== 'text/plain' ) { continue; }
             if ( mayRevive(node, consented) === false ) { continue; }
-            reactivateScriptTag(node);
+            try {
+                reactivateScriptTag(node);
+            } catch(ex) {
+            }
         }
     };
 
@@ -811,9 +816,11 @@ function consentRROneTrust(mode, installTcf, installGpp, named) {
                 w.addEventListener('consent.onetrust', callback);
             }
         }
-        executeOptanonWrapper();
+        // Their stub tells the groups updated with consent.onetrust, and the
+        // wrapper comes later, with the banner SDK.
         pushGroupsUpdated(active);
         dispatchGroupsUpdated();
+        executeOptanonWrapper();
         // reject-unblock fires it after the wrapper instead, to make the page
         // look again: a site that drew a placeholder before this ran re-checks
         // from OnConsentChanged, which is a listener on this event.

@@ -245,6 +245,41 @@ describe('reject', ( ) => {
         assert.equal(doc.getElementById('mixed').getAttribute('type'), 'text/plain');
     });
 
+    it('lets the rest go where one parked tag refuses to', ( ) => {
+        const html = '<!doctype html><html><head></head><body>' +
+            '<script id="bad" type="text/plain" class="optanon-category-C0001">1</script>' +
+            '<script id="good" type="text/plain" class="optanon-category-C0001">2</script>' +
+            '</body></html>';
+        const win = run(reject, html, w => {
+            // As a script's text is refused under Trusted Types.
+            Object.defineProperty(w.document.getElementById('bad'), 'textContent', {
+                get( ) { throw new w.TypeError('TrustedScript'); },
+            });
+        });
+        assert.equal(win.document.getElementById('good').getAttribute('type'),
+            'text/javascript');
+        assert.equal(win.document.getElementById('bad').getAttribute('type'),
+            'text/plain');
+    });
+
+    // Their stub tells consent.onetrust and OneTrustGroupsUpdated together;
+    // OptanonWrapper comes later, with their banner SDK.
+    it('tells the groups updated before it runs the wrapper', async ( ) => {
+        for ( const which of [ reject, accept, unblock ] ) {
+            const seen = [];
+            run(which, undefined, w => {
+                w.addEventListener('OneTrustGroupsUpdated', ( ) => seen.push('event'));
+                w.OptanonWrapper = ( ) => {
+                    seen.push('wrapper');
+                    const last = w.dataLayer[w.dataLayer.length - 1];
+                    seen.push('dl:' + last.event);
+                };
+            });
+            await settle();
+            assert.deepEqual(seen, [ 'event', 'wrapper', 'dl:OneTrustGroupsUpdated' ]);
+        }
+    });
+
     it('answers the questions a page asks before showing its own notice', ( ) => {
         const win = run(reject);
         assert.equal(win.OneTrust.IsAlertBoxClosed(), true);
@@ -852,6 +887,27 @@ describe('tcf', ( ) => {
         assert.equal(removed, true);
         win.__tcfapi('removeEventListener', 2, ok => { removed = ok; }, listenerId);
         assert.equal(removed, false);
+    });
+
+    // The answer never changes, so no callback is called twice; keeping one
+    // kept a framed caller's window alive with the closure.
+    it('does not hold on to a listener it will never call again', async ( ) => {
+        const v8 = await import('node:v8');
+        const vm = await import('node:vm');
+        v8.setFlagsFromString('--expose-gc');
+        const gc = vm.runInNewContext('gc');
+        const win = run(reject);
+        let ref;
+        (( ) => {
+            const callback = ( ) => {};
+            ref = new WeakRef(callback);
+            win.__tcfapi('addEventListener', 2, callback);
+        })();
+        for ( let i = 0; i < 5 && ref.deref() !== undefined; i++ ) {
+            await new Promise(resolve => setImmediate(resolve));
+            gc();
+        }
+        assert.equal(ref.deref(), undefined);
     });
 
     it('refuses a command or version it does not implement', ( ) => {
