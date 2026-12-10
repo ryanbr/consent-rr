@@ -1106,6 +1106,77 @@ describe('chcookieconsent, at document_start', ( ) => {
 
 /******************************************************************************/
 
+describe('chcookieconsent, after load', ( ) => {
+    const plain = '<!doctype html><html><head><script src="' + SRC +
+        '"></script></head><body><p id="content">page</p>' + banner() +
+        '</body></html>';
+    const spy = w => {
+        const calls = [];
+        const qsa = w.document.querySelectorAll;
+        w.document.querySelectorAll = function(selector) {
+            calls.push(String(selector));
+            return qsa.call(this, selector);
+        };
+        return calls;
+    };
+
+    // Their categories are read off a selector that walks the page; a
+    // change that brings no form or banner of theirs does not pay for it.
+    it('does not read their categories again for an unrelated change', async ( ) => {
+        const w = win({ html: plain });
+        await settle(250);
+        const calls = spy(w);
+        w.document.body.appendChild(w.document.createElement('span'));
+        await settle(250);
+        assert.ok(calls.length !== 0, 'a pass ran');
+        assert.equal(calls.filter(c => c.includes('cookie_consent[')).length, 0);
+    });
+
+    // A panel of theirs loaded in after the page is a new form, and its
+    // categories are read.
+    it('reads the categories of a form that arrives later', async ( ) => {
+        const w = win({ html: '<!doctype html><html><head><script src="' +
+            SRC + '"></script></head><body><p id="content">page</p>' +
+            '<form name="other"></form></body></html>',
+            before: ww => { ww.document.cookie = 'Cookie_Consent=old; path=/'; } });
+        await settle(250);
+        // Their form alone, as a settings page renders it - no banner of
+        // theirs around it, so only the count of forms says it came.
+        const markup = saveOnly([ 'youtube' ]);
+        w.document.body.insertAdjacentHTML('beforeend', markup.slice(
+            markup.indexOf('<form'), markup.lastIndexOf('</div>')));
+        assert.equal(w.document.querySelector('.ch-cookie-consent'), null);
+        await settle(250);
+        assert.equal(cookies(w).get(CATEGORY + 'youtube'), 'false');
+    });
+
+    // A form's fields are named properties of it in a browser - jsdom does
+    // not do this, so it is done by hand here - and a field called name,
+    // classList or getAttribute answers for the form's own.
+    it('finds their form by name even where its fields shadow it', async ( ) => {
+        const w = win({ html: '<!doctype html><html><head><script src="' +
+            SRC + '"></script></head><body>' +
+            '<form id="odd"><input name="classList"></form>' +
+            '<form name="cookie_consent"><input name="name" value="x">' +
+            '</form></body></html>',
+            before: ww => {
+                const [ odd, theirs ] = ww.document.forms;
+                const field = theirs.elements[0];
+                for ( const form of [ odd, theirs ] ) {
+                    for ( const key of [ 'name', 'classList', 'getAttribute' ] ) {
+                        Object.defineProperty(form, key,
+                            { value: field, configurable: true });
+                    }
+                }
+            } });
+        await settle(250);
+        assert.equal(cookies(w).get(CATEGORY + 'analytics'), undefined,
+            'their form is here, so not their four names');
+    });
+});
+
+/******************************************************************************/
+
 describe('chcookieconsent-reject-unblock', ( ) => {
     // Their five on zoo-frankfurt.de, in the order their /de page has them.
     const ZOO = [ 'podigee', 'youtube', 'open_street_map', 'kulturkurier', 'matomo' ];

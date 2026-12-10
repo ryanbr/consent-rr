@@ -292,12 +292,31 @@ function consentRRChCookieConsent(allowEmbeds) {
     const required = [];
     const lockedOn = [];
     const lockedOff = [];
+    // Their form by its class or its name, off the document's own list of
+    // forms - a handful of elements, where a selector walks the whole page.
+    // Read through Element's own getAttribute: a form's fields are named
+    // properties of it, so a field called name, classList or getAttribute in
+    // any form on the page would answer for the form's own. And each form on
+    // its own, so one odd form does not end the search.
+    const attributeOf = w.Element.prototype.getAttribute;
     const hasForm = ( ) => {
+        let list = [];
         try {
-            return doc.querySelector(
-                '.ch-cookie-consent__form, form[name="cookie_consent"]'
-            ) !== null;
+            list = Array.from(doc.forms);
         } catch ( ex ) {
+        }
+        for ( const form of list ) {
+            try {
+                if ( attributeOf.call(form, 'name') === 'cookie_consent' ) {
+                    return true;
+                }
+                const classes = String(attributeOf.call(form, 'class') || '')
+                    .split(/\s+/);
+                if ( classes.indexOf('ch-cookie-consent__form') !== -1 ) {
+                    return true;
+                }
+            } catch ( ex ) {
+            }
         }
         return false;
     };
@@ -677,8 +696,30 @@ function consentRRChCookieConsent(allowEmbeds) {
         }
     };
 
+    // The pass runs for as long as the page is open, on every batch of
+    // changes, and their categories are read with an attribute selector that
+    // walks every element in it - nearly all of what a pass costs. Once the
+    // document is parsed and read, they are read again only where a form or a
+    // banner of theirs has come or gone since: a panel loaded in later is a
+    // new form, and nothing else brings them a new category. Counted off the
+    // document's own live lists, which cost nothing to ask.
+    let forms = null;
+    let banners = null;
+    try {
+        forms = doc.forms;
+        banners = doc.getElementsByClassName('ch-cookie-consent');
+    } catch ( ex ) {
+    }
+    let seenForms = -1;
+    let seenBanners = -1;
     const pass = ( ) => {
-        recordCategories();
+        const parsed = doc.readyState !== 'loading';
+        if (
+            parsed === false || forms === null || banners === null ||
+            forms.length !== seenForms || banners.length !== seenBanners
+        ) {
+            recordCategories();
+        }
         let standing = 0;
         try {
             standing = doc.querySelectorAll('.ch-cookie-consent').length;
@@ -689,6 +730,10 @@ function consentRRChCookieConsent(allowEmbeds) {
         const settled = standing !== 0 || doc.readyState !== 'loading';
         sweep();
         if ( settled ) { report(); }
+        if ( parsed && forms !== null && banners !== null ) {
+            seenForms = forms.length;
+            seenBanners = banners.length;
+        }
         return 0;
     };
 

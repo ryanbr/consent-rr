@@ -166,12 +166,25 @@ function consentRRChCookieConsent(allowEmbeds) {
     const required = [];
     const lockedOn = [];
     const lockedOff = [];
+    const attributeOf = w.Element.prototype.getAttribute;
     const hasForm = ( ) => {
+        let list = [];
         try {
-            return doc.querySelector(
-                '.ch-cookie-consent__form, form[name="cookie_consent"]'
-            ) !== null;
+            list = Array.from(doc.forms);
         } catch ( ex ) {
+        }
+        for ( const form of list ) {
+            try {
+                if ( attributeOf.call(form, 'name') === 'cookie_consent' ) {
+                    return true;
+                }
+                const classes = String(attributeOf.call(form, 'class') || '')
+                    .split(/\s+/);
+                if ( classes.indexOf('ch-cookie-consent__form') !== -1 ) {
+                    return true;
+                }
+            } catch ( ex ) {
+            }
         }
         return false;
     };
@@ -429,8 +442,23 @@ function consentRRChCookieConsent(allowEmbeds) {
         } catch ( ex ) {
         }
     };
+    let forms = null;
+    let banners = null;
+    try {
+        forms = doc.forms;
+        banners = doc.getElementsByClassName('ch-cookie-consent');
+    } catch ( ex ) {
+    }
+    let seenForms = -1;
+    let seenBanners = -1;
     const pass = ( ) => {
-        recordCategories();
+        const parsed = doc.readyState !== 'loading';
+        if (
+            parsed === false || forms === null || banners === null ||
+            forms.length !== seenForms || banners.length !== seenBanners
+        ) {
+            recordCategories();
+        }
         let standing = 0;
         try {
             standing = doc.querySelectorAll('.ch-cookie-consent').length;
@@ -439,6 +467,10 @@ function consentRRChCookieConsent(allowEmbeds) {
         const settled = standing !== 0 || doc.readyState !== 'loading';
         sweep();
         if ( settled ) { report(); }
+        if ( parsed && forms !== null && banners !== null ) {
+            seenForms = forms.length;
+            seenBanners = banners.length;
+        }
         return 0;
     };
     pass();
