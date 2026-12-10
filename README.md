@@ -2671,7 +2671,7 @@ answer is. Their `set developer_id` is left out: it is CookieYes's own Google
 partner id. The console line counts these as `tags=`.
 
 **Both are a tenant's own setting**, compiled into its `banner.js` or left out.
-Of 20 tenants with a banner, most push consent mode and only a few tell UET
+Of 16 tenants with a banner, 14 push consent mode and 5 tell UET
 (with Clarity's `consentv2`, which theirs sends only on a click);
 factorydirectcraft.com tells UET and not consent mode, and rotowire.com
 neither. Which a tenant has cannot be seen from outside, so both are told on

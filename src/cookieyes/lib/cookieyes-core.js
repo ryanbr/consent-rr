@@ -89,9 +89,9 @@
     with e the functional category and t the advertisement one, into
     window[ckySettings.dataLayerName || "dataLayer"] where that is an array,
     and window.uetq.push("consent", "update", {ad_storage: t}). Each is a
-    tenant's own setting, compiled into its banner.js or left out: of 20
-    tenants with a banner, most push consent mode and only a few tell UET
-    (with Clarity's consentv2 on a click); factorydirectcraft.com tells UET
+    tenant's own setting, compiled into its banner.js or left out: of 16
+    tenants with a banner, 14 push consent mode and 5 tell UET (with
+    Clarity's consentv2 on a click); factorydirectcraft.com tells UET
     and not consent mode, and rotowire.com neither. Which a tenant has cannot
     be seen from outside, so both are told here on every page - on one
     without them, a denied update nothing reads, or one in a window.uetq
