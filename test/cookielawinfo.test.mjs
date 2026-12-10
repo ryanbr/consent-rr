@@ -261,7 +261,7 @@ describe('cookielawinfo, the console line and the list', ( ) => {
     });
 
     it('is pinned at the version the package names', ( ) => {
-        assert.equal(versions.cookielawinfo, '1.0.1');
+        assert.equal(versions.cookielawinfo, '1.0.2');
     });
 
     // One rule by path: every copy is served by the site itself, so there is
@@ -283,5 +283,44 @@ describe('cookielawinfo, the console line and the list', ( ) => {
         assert.match(filtersText, /IT CANNOT BE BLOCKED INSTEAD/);
         assert.match(filtersText, /THEIR BANNER IS NOT ALWAYS THEIRS TO INSERT/);
         assert.match(filtersText, /NOT the hosted CookieYes script/);
+    });
+});
+
+/******************************************************************************/
+
+describe('cookielawinfo, a second copy', ( ) => {
+    it('stands down, writing nothing and watching nothing twice', ( ) => {
+        const w = win({ before: ww => {
+            const Real = ww.MutationObserver;
+            ww.__observers = 0;
+            ww.MutationObserver = function(callback) {
+                ww.__observers += 1;
+                return new Real(callback);
+            };
+        } });
+        const watching = w.__observers;
+        const out = [];
+        w.console.info = line => { out.push(String(line)); };
+        let writes = 0;
+        const desc = Object.getOwnPropertyDescriptor(w.Document.prototype, 'cookie');
+        Object.defineProperty(w.document, 'cookie', {
+            configurable: true,
+            get: ( ) => desc.get.call(w.document),
+            set: value => { writes += 1; desc.set.call(w.document, value); },
+        });
+        w.eval(reject);
+        assert.equal(w.__observers, watching, 'no second watcher');
+        assert.equal(writes, 0);
+        assert.deepEqual(out, [
+            '[consent-rr] cookielawinfo-reject ' + versions.cookielawinfo +
+            ' kept=cookielawinfo-reject ' + versions.cookielawinfo,
+        ]);
+    });
+
+    it('runs where window.cookieLawInfoRR is a page element', ( ) => {
+        const w = win({
+            html: PAGE.replace('</body>', '<div id="cookieLawInfoRR"></div></body>'),
+        });
+        assert.equal(cookies(w).get('viewed_cookie_policy'), 'no');
     });
 });

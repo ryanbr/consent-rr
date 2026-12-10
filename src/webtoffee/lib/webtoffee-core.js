@@ -102,6 +102,26 @@ function consentRRWebToffee(mode) {
     const VERSION = '@@VERSION@@';
     const unblockAll = mode === 'reject-unblock';
 
+    // Once per page. A second copy - their tag printed twice, or a redirect
+    // and a +js() both - would tell cli_consent_update again and put up a
+    // second watcher beside the first, which already watches for the life of
+    // the page. Marked on their own CLI, as the API this puts there; a page
+    // element with id="CLI" carries no mark, so it does not count.
+    let there = null;
+    try {
+        there = w.CLI;
+    } catch ( ex ) {
+    }
+    if ( there !== null && typeof there === 'object' &&
+        there.consentRR !== undefined ) {
+        try {
+            w.console.info('[consent-rr] ' + NAME + ' ' + VERSION +
+                ' kept=' + String(there.consentRR));
+        } catch ( ex ) {
+        }
+        return;
+    }
+
     // Their own defaults for the four consts a page prints above their script.
     const named = (name, fallback) => {
         try {
@@ -734,6 +754,8 @@ function consentRRWebToffee(mode) {
     };
 
     const api = {
+        // What a second copy looks for, to stand down.
+        consentRR: NAME + ' ' + VERSION,
         // Their own settings object, which a page reads off CLI.
         settings: {},
         allowedCategories: allowed(),

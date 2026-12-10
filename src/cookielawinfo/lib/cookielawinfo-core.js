@@ -93,6 +93,24 @@ function consentRRCookieLawInfo() {
     const NAME = 'cookielawinfo-reject';
     const VERSION = '@@VERSION@@';
 
+    // Once per page: a second copy - their tag twice, or a redirect and a
+    // +js() both - would only write the cookie again and put a second watcher
+    // up beside the first, which watches for the life of the page.
+    let there = null;
+    try {
+        there = w.cookieLawInfoRR;
+    } catch ( ex ) {
+    }
+    if ( there !== null && typeof there === 'object' &&
+        typeof there.version === 'string' ) {
+        try {
+            w.console.info('[consent-rr] ' + NAME + ' ' + VERSION +
+                ' kept=' + there.name + ' ' + there.version);
+        } catch ( ex ) {
+        }
+        return;
+    }
+
     // Their own constants.
     const COOKIE = 'viewed_cookie_policy';
     const EXPIRE_DAYS = 365;

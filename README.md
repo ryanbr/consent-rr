@@ -3499,6 +3499,9 @@ calls it with `settings.text` and `settings.border`).
   plugin, so there is nothing an acceptance would release.
 - **Their stylesheet is left alone.** `cli-style.css` styles a bar that is no
   longer there.
+- **Once per page.** A second copy finds `window.cookieLawInfoRR` from the
+  first, says `kept=` and writes nothing - the first one's watcher already
+  covers the whole page.
 
 ## WebToffee GDPR Cookie Consent (the current plugin)
 
@@ -3592,6 +3595,11 @@ Their own `ConsentAction` fires `cli_consent_update` at `document`, carrying
 `{ status, categories: { accepted, rejected } }`. Fired there, with the split
 the refusal actually produced - and in `reject-unblock`, with nothing rejected,
 because that is what the page is being told.
+
+Once per page: a second copy - their tag printed twice, or a redirect and a
+`+js()` both - finds `CLI.consentRR` from the first, says `kept=` and does
+nothing else, rather than telling the page again and putting a second watcher
+up beside the first.
 
 ### Their blocker, after a refusal
 

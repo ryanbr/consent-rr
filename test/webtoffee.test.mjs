@@ -519,7 +519,7 @@ describe('webtoffee, the console line and the lists', ( ) => {
     });
 
     it('is pinned at the version the package names', ( ) => {
-        assert.equal(versions.webtoffee, '1.1.2');
+        assert.equal(versions.webtoffee, '1.1.3');
     });
 
     // One rule by path: the file name is the same under both plugin slugs,
@@ -857,5 +857,49 @@ describe('webtoffee, a cookie table in nn_cookie_ids', ( ) => {
         // A value the page printed is its own.
         const own = win(reject, { consts: 'var CLI_ACCEPT_COOKIE_EXPIRE = 30;' });
         assert.equal(own.CLI_ACCEPT_COOKIE_EXPIRE, 30);
+    });
+});
+
+/******************************************************************************/
+
+// Their tag printed twice, or a redirect and a +js() both: the first copy
+// keeps the page, and the second says so and does nothing else.
+describe('webtoffee, a second copy', ( ) => {
+    const observers = w => {
+        const Real = w.MutationObserver;
+        w.__observers = 0;
+        w.MutationObserver = function(callback) {
+            w.__observers += 1;
+            return new Real(callback);
+        };
+    };
+
+    for ( const [ label, which ] of [ [ 'reject', ( ) => reject ],
+        [ 'reject-unblock', ( ) => unblock ] ] ) {
+        it('stands down under ' + label + ', telling nothing twice', ( ) => {
+            const w = win(which(), { before: observers });
+            const events = w.__events.length;
+            const watching = w.__observers;
+            assert.ok(events >= 1);
+            const out = lines(w);
+            w.eval(which());
+            assert.equal(w.__events.length, events);
+            assert.equal(w.__observers, watching, 'no second watcher');
+            assert.equal(out.length, 1);
+            assert.match(out[0], / kept=webtoffee-reject/);
+        });
+    }
+
+    it('runs where window.CLI is a page element, not this', ( ) => {
+        const w = win(reject, {
+            html: PAGE.replace('</body>', '<div id="CLI"></div></body>'),
+        });
+        assert.equal(w.__events.length, 1);
+        assert.equal(typeof w.CLI.consentRR, 'string');
+    });
+
+    it('runs where window.CLI is an object of theirs', ( ) => {
+        const w = win(reject, { before: ww => { ww.CLI = { settings: {} }; } });
+        assert.equal(w.__events.length, 1);
     });
 });
