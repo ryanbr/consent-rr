@@ -50,6 +50,8 @@ Control**, **Cookiebot**, **Securiti**, **Transcend**, **Usercentrics**,
 | `tarteaucitron-reject-unblock.js` | tarteaucitron, consenting to **video and social** and refusing the rest - their own service types make the cut. A consented embed is started by their own launcher, so the video actually appears; ads, analytics and the rest stay refused. |
 | `cookieyes-reject.js` | CookieYes: their own reject-all in their `cookieyes-consent` record - necessary yes, the other five no - the two events they fire at the document, and the IAB layer their file only stubs answered as a refusal. Their `consentid` is kept, never minted, and their page-view beacon is not sent. |
 | `cookieyes-reject-unblock.js` | CookieYes, for a site that withholds something until a category is on: the same stored refusal, while the page's own scripts are told every category is on and the tags their plugin parked are let go - only the ones they parked. |
+| `cookieyes-wp-reject.js` | CookieYes's WordPress plugin (cookie-law-info 3.x), which serves the same engine out of the plugin with the site's configuration printed into the page: the site's own categories refused in their `cookieyes-consent` record, the cookies the site files under each refused category erased as theirs does, and their event at the document. Their GCM, WP Consent API, video-player and Maps modules stay and are told no. |
+| `cookieyes-wp-reject-unblock.js` | The same stored refusal, while `getCkyConsent` tells the page every category is on - which is what their own video-player and Maps modules free their held scripts on. |
 | `consentmanager-reject.js` | consentmanager.net: their `__cmp` answering a refusal across all eighteen commands, the IAB layer refused as cmpId 31 with `euconsent-v2` written, and their events fired where they fire them - `cmpEvent` at the window, their WordPress bridge at the document. One rule drops better than half a megabyte of delivery. |
 | `consentmanager-reject-unblock.js` | consentmanager.net, for a site that withholds something until a purpose is on: the same stored and sent refusal, while the tags their blocker parked are let go by their own `data-cmp-src` contract. |
 | `cookiez-reject.js` | Cookiez (WordPress): their own refusal in their own record - necessary true, the other four false - carrying the `cookiesHash` their gate checks, without which the record is thrown away and the banner returns. Their WordPress Consent API and Google consent mode bridges go with it; nothing is posted to their REST route. |
@@ -65,6 +67,8 @@ Control**, **Cookiebot**, **Securiti**, **Transcend**, **Usercentrics**,
 | `cookielawinfo-reject.js` | The legacy Cookie Law Info plugin for WordPress (WebToffee's "GDPR Cookie Consent", not the hosted CookieYes script): their decline in their own `viewed_cookie_policy` cookie, their two globals put back because the page calls one from an inline script, and their server-rendered bar taken out - on 1.x the markup is printed by PHP and their own script is what hides it. The smallest resource here, and one rule by path covers every site that self-hosts it. |
 | `webtoffee-reject.js` | WebToffee's current GDPR Cookie Consent plugin - the one with categories, an API and real script blocking, which the legacy resource above does not cover. Their refusal in all three of their records (`viewed_cookie_policy`, `cli_user_preference` and the base64 `CookieLawInfoConsent`), their non-necessary category cookies erased, their whole banner and settings modal taken out, their parked tags left parked, and their `cli_consent_update` fired at the document where theirs fires it. |
 | `webtoffee-reject-unblock.js` | The same stored refusal, for a site that withholds something: the page is told every category is allowed and the tags their blocker parked are freed by their own `data-cli-src` / `data-cli-script-type` contract. |
+| `webtoffee-wcc-reject.js` | WebToffee Cookie Consent 3.x (webtoffee-cookie-consent) - a different plugin from the one above: CookieYes's WordPress engine renamed. The site's own categories refused in their `wt_consent` record at the site's own cookie path, their category cookies erased, `wcc_consent_update` and their dataLayer push fired, and their Google consent mode file told denied. |
+| `webtoffee-wcc-reject-unblock.js` | The same stored refusal - Google consent mode still denied - while `getWccConsent` tells the page every category is on. |
 | `chcookieconsent-reject.js` | ConnectHolland's CookieConsentBundle for Symfony, where the consent is written by their *server*: their script only POSTs the banner's form, and their Twig helper gates trackers at render time. Their own refusal goes straight into their cookies - `Cookie_Consent`, `Cookie_Consent_Key` and `Cookie_Category_<category>` set to `false` - and their server-rendered banner is removed, because their own buttons are `type="button"` and blocking the file leaves a banner that cannot be dismissed. A filter can name the categories to allow - `+js(chcookieconsent-reject, youtube, open_street_map, podigee)` - for a site that puts its videos or its maps behind one. |
 | `osano-reject.js` | Osano: their own default state, which is already a refusal - `ESSENTIAL` accepted, `STORAGE`, `MARKETING`, `PERSONALIZATION` and `ANALYTICS` denied - stored where they store it, with `Osano.cm`, `__tcfapi`, `__gpp` and `__uspapi` answering. |
 | `onetrust-reject-unblock.js` | Stores and sends the same refusal as reject - cookie, TCF and GPP all say no - while telling the page's own scripts - and a tag manager reading its dataLayer - every category is on, and letting every parked tag go. |
@@ -115,6 +119,8 @@ files, not described.
    https://raw.githubusercontent.com/ryanbr/consent-rr/v1.67.10/dist/cookielawinfo-reject.js
    https://raw.githubusercontent.com/ryanbr/consent-rr/v1.67.10/dist/webtoffee-reject.js
    https://raw.githubusercontent.com/ryanbr/consent-rr/v1.67.10/dist/webtoffee-reject-unblock.js
+   https://raw.githubusercontent.com/ryanbr/consent-rr/v1.67.10/dist/webtoffee-wcc-reject.js
+   https://raw.githubusercontent.com/ryanbr/consent-rr/v1.67.10/dist/webtoffee-wcc-reject-unblock.js
    https://raw.githubusercontent.com/ryanbr/consent-rr/v1.67.10/dist/chcookieconsent-reject.js
    https://raw.githubusercontent.com/ryanbr/consent-rr/v1.67.10/dist/inmobi-reject.js
    https://raw.githubusercontent.com/ryanbr/consent-rr/v1.67.10/dist/iubenda-reject.js
@@ -149,6 +155,8 @@ files, not described.
    https://raw.githubusercontent.com/ryanbr/consent-rr/v1.67.10/dist/tarteaucitron-reject-unblock.js
    https://raw.githubusercontent.com/ryanbr/consent-rr/v1.67.10/dist/cookieyes-reject.js
    https://raw.githubusercontent.com/ryanbr/consent-rr/v1.67.10/dist/cookieyes-reject-unblock.js
+   https://raw.githubusercontent.com/ryanbr/consent-rr/v1.67.10/dist/cookieyes-wp-reject.js
+   https://raw.githubusercontent.com/ryanbr/consent-rr/v1.67.10/dist/cookieyes-wp-reject-unblock.js
    https://raw.githubusercontent.com/ryanbr/consent-rr/v1.67.10/dist/consentmanager-reject.js
    https://raw.githubusercontent.com/ryanbr/consent-rr/v1.67.10/dist/consentmanager-reject-unblock.js
    https://raw.githubusercontent.com/ryanbr/consent-rr/v1.67.10/dist/cookiez-reject.js
@@ -3419,6 +3427,79 @@ Three ship with the plugin, and none needs replacing:
 - **Their geo-IP gate is ignored.** `Cli_Data.geoIP` and `eu_countries` decide
   whether their banner shows at all; with no banner there is nothing to gate,
   and the refusal is stored either way.
+
+### One engine, two WordPress plugins
+
+```
+/cookie-law-info/lite/frontend/js/script.min.js$script,redirect=cookieyes-wp-reject.js
+/cookie-law-info/lite/frontend/js/script.js$script,redirect=cookieyes-wp-reject.js
+/webtoffee-cookie-consent/lite/frontend/js/script.min.js$script,redirect=webtoffee-wcc-reject.js
+/webtoffee-cookie-consent/lite/frontend/js/script.js$script,redirect=webtoffee-wcc-reject.js
+```
+
+CookieYes's WordPress plugin (cookie-law-info 3.x) and WebToffee Cookie
+Consent 3.x run the same script with the identifiers renamed - `_cky` to `_wcc`,
+the same reject loop, the same comma-separated record, the same runtime
+blocker. Measured against CookieYes 3.0.0, 3.2.0, 3.4.0 and 3.6.0 from the
+wordpress.org repository and WebToffee 3.5.6 as a live site serves it, and
+checked by booting their own `script.min.js` on a page this had written for:
+it reads the record back as refused, with the visitor's action done.
+
+**The configuration is the page's**, unlike the hosted CookieYes script. WordPress
+prints it with `wp_localize_script` just ahead of the file being replaced, so the
+site's own categories, its law, its expiry and the cookies it files under each
+category are all read rather than assumed. On Chromium, where a `$redirect=` to
+a user resource cannot work, the scriptlet - `##+js(cookieyes-wp-reject)` or
+`##+js(webtoffee-wcc-reject)` - waits for that configuration and does nothing
+on a page without it.
+
+Where the two differ, each is written as theirs writes it:
+
+| | CookieYes | WebToffee |
+| --- | --- | --- |
+| record | `cookieyes-consent` at `/` | `wt_consent` at the site's own folder, with a `cookie_path` pair their reader checks - a record from another path reads as none |
+| law | `_bannerConfig.settings.applicableLaw` | `_bannerConfig` keyed `GDPR` and `CCPA`; theirs asks a geo endpoint when there are two, and GDPR is taken here |
+| consent under a CCPA opt-out | `yes` | `no` |
+| expiry | `_expiry` | `consentExpiry` of the law |
+| event | `cookieyes_consent_update` `{accepted, rejected}` | `wcc_consent_update` `{status, categories, currentLaw}`, and `wcc_cookie_consent_update` pushed to `dataLayer` |
+
+**The refusal is their own GDPR reject**: `isNecessary` yes, every other
+category no, action yes. Under CCPA WebToffee's own reject writes the same;
+CookieYes's CCPA banner has no reject, and its opt-out leaves a category that
+sells nothing at yes - here it is no, the stricter of the two.
+
+**Their category cookies are erased**, as their init does on every load for
+each category not at yes: each `cookieID` the site filed under a refused
+category, at the domain it was filed under and host-only - with WebToffee's `*`
+read as theirs reads it. Theirs expires it at their cookie path alone, which on
+a WebToffee site in a folder is the folder, where no tag's cookie is; `/` is
+done as well.
+
+**Google consent mode is their separate `gcm.min.js`, and it stays.** It reads
+the record. WebToffee's also waits for `_wccBannerVisible`, which theirs fires
+on every load - and told the banner was *not* visible, it grants every category,
+because that means the visitor was outside the banner's regions. So it is fired
+here as visible, at the body and bubbling as theirs is, and their GCM, run
+against this with a site default of granted, sends Google a denied update.
+
+**The events carry the record in both modes.** `reject-unblock` tells the page's
+own scripts every category is on through the getter - CookieYes's video-player
+and WP Go Maps modules hold their scripts as `type="text/plain"` and free them
+on `getCkyConsent` - but WebToffee's GCM turns a `wcc_consent_update` into a
+Google consent update, so an event saying yes would be a consent signal sent on.
+
+**Their blocker is runtime only** and lives in the replaced file; nothing else
+is parked in the markup, and uBlock Origin is what blocks. CookieYes 3.6 skips
+itself where `window.cookieyes._ckyStore` is already set, so where their file
+runs anyway it stands down rather than raising a second banner.
+
+Not done: no banner (theirs is an inert template built only by the replaced
+file), no consent log, no geo lookup, and no `consentid` minted - one already
+stored is kept.
+
+```
+[consent-rr] webtoffee-wcc-reject 1.1.0 law=gdpr categories=necessary config=page cookie=written path=/blog/ consentid=none erased=1 events=1 gpc=unset banner=none log=none
+```
 
 ## ConnectHolland CookieConsentBundle (Symfony)
 

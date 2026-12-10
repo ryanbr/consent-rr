@@ -507,6 +507,29 @@ const FIXTURES = [
         sameAs: 'webtoffee-reject.js',
     },
     {
+        resource: 'webtoffee-wcc-reject.js',
+        cmp: 'WebToffee Cookie Consent 3.x',
+        page: '<html lang="en"><head>' +
+            '<script src="https://example.com/wp-content/plugins/webtoffee-cookie-consent/lite/frontend/js/script.min.js?ver=3.5.6"></' + 'script>' +
+            '</head><body><p>x</p></body></html>',
+        drive: w => {
+            w.eval('window._wccConfig = { _lawSelected: [ "GDPR" ],' +
+                ' _publicURL: "https://example.com", _ssl: true,' +
+                ' _categories: [' +
+                ' { slug: "necessary", isNecessary: true, cookies: [] },' +
+                ' { slug: "analytics", isNecessary: false,' +
+                ' cookies: [ { cookieID: "_ga_*", domain: "example.com" } ] },' +
+                ' { slug: "advertisement", isNecessary: false, cookies: [] } ],' +
+                ' _bannerConfig: { GDPR: { settings: { applicableLaw: "gdpr",' +
+                ' consentExpiry: 365 } } }, _providersToBlock: [] };');
+        },
+    },
+    {
+        resource: 'webtoffee-wcc-reject-unblock.js',
+        cmp: 'WebToffee Cookie Consent 3.x',
+        sameAs: 'webtoffee-wcc-reject.js',
+    },
+    {
         resource: 'cookiez-reject.js',
         cmp: 'Cookiez',
         page: '<html lang="de"><head>' +
@@ -551,6 +574,29 @@ const FIXTURES = [
             '</head><body>' +
             '<script id="theirs" type="text/plain" data-cookieyes="cookieyes-analytics" src="https://a.example/a.js"></' + 'script>' +
             '<p>x</p></body></html>',
+    },
+    {
+        resource: 'cookieyes-wp-reject.js',
+        cmp: 'CookieYes WordPress plugin',
+        page: '<html lang="en"><head>' +
+            '<script src="https://example.com/wp-content/plugins/cookie-law-info/lite/frontend/js/script.min.js?ver=3.6.0"></' + 'script>' +
+            '</head><body><p>x</p></body></html>',
+        drive: w => {
+            w.eval('window._ckyConfig = { _expiry: 365, _rootDomain: "",' +
+                ' _categories: [' +
+                ' { slug: "necessary", isNecessary: true, cookies: [] },' +
+                ' { slug: "functional", isNecessary: false, cookies: [] },' +
+                ' { slug: "analytics", isNecessary: false,' +
+                ' cookies: [ { cookieID: "_ga", domain: "example.com" } ] },' +
+                ' { slug: "advertisement", isNecessary: false, cookies: [] } ],' +
+                ' _bannerConfig: { settings: { applicableLaw: "gdpr" } },' +
+                ' _language: "en", _providersToBlock: [] };');
+        },
+    },
+    {
+        resource: 'cookieyes-wp-reject-unblock.js',
+        cmp: 'CookieYes WordPress plugin',
+        sameAs: 'cookieyes-wp-reject.js',
     },
     {
         resource: 'tarteaucitron-reject.js',

@@ -120,6 +120,18 @@
       "url": "https://cdn-cookieyes.com/client_data/e5ee5d26e0341217ffb7eccd/banner.js"
     },
     {
+      "family": "cookieyes",
+      "rule": "/cookie-law-info/lite/frontend/js/script.min.js$script,redirect=cookieyes-wp-reject.js",
+      "url": "wp-content/plugins/cookie-law-info/lite/frontend/js/script.min.js",
+      "local": true
+    },
+    {
+      "family": "cookieyes",
+      "rule": "/cookie-law-info/lite/frontend/js/script.js$script,redirect=cookieyes-wp-reject.js",
+      "url": "wp-content/plugins/cookie-law-info/lite/frontend/js/script.js",
+      "local": true
+    },
+    {
       "family": "cookiez",
       "rule": "/plugins/cookiez*/assets/build/banner.js$script,redirect=cookiez-reject.js",
       "url": "wp-content/plugins/cookiez/assets/build/banner.js",
@@ -251,6 +263,18 @@
       "family": "webtoffee",
       "rule": "/public/js/cookie-law-info-public.js$script,redirect=webtoffee-reject.js",
       "url": "wp-content/plugins/cookie-law-info/legacy/public/js/cookie-law-info-public.js",
+      "local": true
+    },
+    {
+      "family": "webtoffee",
+      "rule": "/webtoffee-cookie-consent/lite/frontend/js/script.min.js$script,redirect=webtoffee-wcc-reject.js",
+      "url": "wp-content/plugins/webtoffee-cookie-consent/lite/frontend/js/script.min.js",
+      "local": true
+    },
+    {
+      "family": "webtoffee",
+      "rule": "/webtoffee-cookie-consent/lite/frontend/js/script.js$script,redirect=webtoffee-wcc-reject.js",
+      "url": "wp-content/plugins/webtoffee-cookie-consent/lite/frontend/js/script.js",
       "local": true
     },
     {

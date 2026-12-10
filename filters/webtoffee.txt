@@ -124,3 +124,29 @@
 ! their admin-ajax endpoint is deliberately not blocked - it is WordPress's own
 ! and carries everything else on the site.
 ! -----------------------------------------------------------------------------
+
+! -----------------------------------------------------------------------------
+! WEBTOFFEE COOKIE CONSENT 3.x, webtoffee-cookie-consent - a different plugin
+! from the one above, and not their code at all: CookieYes's WordPress engine
+! with its identifiers renamed _cky to _wcc. Measured on 3.5.6 as a live site
+! serves it. The site's configuration is printed into the page as _wccConfig,
+! so the refusal is over the site's own categories, in their wt_consent record
+! at the site's own cookie path - with the cookie_path pair their reader
+! checks, a record from another path being read as none at all.
+!
+! Their gcm.min.js is left running and is told denied: it reads the record,
+! and _wccBannerVisible is fired as visible, because theirs grants EVERY
+! category when told the banner was not shown.
+!
+! On Chromium:
+!
+!   ##+js(webtoffee-wcc-reject)
+!
+! To see it work:
+!
+!   [consent-rr] webtoffee-wcc-reject 1.1.0 law=gdpr categories=necessary
+!                config=page cookie=written path=/ consentid=none erased=0
+!                events=1 gpc=unset banner=none log=none
+! -----------------------------------------------------------------------------
+/webtoffee-cookie-consent/lite/frontend/js/script.min.js$script,redirect=webtoffee-wcc-reject.js
+/webtoffee-cookie-consent/lite/frontend/js/script.js$script,redirect=webtoffee-wcc-reject.js

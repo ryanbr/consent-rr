@@ -56,6 +56,8 @@ describe('resources file', ( ) => {
                 'cookiescript-reject.js',
                 'cookieyes-reject-unblock.js',
                 'cookieyes-reject.js',
+                'cookieyes-wp-reject-unblock.js',
+                'cookieyes-wp-reject.js',
                 'cookiez-reject-unblock.js',
                 'cookiez-reject.js',
                 'didomi-accept.js',
@@ -83,6 +85,8 @@ describe('resources file', ( ) => {
                 'usercentrics-reject.js',
                 'webtoffee-reject-unblock.js',
                 'webtoffee-reject.js',
+                'webtoffee-wcc-reject-unblock.js',
+                'webtoffee-wcc-reject.js',
                 'zdconsent-accept.js',
                 'zdconsent-reject.js',
             ]

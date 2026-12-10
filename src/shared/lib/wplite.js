@@ -1,0 +1,557 @@
+/*******************************************************************************
+
+    consent-rr - cookie-consent resource replacements for uBlock Origin
+    Copyright (C) 2026-present ryanbr
+    SPDX-License-Identifier: GPL-3.0-or-later
+
+    Home: https://github.com/ryanbr/consent-rr
+
+    ONE ENGINE, TWO PLUGINS. CookieYes's WordPress plugin (cookie-law-info
+    3.x, lite/frontend/js/script.min.js) and WebToffee Cookie Consent 3.x
+    (webtoffee-cookie-consent, the same path) run the same script with the
+    identifiers renamed - _ckyAcceptCookies and _wccAcceptReject, the same
+    reject loop, the same comma-separated record, the same runtime blocker.
+    Measured against CookieYes 3.0.0, 3.2.0, 3.4.0 and 3.6.0 from the
+    wordpress.org repository, and WebToffee 3.5.6 as served by a live site.
+
+    UNLIKE THEIR HOSTED SCRIPT, THE CONFIGURATION IS THE PAGE'S. WordPress
+    prints it with wp_localize_script, as an inline script just ahead of the
+    file being replaced -
+
+        var _ckyConfig = {"_categories":[...],"_bannerConfig":{...},...};
+
+    - so the site's own categories, its own law, its expiry and the cookies
+    it files under each category are all readable here. Nothing is assumed
+    where the page says it.
+
+    WHERE THE TWO DIFFER, and every one of them is written as theirs writes it:
+
+                     CookieYes                  WebToffee
+      record         cookieyes-consent, at /    wt_consent, at the site's
+                                                own path, with a cookie_path
+                                                pair their reader checks: a
+                                                record from another path is
+                                                read as no record at all
+      keys           consentid consent action   consent action <slugs>
+                     <slugs>                    cookie_path consentid
+                                                consent_time
+      law            _bannerConfig.settings.    _bannerConfig keyed GDPR and
+                     applicableLaw              CCPA; theirs asks a geo
+                                                endpoint when there are two
+      consent under  yes - the opt-out box is   no - the same box writes
+      a CCPA opt-out checked                    the opposite token
+      expiry         _expiry                    _bannerConfig[law].settings
+                                                .consentExpiry
+      secure         never                      when _ssl is set
+      event          cookieyes_consent_update   wcc_consent_update, with
+                     {accepted, rejected}       {status, categories,
+                                                currentLaw}, and a dataLayer
+                                                push of
+                                                wcc_cookie_consent_update
+
+    THE REFUSAL is their own GDPR reject on every category: isNecessary yes,
+    everything else no, action yes. Under CCPA WebToffee's own reject writes
+    exactly that too; CookieYes's CCPA banner has no reject, and its opt-out
+    leaves a category that sells nothing at yes - here it is no, the stricter
+    of the two, and it reads as refused under either law.
+
+    THEIR CATEGORY COOKIES ARE ERASED, as their init does on every load for
+    each category not at yes: each cookieID in a refused category, at the
+    domain the site filed it under and host-only. WebToffee's cookieID may
+    carry a *, which theirs turns into .* - so does this. Theirs expires it
+    at their cookie path alone, which on a WebToffee site in a folder is
+    that folder, where no tag's cookie is; / is done as well.
+
+    GOOGLE CONSENT MODE IS THEIR SEPARATE gcm.min.js, and it stays: it reads
+    the record. WebToffee's also listens for _wccBannerVisible, which theirs
+    fires on every load - and a bannerVisibility of FALSE there means the
+    visitor was outside the banner's regions, so it grants every category.
+    It is fired here with true, so it reads the record and denies; without
+    it, a region whose default the site set to granted would never be told
+    otherwise.
+
+    THE EVENTS CARRY THE RECORD in both modes. reject-unblock tells the
+    page's own scripts every category is on, through the getter - their
+    video-player and Maps modules release themselves through it - but
+    WebToffee's GCM module turns a wcc_consent_update into a Google consent
+    update, so the event saying yes would be a consent signal sent on.
+
+    THEIR BLOCKER IS RUNTIME ONLY, and it is in the replaced file: an
+    observer and a patched document.createElement that park a script whose
+    src is on the site's provider list. Nothing of it runs here, and uBlock
+    Origin is what blocks. Neither plugin parks a script in the markup,
+    except CookieYes's own video-player and WP Go Maps modules, which hold
+    their scripts as type="text/plain" and free them on getCkyConsent - so
+    reject leaves them held and reject-unblock lets theirs free them.
+
+    CookieYes 3.6 skips itself where window.cookieyes._ckyStore is already
+    set, so where their file runs anyway - the scriptlet without the
+    redirect - it stands down rather than raising a second banner.
+
+    NOT DONE HERE: no banner (theirs is an inert template in the page, built
+    only by the replaced file), no consent log (theirs posts to the site's
+    own REST route after a choice), no geo lookup (WebToffee's asks the
+    site's REST route which law applies), no consentid minted - one already
+    stored is kept.
+
+*/
+
+// @include present.js
+
+function consentRRWpLite(product, mode) {
+    const w = window;
+    const doc = w.document;
+    // Substituted from package.json by tools/build.mjs.
+    const VERSION = '@@VERSION@@';
+    const cky = product === 'cookieyes';
+    const P = cky ? {
+        family: 'cookieyes-wp',
+        config: '_ckyConfig',
+        ns: 'cookieyes',
+        prefix: '_cky',
+        cookie: 'cookieyes-consent',
+        update: 'cookieyes_consent_update',
+        getter: 'getCkyConsent',
+        revisit: 'revisitCkyConsent',
+        lawKey: 'activeLaw',
+        // Their six, the categories a fresh install creates.
+        defaults: [
+            'necessary', 'functional', 'analytics', 'performance',
+            'advertisement', 'other',
+        ],
+    } : {
+        family: 'webtoffee-wcc',
+        config: '_wccConfig',
+        ns: 'webtoffee',
+        prefix: '_wcc',
+        cookie: 'wt_consent',
+        update: 'wcc_consent_update',
+        getter: 'getWccConsent',
+        revisit: 'revisitWccConsent',
+        lawKey: 'currentLaw',
+        // The six their gcm.min.js names.
+        defaults: [
+            'necessary', 'functional', 'analytics', 'performance',
+            'advertisement', 'others',
+        ],
+    };
+    const NAME = P.family + '-' + mode;
+    // reject-unblock stores and sends the same refusal, and tells the page's
+    // own scripts every category is on.
+    const reviveAll = mode === 'reject-unblock';
+
+    const isObj = v => typeof v === 'object' && v !== null;
+    const noopfn = function() {
+    }.bind();
+
+    const readCookie = name => {
+        const prefix = name + '=';
+        for ( const pair of String(doc.cookie || '').split(';') ) {
+            let text = pair;
+            while ( text.charAt(0) === ' ' ) { text = text.substring(1); }
+            if ( text.indexOf(prefix) === 0 ) {
+                try {
+                    return decodeURIComponent(text.substring(prefix.length));
+                } catch ( ex ) {
+                    return text.substring(prefix.length);
+                }
+            }
+        }
+        return '';
+    };
+
+    const cookieNames = ( ) => {
+        const out = [];
+        for ( const pair of String(doc.cookie || '').split(';') ) {
+            const at = pair.indexOf('=');
+            const name = (at === -1 ? pair : pair.slice(0, at)).trim();
+            if ( name !== '' && out.includes(name) === false ) { out.push(name); }
+        }
+        return out;
+    };
+
+    // Their pairs: comma separated, key and value either side of a colon.
+    const parse = text => {
+        const out = {};
+        for ( const pair of String(text || '').split(',') ) {
+            const at = pair.indexOf(':');
+            if ( at === -1 ) { continue; }
+            out[pair.slice(0, at).trim()] = pair.slice(at + 1).trim();
+        }
+        return out;
+    };
+
+    const start = (found, value) => {
+        const standing = isObj(w[P.ns]) ? w[P.ns] : null;
+        if ( standing !== null && standing.consentRR !== undefined ) { return; }
+
+        let cfg = isObj(value) ? value : null;
+        if ( cfg === null ) {
+            try {
+                if ( isObj(w[P.config]) ) { cfg = w[P.config]; }
+            } catch ( ex ) {
+            }
+        }
+        const conf = cfg !== null ? cfg : {};
+        const banner = isObj(conf._bannerConfig) ? conf._bannerConfig : {};
+
+        /**********************************************************************/
+
+        // The site's own categories, in the site's own order.
+        const cats = [];
+        if ( Array.isArray(conf._categories) ) {
+            for ( const entry of conf._categories ) {
+                if ( isObj(entry) === false ) { continue; }
+                if ( typeof entry.slug !== 'string' || entry.slug === '' ) {
+                    continue;
+                }
+                if ( cats.some(c => c.slug === entry.slug) ) { continue; }
+                cats.push({
+                    slug: entry.slug,
+                    necessary: entry.isNecessary === true,
+                    cookies: Array.isArray(entry.cookies) ? entry.cookies : [],
+                });
+            }
+        }
+        const fromPage = cats.length !== 0;
+        if ( fromPage === false ) {
+            for ( const slug of P.defaults ) {
+                cats.push({
+                    slug: slug, necessary: slug === 'necessary', cookies: [],
+                });
+            }
+        }
+
+        // The law. CookieYes keeps one; WebToffee keys its banners by law
+        // and asks a geo endpoint when it has two, which is not done here:
+        // GDPR where the site has it, its refusal being the plain one.
+        let lawKey = 'GDPR';
+        let law = 'gdpr';
+        let settings = {};
+        if ( cky ) {
+            settings = isObj(banner.settings) ? banner.settings : {};
+            law = String(settings.applicableLaw || '').toLowerCase() === 'ccpa'
+                ? 'ccpa'
+                : 'gdpr';
+        } else {
+            const keys = Object.keys(banner).filter(k => isObj(banner[k]));
+            const selected = Array.isArray(conf._lawSelected)
+                ? String(conf._lawSelected[0] || '')
+                : '';
+            if ( keys.includes('GDPR') ) {
+                lawKey = 'GDPR';
+            } else if ( keys.includes(selected) ) {
+                lawKey = selected;
+            } else if ( keys.length !== 0 ) {
+                lawKey = keys[0];
+            }
+            const forLaw = isObj(banner[lawKey]) ? banner[lawKey] : {};
+            settings = isObj(forLaw.settings) ? forLaw.settings : {};
+            law = String(settings.applicableLaw || lawKey).toLowerCase();
+        }
+
+        // Under CCPA CookieYes writes consent yes for an opt-out, WebToffee
+        // no. Under GDPR both write no.
+        const consentToken = cky && law === 'ccpa' ? 'yes' : 'no';
+
+        let days = Number(cky ? conf._expiry : settings.consentExpiry);
+        if ( Number.isFinite(days) === false || days <= 0 ) { days = 365; }
+
+        // WebToffee's path: / where consent is shared, otherwise the site's
+        // own folder when the page is under it - their _cookiePath.
+        let path = '/';
+        if ( cky === false && conf._enableConsentSharing !== true ) {
+            try {
+                if ( conf._publicURL ) {
+                    const pub = new URL(String(conf._publicURL), w.location.href)
+                        .pathname.replace(/\/+$/, '');
+                    if (
+                        pub !== '' && pub !== '/' &&
+                        String(w.location.pathname).indexOf(pub) === 0
+                    ) {
+                        path = pub + '/';
+                    }
+                }
+            } catch ( ex ) {
+            }
+        }
+
+        const https = String(w.location.protocol) === 'https:';
+        const secure = cky === false && Boolean(conf._ssl) && https;
+
+        /**********************************************************************/
+
+        const stored = parse(readCookie(P.cookie));
+        // Theirs mints one on a first choice. One made here would be an id
+        // of this repo's making in a site's consent log, so one already
+        // stored is kept and nothing new is made.
+        const consentId = typeof stored.consentid === 'string'
+            ? stored.consentid
+            : '';
+
+        // The record, as a Map in their key order.
+        const record = new Map();
+        if ( cky ) {
+            record.set('consentid', consentId);
+            record.set('consent', consentToken);
+            record.set('action', 'yes');
+            for ( const c of cats ) {
+                record.set(c.slug, c.necessary ? 'yes' : 'no');
+            }
+        } else {
+            record.set('consent', consentToken);
+            record.set('action', 'yes');
+            for ( const c of cats ) {
+                record.set(c.slug, c.necessary ? 'yes' : 'no');
+            }
+            record.set('cookie_path', path);
+            record.set('consentid', consentId);
+            record.set('consent_time', String(Date.now()));
+        }
+        const compose = ( ) => Array.from(record,
+            entry => entry[0] + ':' + entry[1]).join(',');
+
+        // Every domain a stored yes could be sitting under, and host-only:
+        // their _rootDomain is the site's setting, but a record from before
+        // it changed, or from the other reader's side of a duplicate, could
+        // shadow a refusal written to one scope alone.
+        const scopes = ( ) => {
+            const out = [ '' ];
+            const host = String(w.location.hostname || '');
+            if ( /^[0-9.]+$/.test(host) || host.indexOf('.') === -1 ) {
+                return out;
+            }
+            const labels = host.split('.');
+            for ( let at = 0; at < labels.length - 1; at += 1 ) {
+                out.push(labels.slice(at).join('.'));
+            }
+            return out;
+        };
+
+        let wrote = 0;
+        const text = compose();
+        const expires = new Date(Date.now() + days * 86400000).toUTCString();
+        for ( const domain of scopes() ) {
+            try {
+                doc.cookie = P.cookie + '=' + text +
+                    '; expires=' + expires +
+                    '; path=' + path +
+                    (domain !== '' ? '; domain=' + domain : '') +
+                    '; SameSite=Strict' +
+                    (secure ? '; secure' : '');
+                wrote += 1;
+            } catch ( ex ) {
+            }
+        }
+
+        /**********************************************************************/
+
+        // Their _ckyRemoveDeadCookies: each listed cookie of a category not
+        // at yes, at the domain it is filed under and host-only, expired.
+        // Theirs expires it at their cookie path alone, which under
+        // WebToffee is the site's folder - and a tag sets its cookie at /,
+        // so on a site in a folder theirs erases nothing. / is done too.
+        const paths = path === '/' ? [ '/' ] : [ path, '/' ];
+        let erased = 0;
+        const erase = ( ) => {
+            const present = cookieNames();
+            for ( const c of cats ) {
+                if ( record.get(c.slug) === 'yes' ) { continue; }
+                for ( const listed of c.cookies ) {
+                    if ( isObj(listed) === false ) { continue; }
+                    const id = String(listed.cookieID || '');
+                    if ( id === '' ) { continue; }
+                    let match = name => name === id;
+                    if ( cky === false && id.includes('*') ) {
+                        try {
+                            const re = new RegExp(
+                                '^' + id.replace('*', '.*') + '$'
+                            );
+                            match = name => name === id || re.test(name);
+                        } catch ( ex ) {
+                        }
+                    }
+                    for ( const name of present ) {
+                        if ( name === P.cookie || match(name) === false ) {
+                            continue;
+                        }
+                        const domains = [ String(listed.domain || ''), '' ];
+                        for ( const at of paths ) {
+                            for ( const domain of domains ) {
+                                try {
+                                    doc.cookie = name + '=' +
+                                        '; expires=Thu, 01 Jan 1970 00:00:00 GMT' +
+                                        '; path=' + at +
+                                        (domain !== '' ? '; domain=' + domain : '');
+                                } catch ( ex ) {
+                                }
+                            }
+                        }
+                        if ( cookieNames().includes(name) === false ) {
+                            erased += 1;
+                        }
+                    }
+                }
+            }
+        };
+
+        /**********************************************************************/
+
+        const accepted = cats.filter(c => record.get(c.slug) === 'yes')
+            .map(c => c.slug);
+        const rejected = cats.filter(c => record.get(c.slug) !== 'yes')
+            .map(c => c.slug);
+
+        // What the getter answers: the record, or every category on for
+        // reject-unblock.
+        const reported = slug => reviveAll || record.get(slug) === 'yes';
+
+        let gpc = false;
+        try {
+            gpc = w.navigator.globalPrivacyControl === true;
+        } catch ( ex ) {
+        }
+
+        const consentState = ( ) => {
+            const categories = {};
+            for ( const c of cats ) { categories[c.slug] = reported(c.slug); }
+            const out = {};
+            out[P.lawKey] = law;
+            out.categories = categories;
+            out.isUserActionCompleted = true;
+            out.consentID = consentId;
+            out.languageCode = typeof conf._language === 'string'
+                ? conf._language
+                : '';
+            return out;
+        };
+
+        // Their object, and the store their own modules read - the page's
+        // configuration, as theirs keeps it.
+        const out = standing !== null ? standing : {};
+        out.consentRR = { name: NAME, version: VERSION, mode: mode };
+        out[P.prefix + 'Store'] = cfg !== null ? cfg : {
+            _categories: cats.map(c => ({
+                slug: c.slug, isNecessary: c.necessary, cookies: [],
+            })),
+            _providersToBlock: [],
+            _bannerConfig: {},
+        };
+        out[P.prefix + 'ConsentStore'] = record;
+        out[P.prefix + 'GetFromStore'] = key => {
+            const v = record.get(String(key));
+            return typeof v === 'string' ? v : '';
+        };
+        out[P.prefix + 'SetInStore'] = (key, v) => {
+            // The decision is this resource's: a page cannot argue a refused
+            // category into a yes, nor the answer back to unanswered.
+            const name = String(key);
+            if ( cats.some(c => c.slug === name) ) { return; }
+            if ( name === 'consent' || name === 'action' ) { return; }
+            record.set(name, String(v));
+        };
+        out[P.prefix + 'GetCookie'] = name => {
+            const v = readCookie(String(name));
+            return v !== '' ? v : null;
+        };
+        out[P.prefix + 'GetCookieMap'] = ( ) => {
+            const map = {};
+            for ( const name of cookieNames() ) { map[name] = readCookie(name); }
+            return map;
+        };
+        out[P.prefix + 'SetCookie'] = noopfn;
+        if ( cky === false ) {
+            out._wccIsConsentGrantedForCategory = slug =>
+                Boolean(slug) && reported(String(slug));
+        }
+        try {
+            w[P.ns] = out;
+            w[P.getter] = consentState;
+            w[P.revisit] = noopfn;
+        } catch ( ex ) {
+        }
+
+        /**********************************************************************/
+
+        let events = 0;
+        const fire = (target, name, detail, init) => {
+            try {
+                const options = isObj(init) ? init : {};
+                options.detail = detail;
+                target.dispatchEvent(new w.CustomEvent(name, options));
+                events += 1;
+            } catch ( ex ) {
+            }
+        };
+        const push = entry => {
+            try {
+                if ( isObj(w.dataLayer) && typeof w.dataLayer.push === 'function' ) {
+                    w.dataLayer.push(entry);
+                }
+            } catch ( ex ) {
+            }
+        };
+
+        // At their time: their init runs on DOMContentLoaded, or at once
+        // where the document is past loading.
+        const ready = ( ) => {
+            erase();
+            const split = { accepted: accepted.slice(), rejected: rejected.slice() };
+            if ( cky ) {
+                fire(doc, P.update, split);
+            } else {
+                if ( conf._customEvents ) {
+                    push({ event: 'cookie_consent_updated' });
+                }
+                fire(doc, P.update, {
+                    status: 'reject',
+                    categories: split,
+                    currentLaw: lawKey,
+                });
+                push({
+                    event: 'wcc_cookie_consent_update',
+                    cookie_consent_status: 'reject',
+                    cookie_consent_categories: {
+                        accepted: accepted.slice(),
+                        rejected: rejected.slice(),
+                    },
+                });
+                // Theirs: at the body, bubbling, a turn later. Visible, so
+                // their GCM reads the record rather than granting all.
+                setTimeout(( ) => {
+                    const at = doc.body || doc.documentElement;
+                    fire(at, '_wccBannerVisible', {
+                        bannerVisibility: true,
+                        currentLaw: lawKey,
+                    }, { bubbles: true, cancelable: true, composed: false });
+                }, 0);
+            }
+            if ( typeof console === 'object' && typeof console.info === 'function' ) {
+                console.info(
+                    '[consent-rr] ' + NAME + ' ' + VERSION +
+                    ' law=' + law +
+                    ' categories=' + cats.filter(c => reported(c.slug))
+                        .map(c => c.slug).join('+') +
+                    ' config=' + (fromPage ? 'page' : 'absent') +
+                    ' cookie=' + (wrote !== 0 ? 'written' : 'refused') +
+                    ' path=' + path +
+                    ' consentid=' + (consentId !== '' ? 'kept' : 'none') +
+                    ' erased=' + erased +
+                    ' events=' + events +
+                    ' gpc=' + (gpc ? 'set' : 'unset') +
+                    ' banner=none log=none'
+                );
+            }
+        };
+
+        // Now as well, for a cookie already in the jar.
+        erase();
+        if ( doc.readyState === 'loading' ) {
+            doc.addEventListener('DOMContentLoaded', ready, { once: true });
+        } else {
+            ready();
+        }
+    };
+
+    consentRRWhenPresent(w, { globals: [ P.config ] }, start);
+}

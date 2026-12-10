@@ -127,3 +127,34 @@
 !                consentid=none freed=0 events=2 tcf=refused banner=none
 !                log=none
 ! -----------------------------------------------------------------------------
+
+! -----------------------------------------------------------------------------
+! THEIR WORDPRESS PLUGIN, cookie-law-info 3.x, which is not the hosted script
+! above: the same engine, served out of the plugin as
+! lite/frontend/js/script.min.js, with the site's configuration printed into
+! the page as _ckyConfig just ahead of it. So the refusal is over the site's
+! OWN categories and law, and the cookies the site files under each refused
+! category are erased, as theirs does on every load. Measured against 3.0.0,
+! 3.2.0, 3.4.0 and 3.6.0 from the wordpress.org repository. script.js is what
+! WordPress serves where SCRIPT_DEBUG is on.
+!
+! Their gcm.js, wca.js (the WP Consent API bridge) and their video-player and
+! WP Go Maps modules are left running: each reads the record or getCkyConsent,
+! and so each is told no.
+!
+! The plugin's legacy mode, 2.x markup under legacy/public/, is the WebToffee
+! list's cookie-law-info-public.js rule.
+!
+! On Chromium, where a $redirect= to a user resource cannot work, the
+! scriptlet waits for _ckyConfig and is safe to put on every site:
+!
+!   ##+js(cookieyes-wp-reject)
+!
+! To see it work:
+!
+!   [consent-rr] cookieyes-wp-reject 1.2.0 law=gdpr categories=necessary
+!                config=page cookie=written path=/ consentid=none erased=1
+!                events=1 gpc=unset banner=none log=none
+! -----------------------------------------------------------------------------
+/cookie-law-info/lite/frontend/js/script.min.js$script,redirect=cookieyes-wp-reject.js
+/cookie-law-info/lite/frontend/js/script.js$script,redirect=cookieyes-wp-reject.js

@@ -1,0 +1,527 @@
+/*******************************************************************************
+
+    consent-rr - cookie-consent resource replacements for uBlock Origin
+    Copyright (C) 2026-present ryanbr
+    SPDX-License-Identifier: GPL-3.0-or-later
+
+    CookieYes's WordPress plugin (cookie-law-info 3.x) and WebToffee Cookie
+    Consent 3.x, which run one engine under two sets of names. Measured
+    against CookieYes 3.0.0 to 3.6.0 from the wordpress.org repository and
+    WebToffee 3.5.6 as a live site serves it; their own script.min.js was
+    booted on a page this resource had written for, and read the record back
+    as refused, and their gcm.min.js turned these events into a denied
+    Google consent update over a site default of granted.
+
+    The configuration in each fixture has the shape their PHP prints with
+    wp_localize_script, cut to what is read.
+
+*/
+
+import { strict as assert } from 'node:assert';
+import { before, describe, it } from 'node:test';
+import {
+    cookies, cookiesInJar, filtersText, loadResources, runDom, settle,
+    versions,
+} from './helpers.mjs';
+
+let res;
+
+before(async ( ) => {
+    res = await loadResources();
+});
+
+const CKY = {
+    _publicURL: 'https://www.example.com',
+    _expiry: 180,
+    _categories: [
+        { slug: 'necessary', isNecessary: true, cookies: [
+            { cookieID: 'wordpress_test_cookie', domain: 'example.com' },
+        ] },
+        { slug: 'functional', isNecessary: false, cookies: [] },
+        { slug: 'analytics', isNecessary: false, cookies: [
+            { cookieID: '_ga', domain: 'example.com' },
+            { cookieID: '_gid*', domain: 'example.com' },
+        ] },
+        // A site's own category, which no default list carries.
+        { slug: 'marketing', isNecessary: false, cookies: [] },
+    ],
+    _rootDomain: '',
+    _bannerConfig: { settings: { applicableLaw: 'gdpr', type: 'box' } },
+    _language: 'en',
+    _providersToBlock: [],
+};
+
+const WCC = {
+    _lawSelected: [ 'GDPR' ],
+    _publicURL: 'https://www.example.com/blog',
+    _ssl: true,
+    _enableConsentSharing: false,
+    _categories: [
+        { slug: 'necessary', isNecessary: true, cookies: [] },
+        { slug: 'analytics', isNecessary: false, cookies: [
+            { cookieID: '_ga_*', domain: '.example.com' },
+        ] },
+        { slug: 'others', isNecessary: false, cookies: [] },
+    ],
+    _bannerConfig: {
+        GDPR: { settings: { applicableLaw: 'gdpr', consentExpiry: 100 } },
+    },
+    _language: 'en',
+    _customEvents: true,
+    _providersToBlock: [],
+};
+
+const config = (name, base, patch) => {
+    const value = JSON.parse(JSON.stringify(base));
+    if ( typeof patch === 'function' ) { patch(value); }
+    return 'var ' + name + ' = ' + JSON.stringify(value) + ';';
+};
+
+// The page's configuration first, as WordPress prints it ahead of the file
+// this replaces, and listeners where a page puts them.
+const boot = (name, options = {}) => {
+    const dom = runDom(
+        res.get(name),
+        options.url || 'https://www.example.com/blog/post',
+        options.html || '<!doctype html><html><head></head><body></body></html>',
+        w => {
+            w.__events = [];
+            for ( const type of [
+                'cookieyes_consent_update', 'wcc_consent_update',
+                '_wccBannerVisible',
+            ] ) {
+                w.document.addEventListener(type, ev => {
+                    w.__events.push({
+                        type,
+                        target: ev.target === w.document
+                            ? 'document'
+                            : ev.target.nodeName,
+                        bubbles: ev.bubbles,
+                        detail: JSON.parse(JSON.stringify(ev.detail)),
+                    });
+                });
+            }
+            w.__said = [];
+            w.console.info = m => { w.__said.push(String(m)); };
+            if ( typeof options.before === 'function' ) { options.before(w); }
+            if ( options.config !== false ) { w.eval(options.config); }
+        }
+    );
+    return dom;
+};
+
+const pairs = text => {
+    const out = [];
+    for ( const pair of String(text || '').split(',') ) {
+        const at = pair.indexOf(':');
+        out.push([ pair.slice(0, at), pair.slice(at + 1) ]);
+    }
+    return out;
+};
+
+describe('cookieyes-wp: their WordPress plugin', ( ) => {
+    const CFG = config('_ckyConfig', CKY);
+
+    it('refuses the site\'s own categories in their record, in their key order', ( ) => {
+        const w = boot('cookieyes-wp-reject.js', { config: CFG }).window;
+        const record = pairs(cookies(w).get('cookieyes-consent'));
+        assert.deepEqual(record.map(p => p[0]), [
+            'consentid', 'consent', 'action',
+            'necessary', 'functional', 'analytics', 'marketing',
+        ]);
+        assert.deepEqual(Object.fromEntries(record), {
+            consentid: '', consent: 'no', action: 'yes',
+            necessary: 'yes', functional: 'no', analytics: 'no',
+            marketing: 'no',
+        });
+    });
+
+    it('writes at /, for the site\'s expiry, without secure', ( ) => {
+        const dom = boot('cookieyes-wp-reject.js', { config: CFG });
+        const jar = cookiesInJar(dom, 'https://www.example.com/blog/post',
+            'cookieyes-consent');
+        assert.ok(jar.length >= 1);
+        for ( const cookie of jar ) {
+            assert.equal(cookie.path, '/');
+            assert.equal(cookie.secure, false);
+            const days = (cookie.expires.getTime() - Date.now()) / 86400000;
+            assert.ok(days > 179 && days <= 180, String(days));
+        }
+    });
+
+    it('answers getCkyConsent with the site\'s categories and law', ( ) => {
+        const w = boot('cookieyes-wp-reject.js', { config: CFG }).window;
+        assert.deepEqual(JSON.parse(JSON.stringify(w.getCkyConsent())), {
+            activeLaw: 'gdpr',
+            categories: {
+                necessary: true, functional: false, analytics: false,
+                marketing: false,
+            },
+            isUserActionCompleted: true,
+            consentID: '',
+            languageCode: 'en',
+        });
+    });
+
+    it('keeps a stored consentid and mints none', ( ) => {
+        const w = boot('cookieyes-wp-reject.js', {
+            config: CFG,
+            before: w => {
+                w.document.cookie = 'cookieyes-consent=consentid:abc123,' +
+                    'consent:yes,action:yes,necessary:yes,analytics:yes; path=/';
+            },
+        }).window;
+        const record = Object.fromEntries(pairs(cookies(w).get('cookieyes-consent')));
+        assert.equal(record.consentid, 'abc123');
+        assert.equal(record.analytics, 'no');
+        assert.equal(w.getCkyConsent().consentID, 'abc123');
+    });
+
+    it('writes consent yes for a CCPA site, their token for an opt-out', ( ) => {
+        const w = boot('cookieyes-wp-reject.js', {
+            config: config('_ckyConfig', CKY, c => {
+                c._bannerConfig.settings.applicableLaw = 'ccpa';
+            }),
+        }).window;
+        const record = Object.fromEntries(pairs(cookies(w).get('cookieyes-consent')));
+        assert.equal(record.consent, 'yes');
+        assert.equal(record.analytics, 'no');
+        assert.equal(w.getCkyConsent().activeLaw, 'ccpa');
+    });
+
+    it('erases the cookies filed under a refused category, not a necessary one', ( ) => {
+        const w = boot('cookieyes-wp-reject.js', {
+            config: CFG,
+            before: w => {
+                w.document.cookie = '_ga=GA1.1; path=/';
+                w.document.cookie = 'wordpress_test_cookie=1; path=/';
+                // Theirs takes a CookieYes cookieID literally.
+                w.document.cookie = '_gidx=1; path=/';
+            },
+        }).window;
+        const jar = cookies(w);
+        assert.equal(jar.has('_ga'), false);
+        assert.equal(jar.get('wordpress_test_cookie'), '1');
+        assert.equal(jar.get('_gidx'), '1');
+    });
+
+    it('overwrites an acceptance stored on the parent domain as well as host-only', ( ) => {
+        const dom = boot('cookieyes-wp-reject.js', {
+            config: CFG,
+            before: w => {
+                w.document.cookie = 'cookieyes-consent=consentid:x,consent:yes,' +
+                    'action:yes,necessary:yes,analytics:yes; path=/; domain=example.com';
+            },
+        });
+        const jar = cookiesInJar(dom, 'https://www.example.com/blog/post',
+            'cookieyes-consent');
+        assert.ok(jar.some(c => c.domain === 'example.com'));
+        for ( const cookie of jar ) {
+            assert.match(cookie.value, /analytics:no/, cookie.domain);
+        }
+    });
+
+    it('counts only what it erased: a cookie at a deeper path is still there', async ( ) => {
+        const w = boot('cookieyes-wp-reject.js', {
+            config: CFG,
+            before: w => {
+                w.document.cookie = '_ga=GA1.1; path=/blog/post';
+            },
+        }).window;
+        await settle(20);
+        assert.equal(cookies(w).get('_ga'), 'GA1.1');
+        assert.ok(w.__said.some(line => / erased=0 /.test(line)), w.__said[0]);
+    });
+
+    it('fires their event at the document, carrying the refusal', async ( ) => {
+        const w = boot('cookieyes-wp-reject.js', { config: CFG }).window;
+        await settle(20);
+        const update = w.__events.filter(e => e.type === 'cookieyes_consent_update');
+        assert.equal(update.length, 1);
+        assert.equal(update[0].target, 'document');
+        assert.deepEqual(update[0].detail, {
+            accepted: [ 'necessary' ],
+            rejected: [ 'functional', 'analytics', 'marketing' ],
+        });
+        assert.equal(w.__events.some(e => e.type === '_wccBannerVisible'), false);
+    });
+
+    it('waits for DOMContentLoaded to fire, as their init does', async ( ) => {
+        const dom = runDom(
+            res.get('cookieyes-wp-reject.js'),
+            'https://www.example.com/',
+            '<!doctype html><html><head></head><body></body></html>',
+            w => {
+                w.eval(CFG);
+                w.__seen = [];
+                w.document.addEventListener('cookieyes_consent_update',
+                    ( ) => { w.__seen.push(w.document.readyState); });
+                Object.defineProperty(w.document, 'readyState', {
+                    configurable: true, get: ( ) => 'loading',
+                });
+            }
+        );
+        const w = dom.window;
+        assert.equal(w.__seen.length, 0);
+        assert.ok(cookies(w).has('cookieyes-consent'));
+        delete w.document.readyState;
+        w.document.dispatchEvent(new w.Event('DOMContentLoaded'));
+        assert.equal(w.__seen.length, 1);
+    });
+
+    it('stands their 3.6 down: window.cookieyes._ckyStore is the page\'s config', ( ) => {
+        const w = boot('cookieyes-wp-reject.js', { config: CFG }).window;
+        assert.equal(w.cookieyes._ckyStore, w._ckyConfig);
+        assert.equal(w.cookieyes.consentRR.name, 'cookieyes-wp-reject');
+    });
+
+    it('will not let the page set a category, consent or action', ( ) => {
+        const w = boot('cookieyes-wp-reject.js', { config: CFG }).window;
+        w.cookieyes._ckySetInStore('analytics', 'yes');
+        w.cookieyes._ckySetInStore('consent', 'yes');
+        w.cookieyes._ckySetInStore('action', '');
+        assert.equal(w.cookieyes._ckyGetFromStore('analytics'), 'no');
+        assert.equal(w.cookieyes._ckyGetFromStore('consent'), 'no');
+        assert.equal(w.cookieyes._ckyGetFromStore('action'), 'yes');
+        assert.equal(w.getCkyConsent().categories.analytics, false);
+    });
+
+    it('reject-unblock answers every category on and stores the same refusal', async ( ) => {
+        const w = boot('cookieyes-wp-reject-unblock.js', { config: CFG }).window;
+        await settle(20);
+        const record = Object.fromEntries(pairs(cookies(w).get('cookieyes-consent')));
+        assert.equal(record.analytics, 'no');
+        assert.equal(record.consent, 'no');
+        assert.deepEqual(Object.values(w.getCkyConsent().categories),
+            [ true, true, true, true ]);
+        // The event is the record, not the answer.
+        const update = w.__events.find(e => e.type === 'cookieyes_consent_update');
+        assert.deepEqual(update.detail.accepted, [ 'necessary' ]);
+    });
+
+    it('frees their video-player module through getCkyConsent, under unblock only', ( ) => {
+        // Their module's own test, from class-video-players.php.
+        const allowed = 'function allowed(c){try{var s=window.getCkyConsent&&' +
+            'window.getCkyConsent();return !!(s&&s.categories&&s.categories[c]);}' +
+            'catch(e){return false;}}';
+        for ( const [ name, want ] of [
+            [ 'cookieyes-wp-reject.js', false ],
+            [ 'cookieyes-wp-reject-unblock.js', true ],
+        ] ) {
+            const w = boot(name, { config: CFG }).window;
+            assert.equal(w.eval('(' + allowed + ')("functional")'), want, name);
+        }
+    });
+});
+
+describe('webtoffee-wcc: WebToffee Cookie Consent 3.x', ( ) => {
+    const CFG = config('_wccConfig', WCC);
+
+    it('writes their record at the site\'s folder, with a cookie_path to match', ( ) => {
+        const dom = boot('webtoffee-wcc-reject.js', { config: CFG });
+        const w = dom.window;
+        const record = pairs(cookies(w).get('wt_consent'));
+        assert.deepEqual(record.map(p => p[0]), [
+            'consent', 'action', 'necessary', 'analytics', 'others',
+            'cookie_path', 'consentid', 'consent_time',
+        ]);
+        const map = Object.fromEntries(record);
+        assert.equal(map.consent, 'no');
+        assert.equal(map.action, 'yes');
+        assert.equal(map.necessary, 'yes');
+        assert.equal(map.analytics, 'no');
+        assert.equal(map.others, 'no');
+        assert.equal(map.cookie_path, '/blog/');
+        assert.ok(Math.abs(Number(map.consent_time) - Date.now()) < 60000);
+        const jar = cookiesInJar(dom, 'https://www.example.com/blog/post',
+            'wt_consent');
+        assert.ok(jar.length >= 1);
+        for ( const cookie of jar ) {
+            assert.equal(cookie.path, '/blog/');
+            assert.equal(cookie.secure, true);
+            const days = (cookie.expires.getTime() - Date.now()) / 86400000;
+            assert.ok(days > 99 && days <= 100, String(days));
+        }
+        // Outside the folder there is no record: their path, not /.
+        assert.equal(cookiesInJar(dom, 'https://www.example.com/shop',
+            'wt_consent').length, 0);
+    });
+
+    it('writes at / where consent is shared across the site', ( ) => {
+        const w = boot('webtoffee-wcc-reject.js', {
+            config: config('_wccConfig', WCC, c => {
+                c._enableConsentSharing = true;
+            }),
+        }).window;
+        const map = Object.fromEntries(pairs(cookies(w).get('wt_consent')));
+        assert.equal(map.cookie_path, '/');
+    });
+
+    it('writes / for a page outside the site\'s folder', ( ) => {
+        const w = boot('webtoffee-wcc-reject.js', {
+            url: 'https://www.example.com/shop/item', config: CFG,
+        }).window;
+        const map = Object.fromEntries(pairs(cookies(w).get('wt_consent')));
+        assert.equal(map.cookie_path, '/');
+    });
+
+    it('takes GDPR where the site has both laws, and their CCPA token is no', async ( ) => {
+        const both = boot('webtoffee-wcc-reject.js', {
+            config: config('_wccConfig', WCC, c => {
+                c._lawSelected = [ 'CCPA' ];
+                c._bannerConfig = {
+                    CCPA: { settings: { applicableLaw: 'ccpa' } },
+                    GDPR: { settings: { applicableLaw: 'gdpr' } },
+                };
+            }),
+        }).window;
+        await settle(20);
+        assert.equal(both.getWccConsent().currentLaw, 'gdpr');
+        const ccpa = boot('webtoffee-wcc-reject.js', {
+            config: config('_wccConfig', WCC, c => {
+                c._lawSelected = [ 'CCPA' ];
+                c._bannerConfig = {
+                    CCPA: { settings: { applicableLaw: 'ccpa' } },
+                };
+            }),
+        }).window;
+        await settle(20);
+        assert.equal(ccpa.getWccConsent().currentLaw, 'ccpa');
+        const map = Object.fromEntries(pairs(cookies(ccpa).get('wt_consent')));
+        assert.equal(map.consent, 'no');
+        assert.equal(map.analytics, 'no');
+        const update = ccpa.__events.find(e => e.type === 'wcc_consent_update');
+        assert.equal(update.detail.currentLaw, 'CCPA');
+    });
+
+    it('erases a refused category\'s wildcard cookie at their path and at /', async ( ) => {
+        const w = boot('webtoffee-wcc-reject.js', {
+            config: CFG,
+            before: w => {
+                // Set by a tag at /, which is where a tag sets one.
+                w.document.cookie = '_ga_ABC123=GS1.1; path=/';
+                w.document.cookie = '_gax=1; path=/';
+            },
+        }).window;
+        await settle(20);
+        const jar = cookies(w);
+        assert.equal(jar.has('_ga_ABC123'), false);
+        assert.equal(jar.get('_gax'), '1');
+        assert.ok(w.__said.some(line => / erased=1 /.test(line)), w.__said[0]);
+    });
+
+    it('fires their wcc_consent_update at the document, and pushes their dataLayer entries', async ( ) => {
+        const w = boot('webtoffee-wcc-reject.js', {
+            config: CFG,
+            before: w => { w.eval('window.dataLayer = [];'); },
+        }).window;
+        await settle(20);
+        const update = w.__events.filter(e => e.type === 'wcc_consent_update');
+        assert.equal(update.length, 1);
+        assert.equal(update[0].target, 'document');
+        assert.deepEqual(update[0].detail, {
+            status: 'reject',
+            categories: {
+                accepted: [ 'necessary' ],
+                rejected: [ 'analytics', 'others' ],
+            },
+            currentLaw: 'GDPR',
+        });
+        const pushed = JSON.parse(JSON.stringify(w.dataLayer));
+        assert.deepEqual(pushed, [
+            { event: 'cookie_consent_updated' },
+            {
+                event: 'wcc_cookie_consent_update',
+                cookie_consent_status: 'reject',
+                cookie_consent_categories: {
+                    accepted: [ 'necessary' ],
+                    rejected: [ 'analytics', 'others' ],
+                },
+            },
+        ]);
+    });
+
+    it('fires _wccBannerVisible at the body, bubbling, as VISIBLE - false grants all in their GCM', async ( ) => {
+        const w = boot('webtoffee-wcc-reject.js', { config: CFG }).window;
+        await settle(10);
+        const seen = w.__events.filter(e => e.type === '_wccBannerVisible');
+        assert.equal(seen.length, 1);
+        assert.equal(seen[0].target, 'BODY');
+        assert.equal(seen[0].bubbles, true);
+        assert.deepEqual(seen[0].detail, {
+            bannerVisibility: true, currentLaw: 'GDPR',
+        });
+    });
+
+    it('reject-unblock answers every category on; the events still carry the refusal', async ( ) => {
+        const w = boot('webtoffee-wcc-reject-unblock.js', { config: CFG }).window;
+        await settle(10);
+        assert.deepEqual(Object.values(w.getWccConsent().categories),
+            [ true, true, true ]);
+        assert.equal(w.webtoffee._wccIsConsentGrantedForCategory('analytics'), true);
+        assert.equal(w.webtoffee._wccIsConsentGrantedForCategory(''), false);
+        const map = Object.fromEntries(pairs(cookies(w).get('wt_consent')));
+        assert.equal(map.analytics, 'no');
+        const update = w.__events.find(e => e.type === 'wcc_consent_update');
+        assert.deepEqual(update.detail.categories.accepted, [ 'necessary' ]);
+    });
+
+    it('reject answers the record through _wccIsConsentGrantedForCategory', ( ) => {
+        const w = boot('webtoffee-wcc-reject.js', { config: CFG }).window;
+        assert.equal(w.webtoffee._wccIsConsentGrantedForCategory('analytics'), false);
+        assert.equal(w.webtoffee._wccIsConsentGrantedForCategory('necessary'), true);
+    });
+});
+
+describe('cookieyes-wp and webtoffee-wcc as a scriptlet', ( ) => {
+    it('waits at document_start for the configuration WordPress prints', ( ) => {
+        for ( const [ name, global, base, cookie ] of [
+            [ 'cookieyes-wp-reject.js', '_ckyConfig', CKY, 'cookieyes-consent' ],
+            [ 'webtoffee-wcc-reject.js', '_wccConfig', WCC, 'wt_consent' ],
+        ] ) {
+            const dom = boot(name, { config: false });
+            const w = dom.window;
+            assert.equal(cookies(w).has(cookie), false, name);
+            // Their inline script, after the resource.
+            w.eval(config(global, base));
+            assert.ok(cookies(w).has(cookie), name);
+            // The site's own categories, so it read what was assigned.
+            const record = Object.fromEntries(pairs(cookies(w).get(cookie)));
+            assert.equal(record.analytics, 'no', name);
+            assert.equal(w[global].constructor.name, 'Object', name);
+        }
+    });
+
+    it('runs once where the redirect and the scriptlet both arrive', async ( ) => {
+        const dom = boot('cookieyes-wp-reject.js', {
+            config: config('_ckyConfig', CKY),
+        });
+        await settle(20);
+        const w = dom.window;
+        const said = w.__said.length;
+        w.eval(res.get('cookieyes-wp-reject.js'));
+        assert.equal(w.__said.length, said);
+        assert.equal(w.__events.filter(e =>
+            e.type === 'cookieyes_consent_update').length, 1);
+    });
+});
+
+describe('cookieyes-wp and webtoffee-wcc filters', ( ) => {
+    it('replace both plugins\' script, minified and not', ( ) => {
+        for ( const line of [
+            '/cookie-law-info/lite/frontend/js/script.min.js$script,redirect=cookieyes-wp-reject.js',
+            '/cookie-law-info/lite/frontend/js/script.js$script,redirect=cookieyes-wp-reject.js',
+            '/webtoffee-cookie-consent/lite/frontend/js/script.min.js$script,redirect=webtoffee-wcc-reject.js',
+            '/webtoffee-cookie-consent/lite/frontend/js/script.js$script,redirect=webtoffee-wcc-reject.js',
+        ] ) {
+            assert.ok(filtersText.split('\n').includes(line), line);
+        }
+    });
+
+    it('carry their families\' versions', ( ) => {
+        assert.ok(res.get('cookieyes-wp-reject.js')
+            .includes("const VERSION = '" + versions.cookieyes + "';"));
+        assert.ok(res.get('webtoffee-wcc-reject.js')
+            .includes("const VERSION = '" + versions.webtoffee + "';"));
+    });
+});
