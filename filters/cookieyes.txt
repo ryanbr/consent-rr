@@ -116,16 +116,16 @@
 ! tags are not there yet: this resource stands in for a script in <head>, and
 ! everything the page parks for them is below it. So the pass runs on boot, on
 ! every batch of nodes the parser delivers, at DOMContentLoaded and at load.
-! The boot line below therefore says freed=0 on a real page, and a later pass
-! that frees something says so on its own line:
+! A pass after the first that frees something says so on its own line:
 !
-!   [consent-rr] cookieyes-reject-unblock 1.1.0 freed=1 deferred
+!   [consent-rr] cookieyes-reject-unblock 1.3.0 freed=1 deferred
 !
-! To see it work:
+! The summary line comes at DOMContentLoaded, when their events fire, so its
+! freed= counts what the passes up to then let go. To see it work:
 !
-!   [consent-rr] cookieyes-reject 1.0.0 categories=necessary cookie=written
-!                consentid=none freed=0 events=2 tcf=refused banner=none
-!                log=none
+!   [consent-rr] cookieyes-reject 1.3.0 categories=necessary cookie=written
+!                consentid=none freed=0 events=2 tags=1 tcf=refused gpc=unset
+!                banner=none log=none
 ! -----------------------------------------------------------------------------
 
 ! -----------------------------------------------------------------------------

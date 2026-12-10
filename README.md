@@ -48,7 +48,7 @@ Control**, **Cookiebot**, **Securiti**, **Transcend**, **Usercentrics**,
 | `sourcepoint-reject.js` | Sourcepoint's unified wrapper: one rule takes the whole CMP, because their campaign modules are chunks only that file fetches - so no message iframe, no privacy manager, no banner. The page gets the state their own script reaches with nothing to show: the `_sp_` surface, their `_sp_queue` hand-off, their event callbacks in their order, and `__tcfapi` refusing as cmpId 6. `euconsent-v2` carries the refusal; the rest of their consent state is their service's to mint, so a record a visitor accepted earlier is cleared rather than rewritten. No accept resource. |
 | `tarteaucitron-reject.js` | tarteaucitron, hosted or self-hosted: their own refusal in their own cookie, one `!service=false` entry each, and the per-service events their Google, Bing and Clarity glue listens for - so the refusal reaches consent mode and not just the cookie. No banner, no reload, and their `pro()` beacon not sent. |
 | `tarteaucitron-reject-unblock.js` | tarteaucitron, consenting to **video and social** and refusing the rest - their own service types make the cut. A consented embed is started by their own launcher, so the video actually appears; ads, analytics and the rest stay refused. |
-| `cookieyes-reject.js` | CookieYes: their own reject-all in their `cookieyes-consent` record - necessary yes, the other five no - the two events they fire at the document, and the IAB layer their file only stubs answered as a refusal. Their `consentid` is kept, never minted, and their page-view beacon is not sent. |
+| `cookieyes-reject.js` | CookieYes: their own reject-all in their `cookieyes-consent` record - necessary yes, the other five no - the two events they fire at the document once it has parsed, Google consent mode and Microsoft UET told denied as theirs tell them, and the IAB layer their file only stubs answered as a refusal. Their `consentid` is kept, never minted, and their page-view beacon is not sent. |
 | `cookieyes-reject-unblock.js` | CookieYes, for a site that withholds something until a category is on: the same stored refusal, while the page's own scripts are told every category is on and the tags their plugin parked are let go - only the ones they parked. |
 | `cookieyes-wp-reject.js` | CookieYes's WordPress plugin (cookie-law-info 3.x), which serves the same engine out of the plugin with the site's configuration printed into the page: the site's own categories refused in their `cookieyes-consent` record, the cookies the site files under each refused category erased as theirs does, and their event at the document. Their GCM, WP Consent API, video-player and Maps modules stay and are told no. |
 | `cookieyes-wp-reject-unblock.js` | The same stored refusal, while `getCkyConsent` tells the page every category is on - which is what their own video-player and Maps modules free their held scripts on. |
@@ -2593,9 +2593,18 @@ stalling. The console line reports it as `tcf=refused`.
 
 A newer deployment **splits the configuration out** into
 `client_data/<id>/<random>.json`, the banner targeting rules, and
-`client_data/<id>/audit-table/<random>.json`, the cookie descriptions. Both are
-fetched by `banner.js`, not by `script.js`, so replacing the loader still takes
-all four and there is nothing extra to match.
+`client_data/<id>/config/<banner>.json`, the banner itself. Both are fetched by
+`banner.js`, not by `script.js`, so replacing the loader still takes all of it
+and there is nothing extra to match. Measured again on domaintools.com in
+December 2026: `script.js` and `banner.js` are about 26 KB each.
+
+**Their helpers hang off `window.cookieyes`.** `script.js` opens with
+`window.cookieyes = window.cookieyes || {}` and puts `_ckyStore`,
+`_ckyGetFromStore`, `_ckySetInStore`, `_ckyGetCookieMap` and the rest there,
+with the record itself in a `Map`, `_ckyConsentStore`. The resource puts them
+there in the same shapes, and on the window as well. Their install tag is
+`<script id="cookieyes">`, which makes `window.cookieyes` that script element -
+their file hangs everything on it, and so does this.
 
 **Their record** is one cookie of comma-separated pairs, measured on a first
 visit:
@@ -2627,6 +2636,29 @@ function C(e, t) {
 
 `cookieyes_banner_load` carries `getCkyConsent()`, and
 `cookieyes_consent_update` carries `{ accepted: [slug], rejected: [slug] }`.
+**They wait, as theirs do**: `banner.js` does its work at `DOMContentLoaded`,
+or at once where the document has already parsed, and fires only after its
+configuration has come down - so a page's listener in the body, or one attached
+in its own ready handler, is in time. These fire a task after
+`DOMContentLoaded`; fired at document_start they would reach nobody.
+
+**Google consent mode and Microsoft UET are told**, as their `banner.js` tells
+them on every load: where `window[ckySettings.dataLayerName || "dataLayer"]` is
+an array,
+
+```js
+gtag("consent", "update", { ad_storage, ad_user_data, ad_personalization,
+    analytics_storage, functionality_storage, personalization_storage,
+    security_storage: "granted" });
+dataLayer.push({ event: "cookie_consent_update" });
+uetq.push("consent", "update", { ad_storage });
+```
+
+Each value comes off the record, so every one is `denied` but
+`security_storage`, in both modes - `reject-unblock` tells the page's own
+scripts yes, but what goes to Google and Microsoft is the refusal, as the IAB
+answer is. Their `set developer_id` is left out: it is CookieYes's own Google
+partner id. The console line counts these as `tags=`.
 `getCkyConsent()`, `performBannerAction()` and `revisitCkyConsent()` all answer,
 and a page cannot argue a refused category into a yes through any of them.
 

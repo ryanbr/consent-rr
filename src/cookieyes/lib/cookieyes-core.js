@@ -49,12 +49,39 @@
                     __tcfapi gets an answer rather than stalling. The console
                     line says tcf=refused so it is visible.
 
-    THE NEWER DEPLOYMENT SPLITS THE CONFIGURATION OUT into two more files -
+    THE NEWER DEPLOYMENT SPLITS THE CONFIGURATION OUT into more files -
     client_data/<id>/<random>.json, the banner targeting rules, and
-    client_data/<id>/audit-table/<random>.json, the cookie descriptions - and
-    both are fetched by banner.js, not by script.js. So replacing script.js
-    still takes all four: 26KB and 169KB of script, and the two JSON files
-    nobody asks for.
+    client_data/<id>/config/<banner>.json, the banner itself - and both are
+    fetched by banner.js, not by script.js. So replacing script.js still takes
+    all of it: two files of about 26KB each, measured on domaintools.com in
+    December 2026, and the JSON nobody asks for.
+
+    THEIR HELPERS HANG OFF window.cookieyes. script.js opens with
+    window.cookieyes = window.cookieyes || {} and puts all fourteen there -
+    _ckyStore, _ckyGetFromStore, _ckySetInStore and the rest - with the
+    record itself in a Map, _ckyConsentStore. They are put there here, and
+    on the window as well, where this file has always put them.
+
+    THEIR banner.js WORKS AT DOMContentLoaded, or at once where the document
+    is already parsed, and fires its events only after its configuration has
+    come down - so a page's listener in the body, or one attached in its own
+    ready handler, is in time to hear them. Fired from here at document_start
+    they reached nobody, so they wait for a task after DOMContentLoaded.
+
+    GOOGLE CONSENT MODE AND MICROSOFT UET are told on every load, where the
+    page has a data layer:
+
+        s("consent", "update", {ad_storage: t, ad_user_data: t,
+            ad_personalization: t, analytics_storage: i("analytics"),
+            functionality_storage: e, personalization_storage: e,
+            security_storage: "granted"}), s({event: "cookie_consent_update"})
+
+    with e the functional category and t the advertisement one, into
+    window[ckySettings.dataLayerName || "dataLayer"] where that is an array,
+    and window.uetq.push("consent", "update", {ad_storage: t}). The same
+    pushes go in here, each value off the record - so denied, in both modes,
+    as the TCF answer is. Their developer_id set is left out: it is
+    CookieYes's own Google partner id.
 
     ONE FILE IS THE WHOLE INSTALL. script.js carries the IAB TCF stub, their
     auto-blocker, their per-tenant configuration AND the request for
@@ -474,9 +501,28 @@ function consentRRCookieYes(mode, installTcf) {
         _consent: store,
     };
 
-    const getFromStore = key => {
-        const name = String(key);
-        return typeof store[name] === 'string' ? store[name] : '';
+    // Their record in their own shape: a Map, in the cookie's pair order.
+    const consentMap = new Map();
+    const fillMap = ( ) => {
+        consentMap.clear();
+        for ( const key of [ 'consentid', 'consent', 'action', ...CATEGORIES ] ) {
+            consentMap.set(key, String(store[key] || ''));
+        }
+    };
+
+    const getFromStore = key => consentMap.get(String(key)) || '';
+
+    // Theirs: every cookie on the page by name, its value as stored.
+    const cookieMap = ( ) => {
+        const out = {};
+        try {
+            for ( const pair of String(doc.cookie || '').split(';') ) {
+                const [ name, value ] = pair.split('=');
+                if ( name ) { out[name.trim()] = value; }
+            }
+        } catch ( ex ) {
+        }
+        return out;
     };
 
     const helpers = {
@@ -488,8 +534,9 @@ function consentRRCookieYes(mode, installTcf) {
             const name = String(key);
             if ( CATEGORIES.includes(name) ) { return; }
             store[name] = String(value);
+            consentMap.set(name, String(value));
         },
-        _ckyGetCookieMap: ( ) => parse(readCookie(COOKIE)),
+        _ckyGetCookieMap: cookieMap,
         _ckySetCookie: noopfn,
         _ckyIsCategoryToBeBlocked: slug => reported(String(slug)) === false,
         _ckyShouldBlockProvider: noopfalsefn,
@@ -498,6 +545,7 @@ function consentRRCookieYes(mode, installTcf) {
         _ckyReplaceAll: (text, from, to) => String(text).split(from).join(to),
         _ckyStartsWith: (text, start) => String(text)
             .slice(0, String(start).length) === String(start),
+        _ckyConsentStore: consentMap,
         // Theirs makes 22 random characters. Nothing here needs one, and one
         // made here would be an id of this repo's making.
         _ckyRandomString: noopstrfn,
@@ -510,16 +558,67 @@ function consentRRCookieYes(mode, installTcf) {
         _ckyXHR: noopfn,
         _ckyFetch: noopfn,
     };
+    // Where theirs puts them, and the window, where this always has. The
+    // object may be their script tag itself - id="cookieyes" makes it
+    // window.cookieyes - which is what their own file adopts too.
+    const out = standing !== null ? standing : {};
     for ( const key of Object.keys(helpers) ) {
-        try {
-            w[key] = helpers[key];
-        } catch ( ex ) {
+        for ( const target of [ w, out ] ) {
+            try {
+                target[key] = helpers[key];
+            } catch ( ex ) {
+            }
         }
     }
 
     /**************************************************************************/
 
     write();
+    fillMap();
+
+    // Their T() and D(): Google consent mode and Microsoft UET, each value
+    // off the record.
+    let told = 0;
+    const granted = slug => (store[slug] === 'yes' ? 'granted' : 'denied');
+    const tellTags = ( ) => {
+        let name = 'dataLayer';
+        try {
+            if ( w.ckySettings && w.ckySettings.dataLayerName ) {
+                name = String(w.ckySettings.dataLayerName);
+            }
+        } catch ( ex ) {
+        }
+        try {
+            const layer = w[name];
+            if ( Array.isArray(layer) ) {
+                const push = function() {
+                    layer.push(arguments);
+                };
+                const ads = granted('advertisement');
+                const functional = granted('functional');
+                push('consent', 'update', {
+                    ad_storage: ads,
+                    ad_user_data: ads,
+                    ad_personalization: ads,
+                    analytics_storage: granted('analytics'),
+                    functionality_storage: functional,
+                    personalization_storage: functional,
+                    security_storage: 'granted',
+                });
+                layer.push({ event: 'cookie_consent_update' });
+                told += 1;
+            }
+        } catch ( ex ) {
+        }
+        try {
+            w.uetq = w.uetq || [];
+            w.uetq.push('consent', 'update', {
+                ad_storage: granted('advertisement'),
+            });
+            told += 1;
+        } catch ( ex ) {
+        }
+    };
 
     const tcf = typeof installTcf === 'function'
         ? (installTcf().install() ? 'refused' : 'theirs')
@@ -537,11 +636,11 @@ function consentRRCookieYes(mode, installTcf) {
                 accepted: CATEGORIES.filter(slug => reported(slug)),
                 rejected: CATEGORIES.filter(slug => reported(slug) === false),
             });
+            tellTags();
         };
     } catch ( ex ) {
     }
 
-    const out = standing !== null ? standing : {};
     out.consentRR = { name: NAME, version: VERSION, mode: mode };
     out.getCkyConsent = consentState;
     w.cookieyes = out;
@@ -552,24 +651,52 @@ function consentRRCookieYes(mode, installTcf) {
         consentRRDeferred(w, doc, revive, NAME + ' ' + VERSION);
     }
 
-    fire('cookieyes_consent_update', {
-        accepted: CATEGORIES.filter(slug => reported(slug)),
-        rejected: CATEGORIES.filter(slug => reported(slug) === false),
-    });
-    fire('cookieyes_banner_load', consentState());
-
     // Said once, at the end, so it reports what actually went in.
-    if ( typeof console === 'object' && typeof console.info === 'function' ) {
-        console.info(
-            '[consent-rr] ' + NAME + ' ' + VERSION +
-            ' categories=' + CATEGORIES.filter(slug => reported(slug)).join('+') +
-            ' cookie=' + (readCookie(COOKIE) === compose() ? 'written' : 'refused') +
-            ' consentid=' + (consentId !== '' ? 'kept' : 'none') +
-            ' freed=' + revived +
-            ' events=' + events +
-            ' tcf=' + tcf +
-            ' gpc=' + (gpc ? 'set' : 'unset') +
-            ' banner=none log=none'
-        );
+    const say = ( ) => {
+        if ( typeof console === 'object' && typeof console.info === 'function' ) {
+            console.info(
+                '[consent-rr] ' + NAME + ' ' + VERSION +
+                ' categories=' + CATEGORIES.filter(slug => reported(slug)).join('+') +
+                ' cookie=' + (readCookie(COOKIE) === compose() ? 'written' : 'refused') +
+                ' consentid=' + (consentId !== '' ? 'kept' : 'none') +
+                ' freed=' + revived +
+                ' events=' + events +
+                ' tags=' + told +
+                ' tcf=' + tcf +
+                ' gpc=' + (gpc ? 'set' : 'unset') +
+                ' banner=none log=none'
+            );
+        }
+    };
+
+    // Their banner.js order: the update, the tags told, then banner_load.
+    const ready = ( ) => {
+        fire('cookieyes_consent_update', {
+            accepted: CATEGORIES.filter(slug => reported(slug)),
+            rejected: CATEGORIES.filter(slug => reported(slug) === false),
+        });
+        tellTags();
+        fire('cookieyes_banner_load', consentState());
+        say();
+    };
+    // A task after DOMContentLoaded, not inside it: a page that attaches its
+    // listener in its own ready handler - jQuery's $(fn) is one - runs after
+    // a listener added here at document_start, and theirs fire later still,
+    // after their configuration has come down.
+    const soon = ( ) => {
+        try {
+            w.setTimeout(ready, 0);
+        } catch ( ex ) {
+            ready();
+        }
+    };
+    try {
+        if ( doc.readyState === 'loading' ) {
+            doc.addEventListener('DOMContentLoaded', soon, { once: true });
+        } else {
+            soon();
+        }
+    } catch ( ex ) {
+        ready();
     }
 }

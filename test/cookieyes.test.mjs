@@ -16,6 +16,7 @@
 
 import { strict as assert } from 'node:assert';
 import { TCString } from '@iabtcf/core';
+import { JSDOM, VirtualConsole } from 'jsdom';
 import { before, describe, it } from 'node:test';
 import {
     cookies, cookiesInJar, filtersText, loadResources, runDom, settle,
@@ -174,8 +175,9 @@ describe('cookieyes-reject', ( ) => {
         assert.equal(got.categories.advertisement, false);
     });
 
-    it('fires both of their events, at the document', ( ) => {
+    it('fires both of their events, at the document', async ( ) => {
         const w = boot(reject);
+        await settle(50);
         const names = w.__events.map(entry => entry.name);
         assert.deepEqual(names.sort(), [
             'cookieyes_banner_load', 'cookieyes_consent_update',
@@ -188,8 +190,9 @@ describe('cookieyes-reject', ( ) => {
         ]);
     });
 
-    it('carries the consent state on their banner_load event', ( ) => {
+    it('carries the consent state on their banner_load event', async ( ) => {
         const w = boot(reject);
+        await settle(50);
         const load = w.__events.find(
             entry => entry.name === 'cookieyes_banner_load');
         assert.equal(load.detail.isUserActionCompleted, true);
@@ -405,9 +408,10 @@ describe('cookieyes-reject', ( ) => {
         assert.equal(pairs(w).consent, 'no');
     });
 
-    it('announces what went in', ( ) => {
+    it('announces what went in', async ( ) => {
         let out;
         runDom(reject, URL, PAGE, w => { out = lines(w); });
+        await settle(50);
         assert.equal(out.length, 1);
         assert.ok(out[0].startsWith(
             '[consent-rr] cookieyes-reject ' + versions.cookieyes));
@@ -416,7 +420,7 @@ describe('cookieyes-reject', ( ) => {
         assert.ok(out[0].endsWith(' tcf=refused gpc=unset banner=none log=none'));
     });
 
-    it('says refused where the browser kept no record', ( ) => {
+    it('says refused where the browser kept no record', async ( ) => {
         let out;
         runDom(reject, URL, PAGE, w => {
             out = lines(w);
@@ -424,6 +428,7 @@ describe('cookieyes-reject', ( ) => {
                 configurable: true, get: ( ) => '', set: ( ) => {},
             });
         });
+        await settle(50);
         assert.ok(out[0].includes(' cookie=refused '), out[0]);
     });
 
@@ -477,7 +482,7 @@ describe('cookieyes, the other laws', ( ) => {
         assert.equal(signalled.necessary, 'yes');
     });
 
-    it('says whether the browser sent one', ( ) => {
+    it('says whether the browser sent one', async ( ) => {
         let off;
         let on;
         runDom(reject, URL, PAGE, w => { off = lines(w); });
@@ -487,6 +492,7 @@ describe('cookieyes, the other laws', ( ) => {
                 value: true, configurable: true,
             });
         });
+        await settle(50);
         assert.ok(off[0].includes(' gpc=unset '), off[0]);
         assert.ok(on[0].includes(' gpc=set '), on[0]);
     });
@@ -651,9 +657,10 @@ describe('cookieyes-reject-unblock', ( ) => {
         assert.equal(TCString.decode(data.tcString).purposeConsents.size, 0);
     });
 
-    it('counts what it freed, and says so', ( ) => {
+    it('counts what it freed, and says so', async ( ) => {
         let out;
         runDom(unblock, URL, PAGE, w => { out = lines(w); });
+        await settle(50);
         assert.ok(out[0].includes(' freed=2 '), out[0]);
         assert.ok(out[0].includes(
             ' categories=necessary+functional+analytics+performance' +
@@ -792,5 +799,161 @@ describe('cookieyes, as the document arrives', ( ) => {
             w.document.getElementById('late').getAttribute('type'),
             'text/plain'
         );
+    });
+});
+
+/******************************************************************************/
+
+// As a page has it: the resource where their script tag was, in <head>, and
+// the page's own code below it. Their banner.js works at DOMContentLoaded,
+// so a listener in the body hears its events, and their data layer is the
+// one the page set up above them.
+describe('cookieyes, as a page meets it', ( ) => {
+    const open_ = (code, { head = '', url = URL } = {}) => {
+        const w = new JSDOM('<!doctype html><html><head>' + head +
+            '<script id="cookieyes">' + code + '</script>' +
+            '</head><body>' +
+            '<script>window.__heard = [];' +
+            'for ( const n of [ "cookieyes_consent_update",' +
+            ' "cookieyes_banner_load" ] ) {' +
+            ' document.addEventListener(n, e => __heard.push(n)); }' +
+            '</script><p>x</p></body></html>', {
+            url, runScripts: 'dangerously',
+            virtualConsole: new VirtualConsole(),
+        }).window;
+        return w;
+    };
+    const plain = value => JSON.parse(JSON.stringify(value));
+
+    it('fires its events where a listener in the body hears them', async ( ) => {
+        const w = open_(reject);
+        await settle(50);
+        assert.deepEqual(plain(w.__heard),
+            [ 'cookieyes_consent_update', 'cookieyes_banner_load' ]);
+    });
+
+    // jQuery's $(fn) and plain DOMContentLoaded handlers attach late; theirs
+    // fire after their configuration comes down, later than all of them.
+    it('is heard by a listener the page attaches in its ready handler', async ( ) => {
+        const w = new JSDOM('<!doctype html><html><head>' +
+            '<script id="cookieyes">' + reject + '</script></head><body>' +
+            '<script>window.__heard = [];' +
+            'document.addEventListener("DOMContentLoaded", ( ) => {' +
+            ' document.addEventListener("cookieyes_banner_load",' +
+            ' ( ) => __heard.push(1)); });</script></body></html>', {
+            url: URL, runScripts: 'dangerously',
+            virtualConsole: new VirtualConsole(),
+        }).window;
+        await settle(50);
+        assert.equal(w.__heard.length, 1);
+    });
+
+    it('fires them once, and on a page already parsed too', async ( ) => {
+        const w = open_('');
+        await settle(20);
+        w.eval(reject);
+        assert.deepEqual(plain(w.__heard), [], 'not inside the call');
+        await settle(50);
+        assert.deepEqual(plain(w.__heard),
+            [ 'cookieyes_consent_update', 'cookieyes_banner_load' ]);
+    });
+
+    it('tells Google consent mode what the record says', async ( ) => {
+        const w = open_(reject, { head: '<script>window.dataLayer = [];</script>' });
+        await settle(50);
+        const layer = plain(Array.from(w.dataLayer,
+            entry => entry.event !== undefined ? entry : Array.from(entry)));
+        assert.deepEqual(layer, [
+            [ 'consent', 'update', {
+                ad_storage: 'denied', ad_user_data: 'denied',
+                ad_personalization: 'denied', analytics_storage: 'denied',
+                functionality_storage: 'denied',
+                personalization_storage: 'denied',
+                security_storage: 'granted',
+            } ],
+            { event: 'cookie_consent_update' },
+        ]);
+        // gtag's own shape, an arguments object, which is what consent mode
+        // reads - not an array.
+        assert.equal(Array.isArray(w.dataLayer[0]), false);
+        assert.equal(w.dataLayer[0].length, 3);
+    });
+
+    it('says denied in unblock too, where the page is told yes', async ( ) => {
+        const w = open_(unblock, { head: '<script>window.dataLayer = [];</script>' });
+        await settle(50);
+        assert.equal(w.dataLayer[0][2].analytics_storage, 'denied');
+        assert.equal(w.dataLayer[0][2].ad_storage, 'denied');
+        assert.equal(w.getCkyConsent().categories.analytics, true);
+    });
+
+    it('uses the data layer the tenant names', async ( ) => {
+        const w = open_(reject, { head: '<script>window.ckySettings =' +
+            ' { dataLayerName: "dl2" }; window.dl2 = [];' +
+            ' window.dataLayer = [];</script>' });
+        await settle(50);
+        assert.equal(w.dl2.length, 2);
+        assert.equal(w.dataLayer.length, 0);
+    });
+
+    it('starts no data layer the page did not have', async ( ) => {
+        const w = open_(reject);
+        await settle(50);
+        assert.equal(w.dataLayer, undefined);
+    });
+
+    it('tells Microsoft UET, as theirs does', async ( ) => {
+        const w = open_(reject);
+        await settle(50);
+        assert.deepEqual(plain(w.uetq),
+            [ 'consent', 'update', { ad_storage: 'denied' } ]);
+    });
+
+    it('tells them again on performBannerAction', async ( ) => {
+        const w = open_(reject, { head: '<script>window.dataLayer = [];</script>' });
+        await settle(50);
+        w.performBannerAction('accept_all');
+        assert.equal(w.dataLayer.length, 4);
+        assert.equal(w.dataLayer[2][2].analytics_storage, 'denied');
+    });
+
+    it('hangs their helpers off window.cookieyes, where theirs are', async ( ) => {
+        const w = open_(reject);
+        await settle(50);
+        const cky = w.cookieyes;
+        for ( const name of [
+            '_ckyStore', '_ckyGetFromStore', '_ckySetInStore',
+            '_ckyGetCookieMap', '_ckyIsCategoryToBeBlocked', '_ckyConsentStore',
+            '_ckySendPageViewLog',
+        ] ) {
+            assert.notEqual(cky[name], undefined, name);
+        }
+        assert.equal(cky._ckyGetFromStore('analytics'), 'no');
+        assert.equal(cky._ckyConsentStore.get('necessary'), 'yes');
+        assert.deepEqual(plain([ ...cky._ckyConsentStore.keys() ]), [
+            'consentid', 'consent', 'action', 'necessary', 'functional',
+            'analytics', 'performance', 'advertisement', 'other',
+        ]);
+        // id="cookieyes" makes it their script tag, as with their own file.
+        assert.equal(cky.tagName, 'SCRIPT');
+    });
+
+    it('maps every cookie by name, as their _ckyGetCookieMap does', async ( ) => {
+        const w = open_(reject);
+        await settle(50);
+        w.document.cookie = 'other=1; path=/';
+        const map = w.cookieyes._ckyGetCookieMap();
+        assert.equal(map.other, '1');
+        assert.ok(map['cookieyes-consent'].includes('analytics:no'));
+        assert.equal(map.analytics, undefined);
+    });
+
+    it('takes a page key into their store, never a category', async ( ) => {
+        const w = open_(reject);
+        await settle(50);
+        w.cookieyes._ckySetInStore('analytics', 'yes');
+        w.cookieyes._ckySetInStore('custom', 'x');
+        assert.equal(w.cookieyes._ckyGetFromStore('analytics'), 'no');
+        assert.equal(w.cookieyes._ckyGetFromStore('custom'), 'x');
     });
 });
