@@ -154,8 +154,8 @@ the same fixture as its sibling.
 | `cookieyes-reject-unblock` | 26.1 KB | `_ckyStore`, `_ckyGetFromStore`, `_ckySetInStore`, `_ckyGetCookieMap`, `_ckySetCookie`, `_ckyIsCategoryToBeBlocked` +19 more |
 | `cookieyes-wp-reject` | 17.6 KB | `cookieyes`, `getCkyConsent`, `revisitCkyConsent` |
 | `cookieyes-wp-reject-unblock` | 17.6 KB | `cookieyes`, `getCkyConsent`, `revisitCkyConsent` |
-| `tarteaucitron-reject` | 21.7 KB | `uetq` |
-| `tarteaucitron-reject-unblock` | 21.7 KB | `uetq` |
+| `tarteaucitron-reject` | 25.6 KB | `pdl`, `uetq` |
+| `tarteaucitron-reject-unblock` | 25.6 KB | `pdl`, `uetq` |
 | `fundingchoices-reject` | 27.1 KB | `googlefc`, `__fcInternalApiManager`, `__fcInternalApiPostMessageReady`, `__tcfapi`, `__uspapi`, `__uspapiPostMessageReady` |
 | `didomi-reject` | 29.0 KB | `Didomi`, `didomiState`, `didomiEventListeners`, `didomiOnReady` |
 | `didomi-accept` | 29.0 KB | `Didomi`, `didomiState`, `didomiEventListeners`, `didomiOnReady` |
@@ -299,8 +299,8 @@ uBlock Origin does the blocking.
 [consent-rr] cookieyes-reject-unblock 1.3.0 categories=necessary+functional+analytics+performance+advertisement+other cookie=written consentid=none freed=1 events=2 tags=2 tcf=refused euconsent=none gpc=unset banner=none log=none
 [consent-rr] cookieyes-wp-reject 1.3.0 law=gdpr categories=necessary config=page cookie=written path=/ consentid=none erased=0 events=1 gpc=unset banner=none log=none
 [consent-rr] cookieyes-wp-reject-unblock 1.3.0 law=gdpr categories=necessary+functional+analytics+advertisement config=page cookie=written path=/ consentid=none erased=0 events=1 gpc=unset banner=none log=none
-[consent-rr] tarteaucitron-reject 1.1.2 refused=2 allowed=0 launched=0 cookie=tarteaucitron entries=2 events=5 banner=none reload=no beacon=none
-[consent-rr] tarteaucitron-reject-unblock 1.1.2 refused=1 allowed=1 launched=0 types=video+social cookie=tarteaucitron entries=2 events=5 banner=none reload=no beacon=none
+[consent-rr] tarteaucitron-reject 1.2.0 refused=2 allowed=0 launched=0 cookie=tarteaucitron entries=2 events=2 banner=none reload=no beacon=none
+[consent-rr] tarteaucitron-reject-unblock 1.2.0 refused=1 allowed=1 launched=0 types=video+social cookie=tarteaucitron entries=2 events=2 banner=none reload=no beacon=none
 [consent-rr] fundingchoices-reject 1.1.10 frames=2 answered=0 replied=0 cleared=0 tcf=refused usp=1--- queued=0
 [consent-rr] didomi-reject 1.0.2 purposes=none token=written ready=0 listeners=0 decision=new tcf=on
 [consent-rr] didomi-accept 1.0.2 purposes=all token=written ready=0 listeners=0 decision=new tcf=on

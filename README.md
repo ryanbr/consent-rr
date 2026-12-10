@@ -2440,7 +2440,7 @@ here that blocking the request would not already have taken away.
 ## tarteaucitron
 
 ```
-||cdntag.tarteaucitron.io/load.js$script,redirect=tarteaucitron-reject.js
+||tarteaucitron.io/load.js$script,redirect=tarteaucitron-reject.js
 /tarteaucitron.js$script,redirect=tarteaucitron-reject.js
 /tarteaucitron.min.js$script,redirect=tarteaucitron-reject.js
 /\/tarteaucitron\.[0-9a-f]{6,}\.(min\.)?js/$script,redirect=tarteaucitron-reject.js
@@ -2457,8 +2457,15 @@ self-hosted build, `info.gouv.fr/build/tarteaucitron.<hash>.js`:
 - the **hosted loader** is one 95 KB file with the site's configuration *and*
   its service list inlined - `tarteaucitron.init({36 keys})` and
   `tarteaucitron.job=["twitterembed"]` are in the file itself. Replacing it
-  takes both with it, so the resource works from their own defaults, which is
-  why the one that matters, `cookieName`, is the same in both.
+  takes both with it, so the resource works from their own defaults. The one
+  that matters, `cookieName`, is usually theirs but not always: bnf.fr's is
+  `tarteaucitronbnf`. A record of theirs already in the jar - a cookie named
+  `tarteaucitron...` holding `!key=status` entries - names it, and the refusal
+  goes there; where their default record is there too, or the page's own
+  `init` names one, those win. The site's linked URL is often
+  `tarteaucitron.io/load.js`, which answers with a 301 to `cdntag`; the rule
+  above is anchored on the domain so it takes both directly. Five tenants
+  measured in December 2026 all run 1.39.0.
 - the **self-hosted build** inlines neither: the page calls
   `tarteaucitron.init({...})` and pushes its services afterwards. Both arrive
   after the resource, so `init()` merges what it is given the way theirs does -
@@ -2476,7 +2483,7 @@ each status one of `wait`, `true` or `false` - measured by driving their own
 *Deny All*, which leaves exactly that and `state {twitterembed: false}`. Their
 writer rewrites one entry at a time rather than appending, and this does too.
 
-**Their events go to the document, not the window**, and they are not
+**Their per-service events go to the document**, and they are not
 decoration. `sendEvent` builds a plain `Event` and calls
 `document.dispatchEvent`, and their own Google, Bing and Clarity glue listens
 there:
@@ -2494,6 +2501,32 @@ rather than assumed: an **arguments object**, `Object.keys` `"0","1","2"`, not
 an array. Tag Manager reads a consent command out of that shape, and an array
 only looks the same under indexing, so a denial pushed as one can be passed
 over. Their own file defines no `window.gtag`, and neither does this.
+
+Each signal has its own switch, as theirs does, all on unless the page turns
+them off: `googleConsentMode` for Google, `bingConsentMode` for UET and
+`pianoConsentMode` for **Piano Analytics**. A switch is only seen where the page
+set it *before* the resource: a hosted site's answers are inside the replaced
+file - francesoir.fr turns Bing's off there, so it gets a UET denial anyway -
+and a self-hosted page's `init()` arrives after the signals went out. Both
+err toward the refusal. Piano Analytics is told before its SDK loads, through
+`window.pdl = {requireConsent: "v2", consent: {products: ["PA"],
+defaultPreset: {PA: "opt-out"}}}`, their opt-out preset. All five tenants
+measured leave that one on. Their consent-mode *services* - `gcmsecurity`,
+`gcmfunctionality`, `gcmpersonalization` and the rest, which meteojob.com
+lists - refuse through their `fallback()`, a denied update for their own
+signals; those are pushed too, after the default.
+
+**`tac.root_available` is the exception: it goes to the window**, from their
+load step, once the page has loaded and their root is in the body - their own
+glue hooks it with `window.addEventListener`. This fires it there and then,
+followed by `<key>_added` at the document for each service, which their glue
+also waits on (`googleads_added`), and by one `tac.consent_updated` for the
+writes made at document_start; after that, every write is announced as it
+happens, as theirs announces each `cookie.create`. `tac_consent_update` is not a DOM event in theirs: it is a
+dataLayer event, pushed with `tacAuthorizedVendors` where the page set
+`dataLayer: true` and something was authorised - so under the unblock variant
+only, and never under the plain refusal. Their cookie attributes are kept as
+well: `Secure` on https and `samesite=lax`.
 
 ### Keeping the videos and social embeds
 
@@ -2569,7 +2602,7 @@ A page cannot argue its way past the cut either: `respondAll(true)` and
 - **no banner.** Nothing is built, so there is no external CSS to fetch, and a
   refused embed is left as the page wrote it rather than covered with their
   "click to allow" box. The one exception is an **empty hidden
-  `#tarteaucitronRoot`**: their `tac.root_available` means the markup is there
+  `#tarteaucitronRoot`**, put up at their load step: their `tac.root_available` means the markup is there
   to reach, and pages hook it to put their own button inside the root, so
   firing it over a null throws inside the page's own handler. One empty
   container is not a banner.

@@ -208,7 +208,7 @@
     },
     {
       "family": "tarteaucitron",
-      "rule": "||cdntag.tarteaucitron.io/load.js$script,redirect=tarteaucitron-reject.js",
+      "rule": "||tarteaucitron.io/load.js$script,redirect=tarteaucitron-reject.js",
       "url": "https://cdntag.tarteaucitron.io/load.js"
     },
     {

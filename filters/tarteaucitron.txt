@@ -15,6 +15,9 @@
 !
 !   cdntag.tarteaucitron.io/load.js?domain=...&uuid=...   the hosted loader: one
 !       95KB file with the site's configuration and its service list inlined.
+!       Sites also link tarteaucitron.io/load.js, which answers with a 301 to
+!       cdntag - the rule is anchored on the domain so it takes both at once
+!       rather than waiting for the redirect.
 !
 !   www.info.gouv.fr/build/tarteaucitron.<hash>.js        self-hosted, under any
 !       path and usually with a build hash. There the PAGE calls
@@ -24,7 +27,7 @@
 ! Swap in tarteaucitron-reject-unblock.js to keep the videos and the social
 ! embeds working - see the README, it consents to those two types only.
 ! -----------------------------------------------------------------------------
-||cdntag.tarteaucitron.io/load.js$script,redirect=tarteaucitron-reject.js
+||tarteaucitron.io/load.js$script,redirect=tarteaucitron-reject.js
 /tarteaucitron.js$script,redirect=tarteaucitron-reject.js
 /tarteaucitron.min.js$script,redirect=tarteaucitron-reject.js
 /\/tarteaucitron\.[0-9a-f]{6,}\.(min\.)?js/$script,redirect=tarteaucitron-reject.js

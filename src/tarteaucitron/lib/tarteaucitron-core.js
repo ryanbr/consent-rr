@@ -55,8 +55,11 @@
         cookie = tarteaucitron.cookie.read().replace(regex, "");
         value = parameters.cookieName + "=" + cookie + "!" + key + "=" + status;
 
-    THE EVENTS GO TO THE DOCUMENT, not the window: their sendEvent builds a
-    plain Event and calls document.dispatchEvent. Per service they fire
+    THE PER-SERVICE EVENTS GO TO THE DOCUMENT: their sendEvent builds a
+    plain Event and calls document.dispatchEvent. tac.root_available is the
+    exception - their load step dispatches it at the WINDOW, where their own
+    glue listens for it, once the page has loaded and their root is built.
+    Per service they fire
     <key>_consentModeKo on a refusal and <key>_consentModeOk on a grant, and
     those are not decoration - their own Google, Bing and Clarity glue listens
     for them:
@@ -191,8 +194,9 @@ function consentRRTarteaucitron(mode) {
     // Their init defaults, from the object their own init merges in where the
     // page has not set a key. The hosted loader carries a site's answers to
     // these inside the file this replaces, so on that deployment these are
-    // what is left - and cookieName, the only one that decides where the
-    // record goes, is the same in both.
+    // what is left. cookieName, the one that decides where the record goes,
+    // is usually the default but not always - bnf.fr's is tarteaucitronbnf -
+    // so a record of theirs already in the jar names it; see storedName.
     const DEFAULTS = {
         adblocker: false,
         hashtag: '#tarteaucitron',
@@ -224,6 +228,8 @@ function consentRRTarteaucitron(mode) {
         typeof standing.parameters === 'object' && standing.parameters !== null
         ? standing.parameters
         : {};
+    const pageNamed =
+        Object.prototype.hasOwnProperty.call(parameters, 'cookieName');
     for ( const key of Object.keys(DEFAULTS) ) {
         if ( Object.prototype.hasOwnProperty.call(parameters, key) === false ) {
             parameters[key] = DEFAULTS[key];
@@ -231,6 +237,34 @@ function consentRRTarteaucitron(mode) {
     }
 
     const cookieName = ( ) => String(parameters.cookieName || 'tarteaucitron');
+
+    // The hosted loader carries the site's cookieName inside the file this
+    // replaces - bnf.fr names it tarteaucitronbnf - so a refusal written under
+    // the default would land beside their record rather than in it. A record
+    // of theirs already in the jar says what the name is: one of their
+    // !key=status entries, under a name that starts with theirs. The page's
+    // own init still wins.
+    const RECORD = /^(![A-Za-z0-9_.-]+=(wait|true|false))+$/;
+    const storedName = ( ) => {
+        let found = '';
+        for ( const pair of String(doc.cookie || '').split(';') ) {
+            const at = pair.indexOf('=');
+            if ( at === -1 ) { continue; }
+            const name = pair.slice(0, at).trim();
+            if ( name.indexOf('tarteaucitron') !== 0 ) { continue; }
+            if ( RECORD.test(pair.slice(at + 1).trim()) === false ) { continue; }
+            if ( name === DEFAULTS.cookieName ) { return ''; }
+            if ( found === '' ) { found = name; }
+        }
+        return found;
+    };
+    if ( pageNamed === false ) {
+        try {
+            const found = storedName();
+            if ( found !== '' ) { parameters.cookieName = found; }
+        } catch ( ex ) {
+        }
+    }
 
     /**************************************************************************/
 
@@ -284,6 +318,9 @@ function consentRRTarteaucitron(mode) {
     };
 
     let wrote = 0;
+    // Set at their load step: from then on each write is announced as theirs
+    // announces every cookie.create.
+    let onWrite = null;
     const writeCookie = (key, status) => {
         // Escaped, because the key goes into a pattern and a tenant defines
         // its own service names: an unescaped dot in "ad.player" matches any
@@ -299,13 +336,21 @@ function consentRRTarteaucitron(mode) {
             parameters.cookieDomain !== ''
             ? '; domain=' + parameters.cookieDomain
             : '';
+        // Their attributes too: Secure on https, and SameSite=Lax.
+        let secure = '';
+        try {
+            secure = w.location.protocol === 'https:' ? '; Secure' : '';
+        } catch ( ex ) {
+        }
         try {
             doc.cookie = value + '; expires=' +
                 new Date(Date.now() + lifetime()).toUTCString() +
-                '; path=/' + domain;
+                '; path=/' + domain + secure + '; samesite=lax';
             wrote += 1;
         } catch ( ex ) {
+            return;
         }
+        if ( onWrite !== null ) { onWrite(); }
     };
 
     /**************************************************************************/
@@ -338,7 +383,15 @@ function consentRRTarteaucitron(mode) {
         ad_user_data: 'denied',
         ad_personalization: 'denied',
     };
+    // Each of their switches is its own, and each defaults on: a site can turn
+    // Google's off and keep Bing's, as francesoir.fr does the other way round.
+    const gtagOf = ( ) => function() {
+        w.dataLayer = w.dataLayer || [];
+        w.dataLayer.push(arguments);
+    };
     const consentMode = ( ) => {
+        piano();
+        bing();
         if ( parameters.googleConsentMode === false ) { return; }
         try {
             w.dataLayer = w.dataLayer || [];
@@ -359,10 +412,53 @@ function consentRRTarteaucitron(mode) {
             gtag('consent', 'update', DENIED);
         } catch ( ex ) {
         }
+    };
+    const bing = ( ) => {
+        if ( parameters.bingConsentMode === false ) { return; }
         try {
             w.uetq = w.uetq || [];
             w.uetq.push('consent', 'default', { ad_storage: 'denied' });
             w.uetq.push('consent', 'update', { ad_storage: 'denied' });
+        } catch ( ex ) {
+        }
+    };
+
+    // Piano Analytics, which their pianoConsentMode - on unless a site turns
+    // it off - tells before its SDK loads, through window.pdl. Their opt-out
+    // preset, which is also what their refusal event sets; a site's essential
+    // preset is the softer of the two and is not chosen here.
+    const piano = ( ) => {
+        if ( parameters.pianoConsentMode === false ) { return; }
+        try {
+            w.pdl = w.pdl || {};
+            w.pdl.requireConsent = 'v2';
+            w.pdl.consent = {
+                products: [ 'PA' ],
+                defaultPreset: { PA: 'opt-out' },
+            };
+        } catch ( ex ) {
+        }
+    };
+
+    // Their consent-mode services, whose refusal is their fallback(): each
+    // pushes a denied update for its own signals. Nothing else runs a
+    // fallback here - for an embed theirs builds a click-to-allow box - so
+    // these are taken from their bundle by name.
+    const GCM = {
+        gcmanalyticsstorage: [ 'analytics_storage' ],
+        gcmadstorage: [ 'ad_storage' ],
+        gcmadsuserdata: [ 'ad_user_data', 'ad_personalization' ],
+        gcmpersonalization: [ 'personalization_storage' ],
+        gcmfunctionality: [ 'functionality_storage' ],
+        gcmsecurity: [ 'security_storage' ],
+    };
+    const tellGcm = key => {
+        if ( Object.prototype.hasOwnProperty.call(GCM, key) === false ) { return; }
+        if ( parameters.googleConsentMode === false ) { return; }
+        const update = {};
+        for ( const name of GCM[key] ) { update[name] = 'denied'; }
+        try {
+            gtagOf()('consent', 'update', update);
         } catch ( ex ) {
         }
     };
@@ -525,6 +621,7 @@ function consentRRTarteaucitron(mode) {
         launch[key] = false;
         writeCookie(key, 'false');
         sendEvent(key + '_consentModeKo');
+        tellGcm(key);
         refused += 1;
     };
 
@@ -599,6 +696,19 @@ function consentRRTarteaucitron(mode) {
     // arrived. Refused in the meantime, and reconsidered when it does: a
     // bundle that never comes leaves everything refused.
     const pending = [];
+
+    // Their <key>_added, fired at the document for every service their load
+    // step processes - their own glue waits on googleads_added. Held until
+    // that step, since nothing can be listening at document_start, and fired
+    // at once for a service that arrives after it.
+    const added = [];
+    let landed = false;
+    const noteAdded = key => {
+        if ( added.indexOf(key) !== -1 ) { return; }
+        added.push(key);
+        if ( landed ) { sendEvent(key + '_added'); }
+    };
+
     const typeOf = key => {
         const service = services[key];
         return service !== undefined && typeof service.type === 'string'
@@ -617,6 +727,7 @@ function consentRRTarteaucitron(mode) {
     const decide = name => {
         const key = named(name);
         if ( key === '' ) { return; }
+        noteAdded(key);
         const allowed = allowedTypes();
         if ( allowed.length === 0 ) {
             refuse(key);
@@ -890,7 +1001,8 @@ function consentRRTarteaucitron(mode) {
 
     /**************************************************************************/
 
-    // Their own root element, empty and hidden. No banner is built here, but
+    // Their own root element, empty and hidden, put up at their load step
+    // where the body exists. No banner is built here, but
     // tac.root_available means "the markup is there to reach" and pages hook
     // it to put their own button inside the root - so firing it with nothing
     // under #tarteaucitronRoot throws inside the page's own handler. One
@@ -907,29 +1019,83 @@ function consentRRTarteaucitron(mode) {
         }
     };
 
-    // Their load events, and the one their own code fires when the banner
-    // markup would be there for a page to reach.
+    const hook = name => {
+        const fn = out.events !== null && typeof out.events === 'object'
+            ? out.events[name]
+            : null;
+        if ( typeof fn !== 'function' ) { return; }
+        try {
+            fn();
+        } catch ( ex ) {
+        }
+    };
+
+    // Their load step, at the window's load event or at once where the page
+    // has already loaded: the root goes in, tac.root_available goes to the
+    // WINDOW, then each service's _added. Their dataLayer option reports what
+    // was authorised a little after, and only where something was.
+    const report = ( ) => {
+        if ( parameters.dataLayer !== true ) { return; }
+        const authorised = job.filter(key => state[key] === true);
+        if ( authorised.length === 0 ) { return; }
+        try {
+            w.dataLayer = w.dataLayer || [];
+            w.dataLayer.push({
+                event: 'tac_consent_update',
+                tacAuthorizedVendors: authorised,
+            });
+        } catch ( ex ) {
+        }
+    };
+    // Their tac.consent_updated, which their dataLayer option also reports on.
+    // The writes made at document_start are announced once, here, where a
+    // page can hear it; each one after is announced as it happens.
+    const updated = ( ) => {
+        sendEvent('tac.consent_updated');
+        report();
+    };
+    const atLoad = ( ) => {
+        if ( landed ) { return; }
+        landed = true;
+        addRoot();
+        try {
+            w.dispatchEvent(new w.Event('tac.root_available'));
+            events += 1;
+        } catch ( ex ) {
+        }
+        for ( const key of added ) { sendEvent(key + '_added'); }
+        if ( wrote !== 0 ) { sendEvent('tac.consent_updated'); }
+        onWrite = updated;
+        try {
+            w.setTimeout(report, 200);
+        } catch ( ex ) {
+        }
+        hook('load');
+    };
+
+    // The signals first, so a consent-mode update for a refused service
+    // lands after the default rather than before it.
+    let signalled = false;
     let settled = false;
     const settle = ( ) => {
+        if ( signalled === false ) {
+            signalled = true;
+            consentMode();
+        }
         for ( const name of queued ) { decide(name); }
         queued.length = 0;
         fetchRegistry();
         if ( settled ) { return; }
         settled = true;
-        consentMode();
-        addRoot();
-        sendEvent('tac.root_available');
-        sendEvent('tac.consent_updated');
-        sendEvent('tac_consent_update');
-        for ( const hook of [ 'init', 'load' ] ) {
-            const fn = out.events !== null && typeof out.events === 'object'
-                ? out.events[hook]
-                : null;
-            if ( typeof fn !== 'function' ) { continue; }
-            try {
-                fn();
-            } catch ( ex ) {
-            }
+        hook('init');
+        if ( loaded() ) {
+            atLoad();
+            return;
+        }
+        try {
+            w.addEventListener('load', atLoad, { once: true });
+        } catch ( ex ) {
+            atLoad();
         }
     };
 

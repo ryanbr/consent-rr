@@ -208,13 +208,37 @@ describe('tarteaucitron-reject', ( ) => {
         assert.equal(typeof w.gtag, 'undefined');
     });
 
-    it('fires the events their own code fires when it is ready', ( ) => {
+    // Their load step fires tac.root_available at the WINDOW, and their own
+    // glue listens for it there. A document listener hears nothing of it.
+    it('fires tac.root_available at the window once the page has loaded', async ( ) => {
+        const w = boot(reject, {
+            before: ww => {
+                ww.__win = [];
+                ww.addEventListener('tac.root_available', ( ) => {
+                    ww.__win.push(ww.document.getElementById('tarteaucitronRoot') !== null);
+                });
+            },
+        });
+        assert.deepEqual([ ...w.__win ], [], 'not before load');
+        w.tarteaucitron.job.push('googleads');
+        await settle(50);
+        assert.deepEqual([ ...w.__win ], [ true ], 'once, with the root there');
+        assert.equal(w.__events.includes('tac.root_available'), false, 'not at the document');
+        // Theirs sends this with a cookie write, which a refusal made.
+        assert.ok(w.__events.includes('tac.consent_updated'));
+    });
+
+    it('says nothing was updated where nothing was written', async ( ) => {
         const w = boot(reject);
-        for ( const name of [
-            'tac.root_available', 'tac.consent_updated', 'tac_consent_update',
-        ] ) {
-            assert.ok(w.__events.includes(name), name);
-        }
+        await settle(50);
+        assert.equal(w.__events.includes('tac.consent_updated'), false);
+    });
+
+    // tac_consent_update is a dataLayer event name in theirs, never a DOM one.
+    it('dispatches no tac_consent_update event of its own invention', async ( ) => {
+        const w = boot(reject);
+        await settle(50);
+        assert.equal(w.__events.includes('tac_consent_update'), false);
     });
 
     it('launches nothing, even with their registry present', async ( ) => {
@@ -246,17 +270,17 @@ describe('tarteaucitron-reject', ( ) => {
         assert.equal(w.document.querySelector('.youtube_player').innerHTML, '');
     });
 
-    it('puts an empty hidden root up, so their event is not a lie', ( ) => {
+    it('puts an empty hidden root up, so their event is not a lie', async ( ) => {
         // tac.root_available means the markup is there to reach, and pages
         // hook it to put their own button inside the root. One empty
         // container is not a banner, and it keeps a page's handler from
         // throwing on a null.
         const w = boot(reject);
+        await settle(50);
         const root = w.document.getElementById('tarteaucitronRoot');
         assert.notEqual(root, null);
         assert.equal(root.children.length, 0);
         assert.equal(root.style.display, 'none');
-        assert.ok(w.__events.includes('tac.root_available'));
     });
 
     it('leaves a root the page already had alone', ( ) => {
@@ -836,7 +860,7 @@ describe('tarteaucitron, their own helpers', ( ) => {
 describe('filters, tarteaucitron', ( ) => {
     it('matches the hosted loader and a file anywhere', ( ) => {
         assert.match(filtersText,
-            /\|\|cdntag\.tarteaucitron\.io\/load\.js\$script,redirect=tarteaucitron-reject\.js/);
+            /^\|\|tarteaucitron\.io\/load\.js\$script,redirect=tarteaucitron-reject\.js$/m);
         assert.match(filtersText,
             /^\/tarteaucitron\.js\$script,redirect=tarteaucitron-reject\.js$/m);
         assert.match(filtersText,
@@ -956,5 +980,215 @@ describe('tarteaucitron-reject-unblock, a job pushed from <head>', ( ) => {
         } finally {
             w.close();
         }
+    });
+});
+
+/******************************************************************************/
+
+// The page as it arrives: the resource in <head> where their tag is, the
+// page's own code and markup in the body below it.
+describe('tarteaucitron, as a page meets it', ( ) => {
+    const open = (code, head, body) => new Promise(resolve => {
+        const dom = new JSDOM('<!doctype html><html lang="fr"><head>' +
+            head + '<script>' + code + '</script></head><body>' + body +
+            '</body></html>', { url: URL, runScripts: 'dangerously',
+            virtualConsole: new VirtualConsole() });
+        dom.window.addEventListener('load', ( ) => {
+            setTimeout(( ) => resolve(dom), 250);
+        });
+    });
+
+    it('builds the root under the body and tells a window listener in the body', async ( ) => {
+        const dom = await open(reject, '', '<script>window.__heard = [];' +
+            'window.addEventListener("tac.root_available", function() {' +
+            ' __heard.push(!!document.getElementById("tarteaucitronRoot")); });' +
+            '</script><p>x</p>');
+        const w = dom.window;
+        assert.deepEqual([ ...w.__heard ], [ true ]);
+        assert.equal(w.document.getElementById('tarteaucitronRoot').parentNode,
+            w.document.body);
+    });
+
+    it('fires <key>_added at the document for each service, after load', async ( ) => {
+        const dom = await open(reject, '', '<script>window.__added = [];' +
+            '[ "googleads_added", "xiti_added" ].forEach(function(n) {' +
+            ' document.addEventListener(n, function() { __added.push(n); }); });' +
+            'tarteaucitron.job.push("googleads");' +
+            '</script>');
+        const w = dom.window;
+        assert.deepEqual([ ...w.__added ], [ 'googleads_added' ]);
+        // One arriving after their load step is announced at once.
+        w.eval('tarteaucitron.job.push("xiti");');
+        assert.deepEqual([ ...w.__added ], [ 'googleads_added', 'xiti_added' ]);
+        w.eval('tarteaucitron.job.push("xiti");');
+        assert.equal(w.__added.length, 2, 'once per service');
+    });
+
+    it('tells Piano Analytics to opt out before its SDK loads', async ( ) => {
+        const dom = await open(reject, '<script>window.pdl = { site: 42 };</script>', '');
+        const pdl = JSON.parse(JSON.stringify(dom.window.pdl));
+        assert.deepEqual(pdl, {
+            site: 42,
+            requireConsent: 'v2',
+            consent: { products: [ 'PA' ], defaultPreset: { PA: 'opt-out' } },
+        });
+    });
+
+    it('leaves Piano alone where the site turned their switch off', async ( ) => {
+        const dom = await open(reject, '<script>window.tarteaucitron =' +
+            ' { parameters: { pianoConsentMode: false } };</script>', '');
+        assert.equal(dom.window.pdl, undefined);
+    });
+
+    it('tells Bing on its own switch, not Google\'s', async ( ) => {
+        const google = await open(reject, '<script>window.tarteaucitron =' +
+            ' { parameters: { googleConsentMode: false } };</script>', '');
+        assert.equal(google.window.uetq.length, 6);
+        assert.equal(google.window.dataLayer, undefined);
+        const bing = await open(reject, '<script>window.tarteaucitron =' +
+            ' { parameters: { bingConsentMode: false } };</script>', '');
+        assert.equal(bing.window.uetq, undefined);
+        assert.ok(bing.window.dataLayer.length > 0);
+    });
+
+    it('denies the signals of their consent-mode services, after the default', async ( ) => {
+        const dom = await open(reject, '', '<script>tarteaucitron.job.push(' +
+            '"gcmfunctionality", "gcmpersonalization", "gcmsecurity",' +
+            ' "gcmadsuserdata");</script>');
+        const commands = [ ...dom.window.dataLayer ]
+            .filter(e => Object.prototype.toString.call(e) === '[object Arguments]')
+            .map(e => JSON.parse(JSON.stringify([ ...e ])));
+        assert.deepEqual(commands[0].slice(0, 2), [ 'consent', 'default' ]);
+        const updates = commands.slice(1).map(c => c[2]);
+        for ( const signal of [ 'functionality_storage', 'personalization_storage',
+            'security_storage', 'ad_user_data', 'ad_personalization' ] ) {
+            assert.ok(updates.some(u => u[signal] === 'denied'), signal);
+        }
+    });
+
+    // A job queued before the resource runs is decided in the same pass as
+    // the signals: its denied update must follow the default, not precede it.
+    it('denies a queued consent-mode service after the default, not before', async ( ) => {
+        const dom = await open(reject, '<script>window.tarteaucitron =' +
+            ' { job: [ "gcmsecurity" ] };</script>', '');
+        const commands = [ ...dom.window.dataLayer ]
+            .filter(e => Object.prototype.toString.call(e) === '[object Arguments]')
+            .map(e => JSON.parse(JSON.stringify([ ...e ])));
+        assert.deepEqual(commands[0].slice(0, 2), [ 'consent', 'default' ]);
+        assert.ok(commands.slice(1).some(c => c[2].security_storage === 'denied'));
+    });
+
+    it('reports authorised vendors to the dataLayer where the site asks', async ( ) => {
+        const dom = await open(unblock, '<script>window.tarteaucitron =' +
+            ' { parameters: { dataLayer: true } };</script>' +
+            '<script>window.tarteaucitron.services = {};' + REGISTRY + '</script>',
+            '<script>tarteaucitron.job.push("youtube", "googleads");</script>');
+        const reports = [ ...dom.window.dataLayer ]
+            .filter(e => e && e.event === 'tac_consent_update');
+        assert.deepEqual(JSON.parse(JSON.stringify(reports)), [
+            { event: 'tac_consent_update', tacAuthorizedVendors: [ 'youtube' ] },
+        ]);
+    });
+
+    // Theirs sends tac.consent_updated on every cookie.create, and their
+    // dataLayer option reports on it: a service pushed after load is one.
+    it('announces a write made after load, and reports it where the site asks', async ( ) => {
+        const dom = await open(unblock, '<script>window.tarteaucitron =' +
+            ' { parameters: { dataLayer: true } };</script>' +
+            '<script>window.tarteaucitron.services = {};' + REGISTRY + '</script>',
+            '<script>window.__updated = 0;' +
+            'document.addEventListener("tac.consent_updated", function() {' +
+            ' __updated += 1; });</script>');
+        const w = dom.window;
+        const before = w.__updated;
+        w.eval('tarteaucitron.job.push("youtube");');
+        assert.equal(w.__updated, before + 1);
+        const reports = [ ...w.dataLayer ].filter(e => e && e.event === 'tac_consent_update');
+        assert.deepEqual(JSON.parse(JSON.stringify(reports)), [
+            { event: 'tac_consent_update', tacAuthorizedVendors: [ 'youtube' ] },
+        ]);
+    });
+
+    it('announces the writes made at document_start once, at load', async ( ) => {
+        const dom = await open(reject, '<script>window.__updated = [];' +
+            'document.addEventListener("tac.consent_updated", function() {' +
+            ' __updated.push(document.readyState); });' +
+            'window.tarteaucitron = { job: [ "googleads", "xiti" ] };</script>', '');
+        assert.deepEqual([ ...dom.window.__updated ], [ 'complete' ]);
+    });
+
+    it('reports nothing where nothing was authorised, or the site did not ask', async ( ) => {
+        const refused = await open(reject, '<script>window.tarteaucitron =' +
+            ' { parameters: { dataLayer: true } };</script>',
+            '<script>tarteaucitron.job.push("googleads");</script>');
+        assert.equal([ ...refused.window.dataLayer ]
+            .some(e => e && e.event === 'tac_consent_update'), false);
+        const unasked = await open(unblock,
+            '<script>window.tarteaucitron = { services: {} };' + REGISTRY + '</script>',
+            '<script>tarteaucitron.job.push("youtube");</script>');
+        assert.equal([ ...unasked.window.dataLayer ]
+            .some(e => e && e.event === 'tac_consent_update'), false);
+    });
+});
+
+describe('tarteaucitron, their record', ( ) => {
+    const jar = (cookie, init) => {
+        const dom = runDom(reject, URL, PAGE, ww => {
+            if ( cookie !== '' ) { ww.document.cookie = cookie + '; path=/'; }
+        });
+        if ( init !== undefined ) { dom.window.tarteaucitron.init(init); }
+        dom.window.tarteaucitron.job.push('googleads');
+        return dom;
+    };
+
+    it('writes into the cookie a hosted site named for itself', ( ) => {
+        const w = jar('tarteaucitronbnf=!xiti=false').window;
+        const all = cookies(w);
+        assert.equal(all.get('tarteaucitronbnf'), '!xiti=false!googleads=false');
+        assert.equal(all.has('tarteaucitron'), false);
+    });
+
+    it('keeps their default where their default record is there', ( ) => {
+        const w = jar('tarteaucitron=!xiti=false').window;
+        assert.equal(cookies(w).get('tarteaucitron'), '!xiti=false!googleads=false');
+    });
+
+    it('adopts nothing that is not one of their records', ( ) => {
+        const w = jar('tarteaucitronfoo=bar').window;
+        assert.equal(cookies(w).get('tarteaucitron'), '!googleads=false');
+        assert.equal(cookies(w).get('tarteaucitronfoo'), 'bar');
+    });
+
+    it('lets the page\'s own init name it, as theirs does', ( ) => {
+        const w = jar('tarteaucitronbnf=!xiti=false', { cookieName: 'monChoix' }).window;
+        assert.equal(cookies(w).get('monChoix'), '!googleads=false');
+    });
+
+    it('stays with their default record where a named one is there too', ( ) => {
+        const dom = runDom(reject, URL, PAGE, ww => {
+            ww.document.cookie = 'tarteaucitronbnf=!xiti=false; path=/';
+            ww.document.cookie = 'tarteaucitron=!xiti=false; path=/';
+        });
+        dom.window.tarteaucitron.job.push('googleads');
+        const all = cookies(dom.window);
+        assert.equal(all.get('tarteaucitron'), '!xiti=false!googleads=false');
+        assert.equal(all.get('tarteaucitronbnf'), '!xiti=false');
+    });
+
+    it('keeps a name the page configured before it, over a record in the jar', ( ) => {
+        const dom = runDom(reject, URL, PAGE, ww => {
+            ww.document.cookie = 'tarteaucitronbnf=!xiti=false; path=/';
+            ww.tarteaucitron = { parameters: { cookieName: 'monChoix' } };
+        });
+        dom.window.tarteaucitron.job.push('googleads');
+        assert.equal(cookies(dom.window).get('monChoix'), '!googleads=false');
+        assert.equal(cookies(dom.window).get('tarteaucitronbnf'), '!xiti=false');
+    });
+
+    it('writes their attributes, Secure and SameSite=Lax', ( ) => {
+        const dom = jar('');
+        const [ entry ] = cookiesInJar(dom, URL, 'tarteaucitron');
+        assert.equal(entry.secure, true);
+        assert.equal(entry.sameSite, 'lax');
     });
 });
