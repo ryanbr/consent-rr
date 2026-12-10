@@ -501,6 +501,22 @@ describe('chcookieconsent-reject', ( ) => {
         assert.equal(w.chCookieConsentRR.state().told, 0);
     });
 
+    // Their event runs the page's own listeners in the middle of the pass,
+    // and a listener that takes the banner out itself must not cut it short.
+    it('finishes the pass where a listener removes their banner itself', ( ) => {
+        const w = win({
+            before: ww => {
+                ww.document.body.style.marginTop = '180px';
+                ww.document.addEventListener(
+                    'cookie-consent-form-submit-successful',
+                    event => { event.detail.closest('.ch-cookie-consent').remove(); });
+            },
+        });
+        assert.equal(w.document.querySelector('.ch-cookie-consent'), null);
+        assert.equal(w.chCookieConsentRR.state().removed, 1);
+        assert.equal(w.document.body.style.marginTop, '', 'margins cleared');
+    });
+
     it('fires it once, not once a pass', async ( ) => {
         const w = win();
         await settle(300);

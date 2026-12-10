@@ -380,7 +380,9 @@ function consentRRChCookieConsent(allowEmbeds) {
                 continue;
             }
             tell();
-            node.parentNode.removeChild(node);
+            if ( node.parentNode !== null ) {
+                node.parentNode.removeChild(node);
+            }
             removed += 1;
             took += 1;
         }

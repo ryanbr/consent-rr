@@ -597,7 +597,12 @@ function consentRRChCookieConsent(allowEmbeds) {
             // where a banner is answered - before it goes, so the button a
             // listener is handed is still in the document.
             tell();
-            node.parentNode.removeChild(node);
+            // Their event runs the page's own listeners right here, and one
+            // of those may have taken the banner out itself - which still
+            // answers it, so it is counted and the margins still cleared.
+            if ( node.parentNode !== null ) {
+                node.parentNode.removeChild(node);
+            }
             removed += 1;
             took += 1;
         }
