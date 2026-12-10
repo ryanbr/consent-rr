@@ -30,9 +30,10 @@
         Cookie_Consent_Key          the existing key, else uniqid()
         Cookie_Category_<category>  the string true or false
 
-    each one a year out, on path /, SameSite=Lax, and Secure on an https
-    page - their Symfony Cookie is built with a null secure flag, which
-    Symfony resolves to the request's own. Their categories are a config list;
+    each one a year out, on path /, SameSite=Lax, and no Secure flag - their
+    Symfony Cookie is built with a null secure flag, which Symfony resolves to
+    the request as the app sees it, and measured on a live https page that is
+    not secure; see write() below. Their categories are a config list;
     Enum/CategoryEnum.php names analytics, tracking, marketing and
     social_media, their default config names the last three, and the live page
     measured for this names analytics, tracking and marketing. So the form in
@@ -80,10 +81,11 @@
 
     WHAT IS NOT REPRODUCED, because it would be a request:
 
-      - Their POST to the form's action. Their CookieLogger writes one
-        cookie_consent_log row per category, with the visitor's IP cut to its
-        last dot, every time that form is submitted. Nothing is posted here,
-        so nothing is logged.
+      - Their POST to the form's action, unless the visitor clicks a button on
+        a banner of theirs this leaves standing - see wire() below. Their
+        CookieLogger writes one cookie_consent_log row per category, with the
+        visitor's IP cut to its last dot, every time that form is submitted.
+        Nothing is posted by this on its own, so nothing is logged.
       - Their CustomEvent polyfill, which is for browsers that uBlock Origin
         does not run in.
 
@@ -291,15 +293,38 @@ function consentRRChCookieConsent() {
     // document to be done. At the point this script runs their banner is one
     // line further down the page and has not been parsed yet: falling back
     // there would write a refusal for a category the site does not have.
+    //
+    // Their template renders the banner only until Cookie_Consent exists, so
+    // from a visitor's second page on there is no form at all. The record is
+    // the list then: the Cookie_Category_ cookies a page can read - every one
+    // this wrote, and theirs where their http_only flag is off - name the
+    // site's own categories, so a category a filter names later (youtube, on
+    // a site that refused it on the first page) is still found and allowed.
+    const fromCookies = ( ) => {
+        const out = [];
+        for ( let item of String(doc.cookie || '').split(';') ) {
+            item = item.trim();
+            if ( item.indexOf(CATEGORY_PREFIX) !== 0 ) { continue; }
+            const pos = item.indexOf('=');
+            if ( pos === -1 ) { continue; }
+            const slug = item.slice(CATEGORY_PREFIX.length, pos);
+            if ( slug === '' || out.indexOf(slug) !== -1 ) { continue; }
+            out.push(slug);
+        }
+        return out;
+    };
     const refused = [];
     const allowed = [];
     let sawForm = false;
     const recordCategories = ( ) => {
-        const found = fromForm();
+        let found = fromForm();
         if ( found.length !== 0 ) { sawForm = true; }
         // And once their form has been read, it stays read: the pass runs
         // again after the banner has been taken out, and the fallback would
         // then add a category the site never had.
+        if ( found.length === 0 && sawForm === false ) {
+            found = fromCookies();
+        }
         if ( found.length === 0 && (sawForm || doc.readyState === 'loading') ) {
             return;
         }
@@ -361,8 +386,93 @@ function consentRRChCookieConsent() {
     //     page, and in that state their own form is the visitor's only route
     //     to change it. Removing the form while being unable to change the
     //     record would strand them with the answer they already have.
+    //
+    // A banner left standing is wired the way their own file wires it, since
+    // this replaces that file: positioned, its details toggle working, and its
+    // buttons posting their form. Without that it is a form that cannot be
+    // used - the visitor stuck with an old answer behind their http_only flag
+    // could not change it, and a site re-opening its hidden settings panel
+    // would open a dead one. Their form posts only on the visitor's own
+    // click, as theirs does, and is what their server writes the record from.
+    //
+    // Wired once the document is parsed, which is when their own file wires
+    // it - at DOMContentLoaded - so the buttons below the banner's first tag
+    // exist by then, and none is missed for having arrived in a later chunk.
+    const wired = new WeakSet();
+    const wire = banner => {
+        if ( doc.readyState === 'loading' ) { return; }
+        if ( wired.has(banner) ) { return; }
+        wired.add(banner);
+        try {
+            const body = doc.body;
+            if ( banner.parentNode === body && body !== null ) {
+                if ( banner.classList.contains('ch-cookie-consent--top') ) {
+                    body.style.marginTop = banner.offsetHeight + 'px';
+                    banner.style.position = 'absolute';
+                    banner.style.top = '0';
+                    banner.style.left = '0';
+                } else {
+                    body.style.marginBottom = banner.offsetHeight + 'px';
+                    banner.style.position = 'fixed';
+                    banner.style.bottom = '0';
+                    banner.style.left = '0';
+                }
+            }
+        } catch ( ex ) {
+        }
+        const form = banner.querySelector('.ch-cookie-consent__form');
+        if ( form !== null ) {
+            for ( const btn of banner.querySelectorAll('.ch-cookie-consent__btn') ) {
+                btn.addEventListener('click', event => {
+                    event.preventDefault();
+                    const clicked = event.currentTarget;
+                    try {
+                        const xhr = new w.XMLHttpRequest();
+                        xhr.onload = ( ) => {
+                            if ( xhr.status < 200 || xhr.status >= 300 ) { return; }
+                            banner.style.display = 'none';
+                            doc.dispatchEvent(new w.CustomEvent(
+                                'cookie-consent-form-submit-successful',
+                                { detail: clicked }
+                            ));
+                        };
+                        xhr.open('POST', form.action ? form.action : w.location.href);
+                        xhr.setRequestHeader('Content-Type',
+                            'application/x-www-form-urlencoded');
+                        xhr.send(serialize(form, clicked));
+                        posted += 1;
+                    } catch ( ex ) {
+                    }
+                    try {
+                        doc.body.style.marginBottom = null;
+                        doc.body.style.marginTop = null;
+                    } catch ( ex ) {
+                    }
+                }, false);
+            }
+        }
+        const details = banner.querySelector('.ch-cookie-consent__category-group');
+        const toggle = banner.querySelector('.ch-cookie-consent__toggle-details');
+        if ( details !== null && toggle !== null ) {
+            toggle.addEventListener('click', ( ) => {
+                const hidden = details.style.display !== 'block';
+                details.style.display = hidden ? 'block' : 'none';
+                const hide = toggle.querySelector('.ch-cookie-consent__toggle-details-hide');
+                const show = toggle.querySelector('.ch-cookie-consent__toggle-details-show');
+                if ( hide !== null ) { hide.style.display = hidden ? 'block' : 'none'; }
+                if ( show !== null ) { show.style.display = hidden ? 'none' : 'block'; }
+            });
+        }
+    };
+
+    // And a banner once left stays left. The pass keeps running after load,
+    // so without this a settings panel the site opens - its display:none
+    // lifted - would be taken out by the next pass after any change to the
+    // page, out from under the visitor who opened it.
+    const kept = new WeakSet();
     let removed = 0;
     let left = 0;
+    let posted = 0;
     const sweep = ( ) => {
         let nodes = [];
         try {
@@ -377,10 +487,16 @@ function consentRRChCookieConsent() {
         let standing = 0;
         for ( const node of nodes ) {
             if ( node.parentNode === null ) { continue; }
-            if ( written === 0 || outOfSight(node) ) {
+            if ( kept.has(node) || written === 0 || outOfSight(node) ) {
+                kept.add(node);
                 standing += 1;
+                wire(node);
                 continue;
             }
+            // Their event stands in for their click, so it goes out only
+            // where a banner is answered - before it goes, so the button a
+            // listener is handed is still in the document.
+            tell();
             node.parentNode.removeChild(node);
             removed += 1;
             took += 1;
@@ -407,10 +523,12 @@ function consentRRChCookieConsent() {
     //   document.dispatchEvent(buttonEvent);
     //
     // at the document, not bubbling, carrying the button that was clicked.
-    // Theirs fires after a click, so it fires here on the pass that takes
-    // their banner out rather than at boot, when a page's own listener is
-    // not registered yet - and before the removal, so the button a listener
-    // is handed is still in the document, as it is in theirs.
+    // Theirs fires after a click, so it fires here only on the pass that
+    // takes a banner of theirs out - never on a page with no banner to
+    // answer, nor beside one left standing. Their README hands this event to
+    // sites for "your custom functionality", and a site that reloads on it
+    // would otherwise reload on every page this writes on, which is every
+    // page.
     // Said once, from the pass that settles the answer rather than from the
     // top of the script: their banner is parsed one line below their script
     // tag, so at the point this is injected there is no form to read the
@@ -432,7 +550,8 @@ function consentRRChCookieConsent() {
             ' removed=' + removed +
             ' told=' + told +
             ' banner=' + (left !== 0 ? 'left' : 'none') +
-            ' parked=none posted=none logged=none'
+            ' parked=none posted=' + (left !== 0 ? 'onclick' : 'none') +
+            ' logged=none'
         );
     };
 
@@ -487,9 +606,7 @@ function consentRRChCookieConsent() {
         // Their banner is here, or the document is far enough along that it
         // is never coming: either way the answer is settled.
         const settled = standing !== 0 || doc.readyState !== 'loading';
-        if ( standing !== 0 ) { tell(); }
         sweep();
-        if ( doc.readyState !== 'loading' ) { tell(); }
         if ( settled ) { report(); }
         return 0;
     };
@@ -549,6 +666,7 @@ function consentRRChCookieConsent() {
                         removed: removed,
                         left: left,
                         told: told,
+                        posted: posted,
                     };
                 },
             },

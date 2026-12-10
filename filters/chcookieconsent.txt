@@ -77,7 +77,7 @@
 !
 ! To see it work:
 !
-!   [consent-rr] chcookieconsent-reject 1.1.0 cookie=Cookie_Consent written=5
+!   [consent-rr] chcookieconsent-reject 1.2.0 cookie=Cookie_Consent written=5
 !                blocked=0 refused=analytics,tracking,marketing allowed=none
 !                removed=1 told=1 banner=none parked=none posted=none
 !                logged=none
@@ -96,7 +96,7 @@
 ! line prints both lists, so a name the site does not use shows up as a name
 ! in neither:
 !
-!   [consent-rr] chcookieconsent-reject 1.1.0 cookie=Cookie_Consent written=5
+!   [consent-rr] chcookieconsent-reject 1.2.0 cookie=Cookie_Consent written=5
 !                blocked=0 refused=matomo allowed=youtube,open_street_map,
 !                podigee removed=1 told=1 banner=none ...
 !
@@ -133,10 +133,12 @@
 ! walked back from here - clearing the site's cookies is the only way. The
 ! console line says so rather than reporting a refusal it did not store, and
 ! in that state their banner is LEFT ALONE: their own form is then the only
-! place the visitor can change the answer, and their event is not fired
-! either, because there is no stored answer to announce.
+! place the visitor can change the answer. Since this replaces their script,
+! a banner it leaves is wired as their script wires it - positioned, and its
+! buttons posting their form - so the visitor's own click still reaches their
+! server. Nothing is posted without that click.
 !
-!   written=0 blocked=5 ... removed=0 told=0 banner=left
+!   written=0 blocked=5 ... removed=0 told=0 banner=left posted=onclick
 !
 ! A BANNER NOBODY CAN SEE is left alone too. Measured on zoo-frankfurt.de:
 ! once a record exists they serve the whole banner again inside the site's own
@@ -146,9 +148,20 @@
 ! with the radios pre-set from the stored record. That is their form kept back
 ! as a settings panel to re-open, so a banner under an inline display:none
 ! stays where it is - the refusal is still written, only the markup is left.
+! A banner once left stays left: when the site opens that panel, it is the
+! visitor's to use, not a banner for a later pass to take out.
 !
-! Nothing is posted, so their CookieLogger writes no cookie_consent_log row
-! and stores no IP. Their stylesheet is left alone - it styles a banner that is
+! THEIR EVENT, cookie-consent-form-submit-successful, stands for their click,
+! and their README hands it to sites to act on - a reload is the usual use. So
+! it fires only where a banner of theirs is answered and taken out: never on a
+! later page with no banner, nor beside one left standing.
+!
+! LATER PAGES carry no form - their banner renders only until Cookie_Consent
+! exists - so the categories are read off the Cookie_Category_ cookies already
+! there. A category named in the scriptlet later is then still allowed.
+!
+! Nothing is posted on its own, so their CookieLogger writes no
+! cookie_consent_log row and stores no IP. Their stylesheet is left alone - it styles a banner that is
 ! no longer there - and so is the form's action, which on the site sampled is
 ! /cookies/save, a route of the site's own.
 !

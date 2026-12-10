@@ -11,8 +11,9 @@
 
     Their refusal in their own cookies - Cookie_Consent, Cookie_Consent_Key
     and Cookie_Category_<category> set to false - written the way their own
-    CookieHandler writes them, a year out, on path /, SameSite=Lax and Secure
-    on an https page. Their server-rendered banner is taken out, because their
+    CookieHandler writes them, a year out, on path /, SameSite=Lax and no
+    Secure flag, as their server sets them. Their server-rendered banner is
+    taken out, because their
     own script is what positions it and their own buttons are type="button":
     with the file blocked the banner sits in the page and cannot be dismissed.
 

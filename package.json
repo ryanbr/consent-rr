@@ -29,7 +29,7 @@
     "usercentrics": "1.9.5",
     "webtoffee": "1.1.1",
     "zdconsent": "1.0.7",
-    "chcookieconsent": "1.1.0",
+    "chcookieconsent": "1.2.0",
     "sourcepoint": "1.0.1"
   },
   "description": "Cookie-consent resource replacements for uBlock Origin",

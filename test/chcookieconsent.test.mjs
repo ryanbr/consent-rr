@@ -298,6 +298,29 @@ describe('chcookieconsent-reject', ( ) => {
     // Their banner is one line below their script tag, so a fallback at that
     // point would write a category the site does not have - and the pass runs
     // again after the banner has been taken out, where the form is gone.
+    // Their banner is rendered only until Cookie_Consent exists, so later
+    // pages have no form: the record is the list then, and a category a
+    // filter names later is found there and allowed.
+    it('takes the categories off the record on a page with no form', async ( ) => {
+        const w = win({
+            code: withArgs('youtube'),
+            html: '<!doctype html><html lang="es"><head>' +
+                '<script src="' + SRC + '"></script></head>' +
+                '<body><p id="content">page</p></body></html>',
+            before: ww => {
+                ww.document.cookie = 'Cookie_Consent=old; path=/';
+                ww.document.cookie = CATEGORY + 'youtube=false; path=/';
+                ww.document.cookie = CATEGORY + 'matomo=true; path=/';
+            },
+        });
+        await settle(150);
+        assert.equal(cookies(w).get(CATEGORY + 'youtube'), 'true');
+        assert.equal(cookies(w).get(CATEGORY + 'matomo'), 'false');
+        // And their four names are not written beside them.
+        assert.equal(cookies(w).get(CATEGORY + 'social_media'), undefined);
+        assert.deepEqual(Array.from(w.chCookieConsentRR.state().allowed), [ 'youtube' ]);
+    });
+
     it('never widens past the form once it has read one', async ( ) => {
         const w = win();
         await settle(300);
@@ -357,6 +380,23 @@ describe('chcookieconsent-reject', ( ) => {
         const w = win();
         const button = w.__events[0].detail;
         assert.ok(button.closest('form'), 'theirs fires before the banner goes');
+    });
+
+    // Their README hands this event to a site for its own functionality,
+    // and a reload is the usual one: with no banner, nothing was clicked.
+    it('fires nothing on a page with no banner to answer', async ( ) => {
+        const w = win({
+            html: '<!doctype html><html lang="es"><head>' +
+                '<script src="' + SRC + '"></script></head>' +
+                '<body><p id="content">page</p></body></html>',
+            before: ww => {
+                ww.document.cookie = 'Cookie_Consent=old; path=/';
+                ww.document.cookie = CATEGORY + 'analytics=false; path=/';
+            },
+        });
+        await settle(150);
+        assert.equal(w.__events.length, 0);
+        assert.equal(w.chCookieConsentRR.state().told, 0);
     });
 
     it('fires it once, not once a pass', async ( ) => {
@@ -704,11 +744,150 @@ describe('chcookieconsent-reject, against their HttpOnly default', ( ) => {
         assert.equal(w.chCookieConsentRR.state().removed, 0);
         // The refusal is still stored - this flag is theirs to set and that
         // site does not set it.
+        // Their consent, their key, the form's three categories - and the
+        // matomo their record already carries as true, which is a category of
+        // the site's even where this page's form does not list it.
+        assert.equal(w.chCookieConsentRR.state().written, 6);
+        assert.ok(w.document.cookie.includes(CATEGORY + 'matomo=false'));
+        // Their event is their click's: a panel nobody clicked is not
+        // announced, and the panel is served on every page once a record
+        // exists, so announcing it would fire on every page.
+        assert.equal(w.chCookieConsentRR.state().told, 0);
+    });
+
+    // Left standing, their banner is wired as their own file wires it, so
+    // the visitor's own click still posts their form - the only way past
+    // their http_only flag - and the site's settings panel is not dead.
+    it('lets the visitor answer on a banner it leaves', async ( ) => {
+        const { w } = await withJar([
+            'Cookie_Consent=old; Path=/; HttpOnly',
+            'Cookie_Consent_Key=68e1f0a1b2c3d; Path=/; HttpOnly',
+            'Cookie_Category_analytics=true; Path=/; HttpOnly',
+            'Cookie_Category_tracking=true; Path=/; HttpOnly',
+            'Cookie_Category_marketing=true; Path=/; HttpOnly',
+        ]);
+        const sent = [];
+        w.XMLHttpRequest = function() {
+            const xhr = { status: 200, setRequestHeader( ) {} };
+            xhr.open = (method, url) => { sent.push(method + ' ' + url); };
+            xhr.send = body => { sent.push(body); xhr.onload(); };
+            return xhr;
+        };
+        const heard = [];
+        w.document.addEventListener('cookie-consent-form-submit-successful',
+            event => { heard.push(event.detail.getAttribute('name')); });
+        assert.deepEqual(sent, [], 'nothing until the visitor clicks');
+        const button = w.document.querySelector(
+            '[name="cookie_consent[use_only_functional_cookies]"]');
+        button.click();
+        assert.equal(sent[0], 'POST https://www.trapicheos.net/cookies/save');
+        assert.ok(sent[1].includes('cookie_consent%5Banalytics%5D=false'));
+        assert.ok(sent[1].endsWith('cookie_consent%5Buse_only_functional_cookies%5D='));
+        assert.deepEqual(heard, [ 'cookie_consent[use_only_functional_cookies]' ]);
+        assert.equal(w.document.querySelector('.ch-cookie-consent').style.display, 'none');
+        assert.equal(w.chCookieConsentRR.state().posted, 1);
+    });
+
+    // Their file lifts a banner that sits right in the body out of the page
+    // flow - fixed to the bottom, or over the top - and this replaces it.
+    it('positions a banner it leaves, as their file does', async ( ) => {
+        const jar = new CookieJar();
+        const url = 'https://www.trapicheos.net/';
+        jar.setCookieSync('Cookie_Consent=old; Path=/; HttpOnly', url);
+        jar.setCookieSync('Cookie_Consent_Key=k; Path=/; HttpOnly', url);
+        for ( const slug of [ 'matomo', 'youtube', 'open_street_map' ] ) {
+            jar.setCookieSync(CATEGORY + slug + '=true; Path=/; HttpOnly', url);
+        }
+        const dom = new JSDOM('<!doctype html><html><head></head><body>' +
+            '<script>' + reject + '</script>' + saveOnly() + '</body></html>',
+            { url, runScripts: 'dangerously', cookieJar: jar,
+                virtualConsole: new VirtualConsole() });
+        await settle(60);
+        const node = dom.window.document.querySelector('.ch-cookie-consent');
+        assert.equal(node.style.position, 'fixed');
+        assert.equal(node.style.bottom, '0px');
+    });
+
+    // The pass keeps running after load. A panel the site opens is the
+    // visitor's own doing, and the next change to the page must not take
+    // it out from under them.
+    it('keeps a settings panel the site opens', async ( ) => {
+        const { w } = await withJar([], {
+            wrapper: 'position: fixed; display: none;',
+        });
+        w.document.querySelector('.cookie-consent-div').style.display = 'block';
+        w.document.body.appendChild(w.document.createElement('span'));
+        await settle(200);
+        assert.ok(w.document.querySelector('.ch-cookie-consent'));
+        assert.equal(w.chCookieConsentRR.state().removed, 0);
+    });
+
+    // A banner that arrives in more than one chunk is wired once it is
+    // whole, as theirs is at DOMContentLoaded.
+    it('wires the buttons that arrive after the banner does', async ( ) => {
+        const jar = new CookieJar();
+        const url = 'https://www.trapicheos.net/';
+        jar.setCookieSync('Cookie_Consent=old; Path=/; HttpOnly', url);
+        jar.setCookieSync('Cookie_Consent_Key=k; Path=/; HttpOnly', url);
+        jar.setCookieSync(CATEGORY + 'analytics=true; Path=/; HttpOnly', url);
+        const html = banner([ 'analytics' ]);
+        const cut = html.indexOf('<div class="ch-cookie-consent__btn-group">');
+        const head = html.slice(0, cut) + '</div></form></div></div>';
+        let state = 'loading';
+        const dom = new JSDOM('<!doctype html><html><head></head><body>' +
+            '<script>' + reject + '</script></body></html>', {
+            url, cookieJar: jar, runScripts: 'dangerously',
+            virtualConsole: new VirtualConsole(),
+            beforeParse: ww => {
+                Object.defineProperty(ww.document, 'readyState',
+                    { get: ( ) => state, configurable: true });
+                // jsdom's own ready events come at once; held back here
+                // until the test says the parse is done.
+                for ( const type of [ 'DOMContentLoaded', 'load' ] ) {
+                    ww.addEventListener(type, event => {
+                        if ( state === 'loading' ) {
+                            event.stopImmediatePropagation();
+                        }
+                    }, true);
+                }
+            },
+        });
+        const d = dom.window.document;
+        // The parser's own path: the banner's first part, a pass, the rest.
+        d.body.insertAdjacentHTML('beforeend', head);
+        // Past the observer's 100ms debounce, so a pass sees the half banner.
+        await settle(250);
         assert.equal(
-            w.chCookieConsentRR.state().written, 5,
-            'their consent, their key and the form\u0027s three categories'
+            d.querySelectorAll('.ch-cookie-consent__btn').length, 0,
+            'only the first part is in when that pass runs'
         );
-        assert.equal(w.chCookieConsentRR.state().told, 1, 'and it is announced');
+        d.querySelector('.ch-cookie-consent__form').insertAdjacentHTML(
+            'beforeend', html.slice(cut, html.indexOf('</div></form>')));
+        await settle(60);
+        state = 'interactive';
+        d.dispatchEvent(new dom.window.Event('DOMContentLoaded'));
+        await settle(60);
+        const sent = [];
+        dom.window.XMLHttpRequest = function() {
+            return { open( ) {}, setRequestHeader( ) {},
+                send: body => { sent.push(body); } };
+        };
+        d.querySelector('.ch-cookie-consent__btn').click();
+        assert.equal(sent.length, 1);
+    });
+
+    it('wires one only once, however many passes see it', async ( ) => {
+        const { w } = await withJar([ 'Cookie_Category_matomo=true; Path=/' ], {
+            wrapper: 'position: fixed; display: none;',
+        });
+        await settle(200);
+        const sent = [];
+        w.XMLHttpRequest = function() {
+            return { open( ) {}, setRequestHeader( ) {},
+                send: body => { sent.push(body); } };
+        };
+        w.document.querySelector('.ch-cookie-consent__btn').click();
+        assert.equal(sent.length, 1);
     });
 
     it('stores the refusal where they turned their flag off', async ( ) => {
@@ -827,7 +1006,7 @@ describe('chcookieconsent, at document_start', ( ) => {
 
 describe('chcookieconsent, the list', ( ) => {
     it('is pinned at the version the package names', ( ) => {
-        assert.equal(versions.chcookieconsent, '1.1.0');
+        assert.equal(versions.chcookieconsent, '1.2.0');
     });
 
     // Every Symfony app serves the bundle's assets from the same path.

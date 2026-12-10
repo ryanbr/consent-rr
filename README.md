@@ -3639,8 +3639,11 @@ form is the authority:
 ```
 
 with their buttons and their CSRF token, which live in the same namespace,
-skipped. The four names are only the fallback for a page that turns out to
-carry no form at all - and that fallback waits for the document to finish,
+skipped. Their banner renders only until `Cookie_Consent` exists, so from a
+visitor's second page on there is no form; the `Cookie_Category_` cookies
+already readable are the list then, so a category a filter names later is
+still found and allowed. The four names are only the fallback for a page with
+neither - and that fallback waits for the document to finish,
 because their banner is parsed *after* their script tag and a fallback at that
 point would refuse a category the site does not have.
 
@@ -3676,7 +3679,7 @@ back as something else is theirs) and says so rather than reporting a refusal it
 did not store:
 
 ```
-[consent-rr] chcookieconsent-reject 1.1.0 cookie=Cookie_Consent written=0 blocked=5 ...
+[consent-rr] chcookieconsent-reject 1.2.0 cookie=Cookie_Consent written=0 blocked=5 ...
 ```
 
 Where a site sets `http_only: false`, a stored acceptance is overwritten
@@ -3684,13 +3687,21 @@ normally.
 
 **And in that state their banner is left alone.** If not one of their cookies
 could be written, their own form is the only place the visitor can change the
-answer, so removing it would strand them with the answer they already have -
-and their `cookie-consent-form-submit-successful` event is not fired either,
-because there is no stored answer to announce. The line says which happened:
+answer, so removing it would strand them with the answer they already have.
+This replaces their script, so a banner it leaves is wired as their script
+wires it, once the document is parsed as theirs is: positioned, its details
+toggle working, and its buttons posting their form - only on the visitor's own
+click. A banner once left stays left, so a settings panel the site opens is
+not taken out by a later pass. The line says which happened:
 
 ```
-... written=0 blocked=5 refused=analytics,tracking,marketing allowed=none removed=0 told=0 banner=left ...
+... written=0 blocked=5 refused=analytics,tracking,marketing allowed=none removed=0 told=0 banner=left parked=none posted=onclick ...
 ```
+
+Their `cookie-consent-form-submit-successful` event stands for their click,
+and their README hands it to sites to act on - a reload is the usual use - so
+it fires only on the pass that answers a banner and takes it out: never on a
+page with no banner, nor beside one left standing.
 
 ### A banner nobody can see is a settings panel
 
@@ -3737,7 +3748,7 @@ writes nothing, and the line prints both lists so a typo shows up as a name in
 neither:
 
 ```
-[consent-rr] chcookieconsent-reject 1.1.0 cookie=Cookie_Consent written=5 blocked=0 refused=matomo allowed=youtube,open_street_map,podigee removed=1 told=1 ...
+[consent-rr] chcookieconsent-reject 1.2.0 cookie=Cookie_Consent written=5 blocked=0 refused=matomo allowed=youtube,open_street_map,podigee removed=1 told=1 ...
 ```
 
 The event then carries their `save` button rather than their
@@ -3760,8 +3771,9 @@ word list `civic-reject-unblock.js` uses would have allowed it. Name them.
 - **No separate accept variant.** Their gating is server-side, so nothing in
   the page is parked for an un-block to free, and `*` already writes `true`
   for every category their form names, which is simply consenting.
-- **Nothing is posted**, so their `CookieLogger` writes no `cookie_consent_log`
-  row and stores no IP. Their form's action is left alone in the filter list -
+- **Nothing is posted on its own**, so their `CookieLogger` writes no
+  `cookie_consent_log` row and stores no IP. The one post is the visitor's own
+  click on a banner this leaves standing, as their script would send it. Their form's action is left alone in the filter list -
   on the site sampled it is `/cookies/save`, a route of the site's own.
 - **Their `CustomEvent` polyfill is not reinstalled.** It is for browsers
   uBlock Origin does not run in.
