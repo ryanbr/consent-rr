@@ -7,9 +7,10 @@
 */
 
 import { strict as assert } from 'node:assert';
+import { JSDOM, VirtualConsole, requestInterceptor } from 'jsdom';
 import { before, describe, it } from 'node:test';
 import {
-    cookies, filtersText, loadResources, runDom, settle, versions,
+    cookies, cookiesInJar, filtersText, loadResources, runDom, settle, versions,
 } from './helpers.mjs';
 
 const URL = 'https://www.realtruck.com/';
@@ -300,6 +301,9 @@ describe('ketch-reject', ( ) => {
             'showExperience', 'reinit',
             'handleKeyboardEvent', 'returnKeyboardControl', 'registerPlugin',
             'on', 'off', 'onConsent',
+            // Their router routes the emitter's own names as well.
+            'once', 'addListener', 'removeListener', 'removeAllListeners',
+            'emit',
         ] ) {
             assert.equal(typeof router[name], 'function', name);
         }
@@ -308,8 +312,6 @@ describe('ketch-reject', ( ) => {
         assert.equal(typeof router.showConsentExperience, 'function');
         assert.equal(typeof router.showPreferenceExperience, 'function');
         // Not theirs, so not invented here.
-        assert.equal(router.once, undefined);
-        assert.equal(router.emit, undefined);
         assert.equal(router.setEnvironment, undefined);
     });
 
@@ -343,8 +345,8 @@ describe('ketch-reject', ( ) => {
         assert.equal(
             out[0],
             '[consent-rr] ketch-reject ' + versions.ketch +
-            ' purposes=none known record=nocodes gcm=denied queue=ready' +
-            ' drained=0'
+            ' purposes=none known record=nocodes gcm=denied usprivacy=none' +
+            ' tcf=waiting queue=ready drained=0'
         );
     });
 
@@ -538,8 +540,16 @@ describe('filters, ketch', ( ) => {
         for ( const url of [
             'https://global.ketchcdn.com/web/v3/config/realtruck/realtruck_com/boot.js',
             'https://global.ketchcdn.com/web/v3/config/other/other_com/boot.js',
+            // forbes.com, beside their TCF stub, which is left to load.
+            'https://global.ketchcdn.com/web/v3/config/forbes/website_smart_tag/boot.js',
         ] ) {
             assert.ok(loader.some(r => matches(r, url)), 'no rule matches ' + url);
+        }
+        // Their TCF stub is what the IAB layer takes over, so nothing keeps
+        // it out: blocked, a framed vendor would have nothing to answer it.
+        for ( const rule of rules ) {
+            assert.equal(matches(rule, 'https://cdn.ketchjs.com/plugins/v1/tcf/stub.js'),
+                false, rule);
         }
         const noops = rules.filter(line => line.includes('noopjs'));
         assert.ok(noops.some(r => matches(r,
@@ -554,5 +564,205 @@ describe('filters, ketch', ( ) => {
                 assert.equal(matches(rule, url), false, rule + ' matches ' + url);
             }
         }
+    });
+});
+
+/******************************************************************************/
+
+// Their TCF stub, plugins/v1/tcf/stub.js, as it behaves: it stands down where
+// a locator frame is already in this window; otherwise it answers ping and
+// addEventListener out of the two caches their SDK keeps, queues the rest,
+// and relays framed calls to whatever window.__tcfapi is when they arrive.
+const KETCH_STUB = '(function() {' +
+    ' if ( window.frames.__tcfapiLocator ) { return; }' +
+    ' var queue = [];' +
+    ' window.__tcfapi = function() {' +
+    '  var a = [].slice.call(arguments);' +
+    '  if ( a.length === 0 ) { return queue; }' +
+    '  var cached = a[0] === "ping" ? "_ketch_tcf_ping_v1_"' +
+    '   : a[0] === "addEventListener" ? "_ketch_tcf_tcdata_v1_" : null;' +
+    '  var hit = cached && localStorage.getItem(cached);' +
+    '  if ( hit ) { a[2](JSON.parse(atob(hit)), true); return; }' +
+    '  queue.push(a);' +
+    ' };' +
+    ' window.addEventListener("message", function(e) {' +
+    '  var d = typeof e.data === "string" ? JSON.parse(e.data) : e.data;' +
+    '  var c = d && d.__tcfapiCall; if ( !c ) { return; }' +
+    '  window.__tcfapi(c.command, c.version, function(v, ok) {' +
+    '   e.source.postMessage({ __tcfapiReturn: { returnValue: v, success: ok,' +
+    '    callId: c.callId } }, "*");' +
+    '  }, c.parameter);' +
+    ' }, false);' +
+    '})();';
+
+// An acceptance their SDK cached on an earlier page.
+const ACCEPTED_TC = { cmpId: 340, tcString: 'accepted', eventStatus: 'tcloaded',
+    purpose: { consents: { 1: true } } };
+
+// A page in the order given. A string is an inline script; STUB_TAG is their
+// stub loaded from their CDN, as a page does, so its load event is the real
+// one - the redirect comes after their stub's tag, the scriptlet before it.
+const STUB_TAG = { src: 'https://cdn.ketchjs.com/plugins/v1/tcf/stub.js' };
+const page = async (parts, before) => {
+    const html = '<!doctype html><html lang="en"><head>' + parts.map(part =>
+        typeof part === 'string'
+            ? '<script>' + part.replace(/<\/script/g, '<\\/script') + '</script>'
+            : '<script src="' + part.src + '"></script>').join('') +
+        '</head><body><iframe></iframe></body></html>';
+    const dom = new JSDOM(html, {
+        url: URL, runScripts: 'dangerously', virtualConsole: new VirtualConsole(),
+        resources: { interceptors: [ requestInterceptor(request => new Response(
+            request.url === STUB_TAG.src ? KETCH_STUB : '',
+            { headers: { 'content-type': 'application/javascript' } })) ] },
+        beforeParse: before,
+    });
+    const w = dom.window;
+    if ( w.document.readyState !== 'complete' ) {
+        await new Promise(resolve => { w.addEventListener('load', resolve); });
+    }
+    return w;
+};
+
+const frameCall = async (w, command) => {
+    const child = w.frames[0];
+    const replies = [];
+    child.addEventListener('message', ev => {
+        const answer = ev.data && ev.data.__tcfapiReturn;
+        if ( answer !== undefined ) { replies.push(answer); }
+    });
+    w.dispatchEvent(new w.MessageEvent('message', {
+        data: { __tcfapiCall: { command, version: 2, callId: 7 } },
+        origin: 'https://www.realtruck.com', source: child,
+    }));
+    await settle(30);
+    return replies;
+};
+
+const cached = (w, key) => {
+    const value = w.localStorage.getItem(key);
+    return value === null ? null : JSON.parse(Buffer.from(value, 'base64').toString());
+};
+
+describe('ketch-reject, their TCF stub', ( ) => {
+    it('puts up nothing where the property has no TCF', async ( ) => {
+        const w = await page([ BOOT, reject ]);
+        // Not even an empty property: vendors test "__tcfapi" in window.
+        assert.equal('__tcfapi' in w, false);
+        assert.equal(w.frames.__tcfapiLocator, undefined);
+        assert.equal(w.localStorage.getItem('_ketch_tcf_tcdata_v1_'), null);
+        w.close();
+    });
+
+    it('answers what their stub queued, and rewrites both caches', async ( ) => {
+        const w = await page([ STUB_TAG, 'var got = []; __tcfapi("getTCData", 2,' +
+            ' function(d, ok) { got.push(d); });', BOOT, reject ], w_ => {
+            w_.localStorage.setItem('_ketch_tcf_tcdata_v1_', encode(ACCEPTED_TC));
+            w_.localStorage.setItem('_ketch_tcf_ping_v1_', encode({ cmpId: 340, cmpStatus: 'loaded' }));
+        });
+        assert.equal(w.got.length, 1);
+        assert.equal(w.got[0].cmpId, 340);
+        assert.equal(Object.values(w.got[0].purpose.consents).includes(true), false);
+        const tc = cached(w, '_ketch_tcf_tcdata_v1_');
+        assert.notEqual(tc.tcString, 'accepted');
+        assert.equal(tc.tcString, w.got[0].tcString);
+        assert.equal(Object.values(tc.purpose.consents).includes(true), false);
+        assert.equal(cached(w, '_ketch_tcf_ping_v1_').cmpId, 340);
+        assert.equal(cached(w, '_ketch_tcf_ping_v1_').gdprApplies, true);
+        w.close();
+    });
+
+    it('takes over a stub that arrives after it, and answers once', async ( ) => {
+        const w = await page([ BOOT, reject, STUB_TAG,
+            // A vendor straight after their tag, before anything else runs.
+            'var heard; __tcfapi("addEventListener", 2,' +
+            ' function(d) { heard = d; });' ], w_ => {
+            w_.localStorage.setItem('_ketch_tcf_tcdata_v1_', encode(ACCEPTED_TC));
+        });
+        const heard = w.heard;
+        assert.notEqual(heard.tcString, 'accepted');
+        assert.equal(Object.values(heard.purpose.consents).includes(true), false);
+        assert.equal(cached(w, '_ketch_tcf_tcdata_v1_').tcString, heard.tcString);
+        const replies = await frameCall(w, 'ping');
+        assert.equal(replies.length, 1);
+        assert.equal(replies[0].returnValue.cmpId, 340);
+        w.close();
+    });
+
+    it('answers a framed vendor once beside a stub that came first', async ( ) => {
+        const w = await page([ STUB_TAG, BOOT, reject ]);
+        const replies = await frameCall(w, 'ping');
+        assert.equal(replies.length, 1);
+        assert.equal(replies[0].returnValue.cmpId, 340);
+        w.close();
+    });
+});
+
+describe('ketch-reject, their usprivacy cookies', ( ) => {
+    it('turns a notice-given string into the sale opt-out, keeping LSPA', ( ) => {
+        const w = boot({ before: w_ => {
+            w_.document.cookie = 'usprivacy=1YNY; path=/';
+            w_.document.cookie = 'us_privacy=1YNN; path=/';
+        } }).window;
+        assert.equal(cookies(w).get('usprivacy'), '1YYY');
+        assert.equal(cookies(w).get('us_privacy'), '1YYN');
+    });
+
+    it('rewrites only the one that says a notice was given', ( ) => {
+        const w = boot({ before: w_ => {
+            w_.document.cookie = 'usprivacy=1YNN; path=/';
+            w_.document.cookie = 'us_privacy=1NNN; path=/';
+        } }).window;
+        assert.equal(cookies(w).get('usprivacy'), '1YYN');
+        assert.equal(cookies(w).get('us_privacy'), '1NNN');
+    });
+
+    it('leaves one saying it does not apply, and mints none', ( ) => {
+        const w = boot({ before: w_ => {
+            w_.document.cookie = 'usprivacy=1---; path=/';
+        } }).window;
+        assert.equal(cookies(w).get('usprivacy'), '1---');
+        assert.equal(cookies(w).has('us_privacy'), false);
+    });
+});
+
+describe('ketch-reject, fixes from the v2.12 review', ( ) => {
+    it('keeps the record their 400 days', ( ) => {
+        const dom = boot({ before: w_ => {
+            w_.localStorage.setItem('_ketch_consent_v1_', encode(GRANTED));
+        } });
+        const [ cookie ] = cookiesInJar(dom, URL, '_ketch_consent_v1_');
+        const days = (cookie.expiryTime() - Date.now()) / 86400000;
+        assert.ok(days > 399 && days <= 400, String(days));
+    });
+
+    it('still refuses over a stored cookie with a stray %', ( ) => {
+        const w = boot({ before: w_ => {
+            w_.document.cookie = '_ketch_consent_v1_=eyJ%; path=/';
+            w_.localStorage.setItem('_ketch_consent_v1_', encode(GRANTED));
+        } }).window;
+        assert.equal(w.semaphore.loaded, true);
+        assert.equal(decode(w.localStorage.getItem('_ketch_consent_v1_'))
+            .analytics.status, 'denied');
+    });
+
+    it('routes once, addListener and their removal', async ( ) => {
+        const w = boot().window;
+        const heard = [];
+        const once = ( ) => heard.push('once');
+        w.ketch('once', 'thing', once);
+        w.ketch('addListener', 'thing', ( ) => heard.push('added'));
+        w.ketch('emit', 'thing', 1);
+        w.ketch('emit', 'thing', 2);
+        assert.deepEqual(heard, [ 'once', 'added', 'added' ]);
+        w.ketch('once', 'other', once);
+        w.ketch('removeListener', 'other', once);
+        w.ketch('emit', 'other');
+        w.ketch('removeAllListeners', 'thing');
+        w.ketch('emit', 'thing');
+        assert.deepEqual(heard, [ 'once', 'added', 'added' ]);
+        // A once on consent, which has already been announced, hears it now.
+        let consent;
+        w.ketch('once', 'consent', value => { consent = value; });
+        assert.equal(typeof consent, 'object');
     });
 });

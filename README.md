@@ -1898,10 +1898,19 @@ is told no rather than being sent down an iterate path that throws.
 
 ### Deliberate gaps
 
-- **No IAB layer.** Their SDK carries `__tcfapi`, `__gpp` and `__uspapi`, each
-  switched on by a plugin in the property configuration that a replaced loader
-  never sees, and the identity those strings need comes with it. Nothing is put
-  back; a page waiting on one gets nothing rather than an invented string.
+- **IAB only where their own stub shows it.** Their SDK carries `__tcfapi`,
+  `__gpp` and `__uspapi`, each switched on by a plugin in a property
+  configuration a replaced loader never sees. TCF is the one with evidence on
+  the page: a property with it loads their stub,
+  `cdn.ketchjs.com/plugins/v1/tcf/stub.js` - forbes.com does - which answers
+  from two localStorage caches, `_ketch_tcf_ping_v1_` and
+  `_ketch_tcf_tcdata_v1_`. Where that stub runs, before this or after it (its
+  load event is watched), a refusal takes its queue and its place, under their
+  CMP id 340, and both caches are rewritten with it. Elsewhere nothing is put
+  on the window, not even an empty `__tcfapi`. No `__gpp` or `__uspapi` is put
+  back, but their `usprivacy` and `us_privacy` cookies, where they already say
+  a notice was given (`1Y..`), are turned into the sale opt-out `1YY`, keeping
+  the property's LSPA flag; `1---` and absent ones are left alone.
 - **A property that loads the SDK without the loader** gets no stub from the
   redirect, since there is no `boot.js` request to replace. The scriptlet form
   covers it, and `filters/ketch.txt` says so.

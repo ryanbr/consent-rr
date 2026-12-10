@@ -46,11 +46,12 @@
                                getRegionInfo, getIsDisplayed, setIdentities,
                                setUserAttributes, showConsent, showPreferences,
                                reinit, handleKeyboardEvent,
-                               returnKeyboardControl, registerPlugin, on, off
-                               and their deprecated on<Event> spellings. Note
-                               showConsent and showPreferences rather than the
-                               longer names their SDK object uses - and no emit
-                               or once, which their router does not route.
+                               returnKeyboardControl, registerPlugin, on, once,
+                               off, addListener, removeListener,
+                               removeAllListeners, emit and their deprecated
+                               on<Event> spellings. Note showConsent and
+                               showPreferences rather than the longer names
+                               their SDK object uses.
       semaphore.ketch          their SDK instance rather than that router, so
                                the longer spellings belong there. One object
                                answers both here, carrying each set of names.
@@ -75,6 +76,11 @@
 
 */
 
+// The IAB layer, for a property whose own TCF stub is on the page, and the
+// relay watch it answers framed vendors with.
+// @include ../../shared/lib/relay.js
+// @include ketch-tcf.js
+
 function consentRRKetch(unblockAll) {
     const w = window;
     const doc = w.document;
@@ -86,7 +92,11 @@ function consentRRKetch(unblockAll) {
     }
 
     const KEY = '_ketch_consent_v1_';
-    const TTL = 604800;             // their cookie store's default, seven days
+    // Their writer's own: options.cookie_ttl_days, which none of realtruck,
+    // chipotle or forbes sets, so their default of 400 days.
+    const TTL = 34560000;
+    // Their usprivacy plugin's two cookies, kept 30 days.
+    const USP_TTL = 2592000;
 
     const readCookie = name => {
         const pairs = String(doc.cookie).split(';');
@@ -118,7 +128,7 @@ function consentRRKetch(unblockAll) {
         return '';
     };
 
-    const writeCookie = (name, value) => {
+    const writeCookie = (name, value, ttl) => {
         if ( cookieDomain === undefined ) {
             try {
                 cookieDomain = findCookieDomain();
@@ -127,7 +137,7 @@ function consentRRKetch(unblockAll) {
             }
         }
         const secure = w.location.protocol === 'https:' ? '; secure' : '';
-        const attributes = '; path=/; max-age=' + TTL + '; samesite=lax' + secure;
+        const attributes = '; path=/; max-age=' + ttl + '; samesite=lax' + secure;
         try {
             if ( cookieDomain !== '' ) {
                 doc.cookie = name + '=' + value + attributes +
@@ -153,7 +163,11 @@ function consentRRKetch(unblockAll) {
         }
         const cookie = readCookie(KEY);
         if ( typeof cookie === 'string' && cookie !== '' ) {
-            sources.push(decodeURIComponent(cookie));
+            // Their writer encodes it; a stray % must not stop the rest.
+            try {
+                sources.push(decodeURIComponent(cookie));
+            } catch(ex) {
+            }
         }
         for ( const source of sources ) {
             try {
@@ -203,11 +217,32 @@ function consentRRKetch(unblockAll) {
             wrote = w.localStorage.getItem(KEY) === encoded;
         } catch(ex) {
         }
-        if ( writeCookie(KEY, encoded) ) { wrote = true; }
+        if ( writeCookie(KEY, encoded, TTL) ) { wrote = true; }
         return wrote ? 'revoked' : 'refused';
     };
 
     const stored = store();
+    // Their usprivacy plugin writes 1Y<sale opt-out><LSPA> only where it
+    // applies, and 1--- where it does not. One already saying a notice was
+    // given is turned into the opt-out their own all-denied answer gives,
+    // keeping the LSPA flag, which is the property's; nothing is minted.
+    const optOut = ( ) => {
+        // One read, and most visitors have neither.
+        if ( String(doc.cookie).indexOf('privacy=1Y') === -1 ) { return 'none'; }
+        let changed = 0;
+        for ( const name of [ 'usprivacy', 'us_privacy' ] ) {
+            const value = readCookie(name);
+            if ( typeof value !== 'string' ) { continue; }
+            if ( /^1Y[YN-][YN-]$/.test(value) === false ) { continue; }
+            const next = '1YY' + value.charAt(3);
+            if ( value === next || writeCookie(name, next, USP_TTL) ) {
+                changed += 1;
+            }
+        }
+        return changed !== 0 ? 'optout' : 'none';
+    };
+    const usp = optOut();
+    const tcf = consentRRKetchTcf().watch();
 
     // The shape their own retrieveConsent() answers with nothing recorded,
     // plus the codes this knows about, all refused. This is what goes into
@@ -401,14 +436,37 @@ function consentRRKetch(unblockAll) {
             }
             return Promise.resolve();
         },
-        // once is deliberately absent: their router does not route it, and a
-        // page written against their SDK never calls it.
+        // Their router routes these too.
+        once: (name, callback) => {
+            if ( typeof callback !== 'function' ) { return Promise.resolve(); }
+            const wrapper = value => {
+                commands.off(name, wrapper);
+                callback(value);
+            };
+            wrapper.listener = callback;
+            return commands.on(name, wrapper);
+        },
         off: (name, callback) => {
             const callbacks = listeners.get(name);
             if ( Array.isArray(callbacks) ) {
-                const at = callbacks.indexOf(callback);
+                const at = callbacks.findIndex(each =>
+                    each === callback || each.listener === callback);
                 if ( at !== -1 ) { callbacks.splice(at, 1); }
             }
+            return Promise.resolve();
+        },
+        addListener: (name, callback) => commands.on(name, callback),
+        removeListener: (name, callback) => commands.off(name, callback),
+        removeAllListeners: name => {
+            if ( name === undefined ) {
+                listeners.clear();
+            } else {
+                listeners.delete(name);
+            }
+            return Promise.resolve();
+        },
+        emit: (name, value) => {
+            emit(name, value);
             return Promise.resolve();
         },
         // Their deprecated spellings, which their own router still answers.
@@ -509,6 +567,8 @@ function consentRRKetch(unblockAll) {
             (unblockAll === true ? ' surface=granted stored=denied' : '') +
             ' record=' + stored +
             ' gcm=' + pushed +
+            ' usprivacy=' + usp +
+            ' tcf=' + tcf +
             ' queue=' + (installed ? 'ready' : 'refused') +
             ' drained=' + answered
         );

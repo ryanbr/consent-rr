@@ -98,6 +98,9 @@ const CASES = [
     // no stub of theirs to relay for it.
     { resource: 'usercentrics-reject.js', api: '__tcfapi', command: 'ping', version: 2,
         before: 'localStorage.setItem("uc_tcf", "{}");' },
+    // Ketch answers TCF only beside their own stub, plugins/v1/tcf/stub.js.
+    { resource: 'ketch-reject.js', api: '__tcfapi', command: 'ping', version: 2,
+        needsStub: true },
     // Didomi answers TCF only in place of their own stub, which says so.
     { resource: 'didomi-reject.js', api: '__tcfapi', command: 'ping', version: 2,
         flagged: true, needsStub: true },
