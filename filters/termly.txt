@@ -1,6 +1,6 @@
 ! Title: consent-rr - Termly
-! Description: Replaces Termly's resource-blocker with a stub that records
-!              their own refusal and leaves their parked tags parked.
+! Description: Replaces Termly's CMP script with a stub that records their own
+!              refusal and leaves the tags a site parked for them parked.
 ! Expires: 7 days
 ! Homepage: https://github.com/ryanbr/consent-rr
 !
@@ -18,6 +18,20 @@
 ||app.termly.io/resource-blocker/$script,redirect=termly-reject.js
 
 ! -----------------------------------------------------------------------------
+! Their older install is the same CMP under another name. embed.min.js is the
+! whole bundle again - the banner, the auto-blocker and the same consent cache
+! - reading the website uuid off its own tag (data-website-uuid, or the id) or
+! window.TERMLY_CONFIG, and it throws "No website UUID found" without one, so
+! it is never anything but the CMP. It only warns that it is outdated:
+!
+!   [Termly] Your Termly CMP script is outdated.
+!
+! Their policy documents come from embed-policy.min.js, which is left alone,
+! and this rule's prefix does not reach it.
+! -----------------------------------------------------------------------------
+||app.termly.io/embed.min.js$script,redirect=termly-reject.js
+
+! -----------------------------------------------------------------------------
 ! THE PASS THAT FREES PARKED TAGS RUNS AGAIN, because at document_start the
 ! tags are not there yet: this resource stands in for a script in <head>, and
 ! everything their auto-blocker parks is below it. So the pass runs on boot, on
@@ -25,7 +39,7 @@
 ! The boot line therefore reports nothing freed on a real page, and a later
 ! pass that frees something says so on its own line:
 !
-!   [consent-rr] termly-reject 1.1.0 freed=1 deferred
+!   [consent-rr] termly-reject 1.2.0 freed=1 deferred
 !
 ! Their clone keeps data-categories, so it matches their own selector too -
 ! this remembers what it has already released rather than answering its own
@@ -44,9 +58,9 @@
 ! -----------------------------------------------------------------------------
 
 ! -----------------------------------------------------------------------------
-! Their embed widget and documents are left alone.
+! Their documents are left alone.
 !
-!   app.termly.io/embed.min.js
+!   app.termly.io/embed-policy.min.js
 !   app.termly.io/document/<kind>/<uuid>
 !
 ! Those render a published privacy policy or cookie list into the page, which

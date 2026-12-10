@@ -45,7 +45,18 @@
                               whose categories include essential and leave the
                               rest parked. That is what a refusal does here.
       window.Termly           consentAll, getConsentState, checkConsentLoadOrder,
-                              isGCMConsentLate, on, off and initialize
+                              isGCMConsentLate, on, off and initialize. Their
+                              emitter knows two events, consent and
+                              initialized, and both carry categories as the
+                              LIST of consented names - ['essential'] for a
+                              refusal - beside consentState, the object
+      their WordPress bridge  window.wp_consent_type from the region's
+                              consent_mode, wp_consent_type_defined at the
+                              document, and wp_set_consent per category:
+                              essential to functional, analytics to
+                              statistics and statistics-anonymous,
+                              performance to preferences, advertising and
+                              social_networking to marketing
       Google consent mode     gtag is window.dataLayer.push(arguments), with a
                               developer id set first, and their own denied map
                               grants security_storage alone. The keys map to
@@ -255,31 +266,51 @@ function consentRRTermly() {
         return released;
     }, NAME + ' ' + VERSION);
 
-    // Their consent event, and the hook a page can define beside it.
+    // Their consent event, and the hook a page can define beside it. Their
+    // categories is the list of consented names, not the state object -
+    // that goes beside it as consentState - so a page asking
+    // categories.includes('analytics') is answered rather than thrown at.
+    const consented = ( ) => CATEGORIES.filter(category => state[category]);
     const listeners = new Map();
     const detail = ( ) => ({
-        categories: Object.assign({}, state),
+        categories: consented(),
         consentState: Object.assign({}, state),
         cookies: [],
         uuid: undefined,
     });
+
+    // Their initialized event carries their account and the visitor's geo,
+    // neither of which exists here: the keys are theirs, so a page reading
+    // one is not thrown at, and the values are left empty rather than
+    // guessed - a page reading location.country gets nothing, not a
+    // country.
+    const initialized = ( ) => ({
+        consents_count: undefined,
+        consents_quota: undefined,
+        has_cookie_report: undefined,
+        is_over_consent_quota: undefined,
+        location: {},
+        region_settings: {},
+        website_last_modified_at: undefined,
+    });
+    const EVENTS = { consent: detail, initialized: initialized };
 
     const announce = ( ) => {
         try {
             const hook = w.getUpdatedCookieWhitelistByTermly;
             if ( typeof hook === 'function' ) {
                 hook({
-                    categories: Object.assign({}, state),
+                    categories: consented(),
                     cookies: [],
                     uuid: undefined,
                 });
             }
         } catch(ex) {
         }
-        for ( const callbacks of listeners.values() ) {
-            for ( const callback of callbacks.slice() ) {
+        for ( const name of [ 'initialized', 'consent' ] ) {
+            for ( const callback of (listeners.get(name) || []).slice() ) {
                 try {
-                    callback(detail());
+                    callback(EVENTS[name]());
                 } catch(ex) {
                 }
             }
@@ -299,11 +330,29 @@ function consentRRTermly() {
             if ( typeof callback !== 'function' ) { return; }
             if ( listeners.has(name) === false ) { listeners.set(name, []); }
             listeners.get(name).push(callback);
-            // A listener for the event that has already happened is answered
-            // at once, rather than waiting for one that will not come again.
-            if ( name === 'consent' ) {
+            // A listener for an event that has already happened is answered,
+            // rather than left waiting for one that will not come again - but
+            // not from inside this call. Theirs never calls a listener while
+            // it is being registered, so a page may register one and only
+            // then set up what it reads,
+            //
+            //     Termly.on('consent', handler); const config = ...;
+            //
+            // and answering here would run handler before config exists. A
+            // microtask runs once the page's own script has finished, and a
+            // listener taken off again by then is not called.
+            if ( Object.prototype.hasOwnProperty.call(EVENTS, name) ) {
+                const deliver = ( ) => {
+                    const current = listeners.get(name);
+                    if ( current === undefined ) { return; }
+                    if ( current.indexOf(callback) === -1 ) { return; }
+                    try {
+                        callback(EVENTS[name]());
+                    } catch(ex) {
+                    }
+                };
                 try {
-                    callback(detail());
+                    Promise.resolve().then(deliver);
                 } catch(ex) {
                 }
             }
@@ -379,6 +428,111 @@ function consentRRTermly() {
 
     const tcf = installTcf();
 
+    // Their WordPress Consent API bridge, which their file runs on every
+    // page: the type, the event at the document, and a call per category
+    // where the site has the API. The type is optin rather than the site's
+    // own, which is in the configuration this replaced - with optin a
+    // plugin asking wp_has_consent is told no even before, or without, the
+    // calls; with optout it would be told yes.
+    //
+    // WordPress enqueues wp-consent-api.js in the footer, so wp_set_consent
+    // is not there at document_start. As in consentmanager-reject: the
+    // calls go in the moment that file's first statement assigns
+    // wp_fallback_consent_type - function declarations are hoisted, so
+    // wp_set_consent exists by then - with DOMContentLoaded and load behind
+    // it for a build that does not start that way.
+    const WP = [
+        [ 'advertising', [ 'marketing' ] ],
+        [ 'analytics', [ 'statistics', 'statistics-anonymous' ] ],
+        [ ESSENTIAL, [ 'functional' ] ],
+        [ 'performance', [ 'preferences' ] ],
+        [ 'social_networking', [ 'marketing' ] ],
+    ];
+    const WP_HOOK = 'wp_fallback_consent_type';
+    let told = 0;
+    let delivered = false;
+    const tellWp = ( ) => {
+        let api;
+        try {
+            api = w.wp_set_consent;
+        } catch(ex) {
+            return false;
+        }
+        if ( typeof api !== 'function' ) { return false; }
+        delivered = true;
+        for ( const [ category, names ] of WP ) {
+            const value = category === ESSENTIAL || state[category]
+                ? 'allow'
+                : 'deny';
+            for ( const wpName of names ) {
+                try {
+                    api(wpName, value);
+                    told += 1;
+                } catch(ex) {
+                }
+            }
+        }
+        return true;
+    };
+    let hooked = false;
+    const tellWpLate = ( ) => {
+        if ( delivered || tellWp() === false ) { return; }
+        try {
+            w.console.info('[consent-rr] ' + NAME + ' ' + VERSION +
+                ' wp=' + told + ' deferred');
+        } catch(ex) {
+        }
+    };
+    try {
+        w.wp_consent_type = 'optin';
+        doc.dispatchEvent(new w.CustomEvent('wp_consent_type_defined'));
+    } catch(ex) {
+    }
+    if ( tellWp() === false ) {
+        try {
+            if ( Object.getOwnPropertyDescriptor(w, WP_HOOK) === undefined ) {
+                let held;
+                Object.defineProperty(w, WP_HOOK, {
+                    configurable: true,
+                    enumerable: true,
+                    get: function() { return held; },
+                    set: function(value) {
+                        held = value;
+                        // Back to a plain property first, so their file and
+                        // their reader see exactly what they wrote.
+                        try {
+                            Object.defineProperty(w, WP_HOOK, {
+                                value: value,
+                                writable: true,
+                                enumerable: true,
+                                configurable: true,
+                            });
+                        } catch(ex) {
+                        }
+                        tellWpLate();
+                    },
+                });
+                hooked = true;
+            }
+        } catch(ex) {
+        }
+        try {
+            doc.addEventListener('DOMContentLoaded', tellWpLate, { once: true });
+            w.addEventListener('load', ( ) => {
+                tellWpLate();
+                // A page with no API at all gets its window back as it was.
+                try {
+                    const own = Object.getOwnPropertyDescriptor(w, WP_HOOK);
+                    if ( hooked && own !== undefined && own.set !== undefined ) {
+                        delete w[WP_HOOK];
+                    }
+                } catch(ex) {
+                }
+            }, { once: true });
+        } catch(ex) {
+        }
+    }
+
     announce();
 
     try {
@@ -391,6 +545,7 @@ function consentRRTermly() {
             ' freed=' + freed +
             ' api=' + (installed ? 'ready' : 'refused') +
             ' tcf=' + (tcf === 'off' ? 'off' : 'disabled/' + tcf) +
+            ' wp=' + (delivered ? told : 'waiting') +
             ' cache=' + stored
         );
     } catch(ex) {

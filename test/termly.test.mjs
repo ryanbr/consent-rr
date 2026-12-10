@@ -8,6 +8,7 @@
 
 import { strict as assert } from 'node:assert';
 import { before, describe, it } from 'node:test';
+import { JSDOM, VirtualConsole } from 'jsdom';
 import {
     filtersText, loadResources, runDom, settle, versions,
 } from './helpers.mjs';
@@ -199,10 +200,11 @@ describe('termly-reject', ( ) => {
         w.eval('window.__after = [];' +
             'window.Termly.on("consent", function(d) {' +
             ' window.__after.push(d.consentState.advertising); });');
+        await settle(0);
         assert.deepEqual(plain(w.__after), [ false ]);
     });
 
-    it('answers a consent listener registered after the fact', ( ) => {
+    it('answers a consent listener registered after the fact', async ( ) => {
         const w = boot().window;
         w.eval('window.__seen = [];' +
             'window.Termly.on("consent", function(detail) {' +
@@ -210,8 +212,65 @@ describe('termly-reject', ( ) => {
             '  detail.consentState.advertising ]); });');
         // The event has already happened, so a listener arriving later is
         // answered rather than left waiting for one that will not come again.
+        await settle(0);
         assert.deepEqual(plain(w.__seen), [ [ true, false ] ]);
         w.eval('window.Termly.off("consent", function(){});');
+    });
+
+    // Their categories is the list of consented names; the state object
+    // is consentState beside it. A page written for theirs asks the list.
+    it('hands a consent listener their list of consented names', async ( ) => {
+        const w = boot().window;
+        w.eval('window.__seen = [];' +
+            'window.Termly.on("consent", function(detail) {' +
+            ' window.__seen.push(detail.categories.includes("analytics"),' +
+            '  detail.categories.includes("essential")); });');
+        await settle(0);
+        assert.deepEqual(plain(w.__seen), [ false, true ]);
+    });
+
+    // Their emitter's other event, which a page may wait on.
+    it('answers an initialized listener, without guessing their geo', async ( ) => {
+        const w = boot().window;
+        w.eval('window.__init = [];' +
+            'window.Termly.on("initialized", function(detail) {' +
+            ' window.__init.push(detail); });');
+        await settle(0);
+        assert.equal(w.__init.length, 1);
+        const detail = w.__init[0];
+        assert.deepEqual(plain(detail.location), {});
+        assert.deepEqual(plain(detail.region_settings), {});
+        assert.equal(detail.location.country, undefined);
+        assert.ok('website_last_modified_at' in detail, 'their keys');
+    });
+
+    // Their emitter knows consent and initialized, and nothing else.
+    it('answers no event name of its own invention', async ( ) => {
+        const w = boot().window;
+        w.eval('window.__other = [];' +
+            'window.Termly.on("banner", function(d) { window.__other.push(d); });');
+        await settle(0);
+        assert.equal(w.__other.length, 0);
+    });
+
+    // Theirs never calls a listener while it is being registered, so a page
+    // may register one and only then set up what it reads.
+    it('answers a late listener after the page script, not inside on()', async ( ) => {
+        const w = boot().window;
+        w.eval('window.__got = null;' +
+            'Termly.on("consent", handler);' +
+            'const config = { name: "site" };' +
+            'function handler(d) { window.__got = config.name + ":" + d.categories; }');
+        await settle(0);
+        assert.equal(w.__got, 'site:essential');
+    });
+
+    it('does not answer a listener taken off before the answer', async ( ) => {
+        const w = boot().window;
+        w.eval('window.__n = 0; var f = function() { window.__n += 1; };' +
+            'Termly.on("consent", f); Termly.off("consent", f);');
+        await settle(0);
+        assert.equal(w.__n, 0);
     });
 
     it('calls the whitelist hook a page may define', ( ) => {
@@ -224,8 +283,7 @@ describe('termly-reject', ( ) => {
             },
         });
         assert.equal(seen.length, 1);
-        assert.equal(plain(seen[0]).essential, true);
-        assert.equal(plain(seen[0]).analytics, false);
+        assert.deepEqual(plain(seen[0]), [ 'essential' ]);
     });
 
     it('adds no TCF api where the page shows no sign of one', ( ) => {
@@ -281,7 +339,7 @@ describe('termly-reject', ( ) => {
             '[consent-rr] termly-reject ' + versions.termly +
             ' consented=essential' +
             ' denied=advertising,analytics,performance,social_networking,unclassified' +
-            ' dns=true gcm=denied freed=2 api=ready tcf=off cache=written'
+            ' dns=true gcm=denied freed=2 api=ready tcf=off wp=waiting cache=written'
         );
     });
 
@@ -303,17 +361,87 @@ describe('termly-reject', ( ) => {
 
 /******************************************************************************/
 
+describe('termly-reject, their WordPress Consent API bridge', ( ) => {
+    const THEIRS = [
+        [ 'marketing', 'deny' ],
+        [ 'statistics', 'deny' ],
+        [ 'statistics-anonymous', 'deny' ],
+        [ 'functional', 'allow' ],
+        [ 'preferences', 'deny' ],
+        [ 'marketing', 'deny' ],
+    ];
+    // wp-consent-api.js, as WordPress enqueues it: in the footer, and its
+    // first statement the assignment the resource watches for.
+    const WP_API = '<script>' +
+        'window.wp_fallback_consent_type = "optin";' +
+        'function wp_set_consent(name, value) { window.__wp.push([ name, value ]); }' +
+        '</script>';
+    const page = footer => '<!doctype html><html><head>' +
+        '<script>window.__wp = [];</script>' +
+        '<script>' + reject + '</script></head><body><p>x</p>' +
+        footer + '</body></html>';
+    const open = footer => new JSDOM(page(footer), {
+        url: URL, runScripts: 'dangerously', virtualConsole: new VirtualConsole(),
+    }).window;
+
+    it('says optin, at the document, as their file does', ( ) => {
+        const w = open('');
+        assert.equal(w.wp_consent_type, 'optin');
+    });
+
+    it('fires wp_consent_type_defined at the document', ( ) => {
+        const w = new JSDOM('<!doctype html><html><head><script>' +
+            'window.__heard = []; document.addEventListener(' +
+            '"wp_consent_type_defined", function() { window.__heard.push(1); });' +
+            '</script><script>' + reject + '</script></head><body></body></html>',
+            { url: URL, runScripts: 'dangerously',
+                virtualConsole: new VirtualConsole() }).window;
+        assert.equal(w.__heard.length, 1);
+    });
+
+    // A plugin right behind the API in the footer asks before
+    // DOMContentLoaded, so the calls have to be in by then.
+    it('tells the API their mapping when it arrives in the footer', async ( ) => {
+        const w = open(WP_API +
+            '<script>window.__atPlugin = window.__wp.length;</script>');
+        assert.equal(w.__atPlugin, THEIRS.length, 'in before the next script');
+        await settle(50);
+        assert.deepEqual(plain(w.__wp), THEIRS);
+        assert.equal(w.wp_fallback_consent_type, 'optin', 'their value stands');
+    });
+
+    it('tells an API already there at once, and only once', async ( ) => {
+        const w = new JSDOM('<!doctype html><html><head>' +
+            '<script>window.__wp = [];</script>' + WP_API +
+            '<script>' + reject + '</script></head><body></body></html>',
+            { url: URL, runScripts: 'dangerously',
+                virtualConsole: new VirtualConsole() }).window;
+        await settle(50);
+        assert.deepEqual(plain(w.__wp), THEIRS);
+    });
+
+    it('gives the window back where the site has no API', async ( ) => {
+        const w = open('');
+        await settle(50);
+        assert.equal(Object.getOwnPropertyDescriptor(w, 'wp_fallback_consent_type'),
+            undefined);
+    });
+});
+
+/******************************************************************************/
+
 describe('filters, termly', ( ) => {
-    it('replaces the blocker and leaves their documents alone', ( ) => {
+    it('replaces both their installs and leaves their documents alone', ( ) => {
         const active = filtersText.split('\n')
             .filter(line => line !== '' && line.startsWith('!') === false)
             .filter(line => line.includes('termly'));
         assert.deepEqual(active, [
             '||app.termly.io/resource-blocker/$script,redirect=termly-reject.js',
+            '||app.termly.io/embed.min.js$script,redirect=termly-reject.js',
         ]);
     });
 
-    it('matches both url forms, and not their embed', ( ) => {
+    it('matches both their installs, and not their documents', ( ) => {
         const matches = (pattern, url) => {
             const body = pattern.slice(2, pattern.indexOf('$'));
             const re = new RegExp(
@@ -333,12 +461,18 @@ describe('filters, termly', ( ) => {
         ] ) {
             assert.ok(rules.some(r => matches(r, url)), 'no rule matches ' + url);
         }
-        // Their embed renders a published policy or cookie list, which is
-        // content rather than consent machinery.
+        // Their older install, the same CMP bundle under another name.
+        assert.ok(rules.some(r =>
+            matches(r, 'https://app.termly.io/embed.min.js')));
+        // Their documents are content a visitor asked for, not consent
+        // machinery.
         for ( const rule of rules ) {
-            assert.equal(
-                matches(rule, 'https://app.termly.io/embed.min.js'), false, rule
-            );
+            for ( const url of [
+                'https://app.termly.io/embed-policy.min.js',
+                'https://app.termly.io/document/privacy-policy/' + uuid,
+            ] ) {
+                assert.equal(matches(rule, url), false, rule + ' ' + url);
+            }
         }
     });
 });

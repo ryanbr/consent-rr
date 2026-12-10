@@ -233,6 +233,11 @@
       "url": "https://app.termly.io/resource-blocker/9598d17a-6c78-437c-83a3-52d50ae899fd?autoBlock=off"
     },
     {
+      "family": "termly",
+      "rule": "||app.termly.io/embed.min.js$script,redirect=termly-reject.js",
+      "url": "https://app.termly.io/embed.min.js"
+    },
+    {
       "family": "transcend",
       "rule": "||transcend-cdn.com/cm*/*/ui.js$script,redirect=transcend-reject.js",
       "url": "https://transcend-cdn.com/cm/27549f25-ae97-4ab1-93cc-40599429e806/ui.js"
