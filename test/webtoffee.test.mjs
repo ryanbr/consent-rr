@@ -417,7 +417,8 @@ describe('webtoffee-reject-unblock', ( ) => {
             'script[src="https://a.example/ga.js"]'
         );
         assert.ok(freed, 'the copy carries their data-cli-src');
-        assert.equal(freed.type, 'analytics', 'their data-cli-script-type');
+        // Their data-cli-script-type is the category, not a MIME type.
+        assert.equal(freed.type, 'text/javascript');
         assert.equal(freed.getAttribute('data-keep'), 'yes', 'and the rest');
         assert.equal(freed.getAttribute('data-cli-src'), null, 'markers go');
         assert.equal(freed.getAttribute('data-cli-class'), null);
@@ -516,7 +517,7 @@ describe('webtoffee, the console line and the lists', ( ) => {
     });
 
     it('is pinned at the version the package names', ( ) => {
-        assert.equal(versions.webtoffee, '1.0.0');
+        assert.equal(versions.webtoffee, '1.0.1');
     });
 
     // One rule by path: the file name is the same under both plugin slugs,
@@ -568,5 +569,164 @@ describe('webtoffee, the console line and the lists', ( ) => {
             a.filter((line, i) => line !== b[i]),
             [ "    consentRRWebToffee('reject');" ]
         );
+    });
+});
+
+/******************************************************************************/
+
+// Read off their 2.6.6 file, whose insertScript runs on every load.
+describe('webtoffee, their blocker after a refusal', ( ) => {
+    const parked = (id, category, block, extra = '') =>
+        `<script id="${id}" data-cli-class="cli-blocker-script" type="text/plain"` +
+        ` data-cli-script-type="${category}" data-cli-block="${block}"` +
+        ` src="https://n.example/${id}.js"${extra}></script>`;
+    const page = body => '<!doctype html><html lang="en"><head>' +
+        '<script src="' + SRC + '"></script></head><body>' + BAR + body +
+        '</body></html>';
+
+    it('runs a strictly necessary script marked not to block', async ( ) => {
+        const w = win(reject, { html: page(
+            parked('nec', 'necessary', 'false') +
+            parked('obl', 'obligatoire', 'false') +
+            parked('held', 'necessary', 'true') +
+            parked('ana', 'analytics', 'false') +
+            '<iframe id="fr" data-cli-class="cli-blocker-script"' +
+            ' data-cli-script-type="necessary" data-cli-block="false"' +
+            ' data-cli-src="https://n.example/f"></iframe>'
+        ) });
+        await settle(80);
+        const doc = w.document;
+        const live = Array.from(
+            doc.querySelectorAll('script[type="text/javascript"]'),
+            el => el.getAttribute('src')
+        ).filter(src => src && src.startsWith('https://n.example/'));
+        assert.deepEqual(live,
+            [ 'https://n.example/nec.js', 'https://n.example/obl.js' ]);
+        assert.equal(doc.getElementById('held').type, 'text/plain');
+        assert.equal(doc.getElementById('ana').type, 'text/plain');
+        assert.equal(doc.getElementById('fr').getAttribute('src'), null,
+            'an iframe stays parked, as theirs does');
+    });
+
+    it('runs nothing where the page declares no strictlyEnabled', async ( ) => {
+        const w = win(reject, {
+            html: page(parked('nec', 'necessary', 'false')),
+            data: { strictlyEnabled: undefined },
+        });
+        await settle(80);
+        assert.equal(w.document.getElementById('nec').type, 'text/plain');
+    });
+
+    it('takes a parked script from its own src', async ( ) => {
+        const w = win(unblock, { html: page(parked('own', 'analytics', 'true')) });
+        await settle(80);
+        const copy = w.document.querySelector(
+            'script[src="https://n.example/own.js"]');
+        assert.ok(copy);
+        assert.equal(copy.type, 'text/javascript');
+    });
+
+    // jsdom running scripts for real: a copy that is released but typed
+    // wrong is still never run, and only this can tell.
+    it('releases a script that actually runs', async ( ) => {
+        const { JSDOM, VirtualConsole } = await import('jsdom');
+        for ( const [ code, category, block ] of [
+            [ reject, 'necessary', 'false' ],
+            [ unblock, 'analytics', 'true' ],
+        ] ) {
+            const html = '<!doctype html><html lang="en"><head><script>' +
+                'window.Cli_Data = ' + JSON.stringify(CLI_DATA) + ';' +
+                '</script><script>' + code + '</script></head><body>' +
+                '<script data-cli-class="cli-blocker-script" type="text/plain"' +
+                ` data-cli-script-type="${category}" data-cli-block="${block}">` +
+                'window.ranHere = (window.ranHere || 0) + 1;</script></body></html>';
+            const dom = new JSDOM(html, {
+                url: URL_PAGE, runScripts: 'dangerously',
+                virtualConsole: new VirtualConsole(),
+            });
+            await settle(80);
+            assert.equal(dom.window.ranHere, 1, category);
+        }
+    });
+});
+
+/******************************************************************************/
+
+// Read off their 2.6.6 blocker and their cookie-law-info-ccpa.js.
+describe('webtoffee, CCPA', ( ) => {
+    const tag = (id, extra) =>
+        `<script id="${id}" data-cli-class="cli-blocker-script" type="text/plain"` +
+        ` data-cli-script-type="advertisement" data-cli-block="true"` +
+        ` src="https://c.example/${id}.js"${extra}></script>`;
+    const page = body => '<!doctype html><html lang="en"><head>' +
+        '<script src="' + SRC + '"></script></head><body>' + BAR + body +
+        '</body></html>';
+    const body = tag('ad', '') +
+        tag('sale', ' data-cli-block-if-ccpa-optout="true"') +
+        '<iframe id="emb" data-cli-class="cli-blocker-script"' +
+        ' data-cli-script-type="advertisement" data-cli-block="true"' +
+        ' data-cli-src="https://c.example/e"></iframe>';
+    const live = w => Array.from(
+        w.document.querySelectorAll('script[type="text/javascript"]'),
+        el => el.getAttribute('src')
+    ).filter(src => src && src.startsWith('https://c.example/'));
+
+    it('records the opt-out where theirs keeps it, when CCPA is on', ( ) => {
+        for ( const code of [ reject, unblock ] ) {
+            const w = win(code, { data: { ccpaEnabled: '1', ccpaType: 'ccpa_gdpr' } });
+            // Their parseCookie: atob, then JSON.parse - a boolean, not a string.
+            assert.equal(decode(w).ccpaOptout, true);
+        }
+        assert.equal('ccpaOptout' in decode(win(reject)), false,
+            'and nothing where the site has CCPA off');
+    });
+
+    it('in their US-only mode, runs all but the do-not-sell tags', async ( ) => {
+        const w = win(reject, { html: page(body),
+            data: { ccpaEnabled: '1', ccpaType: 'ccpa' } });
+        await settle(80);
+        assert.deepEqual(live(w), [ 'https://c.example/ad.js' ]);
+        assert.equal(w.document.getElementById('sale').type, 'text/plain');
+        assert.equal(w.document.getElementById('emb').getAttribute('src'),
+            'https://c.example/e');
+        // The refusal itself is unchanged.
+        assert.equal(cookies(w).get('viewed_cookie_policy'), 'no');
+    });
+
+    it('keeps do-not-sell tags parked even off the CCPA switch', async ( ) => {
+        const w = win(reject, { html: page(body), data: { ccpaType: 'ccpa' } });
+        await settle(80);
+        assert.equal(w.document.getElementById('sale').type, 'text/plain');
+    });
+
+    it('in their combined mode, keeps the GDPR refusal', async ( ) => {
+        const w = win(reject, { html: page(body),
+            data: { ccpaEnabled: '1', ccpaType: 'ccpa_gdpr' } });
+        await settle(80);
+        assert.deepEqual(live(w), []);
+        assert.equal(w.document.getElementById('emb').getAttribute('src'), null);
+    });
+
+    it('lets the opt-out beat a strictly necessary script', async ( ) => {
+        const necessary = '<script id="nec" data-cli-class="cli-blocker-script"' +
+            ' type="text/plain" data-cli-script-type="necessary"' +
+            ' data-cli-block="false" data-cli-block-if-ccpa-optout="true"' +
+            ' src="https://c.example/nec.js"></script>';
+        const on = win(reject, { html: page(necessary),
+            data: { ccpaEnabled: '1', ccpaType: 'ccpa_gdpr' } });
+        const off = win(reject, { html: page(necessary) });
+        await settle(80);
+        assert.equal(on.document.getElementById('nec').type, 'text/plain');
+        assert.deepEqual(live(off), [ 'https://c.example/nec.js' ],
+            'without CCPA the attribute means nothing to theirs');
+    });
+
+    it('says so on the console line', ( ) => {
+        const out = [];
+        win(reject, {
+            data: { ccpaEnabled: '1', ccpaType: 'ccpa' },
+            before: w => { w.console.info = line => { out.push(String(line)); }; },
+        });
+        assert.ok(out.some(line => / ccpa=opted-out /.test(line)), out.join('\n'));
     });
 });

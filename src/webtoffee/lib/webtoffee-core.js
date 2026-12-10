@@ -77,8 +77,10 @@
         data-cli-block-if-ccpa-optout
 
     with non-script elements carrying the same data-cli-class and released by
-    their renderSrcElement. A refusal leaves all of it parked, which is the
-    point of it; webtoffee-reject-unblock.js releases it the way their own
+    their renderSrcElement. A refusal leaves it parked, which is the point
+    of it - all but what their own refusal runs, a script of a strictly
+    necessary category marked data-cli-block="false" - and
+    webtoffee-reject-unblock.js releases all of it the way their own
     insertScript does, one at a time, chained on load.
 
     NOTHING IS LOGGED. Their saveLog posts the whole cookie jar to
@@ -283,6 +285,13 @@ function consentRRWebToffee(mode) {
 
     const known = categories();
 
+    // Their CCPA settings, read as theirs reads them. ccpaEnabled is printed
+    // as "1" or "", hence Boolean. ccpaType "ccpa" is their US-only mode,
+    // "ccpa_gdpr" both. They have no Global Privacy Control handling at all;
+    // the opt-out below is written whether or not the browser sends it.
+    const ccpaOn = Boolean(field('ccpaEnabled', false));
+    const ccpaOnly = field('ccpaType', '') === 'ccpa';
+
     /**************************************************************************/
 
     // Their refusal, in their own order.
@@ -354,6 +363,11 @@ function consentRRWebToffee(mode) {
             }
         }
         held.ver = field('consentVersion', 1);
+        // Their CCPA opt-out, where the site has CCPA on: their own
+        // cookie-law-info-ccpa.js writes it into this same record as the
+        // boolean ccpaOptout, and their blocker reads it back to keep every
+        // data-cli-block-if-ccpa-optout tag parked. A refusal is that opt-out.
+        if ( ccpaOn ) { held.ccpaOptout = true; }
         for ( const entry of known ) {
             held[entry.slug] = entry.necessary ? 'true' : 'false';
         }
@@ -438,9 +452,8 @@ function consentRRWebToffee(mode) {
     /**************************************************************************/
 
     // Their blocker, released the way their own insertScript does it: a fresh
-    // script carrying only the attributes they allow through, the real type
-    // from data-cli-script-type, the real src from data-cli-src, and the next
-    // one started on load so their order holds.
+    // script carrying the tag's own attributes, typed text/javascript, run
+    // from its src, and the next one started on load so their order holds.
     const ALLOWED = [
         'data-cli-class', 'data-cli-label', 'data-cli-placeholder',
         'data-cli-script-type', 'data-cli-src',
@@ -466,8 +479,44 @@ function consentRRWebToffee(mode) {
         }
     };
 
+    // What a refusal still runs in theirs. Their insertScript, on every load,
+    // lets a script through whatever was decided when its category is one of
+    // Cli_Data.strictlyEnabled and the tag says data-cli-block="false":
+    //
+    //   (Cli_Data.strictlyEnabled.indexOf(scriptType) !== -1 &&
+    //       isBlock === 'false')
+    //
+    // Scripts only - their renderSrcElement has no such clause, so an iframe
+    // or an image stays parked. Without the list theirs throws there and runs
+    // nothing, so nothing runs here either.
+    const strictlyEnabled = ( ) => {
+        const declared = field('strictlyEnabled', null);
+        return Array.isArray(declared) ? declared.map(String) : [];
+    };
+    //
+    // Their CCPA rules come first. A tag marked
+    // data-cli-block-if-ccpa-optout="true" stays parked for a visitor who
+    // opted out, whatever else holds - and this one has. In their US-only
+    // "ccpa" mode everything else runs, tag or element, whatever the accept
+    // cookie says: their insertScript and renderSrcElement both let a tag
+    // through on Cli_Data.ccpaType === 'ccpa' alone.
+    const mayRelease = node => {
+        if ( unblockAll ) { return true; }
+        if ( (ccpaOn || ccpaOnly) &&
+            node.getAttribute('data-cli-block-if-ccpa-optout') === 'true' )
+        {
+            return false;
+        }
+        if ( ccpaOnly ) { return true; }
+        if ( String(node.tagName || '').toUpperCase() !== 'SCRIPT' ) {
+            return false;
+        }
+        if ( node.getAttribute('data-cli-block') !== 'false' ) { return false; }
+        const type = node.getAttribute('data-cli-script-type');
+        return type !== null && strictlyEnabled().indexOf(type) !== -1;
+    };
+
     const release = ( ) => {
-        if ( unblockAll === false ) { return 0; }
         let nodes = [];
         try {
             nodes = Array.from(doc.querySelectorAll(
@@ -481,6 +530,7 @@ function consentRRWebToffee(mode) {
             if ( index >= nodes.length ) { return; }
             const node = nodes[index];
             if ( seen.has(node) ) { run(index + 1); return; }
+            if ( mayRelease(node) === false ) { run(index + 1); return; }
             seen.add(node);
             let chained = false;
             try {
@@ -498,7 +548,10 @@ function consentRRWebToffee(mode) {
                     run(index + 1);
                     return;
                 }
-                const type = node.getAttribute('data-cli-script-type');
+                // Theirs runs a parked script from its own src, and only an
+                // iframe or an image from data-cli-src; either is taken here.
+                const own = node.getAttribute('src');
+                const scriptSrc = own !== null && own !== '' ? own : src;
                 const copy = doc.createElement('script');
                 for ( const attribute of Array.from(node.attributes) ) {
                     const name = attribute.name;
@@ -507,11 +560,15 @@ function consentRRWebToffee(mode) {
                     if ( name.startsWith('data-cli-') ) { continue; }
                     copy.setAttribute(name, attribute.value);
                 }
-                if ( type !== null && type !== '' ) { copy.type = type; }
+                // data-cli-script-type is their category - "analytics",
+                // "necessary" - not a MIME type: theirs checks it against
+                // CLI.allowedCategories and then sets the copy's type to
+                // text/javascript. A copy typed "analytics" never runs.
+                copy.type = 'text/javascript';
                 if ( node.async ) { copy.async = node.async; }
                 if ( node.defer ) { copy.defer = node.defer; }
-                if ( src !== null && src !== '' ) {
-                    copy.src = src;
+                if ( scriptSrc !== null && scriptSrc !== '' ) {
+                    copy.src = scriptSrc;
                     chained = true;
                 } else {
                     copy.textContent = node.textContent;
@@ -685,6 +742,7 @@ function consentRRWebToffee(mode) {
             ' parked=' + parked +
             ' freed=' + freed +
             ' told=' + told +
+            (ccpaOn ? ' ccpa=opted-out' : '') +
             ' banner=none logged=none'
         );
     }

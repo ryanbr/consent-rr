@@ -3261,7 +3261,8 @@ calls it with `settings.text` and `settings.border`).
 above, and a different piece of software: categories, a documented API, a real
 script blocker and three stored records. Slug `webtoffee-gdpr-cookie-consent` or
 `cookie-law-info` depending on the vintage, and one site sampled
-(`mahidol.ac.th`) serves it out of `/lib/` rather than `/wp-content/plugins/`,
+(`mahidol.ac.th`) serves it out of `/site-modules/` (once `/lib/`) rather than
+`/wp-content/plugins/`,
 which is why the rule names the path from `public/js/` on.
 
 **Their script ships unminified**, so this family was built the way the
@@ -3323,6 +3324,45 @@ Their own `ConsentAction` fires `cli_consent_update` at `document`, carrying
 `{ status, categories: { accepted, rejected } }`. Fired there, with the split
 the refusal actually produced - and in `reject-unblock`, with nothing rejected,
 because that is what the page is being told.
+
+### Their blocker, after a refusal
+
+Theirs releases parked tags on every load, and a refusal does not keep all of
+them parked: a script whose `data-cli-script-type` is one of
+`Cli_Data.strictlyEnabled` and whose tag says `data-cli-block="false"` runs
+whatever was decided. `webtoffee-reject` releases those too, and nothing else -
+iframes and images stay parked, as theirs keep them. `webtoffee-reject-unblock`
+releases everything.
+
+A released script is typed `text/javascript`, as theirs is:
+`data-cli-script-type` is the category, not a MIME type. It runs from its own
+`src`, which is where theirs looks, or from `data-cli-src` where that is all the
+tag carries. Read off their 2.6.6 file.
+
+### CCPA, and Global Privacy Control
+
+Where the site has CCPA on (`Cli_Data.ccpaEnabled`), the refusal carries their
+CCPA opt-out too: `ccpaOptout: true` in `CookieLawInfoConsent`, the boolean
+their own `cookie-law-info-ccpa.js` writes there and their blocker reads back.
+Their opt-out link, which that separate script drives and which is left alone,
+then shows the visitor as opted out.
+
+Their blocker follows it, and so does this:
+
+- A tag marked `data-cli-block-if-ccpa-optout="true"` stays parked - the
+  "do not sell" tags - even a strictly necessary script that would otherwise
+  run.
+- In their US-only mode, `ccpaType: "ccpa"`, everything else runs, scripts and
+  embeds alike, whatever the accept cookie says: theirs lets a tag through on
+  that setting alone. The stored records still say no.
+- In their combined mode, `ccpa_gdpr`, the GDPR refusal above holds.
+
+Whether CCPA applies to the visitor is a geo-IP lookup theirs makes; none is
+made here, so the opt-out is assumed to apply, the stricter reading.
+
+They have **no Global Privacy Control handling** - nothing in their scripts or
+PHP reads it. Nothing is added for it here either, because nothing needs to be:
+every refusal already carries the opt-out GPC asks for.
 
 ### Nothing is logged
 

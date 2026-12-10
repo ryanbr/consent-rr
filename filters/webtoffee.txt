@@ -19,11 +19,11 @@
 ! site can serve it from anywhere. All of these are live:
 !
 !   www.cbu.edu/wp-content/plugins/webtoffee-gdpr-cookie-consent/public/js/cookie-law-info-public.js?ver=2.5.3
-!   mahidol.ac.th/lib/webtoffee-gdpr-cookie-consent/public/js/cookie-law-info-public.js
+!   mahidol.ac.th/site-modules/webtoffee-gdpr-cookie-consent/public/js/cookie-law-info-public.js?ver=2.3.7
 !   <any site>/wp-content/plugins/cookie-law-info/public/js/cookie-law-info-public.js
 !
 ! The second is why the rule does not name wp-content: that site serves the
-! plugin out of /lib/.
+! plugin out of its own directory, /lib/ once and /site-modules/ now.
 ! -----------------------------------------------------------------------------
 /public/js/cookie-law-info-public.js$script,redirect=webtoffee-reject.js
 
