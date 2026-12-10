@@ -2225,10 +2225,19 @@ Three of their behaviours the resource has to follow rather than approximate:
   `complianz.current_policy_id` and, on a mismatch, calls `cmplz_deny_all()`,
   clears every `cmplz` cookie and shows the banner again. A record without the
   current id is wiped on the next page.
-- **Their decision dispatches per category.** `cmplz_set_consent` ends in a
-  `cmplz_status_change` CustomEvent carrying `{ category, value, region,
-  categories }`, once per category, and both page code and their tag-manager
-  bridge listen for it.
+- **A choice and a page load are told differently.** `cmplz_set_consent`,
+  which runs when a choice is made, ends in one `cmplz_status_change` for that
+  category, `{ category, value, region, categories }`, and a call to the
+  WordPress Consent API's `wp_set_consent`. A page load fires no
+  `cmplz_status_change`. Firing it on every load - as this did before 1.2.0 -
+  told a page "consent just changed" on every page, and on a site that reloads
+  when marketing turns to `allow`, that was a reload on every page under
+  accept. The WordPress Consent API is still told on every load, every
+  category and `statistics-anonymous` as their choice tells it: its own
+  `wp_set_consent` writes its cookie and fires nothing where the value has not
+  changed, so the first load records the answer and the rest are quiet - and a
+  plugin gated on `wp_has_consent` hears the accept resource's yes. Where the
+  API's script comes after this one, it is told at DOMContentLoaded.
 
 Their four categories are fixed - `functional`, `preferences`, `statistics`,
 `marketing` - and `functional` is always consented, because their own
@@ -2241,9 +2250,37 @@ IFRAME and SCRIPT using their own attribute names, marks each `cmplz-activated`
 and removes the notice. A reject leaves all of it exactly as it is, which is
 the blocking the plugin is for.
 
-Also bridged: **the WordPress Consent API**. Where the site has
-`wp_set_consent`, theirs calls it per category, so this does too rather than
-inventing a shape.
+**What a page load says is their `conditionally_show_banner`, in its order**,
+read off their 7.5.9 `cookiebanner/js/complianz.js`:
+
+```
+wp_consent_type_defined        window.wp_consent_type set first, for the
+                               WordPress Consent API
+cmplz_before_cookiebanner
+cmplz_before_categories_consent  { categories, region }
+  per consented category:
+    cmplz_event_<category>     to the dataLayer, with cmplz_tag_manager_event,
+                               where the site has tm_categories on
+    cmplz_before_category      { category, categories, region }
+    cmplz_enable_category      not for functional: { category, service:
+                               'do_not_match', categories, services, region },
+                               and cmplz_run_after_all_scripts once, its detail
+                               the category
+cmplz_cookie_banner_data       their complianz object
+body classes                   cmplz-<category>, -<service>, -<region>,
+                               -<consenttype>, then cmplz_set_category_as_bodyclass
+cmplz_fire_categories          { category, categories, region, source: 'init' }
+cmplz_banner_status            'dismissed'
+cmplz_cookie_warning_loaded    the region
+```
+
+Their script does this the moment it runs, without waiting for the document,
+and WordPress prints it where the redirect runs - so the moment is theirs too.
+Under a refusal only functional is consented, so a tag-manager site's
+`cmplz_event_functional` trigger fires as it would with their script. Their
+categories array comes out reversed under accept, because theirs reverses its
+own list in place on load; nothing reads it by position, and this keeps
+functional first.
 
 Their do-not-track handling is left alone. `cmplz_do_not_track()` reads
 `navigator.globalPrivacyControl` and `navigator.doNotTrack`, and a visitor who

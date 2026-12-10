@@ -134,19 +134,33 @@ describe('complianz-reject', ( ) => {
         );
     });
 
-    it('dispatches their status change once per category', ( ) => {
+    // Theirs fires it from cmplz_set_consent only - a choice, never a load.
+    it('says no status changed when the page merely loads', ( ) => {
+        for ( const which of [ reject, accept ] ) {
+            const seen = [];
+            boot(which, {
+                before: w_ => {
+                    w_.document.addEventListener('cmplz_status_change', event => {
+                        seen.push(event.detail.category);
+                    });
+                },
+            });
+            assert.deepEqual(seen, []);
+        }
+    });
+
+    it('tells one status change, for the category a page sets', ( ) => {
         const seen = [];
-        boot(reject, {
+        const w = boot(reject, {
             before: w_ => {
                 w_.document.addEventListener('cmplz_status_change', event => {
-                    seen.push(event.detail.category + '=' + event.detail.value);
+                    seen.push(JSON.parse(JSON.stringify(event.detail)));
                 });
             },
         });
-        assert.deepEqual(seen, [
-            'functional=allow', 'preferences=deny',
-            'statistics=deny', 'marketing=deny',
-        ]);
+        assert.equal(w.cmplz_set_consent('marketing', 'deny'), true);
+        assert.deepEqual(seen, [ { category: 'marketing', value: 'deny',
+            region: 'eu', categories: [ 'functional' ] } ]);
     });
 
     it('dispatches at the document, where theirs does', ( ) => {
@@ -163,23 +177,124 @@ describe('complianz-reject', ( ) => {
         assert.equal(atDocument, 1);
     });
 
-    it('fires the load events a plugin waits on', ( ) => {
+    // Their conditionally_show_banner, every load, with functional alone
+    // consented: their names, their order, their detail shapes.
+    const LOAD_EVENTS = [ 'wp_consent_type_defined', 'cmplz_before_cookiebanner',
+        'cmplz_before_categories_consent', 'cmplz_tag_manager_event',
+        'cmplz_before_category', 'cmplz_enable_category',
+        'cmplz_run_after_all_scripts', 'cmplz_cookie_banner_data',
+        'cmplz_set_category_as_bodyclass', 'cmplz_fire_categories',
+        'cmplz_banner_status', 'cmplz_cookie_warning_loaded',
+        'cmplz_status_change' ];
+    const record = (which, options = {}) => {
         const seen = [];
-        boot(reject, {
+        const w = boot(which, Object.assign({}, options, {
             before: w_ => {
-                for ( const name of [
-                    'cmplz_cookie_warning_loaded', 'cmplz_fire_categories',
-                    'cmplz_run_after_all_scripts',
-                ] ) {
-                    w_.document.addEventListener(name, ( ) => seen.push(name));
+                for ( const name of LOAD_EVENTS ) {
+                    w_.document.addEventListener(name, event => {
+                        seen.push([ name, JSON.parse(JSON.stringify(
+                            event.detail === undefined ? null : event.detail)) ]);
+                    });
                 }
             },
-        });
-        assert.deepEqual(seen, [
+        }));
+        return { w, seen };
+    };
+
+    it('fires their load events in their order, with their details', ( ) => {
+        const { w, seen } = record(reject);
+        assert.deepEqual(seen.map(([ name ]) => name), [
+            'wp_consent_type_defined', 'cmplz_before_cookiebanner',
+            'cmplz_before_categories_consent', 'cmplz_before_category',
+            'cmplz_cookie_banner_data', 'cmplz_set_category_as_bodyclass',
+            'cmplz_fire_categories', 'cmplz_banner_status',
             'cmplz_cookie_warning_loaded',
-            'cmplz_fire_categories',
-            'cmplz_run_after_all_scripts',
         ]);
+        const detail = name => seen.find(([ n ]) => n === name)[1];
+        assert.deepEqual(detail('cmplz_before_categories_consent'),
+            { categories: [ 'functional' ], region: 'eu' });
+        assert.deepEqual(detail('cmplz_before_category'),
+            { category: 'functional', categories: [ 'functional' ], region: 'eu' });
+        assert.equal(detail('cmplz_cookie_banner_data').current_policy_id, 17);
+        assert.deepEqual(detail('cmplz_fire_categories'), { category: 'functional',
+            categories: [ 'functional' ], region: 'eu', source: 'init' });
+        assert.equal(detail('cmplz_banner_status'), 'dismissed');
+        assert.equal(detail('cmplz_cookie_warning_loaded'), 'eu');
+        assert.equal(w.wp_consent_type, 'optin');
+    });
+
+    it('enables each category but functional under accept, and says all-scripts once', ( ) => {
+        const { seen } = record(accept);
+        const enabled = seen.filter(([ n ]) => n === 'cmplz_enable_category')
+            .map(([ , d ]) => d.category);
+        assert.deepEqual(enabled, [ 'preferences', 'statistics', 'marketing' ]);
+        const after = seen.filter(([ n ]) => n === 'cmplz_run_after_all_scripts');
+        assert.deepEqual(after, [ [ 'cmplz_run_after_all_scripts', 'preferences' ] ]);
+        const first = seen.find(([ n ]) => n === 'cmplz_enable_category')[1];
+        assert.equal(first.service, 'do_not_match');
+        assert.equal(first.region, 'eu');
+    });
+
+    it('pushes their tag-manager events where the site has them on', ( ) => {
+        const on = CONFIG.replace('tm_categories: 0', 'tm_categories: 1');
+        const { w, seen } = record(reject, { config: on });
+        assert.deepEqual([ ...w.dataLayer ].map(e => e.event), [ 'cmplz_event_functional' ]);
+        assert.deepEqual(seen.filter(([ n ]) => n === 'cmplz_tag_manager_event'),
+            [ [ 'cmplz_tag_manager_event', 'functional' ] ]);
+        const all = boot(accept, { config: on });
+        assert.deepEqual([ ...all.dataLayer ].map(e => e.event), [
+            'cmplz_event_functional', 'cmplz_event_preferences',
+            'cmplz_event_statistics', 'cmplz_event_marketing' ]);
+        const off = boot(reject);
+        assert.equal(off.dataLayer, undefined);
+    });
+
+    it('sets their body classes, clearing their own first', ( ) => {
+        const w = boot(reject, { html: PAGE.replace('<body>',
+            '<body class="home cmplz-marketing cmplz-document">') });
+        assert.deepEqual([ ...w.document.body.classList ].sort(), [
+            'cmplz-document', 'cmplz-eu', 'cmplz-functional', 'cmplz-optin', 'home' ]);
+        const a = boot(accept);
+        for ( const name of [ 'cmplz-marketing', 'cmplz-facebook', 'cmplz-youtube' ] ) {
+            assert.ok(a.document.body.classList.contains(name), name);
+        }
+    });
+
+    it('sets the body classes once there is a body, run from the head', async ( ) => {
+        const { JSDOM, VirtualConsole } = await import('jsdom');
+        const dom = new JSDOM('<!doctype html><html><head><script>' + CONFIG +
+            '</script><script>' + reject + '</script></head><body class="x">' +
+            '<p>x</p></body></html>', { url: URL, runScripts: 'dangerously',
+            virtualConsole: new VirtualConsole() });
+        await new Promise(resolve => dom.window.addEventListener('load', resolve));
+        assert.ok(dom.window.document.body.classList.contains('cmplz-functional'));
+    });
+
+    it('tells a page-set banner status with the status as the detail', ( ) => {
+        const seen = [];
+        const w = boot(reject);
+        w.document.addEventListener('cmplz_banner_status', event => {
+            seen.push(event.detail);
+        });
+        w.cmplz_set_banner_status('show');
+        assert.deepEqual(seen, [ 'show' ]);
+    });
+
+    it('says which copy it kept, on a second', ( ) => {
+        const w = boot(reject);
+        const out = lines(w);
+        w.eval(reject);
+        assert.equal(out.length, 1);
+        assert.match(out[0], / kept=consent-rr$/);
+    });
+
+    it('says theirs where their script got there first', ( ) => {
+        const out = [];
+        boot(reject, { before: w_ => {
+            w_.cmplz_set_consent = function() {};
+            w_.console.info = line => { out.push(String(line)); };
+        } });
+        assert.match(out[0], / kept=theirs$/);
     });
 
     it('answers their public surface', ( ) => {
@@ -187,7 +302,8 @@ describe('complianz-reject', ( ) => {
         assert.equal(w.cmplz_has_consent('functional'), true);
         assert.equal(w.cmplz_has_consent('marketing'), false);
         assert.equal(w.cmplz_get_banner_status(), 'dismissed');
-        assert.equal(w.cmplz_highest_accepted_category(), '');
+        // Theirs falls back to functional, not to nothing.
+        assert.equal(w.cmplz_highest_accepted_category(), 'functional');
         assert.equal(w.cmplz_is_service_denied('facebook'), true);
         assert.equal(w.cmplz_has_service_consent('facebook', 'marketing'), false);
         assert.equal(w.cmplz_deny_all(), true);
@@ -204,17 +320,42 @@ describe('complianz-reject', ( ) => {
         assert.equal(cookies(w).get('cmplz_marketing'), 'deny');
     });
 
-    it('tells the WordPress consent API where the site has one', ( ) => {
+    // Their wp_set_consent says nothing where the value is unchanged, so it
+    // is told on every load: the first records the answer, the rest are quiet.
+    it('tells the WordPress consent API every category, as their choice would', ( ) => {
         const seen = [];
-        boot(reject, {
+        const w = boot(reject, {
             before: w_ => {
                 w_.wp_set_consent = (category, value) => {
                     seen.push(category + '=' + value);
                 };
             },
         });
-        assert.ok(seen.includes('marketing=deny'), seen.join(' '));
-        assert.ok(seen.includes('functional=allow'), seen.join(' '));
+        assert.deepEqual(seen, [ 'functional=allow', 'preferences=deny',
+            'statistics=deny', 'statistics-anonymous=allow', 'marketing=deny' ]);
+        seen.length = 0;
+        w.cmplz_set_consent('statistics', 'deny');
+        assert.deepEqual(seen, [ 'statistics=deny', 'statistics-anonymous=allow' ]);
+    });
+
+    it('tells the accept resource\'s yes to the WordPress consent API', ( ) => {
+        const seen = [];
+        boot(accept, { before: w_ => {
+            w_.wp_set_consent = (category, value) => { seen.push(category + '=' + value); };
+        } });
+        assert.ok(seen.includes('marketing=allow'), seen.join(' '));
+    });
+
+    it('tells their API once the document is in, where its script comes later', async ( ) => {
+        const { JSDOM, VirtualConsole } = await import('jsdom');
+        const dom = new JSDOM('<!doctype html><html><head><script>' + CONFIG +
+            '</script><script>' + reject + '</script></head><body>' +
+            '<script>window.__told = []; window.wp_set_consent = function(c, v) {' +
+            ' __told.push(c + "=" + v); };</script></body></html>', { url: URL,
+            runScripts: 'dangerously', virtualConsole: new VirtualConsole() });
+        await new Promise(resolve => dom.window.addEventListener('load', resolve));
+        assert.ok([ ...dom.window.__told ].includes('marketing=deny'));
+        assert.equal(dom.window.__told.length, 5);
     });
 
     it('stands aside where their own script already ran', ( ) => {

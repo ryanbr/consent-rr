@@ -63,10 +63,23 @@
        A record written without the current id is wiped on the next page and
        the banner comes back.
 
-    3. THEIR DECISION DISPATCHES PER CATEGORY. cmplz_set_consent ends in a
-       cmplz_status_change CustomEvent carrying
-       { category, value, region, categories }, once for each category, and
-       the page's own code and their tag-manager bridge both listen for it.
+    3. A DECISION AND A LOAD ARE TOLD DIFFERENTLY. cmplz_set_consent, which
+       runs when a choice is made, ends in one cmplz_status_change for that
+       category, { category, value, region, categories }, and a call into the
+       WordPress Consent API. A page load says none of that - their
+       conditionally_show_banner, on every load, says
+         wp_consent_type_defined, cmplz_before_cookiebanner,
+         cmplz_before_categories_consent, then per consented category its
+         tag-manager event and cmplz_before_category (and for any but
+         functional cmplz_enable_category and, once, cmplz_run_after_all_scripts),
+         cmplz_cookie_banner_data, the body classes, cmplz_fire_categories
+         with source 'init', cmplz_banner_status, cmplz_cookie_warning_loaded.
+       Telling a load as a decision told a page "consent just changed" on every
+       page - which, on a site that reloads when marketing turns to allow, is a
+       reload on every page under accept.
+       Their script does this the moment it runs, without waiting for the
+       document, and the redirect runs where their script would have, so the
+       moment is theirs too.
 
     Their do-not-track handling is left alone. cmplz_do_not_track() reads
     navigator.globalPrivacyControl and navigator.doNotTrack, and a visitor who
@@ -125,6 +138,7 @@ function consentRRComplianz(mode) {
             domain: String(take('cookie_domain', '')),
             path: String(take('cookie_path', '/')) || '/',
             cleanCookies: Number(take('clean_cookies', 0)) === 1,
+            tmCategories: Number(take('tm_categories', 0)) === 1,
         };
     };
 
@@ -175,6 +189,23 @@ function consentRRComplianz(mode) {
     const acceptedCategories = ( ) =>
         CATEGORIES.filter(category => consentedFor(category));
 
+    const highest = ( ) => {
+        for ( const category of [ 'marketing', 'statistics', 'preferences' ] ) {
+            if ( consentedFor(category) ) { return category; }
+        }
+        return 'functional';
+    };
+
+    // Theirs hands its whole configuration object to cmplz_cookie_banner_data.
+    const configObject = ( ) => {
+        try {
+            const given = w.complianz;
+            if ( given !== null && typeof given === 'object' ) { return given; }
+        } catch(ex) {
+        }
+        return {};
+    };
+
     // Their auto-blocker parks a tag with the category and, optionally, the
     // service on the element. Both are read rather than assumed, because a
     // service is a tenant's own name.
@@ -203,6 +234,12 @@ function consentRRComplianz(mode) {
             if ( out.includes(name) === false ) { out.push(name); }
         }
         return out;
+    };
+
+    const servicesConsented = named => {
+        const map = {};
+        for ( const service of named || services() ) { map[service] = accept; }
+        return map;
     };
 
     /**************************************************************************/
@@ -234,7 +271,7 @@ function consentRRComplianz(mode) {
             writeCookie('saved_services', JSON.stringify(map));
         } catch(ex) {
         }
-        return { wrote, services: named.length };
+        return { wrote, services: named.length, named };
     };
 
     /**************************************************************************/
@@ -255,26 +292,128 @@ function consentRRComplianz(mode) {
         return false;
     };
 
-    // Their per-category dispatch, from the tail of cmplz_set_consent. The
-    // detail fields are theirs.
-    const announce = ( ) => {
-        let told = 0;
-        for ( const category of CATEGORIES ) {
-            const consented = consentedFor(category);
-            fire('cmplz_status_change', {
-                category,
-                value: consented ? 'allow' : 'deny',
-                region: cfg.region,
-                categories: acceptedCategories(),
-            });
-            told += 1;
-            if ( consented === false ) { continue; }
-            fire('cmplz_before_category', {
-                category,
-                categories: acceptedCategories(),
-                region: cfg.region,
-            });
+    // The WordPress Consent API, told what theirs tells it from
+    // cmplz_set_consent. Safe on every load where cmplz_status_change is not:
+    // their wp_set_consent writes its own cookie and says nothing at all
+    // where the value has not changed, so the first load records the answer
+    // and the rest are quiet. Without it a plugin gated on wp_has_consent
+    // never hears the accept resource's yes.
+    const tellWp = categories => {
+        if ( typeof w.wp_set_consent !== 'function' ) { return false; }
+        for ( const category of categories ) {
+            try {
+                w.wp_set_consent(category, consentedFor(category) ? 'allow' : 'deny');
+                if ( category === 'statistics' ) {
+                    w.wp_set_consent('statistics-anonymous', 'allow');
+                }
+            } catch(ex) {
+            }
         }
+        return true;
+    };
+
+    // The tail of their cmplz_set_consent, for the one category a page set:
+    // the WordPress Consent API told, then cmplz_status_change.
+    const tellChoice = category => {
+        const value = consentedFor(category) ? 'allow' : 'deny';
+        tellWp([ category ]);
+        fire('cmplz_status_change', {
+            category,
+            value,
+            region: cfg.region,
+            categories: acceptedCategories(),
+        });
+    };
+
+    // Their body classes: cmplz- and each consented category and service,
+    // the region and the consent type, after clearing their own.
+    const bodyClasses = known => {
+        const body = doc.body;
+        if ( body === null || body === undefined ) { return false; }
+        const list = body.classList;
+        for ( let i = list.length - 1; i >= 0; i-- ) {
+            if ( list[i].startsWith('cmplz-') && list[i] !== 'cmplz-document' ) {
+                list.remove(list[i]);
+            }
+        }
+        for ( const category of acceptedCategories() ) {
+            list.add('cmplz-' + category);
+        }
+        if ( accept ) {
+            const named = Array.isArray(known) ? known : services();
+            for ( const service of named ) { list.add('cmplz-' + service); }
+        }
+        if ( String(cfg.region) !== '' ) { list.add('cmplz-' + cfg.region); }
+        list.add('cmplz-' + cfg.consentType);
+        fire('cmplz_set_category_as_bodyclass');
+        return true;
+    };
+
+    // Their tag-manager event, once per category, where the site has their
+    // tag-manager categories on: the dataLayer event a GTM trigger waits for.
+    const tagManager = category => {
+        if ( cfg.tmCategories === false ) { return; }
+        try {
+            w.dataLayer = w.dataLayer || [];
+            w.dataLayer.push({ event: 'cmplz_event_' + category });
+        } catch(ex) {
+        }
+        fire('cmplz_tag_manager_event', category);
+    };
+
+    // Their conditionally_show_banner, in their order, as every page load
+    // tells it. Nothing in here says a choice was made.
+    const load = named => {
+        let told = 0;
+        try {
+            w.wp_consent_type = cfg.consentType;
+        } catch(ex) {
+        }
+        const say_ = (name, detail) => { if ( fire(name, detail) ) { told += 1; } };
+        say_('wp_consent_type_defined');
+        say_('cmplz_before_cookiebanner');
+        const consented = acceptedCategories();
+        say_('cmplz_before_categories_consent', {
+            categories: consented,
+            region: cfg.region,
+        });
+        // One look at the page for its services, not one per category.
+        const serviceMap = accept ? servicesConsented(named) : {};
+        let afterAll = false;
+        for ( const category of consented ) {
+            tagManager(category);
+            say_('cmplz_before_category', {
+                category,
+                categories: consented,
+                region: cfg.region,
+            });
+            if ( category === 'functional' ) { continue; }
+            say_('cmplz_enable_category', {
+                category,
+                service: 'do_not_match',
+                categories: consented,
+                services: serviceMap,
+                region: cfg.region,
+            });
+            if ( afterAll ) { continue; }
+            afterAll = true;
+            say_('cmplz_run_after_all_scripts', category);
+        }
+        say_('cmplz_cookie_banner_data', configObject());
+        if ( bodyClasses(Object.keys(serviceMap)) === false ) {
+            try {
+                doc.addEventListener('DOMContentLoaded', bodyClasses, { once: true });
+            } catch(ex) {
+            }
+        }
+        say_('cmplz_fire_categories', {
+            category: highest(),
+            categories: consented,
+            region: cfg.region,
+            source: 'init',
+        });
+        say_('cmplz_banner_status', 'dismissed');
+        say_('cmplz_cookie_warning_loaded', cfg.region);
         return told;
     };
 
@@ -397,14 +536,10 @@ function consentRRComplianz(mode) {
             cmplz_get_banner_status: ( ) => readCookie('banner-status'),
             cmplz_set_banner_status: status => {
                 writeCookie('banner-status', String(status));
-                fire('cmplz_banner_status', { status: String(status) });
+                fire('cmplz_banner_status', String(status));
             },
-            cmplz_highest_accepted_category: ( ) => {
-                for ( const category of [ 'marketing', 'statistics', 'preferences' ] ) {
-                    if ( consentedFor(category) ) { return category; }
-                }
-                return '';
-            },
+            // Theirs falls back to functional, not to nothing.
+            cmplz_highest_accepted_category: highest,
             cmplz_is_service_denied: ( ) => accept === false,
             cmplz_has_service_consent: ( ) => accept,
             cmplz_set_consent: (category, value) => {
@@ -416,13 +551,15 @@ function consentRRComplianz(mode) {
                     return false;
                 }
                 writeRecord();
-                announce();
+                tellChoice(String(category));
                 return true;
             },
             cmplz_accept_all: ( ) => accept,
             cmplz_deny_all: ( ) => accept === false,
             cmplzScriptLoaded: true,
         };
+        // What a second copy looks for, to say it was this and not theirs.
+        api.cmplz_set_consent.consentRR = VERSION;
         for ( const name of Object.keys(api) ) {
             try {
                 w[name] = api[name];
@@ -444,7 +581,7 @@ function consentRRComplianz(mode) {
     } catch(ex) {
     }
     if ( typeof there === 'function' ) {
-        say('kept=theirs');
+        say('kept=' + (there.consentRR !== undefined ? 'consent-rr' : 'theirs'));
         return;
     }
 
@@ -460,27 +597,19 @@ function consentRRComplianz(mode) {
             return freed;
         }, NAME + ' ' + VERSION);
     }
-    const told = announce();
+    const told = load(record.named);
 
-    // Their load-time events, in the order their own script fires them. A
-    // page or a plugin waiting on any of these is waiting for the banner
-    // script that is no longer coming.
-    fire('cmplz_cookie_warning_loaded', { region: cfg.region });
-    fire('cmplz_enable_category', { category: 'functional' });
-    fire('cmplz_fire_categories', { categories: acceptedCategories() });
-    fire('cmplz_run_after_all_scripts', { categories: acceptedCategories() });
-
-    // Their WordPress Consent API bridge, where the site has one. Theirs
-    // calls it per category; this follows rather than inventing a shape.
-    try {
-        if ( typeof w.wp_set_consent === 'function' ) {
-            for ( const category of CATEGORIES ) {
-                w.wp_set_consent(
-                    category, consentedFor(category) ? 'allow' : 'deny'
-                );
+    // Their API's script can come after this one; then it is told once the
+    // document is in.
+    if ( tellWp(CATEGORIES) === false ) {
+        try {
+            if ( doc.readyState === 'loading' ) {
+                doc.addEventListener('DOMContentLoaded', ( ) => {
+                    tellWp(CATEGORIES);
+                }, { once: true });
             }
+        } catch(ex) {
         }
-    } catch(ex) {
     }
 
     say('categories=' + (accept ? 'all' : 'functional') +
