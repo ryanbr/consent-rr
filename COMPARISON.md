@@ -11,7 +11,7 @@ repo side by side.
 
 # The three OneTrust modes
 
-From the OneTrust resources at **1.5.7**.
+From the OneTrust resources at **1.5.8**.
 A row in bold is one where the three differ.
 
 ## What is stored
@@ -100,12 +100,12 @@ and a vendor receiving that string is entitled to act on it.
 Keep `reject` global and escalate per site. The console line names which one ran:
 
 ```
-[consent-rr] onetrust-reject 1.5.7 groups=,C0001, tcf=refused gpp=refused
-[consent-rr] onetrust-reject-unblock 1.5.7 groups=,C0001,C0002,C0003,C0004,C0005,V2STACK42, stored=,C0001, tcf=refused gpp=refused
-[consent-rr] onetrust-accept 1.5.7 groups=,C0001,C0002,C0003,C0004,C0005,V2STACK42, tcf=granted gpp=granted
+[consent-rr] onetrust-reject 1.5.8 groups=,C0001, tcf=refused gpp=refused
+[consent-rr] onetrust-reject-unblock 1.5.8 groups=,C0001,C0002,C0003,C0004,C0005,V2STACK42, stored=,C0001, tcf=refused gpp=refused
+[consent-rr] onetrust-accept 1.5.8 groups=,C0001,C0002,C0003,C0004,C0005,V2STACK42, tcf=granted gpp=granted
 ```
 
-Sizes: `reject` 42.7 KB, `reject-unblock` 42.7 KB, `accept` 42.7 KB.
+Sizes: `reject` 43.0 KB, `reject-unblock` 43.0 KB, `accept` 43.0 KB.
 
 # Every resource, side by side
 
@@ -117,13 +117,13 @@ the same fixture as its sibling.
 
 | Resource | Size | What it defines |
 | --- | --- | --- |
-| `onetrust-reject` | 42.7 KB | `Optanon`, `OneTrust`, `OnetrustActiveGroups`, `OptanonActiveGroups`, `__tcfapi`, `__gpp` |
-| `onetrust-accept` | 42.7 KB | `Optanon`, `OneTrust`, `OnetrustActiveGroups`, `OptanonActiveGroups`, `__tcfapi`, `__gpp` |
-| `onetrust-reject-unblock` | 42.7 KB | `Optanon`, `OneTrust`, `OnetrustActiveGroups`, `OptanonActiveGroups`, `__tcfapi`, `__gpp` |
+| `onetrust-reject` | 43.0 KB | `Optanon`, `OneTrust`, `OnetrustActiveGroups`, `OptanonActiveGroups`, `__tcfapi`, `__gpp` |
+| `onetrust-accept` | 43.0 KB | `Optanon`, `OneTrust`, `OnetrustActiveGroups`, `OptanonActiveGroups`, `__tcfapi`, `__gpp` |
+| `onetrust-reject-unblock` | 43.0 KB | `Optanon`, `OneTrust`, `OnetrustActiveGroups`, `OptanonActiveGroups`, `__tcfapi`, `__gpp` |
 | `chcookieconsent-reject` | 20.1 KB | `serializeForm` |
 | `cookieinformation-reject` | 10.9 KB | `CookieInformation`, `CookieConsent`, `CookieConsentDialog`, `cicc`, `cicl`, `isCookieInformationAPIReady` |
-| `inmobi-reject` | 27.9 KB | `__gpp`, `__uspapi`, `__tcfapiui` |
-| `osano-reject` | 35.6 KB | `Osano`, `uetq`, `__uspapi`, `__tcfapi`, `__gpp` |
+| `inmobi-reject` | 28.3 KB | `__gpp`, `__uspapi`, `__tcfapiui` |
+| `osano-reject` | 36.0 KB | `Osano`, `uetq`, `__uspapi`, `__tcfapi`, `__gpp` |
 | `civic-reject` | 27.6 KB | `CookieControl` |
 | `civic-reject-unblock` | 27.6 KB | `CookieControl` |
 | `cookiebot-reject` | 14.7 KB | `CookieConsent`, `Cookiebot`, `uetq`, `CB_OnTagsExecuted_Processed` |
@@ -131,8 +131,8 @@ the same fixture as its sibling.
 | `transcend-reject` | 12.6 KB | - |
 | `complianz-reject` | 15.5 KB | `cmplz_get_cookie`, `cmplz_set_cookie`, `cmplz_has_consent`, `cmplz_in_array`, `cmplz_get_banner_status`, `cmplz_set_banner_status` +9 more |
 | `complianz-accept` | 15.5 KB | `cmplz_get_cookie`, `cmplz_set_cookie`, `cmplz_has_consent`, `cmplz_in_array`, `cmplz_get_banner_status`, `cmplz_set_banner_status` +9 more |
-| `zdconsent-reject` | 55.4 KB | `Optanon`, `OneTrust`, `OnetrustActiveGroups`, `OptanonActiveGroups`, `__tcfapi`, `__gpp` +2 more |
-| `zdconsent-accept` | 55.4 KB | `Optanon`, `OneTrust`, `OnetrustActiveGroups`, `OptanonActiveGroups`, `__tcfapi`, `__gpp` +2 more |
+| `zdconsent-reject` | 55.7 KB | `Optanon`, `OneTrust`, `OnetrustActiveGroups`, `OptanonActiveGroups`, `__tcfapi`, `__gpp` +2 more |
+| `zdconsent-accept` | 55.7 KB | `Optanon`, `OneTrust`, `OnetrustActiveGroups`, `OptanonActiveGroups`, `__tcfapi`, `__gpp` +2 more |
 | `consentmanager-reject` | 28.7 KB | `cmpmngr`, `__cmp`, `__uspapi`, `__tcfapi`, `wp_consent_type` |
 | `consentmanager-reject-unblock` | 28.7 KB | `cmpmngr`, `__cmp`, `__uspapi`, `__tcfapi`, `wp_consent_type` |
 | `ampconsent-reject` | 18.6 KB | `AMP` |
@@ -162,12 +162,12 @@ the same fixture as its sibling.
 | `cookiescript-reject` | 21.6 KB | `CookieScriptData`, `CookieScript` |
 | `appconsent-reject` | 17.7 KB | `__tcfapi`, `appconsent` |
 | `appconsent-accept` | 17.7 KB | `__tcfapi`, `appconsent` |
-| `ketch-reject` | 34.6 KB | - |
-| `ketch-reject-unblock` | 34.6 KB | - |
+| `ketch-reject` | 34.9 KB | - |
+| `ketch-reject-unblock` | 34.9 KB | - |
 | `chcookieconsent-reject-unblock` | 20.2 KB | `serializeForm` |
 | `termly-reject` | 17.9 KB | `TERMLY_RESOURCE_BLOCKER_LOADED`, `displayPreferenceModal`, `Termly`, `wp_consent_type` |
 | `pubtech-reject` | 17.2 KB | `__tcfapi`, `__pub_tech_cmp_on_consent_queue__pre`, `__pub_tech_cmp_on_consent_queue`, `__pub_tech_cmp_consent_rr` |
-| `usercentrics-reject` | 42.0 KB | `__ucCmp`, `UC_UI` |
+| `usercentrics-reject` | 42.4 KB | `__ucCmp`, `UC_UI` |
 
 ## What each one stores and sends
 
@@ -264,13 +264,13 @@ uBlock Origin does the blocking.
 ## What each one says
 
 ```
-[consent-rr] onetrust-reject 1.5.7 groups=,C0001, tcf=refused gpp=refused
-[consent-rr] onetrust-accept 1.5.7 groups=,C0001,C0002,C0003,C0004,C0005,V2STACK42, tcf=granted gpp=granted
-[consent-rr] onetrust-reject-unblock 1.5.7 groups=,C0001,C0002,C0003,C0004,C0005,V2STACK42, stored=,C0001, tcf=refused gpp=refused
+[consent-rr] onetrust-reject 1.5.8 groups=,C0001, tcf=refused gpp=refused
+[consent-rr] onetrust-accept 1.5.8 groups=,C0001,C0002,C0003,C0004,C0005,V2STACK42, tcf=granted gpp=granted
+[consent-rr] onetrust-reject-unblock 1.5.8 groups=,C0001,C0002,C0003,C0004,C0005,V2STACK42, stored=,C0001, tcf=refused gpp=refused
 [consent-rr] chcookieconsent-reject 1.2.1 cookie=Cookie_Consent written=4 blocked=0 refused=analytics,tracking allowed=none removed=1 told=1 banner=none parked=none posted=none logged=none
 [consent-rr] cookieinformation-reject 1.0.2 approved=cookie_cat_necessary denied=cookie_cat_functional,cookie_cat_statistic,cookie_cat_marketing,cookie_cat_unclassified cookie=written
-[consent-rr] inmobi-reject 1.2.2 config=read cc=IT lang=IT tcf=refused li=kept gpp=refused usp=1--- cookie=written gppcookie=written
-[consent-rr] osano-reject 1.2.0 consent=ESSENTIAL denied=STORAGE,MARKETING,PERSONALIZATION,ANALYTICS,OPT_OUT tcf=refused li=kept gpp=refused usp=1--- consentmode=gtag uet=told cookie=written
+[consent-rr] inmobi-reject 1.2.3 config=read cc=IT lang=IT tcf=refused li=kept gpp=refused usp=1--- cookie=written gppcookie=written
+[consent-rr] osano-reject 1.2.1 consent=ESSENTIAL denied=STORAGE,MARKETING,PERSONALIZATION,ANALYTICS,OPT_OUT tcf=refused li=kept gpp=refused usp=1--- consentmode=gtag uet=told cookie=written
 [consent-rr] civic-reject 1.4.4 mode=gdpr revoked=analytics,embedded iab=off cookie=written
 [consent-rr] civic-reject-unblock 1.4.4 mode=gdpr revoked=analytics accepted=embedded iab=off cookie=written
 [consent-rr] cookiebot-reject 1.0.1 necessary=true denied=preferences,statistics,marketing iab=off cookie=written
@@ -278,8 +278,8 @@ uBlock Origin does the blocking.
 [consent-rr] transcend-reject 1.5.4 refused=Advertising,Analytics,Functional,SaleOfInfo via=setConsent
 [consent-rr] complianz-reject 1.1.1 categories=functional cookies=4 services=2 revived=0 told=4 prefix=cmplz_ policy=kept consenttype=optin
 [consent-rr] complianz-accept 1.1.1 categories=all cookies=4 services=2 revived=2 told=4 prefix=cmplz_ policy=kept consenttype=optin
-[consent-rr] zdconsent-reject/onetrust 1.0.7 groups=,C0001, tcf=refused gpp=refused
-[consent-rr] zdconsent-accept/onetrust 1.0.7 groups=,C0001,C0002,C0003,C0004,C0005,V2STACK42, tcf=granted gpp=granted
+[consent-rr] zdconsent-reject/onetrust 1.0.8 groups=,C0001, tcf=refused gpp=refused
+[consent-rr] zdconsent-accept/onetrust 1.0.8 groups=,C0001,C0002,C0003,C0004,C0005,V2STACK42, tcf=granted gpp=granted
 [consent-rr] consentmanager-reject 1.1.4 purposes=none vendors=none api=__cmp+__uspapi tcf=refused freed=0 events=5 told=waiting banner=none crossdomain=none tracking=none
 [consent-rr] consentmanager-reject-unblock 1.1.4 purposes=none vendors=none api=__cmp+__uspapi tcf=refused freed=1 events=5 told=waiting banner=none crossdomain=none tracking=none
 [consent-rr] iubenda-reject 1.0.6 cookie=_iub_cs-7654321 stored=cookie mode=per-purpose accepted=necessary surface=denied tcf=refused told=2 banner=none sent=none
@@ -307,10 +307,10 @@ uBlock Origin does the blocking.
 [consent-rr] cookiescript-reject 1.0.8 action=reject categories=strict cookie=written freed=1 removed=0 gcm=denied/default api=ready watch=watching reload=reloading
 [consent-rr] appconsent-reject 1.0.7 tcf=refused cmp=2/33/default cc=FR keys=17 state=absent drained=0
 [consent-rr] appconsent-accept 1.0.7 tcf=granted cmp=2/33/default cc=FR keys=17 state=absent drained=0
-[consent-rr] ketch-reject 1.4.1 purposes=2 denied record=revoked gcm=denied usprivacy=none tcf=waiting gpp=waiting queue=ready drained=0
-[consent-rr] ketch-reject 1.4.1 purposes=2 denied surface=untracked stored=denied record=revoked gcm=denied usprivacy=none tcf=waiting gpp=waiting queue=ready drained=0
+[consent-rr] ketch-reject 1.4.2 purposes=2 denied record=revoked gcm=denied usprivacy=none tcf=waiting gpp=waiting queue=ready drained=0
+[consent-rr] ketch-reject 1.4.2 purposes=2 denied surface=untracked stored=denied record=revoked gcm=denied usprivacy=none tcf=waiting gpp=waiting queue=ready drained=0
 [consent-rr] chcookieconsent-reject-unblock 1.2.1 cookie=Cookie_Consent written=4 blocked=0 refused=analytics,tracking allowed=none removed=1 told=1 banner=none parked=none posted=none logged=none
 [consent-rr] termly-reject 1.3.0 consented=essential denied=advertising,analytics,performance,social_networking,unclassified dns=true gcm=denied freed=1 api=ready tcf=off wp=waiting cache=written
 [consent-rr] pubtech-reject 1.0.3 pc=0-000 tcf=refused cc=AA/default ac=empty queues=drained gtm=sent
-[consent-rr] usercentrics-reject 1.9.5 settings=sROYKApBP lang=de revoked=none gcm=denied status=pushed gpc=off cmp=v3 answered=true iab=off gpp=off data=written
+[consent-rr] usercentrics-reject 1.9.6 settings=sROYKApBP lang=de revoked=none gcm=denied status=pushed gpc=off cmp=v3 answered=true iab=off gpp=off data=written
 ```

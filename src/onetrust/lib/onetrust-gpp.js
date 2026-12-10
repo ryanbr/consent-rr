@@ -149,6 +149,17 @@ function consentRRGpp(grant) {
         case 'removeEventListener': {
             const listenerId = Number(parameter);
             const removed = listeners.delete(listenerId);
+            // Off the public list as well, or it only ever grew - and went on
+            // naming listeners that were gone. Ids are never reused, so the
+            // first match is the only one, and from the end it is near.
+            for ( let i = gppApi.events.length - 1; i >= 0; i-- ) {
+                const entry = gppApi.events[i];
+                if ( entry !== null && typeof entry === 'object' &&
+                    entry.id === listenerId ) {
+                    gppApi.events.splice(i, 1);
+                    break;
+                }
+            }
             callSafely(callback, {
                 eventName: 'listenerRemoved',
                 listenerId,

@@ -1080,6 +1080,21 @@ describe('usercentrics-reject, the IAB layer', ( ) => {
         return data;
     };
 
+    it('takes a GPP listener off the public list when it is removed', ( ) => {
+        const w = withGpp().window;
+        // Three in, two out: the public list keeps the one still there,
+        // where it used to keep all three for ever.
+        const before = w.__gpp('events').length;
+        const ids = [];
+        for ( let i = 0; i < 3; i++ ) {
+            w.__gpp('addEventListener', d => { ids.push(d.listenerId); });
+        }
+        w.__gpp('removeEventListener', ( ) => {}, ids[0]);
+        w.__gpp('removeEventListener', ( ) => {}, ids[2]);
+        const left = [ ...w.__gpp('events') ].slice(before);
+        assert.deepEqual(left.map(entry => entry.id), [ ids[1] ]);
+    });
+
     it('answers __gpp with the section the reference parse agrees with', ( ) => {
         let out;
         const w = withGpp({ before: w_ => { out = lines(w_); } }).window;

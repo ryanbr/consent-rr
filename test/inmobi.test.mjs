@@ -634,6 +634,44 @@ describe('inmobi-reject', ( ) => {
 
 /******************************************************************************/
 
+describe('inmobi, listeners and the queue', ( ) => {
+    it('takes a GPP listener off the public list when it is removed', ( ) => {
+        const w = boot().window;
+        // Three in, two out: the public list keeps the one still there,
+        // where it used to keep all three for ever.
+        const before = w.__gpp('events').length;
+        const ids = [];
+        for ( let i = 0; i < 3; i++ ) {
+            w.__gpp('addEventListener', d => { ids.push(d.listenerId); });
+        }
+        w.__gpp('removeEventListener', ( ) => {}, ids[0]);
+        w.__gpp('removeEventListener', ( ) => {}, ids[2]);
+        const left = [ ...w.__gpp('events') ].slice(before);
+        assert.deepEqual(left.map(entry => entry.id), [ ids[1] ]);
+    });
+
+    it('answers a queued call once where the stub keeps one queue both ways', ( ) => {
+        const w = boot({ stub: false, core: null, before: w_ => {
+            w_.eval('var q = []; window.__tcfapi = function() {' +
+                ' if ( !arguments.length ) { return q; } q.push(arguments); };' +
+                ' window.__tcfapi.a = q; window.__told = 0;' +
+                ' __tcfapi("getTCData", 2, function() { __told += 1; });');
+        } }).window;
+        assert.equal(w.__told, 1);
+    });
+
+    it('answers both where the stub keeps two queues', ( ) => {
+        const w = boot({ stub: false, core: null, before: w_ => {
+            w_.eval('var q = []; window.__tcfapi = function() {' +
+                ' if ( !arguments.length ) { return q; } q.push(arguments); };' +
+                ' window.__tcfapi.a = [ [ "ping", 2, function() { window.__pinged = 1; } ] ];' +
+                ' __tcfapi("getTCData", 2, function() { window.__told = 1; });');
+        } }).window;
+        assert.equal(w.__told, 1);
+        assert.equal(w.__pinged, 1);
+    });
+});
+
 describe('filters, inmobi', ( ) => {
     const active = filtersText.split('\n')
         .filter(line => line.startsWith('!') === false)

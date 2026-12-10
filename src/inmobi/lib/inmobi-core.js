@@ -108,9 +108,13 @@ function consentRRInMobi(installTcf, installGpp, grantAll) {
             }
         } catch(ex) {
         }
-        // A stub of the other common shape parks on a property instead.
+        // A stub of the other common shape parks on a property instead. Some
+        // keep one queue both ways, so an entry already taken is not taken
+        // twice - that answered every queued call twice.
         if ( Array.isArray(previous.a) ) {
-            calls = calls.concat(previous.a);
+            for ( const call of previous.a ) {
+                if ( calls.indexOf(call) === -1 ) { calls.push(call); }
+            }
         }
         return calls;
     };
