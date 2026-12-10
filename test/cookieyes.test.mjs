@@ -415,6 +415,29 @@ describe('cookieyes-reject', ( ) => {
         assert.ok(out[0].includes(' consentid=none '), out[0]);
         assert.ok(out[0].endsWith(' tcf=refused gpc=unset banner=none log=none'));
     });
+
+    it('says refused where the browser kept no record', ( ) => {
+        let out;
+        runDom(reject, URL, PAGE, w => {
+            out = lines(w);
+            Object.defineProperty(w.document, 'cookie', {
+                configurable: true, get: ( ) => '', set: ( ) => {},
+            });
+        });
+        assert.ok(out[0].includes(' cookie=refused '), out[0]);
+    });
+
+    it('still refuses over a stored record with a stray %', ( ) => {
+        const w = boot(reject, {
+            before: ww => {
+                ww.document.cookie = 'cookieyes-consent=consentid:abc%,' +
+                    'consent:yes,action:yes,analytics:yes; path=/';
+            },
+        });
+        assert.equal(pairs(w).consent, 'no');
+        assert.equal(pairs(w).analytics, 'no');
+        assert.equal(typeof w.getCkyConsent, 'function');
+    });
 });
 
 /******************************************************************************/

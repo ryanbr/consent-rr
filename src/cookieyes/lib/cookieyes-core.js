@@ -222,7 +222,12 @@ function consentRRCookieYes(mode, installTcf) {
             let text = pair;
             while ( text.charAt(0) === ' ' ) { text = text.substring(1); }
             if ( text.indexOf(prefix) === 0 ) {
-                return decodeURIComponent(text.substring(prefix.length));
+                // A stray % must not stop the refusal from going in.
+                try {
+                    return decodeURIComponent(text.substring(prefix.length));
+                } catch ( ex ) {
+                    return text.substring(prefix.length);
+                }
             }
         }
         return '';
@@ -291,7 +296,6 @@ function consentRRCookieYes(mode, installTcf) {
     // secure. Theirs adds secure unconditionally, which on an http page means
     // the browser drops the cookie and no decision is recorded at all - so it
     // is added where it can hold.
-    let wrote = 0;
     const write = ( ) => {
         const value = compose();
         for ( const slug of CATEGORIES ) {
@@ -325,7 +329,6 @@ function consentRRCookieYes(mode, installTcf) {
                     (domain !== '' ? '; domain=' + domain : '') +
                     '; SameSite=' + sameSite +
                     (https ? '; secure' : '');
-                wrote += 1;
             } catch ( ex ) {
             }
         }
@@ -560,7 +563,7 @@ function consentRRCookieYes(mode, installTcf) {
         console.info(
             '[consent-rr] ' + NAME + ' ' + VERSION +
             ' categories=' + CATEGORIES.filter(slug => reported(slug)).join('+') +
-            ' cookie=' + (wrote !== 0 ? 'written' : 'refused') +
+            ' cookie=' + (readCookie(COOKIE) === compose() ? 'written' : 'refused') +
             ' consentid=' + (consentId !== '' ? 'kept' : 'none') +
             ' freed=' + revived +
             ' events=' + events +

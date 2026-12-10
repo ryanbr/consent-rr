@@ -13,7 +13,9 @@
     Google consent update over a site default of granted.
 
     The configuration in each fixture has the shape their PHP prints with
-    wp_localize_script, cut to what is read.
+    wp_localize_script, cut to what is read - including that WordPress
+    prints every TOP-LEVEL scalar as a string, true as "1" and false as "",
+    while anything nested keeps its type.
 
 */
 
@@ -32,7 +34,7 @@ before(async ( ) => {
 
 const CKY = {
     _publicURL: 'https://www.example.com',
-    _expiry: 180,
+    _expiry: '180',
     _categories: [
         { slug: 'necessary', isNecessary: true, cookies: [
             { cookieID: 'wordpress_test_cookie', domain: 'example.com' },
@@ -54,8 +56,8 @@ const CKY = {
 const WCC = {
     _lawSelected: [ 'GDPR' ],
     _publicURL: 'https://www.example.com/blog',
-    _ssl: true,
-    _enableConsentSharing: false,
+    _ssl: '1',
+    _enableConsentSharing: '',
     _categories: [
         { slug: 'necessary', isNecessary: true, cookies: [] },
         { slug: 'analytics', isNecessary: false, cookies: [
@@ -67,7 +69,7 @@ const WCC = {
         GDPR: { settings: { applicableLaw: 'gdpr', consentExpiry: 100 } },
     },
     _language: 'en',
-    _customEvents: true,
+    _customEvents: '1',
     _providersToBlock: [],
 };
 
@@ -350,7 +352,7 @@ describe('webtoffee-wcc: WebToffee Cookie Consent 3.x', ( ) => {
     it('writes at / where consent is shared across the site', ( ) => {
         const w = boot('webtoffee-wcc-reject.js', {
             config: config('_wccConfig', WCC, c => {
-                c._enableConsentSharing = true;
+                c._enableConsentSharing = '1';
             }),
         }).window;
         const map = Object.fromEntries(pairs(cookies(w).get('wt_consent')));
@@ -451,6 +453,27 @@ describe('webtoffee-wcc: WebToffee Cookie Consent 3.x', ( ) => {
         assert.deepEqual(seen[0].detail, {
             bannerVisibility: true, currentLaw: 'GDPR',
         });
+    });
+
+    it('counts _wccBannerVisible in its line, which is said after it', async ( ) => {
+        const w = boot('webtoffee-wcc-reject.js', { config: CFG }).window;
+        await settle(10);
+        assert.equal(w.__said.length, 1);
+        assert.match(w.__said[0], / events=2 /);
+        assert.match(w.__said[0], / cookie=written /);
+    });
+
+    it('says refused where the browser kept no record', async ( ) => {
+        const w = boot('webtoffee-wcc-reject.js', {
+            config: CFG,
+            before: w => {
+                Object.defineProperty(w.document, 'cookie', {
+                    configurable: true, get: ( ) => '', set: ( ) => {},
+                });
+            },
+        }).window;
+        await settle(10);
+        assert.match(w.__said[0], / cookie=refused /);
     });
 
     it('reject-unblock answers every category on; the events still carry the refusal', async ( ) => {

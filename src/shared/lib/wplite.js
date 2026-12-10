@@ -258,9 +258,10 @@ function consentRRWpLite(product, mode) {
         if ( Number.isFinite(days) === false || days <= 0 ) { days = 365; }
 
         // WebToffee's path: / where consent is shared, otherwise the site's
-        // own folder when the page is under it - their _cookiePath.
+        // own folder when the page is under it - their _cookiePath. Read for
+        // truth, as theirs is: WordPress prints a top-level true as "1".
         let path = '/';
-        if ( cky === false && conf._enableConsentSharing !== true ) {
+        if ( cky === false && !conf._enableConsentSharing ) {
             try {
                 if ( conf._publicURL ) {
                     const pub = new URL(String(conf._publicURL), w.location.href)
@@ -328,7 +329,6 @@ function consentRRWpLite(product, mode) {
             return out;
         };
 
-        let wrote = 0;
         const text = compose();
         const expires = new Date(Date.now() + days * 86400000).toUTCString();
         for ( const domain of scopes() ) {
@@ -339,10 +339,11 @@ function consentRRWpLite(product, mode) {
                     (domain !== '' ? '; domain=' + domain : '') +
                     '; SameSite=Strict' +
                     (secure ? '; secure' : '');
-                wrote += 1;
             } catch ( ex ) {
             }
         }
+        // What the browser kept, not what was attempted.
+        const stuck = readCookie(P.cookie) === text;
 
         /**********************************************************************/
 
@@ -524,8 +525,14 @@ function consentRRWpLite(product, mode) {
                         bannerVisibility: true,
                         currentLaw: lawKey,
                     }, { bubbles: true, cancelable: true, composed: false });
+                    say();
                 }, 0);
             }
+            if ( cky ) { say(); }
+        };
+
+        // Said once, after the last event, so the count is complete.
+        const say = ( ) => {
             if ( typeof console === 'object' && typeof console.info === 'function' ) {
                 console.info(
                     '[consent-rr] ' + NAME + ' ' + VERSION +
@@ -533,7 +540,7 @@ function consentRRWpLite(product, mode) {
                     ' categories=' + cats.filter(c => reported(c.slug))
                         .map(c => c.slug).join('+') +
                     ' config=' + (fromPage ? 'page' : 'absent') +
-                    ' cookie=' + (wrote !== 0 ? 'written' : 'refused') +
+                    ' cookie=' + (stuck ? 'written' : 'refused') +
                     ' path=' + path +
                     ' consentid=' + (consentId !== '' ? 'kept' : 'none') +
                     ' erased=' + erased +

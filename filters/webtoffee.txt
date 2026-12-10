@@ -146,7 +146,7 @@
 !
 !   [consent-rr] webtoffee-wcc-reject 1.1.0 law=gdpr categories=necessary
 !                config=page cookie=written path=/ consentid=none erased=0
-!                events=1 gpc=unset banner=none log=none
+!                events=2 gpc=unset banner=none log=none
 ! -----------------------------------------------------------------------------
 /webtoffee-cookie-consent/lite/frontend/js/script.min.js$script,redirect=webtoffee-wcc-reject.js
 /webtoffee-cookie-consent/lite/frontend/js/script.js$script,redirect=webtoffee-wcc-reject.js

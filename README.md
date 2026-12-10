@@ -3498,7 +3498,7 @@ file), no consent log, no geo lookup, and no `consentid` minted - one already
 stored is kept.
 
 ```
-[consent-rr] webtoffee-wcc-reject 1.1.0 law=gdpr categories=necessary config=page cookie=written path=/blog/ consentid=none erased=1 events=1 gpc=unset banner=none log=none
+[consent-rr] webtoffee-wcc-reject 1.1.0 law=gdpr categories=necessary config=page cookie=written path=/blog/ consentid=none erased=1 events=2 gpc=unset banner=none log=none
 ```
 
 ## ConnectHolland CookieConsentBundle (Symfony)
