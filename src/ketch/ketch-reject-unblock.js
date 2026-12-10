@@ -21,7 +21,8 @@
     Ketch, for a site that withholds content until a purpose is consented to.
     Stored and sent are the same refusal as ketch-reject.js - their record
     denied, their Google consent mode denied - while the API answers the page
-    that every purpose is consented, so the content is released.
+    that every purpose is consented except the tracking ones, so the content
+    is released and what the page gates on advertising or analytics is not.
 
 */
 

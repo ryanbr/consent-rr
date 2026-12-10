@@ -11,9 +11,12 @@
 ! -----------------------------------------------------------------------------
 ! boot.js is the loader: it inlines the property's configuration and a
 ! country-to-jurisdiction table, puts their command queue on the page, and then
-! fetches the SDK. The path carries the organization and the property.
+! fetches the SDK. The path carries the organization and the property, and both
+! the host and the version vary - global.ketchcdn.com/web/v3 for most,
+! eu.ketchcdn.com/web/v3 for skyscanner's EU property, web/v2 for flocabulary -
+! with the same loader behind each.
 ! -----------------------------------------------------------------------------
-||global.ketchcdn.com/web/v3/config/*/boot.js$script,redirect=ketch-reject.js
+||ketchcdn.com/web/*/config/*/boot.js$script,redirect=ketch-reject.js
 
 ! -----------------------------------------------------------------------------
 ! Their SDK, 1.9MB of it, which the loader would have fetched. With the loader
@@ -39,9 +42,11 @@
 !
 ! ketch-reject-unblock.js stores and sends the same refusal as the resource
 ! above - their record denied, their Google consent mode denied - while the API
-! answers the page that every purpose is consented, so the content is released.
-! The cost is precisely that: whatever the site had withheld now runs, and
-! uBlock Origin is what filters its requests.
+! answers the page that every purpose is consented except the tracking ones -
+! advertising, analytics, sale, sharing, marketing, read from their own
+! mapping where the visitor's record has it and from the purpose's name where
+! not - so the content is released. Whatever else the site had withheld now
+! runs, and uBlock Origin is what filters its requests.
 !
 ! realtruck.com gates video on consent.purposes.optional, read straight out of
 ! their own bundle:
@@ -51,10 +56,10 @@
 ! so the unblock resource is what releases it there. The higher redirect
 ! priority is what makes it win over the general rule above.
 ! -----------------------------------------------------------------------------
-||global.ketchcdn.com/web/v3/config/*/boot.js$script,redirect=ketch-reject-unblock.js:10,domain=realtruck.com
+||ketchcdn.com/web/*/config/*/boot.js$script,redirect=ketch-reject-unblock.js:10,domain=realtruck.com
 
 ! Any other site that withholds content the same way:
-! ||global.ketchcdn.com/web/v3/config/*/boot.js$script,redirect=ketch-reject-unblock.js:10,domain=example.com
+! ||ketchcdn.com/web/*/config/*/boot.js$script,redirect=ketch-reject-unblock.js:10,domain=example.com
 
 ! -----------------------------------------------------------------------------
 ! Where a redirect cannot land, or a property loads the SDK directly without

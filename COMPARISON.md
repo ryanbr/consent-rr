@@ -162,8 +162,8 @@ the same fixture as its sibling.
 | `cookiescript-reject` | 21.6 KB | `CookieScriptData`, `CookieScript` |
 | `appconsent-reject` | 17.7 KB | `__tcfapi`, `appconsent` |
 | `appconsent-accept` | 17.7 KB | `__tcfapi`, `appconsent` |
-| `ketch-reject` | 33.5 KB | - |
-| `ketch-reject-unblock` | 33.5 KB | - |
+| `ketch-reject` | 34.5 KB | - |
+| `ketch-reject-unblock` | 34.5 KB | - |
 | `termly-reject` | 11.4 KB | `Termly` |
 | `pubtech-reject` | 17.2 KB | `__tcfapi`, `__pub_tech_cmp_on_consent_queue__pre`, `__pub_tech_cmp_on_consent_queue`, `__pub_tech_cmp_consent_rr` |
 | `usercentrics-reject` | 42.0 KB | `__ucCmp`, `UC_UI` |
@@ -305,8 +305,8 @@ uBlock Origin does the blocking.
 [consent-rr] cookiescript-reject 1.0.8 action=reject categories=strict cookie=written freed=1 removed=0 gcm=denied/default api=ready watch=watching reload=reloading
 [consent-rr] appconsent-reject 1.0.7 tcf=refused cmp=2/33/default cc=FR keys=17 state=absent drained=0
 [consent-rr] appconsent-accept 1.0.7 tcf=granted cmp=2/33/default cc=FR keys=17 state=absent drained=0
-[consent-rr] ketch-reject 1.3.0 purposes=2 denied record=revoked gcm=denied usprivacy=none tcf=waiting gpp=waiting queue=ready drained=0
-[consent-rr] ketch-reject 1.3.0 purposes=2 denied surface=granted stored=denied record=revoked gcm=denied usprivacy=none tcf=waiting gpp=waiting queue=ready drained=0
+[consent-rr] ketch-reject 1.4.0 purposes=2 denied record=revoked gcm=denied usprivacy=none tcf=waiting gpp=waiting queue=ready drained=0
+[consent-rr] ketch-reject 1.4.0 purposes=2 denied surface=untracked stored=denied record=revoked gcm=denied usprivacy=none tcf=waiting gpp=waiting queue=ready drained=0
 [consent-rr] termly-reject 1.1.0 consented=essential denied=advertising,analytics,performance,social_networking,unclassified dns=true gcm=denied freed=1 api=ready tcf=off cache=written
 [consent-rr] pubtech-reject 1.0.3 pc=0-000 tcf=refused cc=AA/default ac=empty queues=drained gtm=sent
 [consent-rr] usercentrics-reject 1.9.5 settings=sROYKApBP lang=de revoked=none gcm=denied status=pushed gpc=off cmp=v3 answered=true iab=off gpp=off data=written

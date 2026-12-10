@@ -403,19 +403,20 @@ describe('ketch-reject-unblock', ( ) => {
         assert.equal(blocked.__hasConsent, false);
     });
 
-    it('answers true for a purpose it has never heard of', async ( ) => {
+    it('answers tracking purposes off and the rest on', async ( ) => {
         const w = onSite(unblock).window;
         const consent = await w.semaphore.ketch.getConsent();
         // Before anything asks, the enumerable codes are the ones the
-        // visitor's own record carried - nothing is invented.
+        // visitor's own record carried - nothing is invented - and the ones
+        // their config maps to analytics or advertising read off.
         assert.deepEqual(plain(consent.purposes), {
-            analytics: true,
-            behavioral_advertising: true,
+            analytics: false,
+            behavioral_advertising: false,
             essential_services: true,
         });
         // A code this has never heard of still answers, which is the point:
         // the names are the property's own and arrive in a config a replaced
-        // loader never fetches.
+        // loader never fetches. Not tracking by its name, so on.
         assert.equal(consent.purposes.optional, true);
         assert.equal(consent.purposes.something_else_entirely, true);
         // And having been asked, it is there for a site that iterates next.
@@ -423,6 +424,74 @@ describe('ketch-reject-unblock', ( ) => {
             'analytics', 'behavioral_advertising', 'essential_services',
             'optional', 'something_else_entirely',
         ]);
+    });
+
+    it('reads a code it has no record of by its words', async ( ) => {
+        const w = runDom(unblock, 'https://realtruck.com/america-250/', PAGE,
+            w_ => { w_.eval(SITE); }
+        ).window;
+        const purposes = (await w.semaphore.ketch.getConsent()).purposes;
+        // Codes from forbes, accuweather and chipotle's own configs.
+        for ( const code of [ 'targeted_advertising', 'behavioral_advertising',
+            'analytics', 'us_nonessential', 'tcf_purpose_1', 'tcf_purpose_10',
+            'personalizedAds', 'data_sales', 'email_marketing', 'sms_mktg',
+            'data_broking', 'cross_context_sharing', 'ads',
+            // OneTrust's group ids, which ticketmaster carries over:
+            // performance and targeting. And replay, which nova maps to
+            // analytics, and klaviyo's sale of information.
+            'C0002', 'C0004', 'targeting_cookies_', 'session_recording',
+            'sale_of_info' ] ) {
+            assert.equal(purposes[code], false, code);
+        }
+        // Words that only start like one stay on.
+        for ( const code of [ 'functional', 'required', 'essential_services',
+            'us_essential', 'optional', 'address', 'admin', 'personalization',
+            'video', 'salesforce_chat', 'C0001', 'C0003', 'C00021',
+            // Social media is content: embeds, as kenzo and OneTrust name it.
+            'social_media_cookies', 'C0005', 'functional_cookies',
+            'records_access' ] ) {
+            assert.equal(purposes[code], true, code);
+        }
+        // Off is still a key that is there.
+        assert.equal(w.eval('(function(o) { return "analytics" in o; })')(purposes), true);
+        // And asking whether it is there first does not turn it on.
+        assert.equal(w.eval('(function(o) { return "ad_targeting" in o; })')(purposes), true);
+        assert.equal(purposes.ad_targeting, false);
+    });
+
+    it('takes the mapping in their config over the name of a code', async ( ) => {
+        const w = onSite(unblock, { before: w_ => {
+            w_.localStorage.setItem('_ketch_consent_v1_', encode({
+                // Named innocently, mapped to tracking: off.
+                functional: { status: 'granted',
+                    canonicalPurposes: [ 'prod_enhancement', 'analytics' ] },
+                // Named like tracking, mapped to nothing of it: on.
+                marketing_hub: { status: 'granted',
+                    canonicalPurposes: [ 'essential_services' ] },
+                // Mapped to nothing at all: read by name, as realtruck's
+                // optional and accuweather's TCF purposes are.
+                optional: { status: 'granted', canonicalPurposes: [] },
+                tcf_purpose_1: { status: 'granted', canonicalPurposes: [] },
+            }));
+        } }).window;
+        const purposes = (await w.semaphore.ketch.getConsent()).purposes;
+        assert.equal(purposes.functional, false);
+        assert.equal(purposes.marketing_hub, true);
+        assert.equal(purposes.optional, true);
+        assert.equal(purposes.tcf_purpose_1, false);
+    });
+
+    it('resolves their accept-all and reject-all without a reload', ( ) => {
+        const w = onSite(unblock).window;
+        const done = [];
+        w.ketch('rejectAllConsent', ( ) => { done.push('reject'); });
+        w.ketch('acceptAllConsent', ( ) => { done.push('accept'); });
+        return settle(10).then(( ) => {
+            assert.deepEqual(done, [ 'reject', 'accept' ]);
+            // Recorded nothing: still refused.
+            const stored = decode(w.localStorage.getItem('_ketch_consent_v1_'));
+            assert.equal(stored.analytics.status, 'denied');
+        });
     });
 
     it('remembers a code it was asked for, so iterating sees it', async ( ) => {
@@ -501,7 +570,7 @@ describe('ketch-reject-unblock', ( ) => {
     it('says which way round it is', ( ) => {
         let out;
         onSite(unblock, { before: w_ => { out = lines(w_); } });
-        assert.ok(out[0].includes(' surface=granted stored=denied'), out[0]);
+        assert.ok(out[0].includes(' surface=untracked stored=denied'), out[0]);
         let other;
         onSite(reject, { before: w_ => { other = lines(w_); } });
         assert.equal(other[0].includes(' surface='), false, other[0]);
@@ -516,12 +585,12 @@ describe('filters, ketch', ( ) => {
             .filter(line => line !== '' && line.startsWith('!') === false)
             .filter(line => line.includes('ketch'));
         assert.deepEqual(active, [
-            '||global.ketchcdn.com/web/v3/config/*/boot.js' +
+            '||ketchcdn.com/web/*/config/*/boot.js' +
                 '$script,redirect=ketch-reject.js',
             '||cdn.ketchjs.com/ketchtag/*/ketch-sdk.js$script,redirect=noopjs',
             // realtruck withholds video behind consent.purposes.optional, and
             // the higher priority is what makes this win over the rule above.
-            '||global.ketchcdn.com/web/v3/config/*/boot.js' +
+            '||ketchcdn.com/web/*/config/*/boot.js' +
                 '$script,redirect=ketch-reject-unblock.js:10,domain=realtruck.com',
         ]);
     });
@@ -543,6 +612,18 @@ describe('filters, ketch', ( ) => {
             'https://global.ketchcdn.com/web/v3/config/other/other_com/boot.js',
             // forbes.com, beside their TCF stub, which is left to load.
             'https://global.ketchcdn.com/web/v3/config/forbes/website_smart_tag/boot.js',
+            'https://global.ketchcdn.com/web/v3/config/blackberry/blackberry_com/boot.js',
+            'https://global.ketchcdn.com/web/v3/config/live_nation/ticketmaster_es/boot.js',
+            // Their v2 path, and their EU host, with the same loader behind.
+            'https://global.ketchcdn.com/web/v2/config/renaissance_learning/flocabulary/boot.js',
+            'https://eu.ketchcdn.com/web/v3/config/skyscanner_eu/web_production/boot.js',
+            'https://eu.ketchcdn.com/web/v3/config/kenzo/website_smart_tag/boot.js',
+            'https://global.ketchcdn.com/web/v2/config/nova/website_smart_tag/boot.js',
+            'https://global.ketchcdn.com/web/v3/config/klaviyo/klaviyo_com/boot.js',
+            'https://global.ketchcdn.com/web/v3/config/network_streaming/comedycentral_co_uk/boot.js',
+            'https://global.ketchcdn.com/web/v3/config/dish/dishanywhere_com/boot.js',
+            // A retry their loader snippet adds on a failed first load.
+            'https://global.ketchcdn.com/web/v3/config/flexport/flexport_com/boot.js?retry=2',
         ] ) {
             assert.ok(loader.some(r => matches(r, url)), 'no rule matches ' + url);
         }
@@ -563,6 +644,8 @@ describe('filters, ketch', ( ) => {
         for ( const url of [
             'https://global.ketchcdn.com/web/v3/config/realtruck/realtruck_com/production/default/en/config.json?hash=3763001968271299280',
             'https://global.ketchcdn.com/web/v3/ip',
+            'https://eu.ketchcdn.com/web/v3/config/skyscanner_eu/web_production/production/gdpr/en/config.json',
+            'https://eu.ketchcdn.com/web/v3/ip',
         ] ) {
             for ( const rule of rules ) {
                 assert.equal(matches(rule, url), false, rule + ' matches ' + url);

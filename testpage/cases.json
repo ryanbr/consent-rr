@@ -172,7 +172,7 @@
     },
     {
       "family": "ketch",
-      "rule": "||global.ketchcdn.com/web/v3/config/*/boot.js$script,redirect=ketch-reject.js",
+      "rule": "||ketchcdn.com/web/*/config/*/boot.js$script,redirect=ketch-reject.js",
       "url": "https://global.ketchcdn.com/web/v3/config/realtruck/realtruck_com/boot.js"
     },
     {

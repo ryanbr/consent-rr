@@ -33,7 +33,7 @@ Control**, **Cookiebot**, **Securiti**, **Transcend**, **Usercentrics**,
 | `appconsent-reject.js` | AppConsent: nothing consented, their `IABTCF_` keys saying so, and `__tcfapi` answering instead of a stub nothing will replace. |
 | `appconsent-accept.js` | AppConsent, granting - for a consent-or-pay wall that keeps the page shut until the answer is yes. Every purpose and vendor consented, and a vendor handed that string may act on it. |
 | `ketch-reject.js` | Ketch: their 1.9MB SDK never fetched, their command queue answering a refusal, and a returning visitor's record revoked code by code. |
-| `ketch-reject-unblock.js` | Ketch, for a site that withholds content until a purpose is consented to: the same stored and sent refusal, while the API tells the page every purpose is on. |
+| `ketch-reject-unblock.js` | Ketch, for a site that withholds content until a purpose is consented to: the same stored and sent refusal, while the API tells the page every purpose is on except the tracking ones. |
 | `termly-reject.js` | Termly: no banner, their own opted-in record - essential alone - with their denied Google consent mode, and the tags their auto-blocker parked left parked. |
 | `pubtech-reject.js` | PubTech CMP: no banner, their publisher-cookie string with every choice off, and `__tcfapi` answering a refusal the IAB's own library agrees is one. |
 | `usercentrics-accept.js` | Usercentrics, granting - for a wall that keeps the page shut until the answer is yes. Every service the record already names is consented to, and their Google consent mode is granted. A first visit grants nothing, because the service ids come from the settings payload this never fetches; on a TCF tenant the TC string still refuses, for the same reason. |
@@ -1808,7 +1808,7 @@ denied but `security_storage`. It goes out through their gtag, which is
 ## Ketch
 
 ```
-||global.ketchcdn.com/web/v3/config/*/boot.js$script,redirect=ketch-reject.js
+||ketchcdn.com/web/*/config/*/boot.js$script,redirect=ketch-reject.js
 ||cdn.ketchjs.com/ketchtag/*/ketch-sdk.js$script,redirect=noopjs
 ```
 
@@ -1859,14 +1859,36 @@ empty.
 ### For a site that withholds content
 
 ```
-||global.ketchcdn.com/web/v3/config/*/boot.js$script,redirect=ketch-reject-unblock.js:10,domain=realtruck.com
+||ketchcdn.com/web/*/config/*/boot.js$script,redirect=ketch-reject-unblock.js:10,domain=realtruck.com
 ```
 
 `ketch-reject-unblock.js` is **reject's record with accept's page surface**,
 the same trade as OneTrust's and Civic's: what is stored and what is sent are
 the refusal, field for field, while the API tells the page every purpose is
-consented so the content is released. The cost is precisely that - whatever the
-site had withheld now runs, and uBlock Origin is what filters its requests.
+consented **except the tracking ones**, so the content is released and what
+the page gates on advertising or analytics is not. Whatever else the site had
+withheld now runs, and uBlock Origin is what filters its requests.
+
+Tracking is read the way Civic's unblock reads it, and from the best source on
+hand. A returning visitor's record carries the canonical purposes their config
+maps each code to, so that mapping decides: chipotle's `us_nonessential` maps
+to analytics, advertising, data broking and marketing and reads off, forbes's
+`functional` maps to product enhancement and personalization and reads on.
+Where the record has none - a first visit, or a code mapped to nothing - the
+code's own words decide: advertising, analytics, marketing, targeting,
+tracking, sale, selling, sharing, data broking, non-essential and session
+recording read off, as do every `tcf_purpose_` code and OneTrust's group ids
+for performance and targeting, `C0002` and `C0004`, which properties migrated
+from OneTrust carry - ticketmaster's do. Social media reads on: its embeds are
+content, as tarteaucitron's unblock grants them too. Everything else reads on, realtruck's
+`optional` included. Across the configs of realtruck, forbes, chipotle and
+accuweather, a first visit and a returning one get the same answer. A purpose
+read wrongly as not tracking is granted, which is what every purpose was
+before, so the trade is only ever narrower.
+
+Their `acceptAllConsent` and `rejectAllConsent`, which a site's own buttons
+call, resolve without recording anything or reloading the page, in either
+mode.
 
 The site's own gate decides what has to be answered, and theirs reads a single
 purpose code:
@@ -1878,7 +1900,7 @@ window.ketch("on", "userConsentUpdated", e => { c && !e?.purposes?.optional && l
 
 Two things follow. The code is the property's own, so the answer cannot be a
 list of names prepared in advance - it answers **by key**, and a purpose it has
-never heard of reads as consented, while only the codes it actually knows stay
+never heard of reads as consented unless it reads as tracking, while only the codes it actually knows stay
 enumerable so stringifying the answer invents nothing. And `userConsentUpdated`
 is never emitted: that second listener reloads the page when an update says the
 purpose is off, which would be a reload for every page view. A test holds both
@@ -1890,7 +1912,7 @@ map. Before anything asks, the enumerable codes are only the ones the visitor's
 own record carried; nothing is invented.
 
 The names that are not purposes read through to the object underneath rather
-than answering true: `then`, because a truthy one makes an awaited answer hang,
+than answering a consent value: `then`, because a truthy one makes an awaited answer hang,
 `toJSON`, because it would break stringifying, the object's own methods, and
 `__proto__`, which would otherwise hand back a boolean where a prototype
 belongs. The same test governs `in`, so a caller checking for `Symbol.iterator`
