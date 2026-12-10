@@ -706,7 +706,14 @@ is cleared, which is what their own save does. An id and timestamp already
 stored are kept, so a site does not see a decision made afresh on every load.
 Google consent mode gets their signal map, with `ad_storage`, `ad_user_data`,
 `ad_personalization`, `analytics_storage` and `personalization_storage` denied
-and the two `ESSENTIAL` ones granted.
+and the two `ESSENTIAL` ones granted, as a `default` - through the page's own
+`gtag` where there is one and, as their build does, pushed into the dataLayer
+as an arguments object where there is not. That is the usual case this early,
+and always on a page that runs Tag Manager alone. A default the page already
+sent is left alone, as theirs leaves it. Microsoft UET is told
+`uetq.push("consent", "update", {ad_storage: "denied"})`, as theirs tells it on
+every load where the tenant has it switched on - a setting that cannot be seen
+from outside, so it is told on every page.
 
 ### The IAB layers
 

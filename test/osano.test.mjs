@@ -330,14 +330,106 @@ describe('osano-reject', ( ) => {
         assert.equal(marked.length, 1);
     });
 
-    it('loses the signal quietly where the page has no gtag, as theirs does',
+    it('puts the default in the dataLayer where the page has no gtag, as theirs does',
         ( ) => {
-            const w = boot().window;
+            // A page running Tag Manager alone: a dataLayer and no gtag.
+            const w = boot({
+                before: w_ => {
+                    w_.eval('window.dataLayer = [ { "gtm.start": 1,' +
+                        ' event: "gtm.js" } ];');
+                },
+            }).window;
             assert.equal(typeof w.gtag, 'undefined');
+            const kinds = Array.from(w.dataLayer)
+                .map(entry => Object.prototype.toString.call(entry));
+            const at = kinds.indexOf('[object Arguments]');
+            // An arguments object, which is the form consent mode reads - an
+            // array in its place is not a command.
+            assert.notEqual(at, -1);
+            assert.deepEqual(plain(Array.from(w.dataLayer[at])), [
+                'consent', 'default', {
+                    security_storage: 'granted',
+                    functionality_storage: 'granted',
+                    analytics_storage: 'denied',
+                    personalization_storage: 'denied',
+                    ad_storage: 'denied',
+                    ad_user_data: 'denied',
+                    ad_personalization: 'denied',
+                },
+            ]);
+            // Once, and after the page's own entry.
+            assert.equal(kinds.filter(k => k === '[object Arguments]').length, 1);
+            assert.equal(plain(w.dataLayer[0]).event, 'gtm.js');
             // The record still went in.
             assert.deepEqual(JSON.parse(stored(w)).consent, REFUSED);
         }
     );
+
+    it('makes the dataLayer for its default where the page has none yet', ( ) => {
+        const w = boot().window;
+        const commands = Array.from(w.dataLayer)
+            .filter(e => Object.prototype.toString.call(e) === '[object Arguments]')
+            .map(e => plain(Array.from(e)));
+        assert.deepEqual(commands.map(c => c.slice(0, 2)), [ [ 'consent', 'default' ] ]);
+        assert.equal(commands[0][2].analytics_storage, 'denied');
+    });
+
+    it('adds no default of its own to a layer the page already defaulted', ( ) => {
+        const w = boot({
+            before: w_ => {
+                w_.eval('window.dataLayer = [];' +
+                    '(function() { window.dataLayer.push(arguments); })' +
+                    '("consent", "default", { ad_storage: "denied",' +
+                    ' wait_for_update: 500 });');
+            },
+        }).window;
+        const defaults = Array.from(w.dataLayer)
+            .filter(e => e && e[0] === 'consent' && e[1] === 'default');
+        assert.equal(defaults.length, 1);
+        assert.equal(plain(defaults[0][2]).wait_for_update, 500);
+    });
+
+    it('tells Microsoft UET the refusal, as theirs does', ( ) => {
+        const w = boot().window;
+        assert.deepEqual(plain(Array.from(w.uetq)),
+            [ 'consent', 'update', { ad_storage: 'denied' } ]);
+    });
+
+    it('tells a UET queue the page already has, after what it holds', ( ) => {
+        const w = boot({
+            before: w_ => { w_.eval('window.uetq = [ "pageLoad" ];'); },
+        }).window;
+        assert.deepEqual(plain(Array.from(w.uetq)),
+            [ 'pageLoad', 'consent', 'update', { ad_storage: 'denied' } ]);
+    });
+
+    it('survives an element with the id uetq, and still stores the refusal', ( ) => {
+        const lines = [];
+        const w = boot({
+            html: '<html><head></head><body><div id="uetq"></div></body></html>',
+            before: w_ => {
+                w_.console.info = line => { lines.push(String(line)); };
+            },
+        }).window;
+        assert.equal(w.uetq.tagName, 'DIV');
+        assert.deepEqual(JSON.parse(stored(w)).consent, REFUSED);
+        assert.match(lines.join('\n'), / uet=none /);
+    });
+
+    it('says in its console line how consent mode and UET were told', ( ) => {
+        const lines = [];
+        boot({
+            before: w_ => {
+                w_.console.info = line => { lines.push(String(line)); };
+            },
+        });
+        assert.match(lines.join('\n'),
+            / consentmode=datalayer uet=told cookie=written$/m);
+    });
+
+    it('reports the build it was read off as cmpVersion', ( ) => {
+        assert.equal(boot().window.Osano.cm.cmpVersion, '2026.11.6');
+    });
 
     it('answers the CCPA API their bundle installs', ( ) => {
         const w = boot().window;
@@ -600,7 +692,8 @@ describe('osano-reject', ( ) => {
             '[consent-rr] osano-reject ' + versions.osano +
             ' consent=ESSENTIAL' +
             ' denied=STORAGE,MARKETING,PERSONALIZATION,ANALYTICS,OPT_OUT' +
-            ' tcf=refused li=kept gpp=refused usp=1--- cookie=written'
+            ' tcf=refused li=kept gpp=refused usp=1---' +
+            ' consentmode=datalayer uet=told cookie=written'
         );
         assert.equal(w.Osano.consentRR.mode, 'reject');
         assert.equal(w.Osano.consentRR.version, versions.osano);

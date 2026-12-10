@@ -66,7 +66,7 @@ function consentRROsano(installUsp, installTcf, installGpp) {
     const MAX_AGE = 31536000;
     // The build this was read off. A page reading it wants a version, not this
     // resource's own.
-    const CMP_VERSION = '2026.9.6';
+    const CMP_VERSION = '2026.11.6';
     const ACCEPT = 'ACCEPT';
     const DENY = 'DENY';
     const OPT_OUT = 'OPT_OUT';
@@ -437,14 +437,17 @@ function consentRROsano(installUsp, installTcf, installGpp) {
 
     // Google consent mode, which this tenant type has on: the category to
     // signal map is theirs, ESSENTIAL is always granted, and the rest follow
-    // the decision. gtag is the page's own - theirs calls it without checking
-    // and swallows the error, so a page without one loses the signal either way.
+    // the decision. The page's own gtag where there is one; where there is
+    // not - the usual case this early, and always on a page that runs Tag
+    // Manager alone - the same command goes into the dataLayer as an arguments
+    // object, which is their own fallback and the form consent mode reads.
     //
     // "default" is the mode their own restore-from-storage path sends, which is
     // the path this stands in for, and they skip it where the page has already
     // sent one of its own. Pages do: the tenant this was read off pairs its own
-    // default with wait_for_update, and a second default would be ignored
-    // anyway - consent mode takes the first.
+    // default with wait_for_update. A page that sends one after this lands
+    // sends a second default, as it would after theirs, whose tag their own
+    // instructions put first in the head - and both say denied.
     const alreadyDefaulted = ( ) => {
         try {
             const layer = w.dataLayer || [];
@@ -474,13 +477,37 @@ function consentRROsano(installUsp, installTcf, installGpp) {
         for ( const name of [ 'ad_storage', 'ad_user_data', 'ad_personalization' ] ) {
             signals[name] = consent.MARKETING === ACCEPT ? 'granted' : 'denied';
         }
-        if ( alreadyDefaulted() ) { return; }
+        if ( alreadyDefaulted() ) { return 'page'; }
         try {
-            w.gtag('consent', 'default', signals);
+            if ( typeof w.gtag === 'function' ) {
+                w.gtag('consent', 'default', signals);
+                return 'gtag';
+            }
+            (function() {
+                w.dataLayer.push(arguments);
+            })('consent', 'default', signals);
+            return 'datalayer';
         } catch(ex) {
         }
+        return 'none';
     };
-    pushConsentMode();
+    const consentMode = pushConsentMode();
+
+    // Microsoft UET, which theirs tells on every load where the tenant has it
+    // on - with or without a stored record - as an update, never a default.
+    // That switch is the tenant's own configuration, which a page cannot be
+    // asked, so it is told here on every page: where nothing reads uetq it is
+    // a denied update in an array no one looks at. An element with the id
+    // uetq is a named property of the window, and pushing to that throws.
+    let uet = 'none';
+    try {
+        w.uetq = w.uetq || [];
+        w.uetq.push('consent', 'update', {
+            ad_storage: consent.MARKETING === ACCEPT ? 'granted' : 'denied',
+        });
+        uet = 'told';
+    } catch(ex) {
+    }
 
     // The IAB layers. A tenant with the module on gets a bundle that installs
     // __tcfapi, __gpp and __uspapi; one without gets __uspapi alone. Which it
@@ -508,6 +535,8 @@ function consentRROsano(installUsp, installTcf, installGpp) {
             ' li=' + (tcf.keptLegitimateInterest ? 'kept' : 'objected') +
             ' gpp=refused' +
             ' usp=' + usp.uspString +
+            ' consentmode=' + consentMode +
+            ' uet=' + uet +
             ' cookie=' + (written ? 'written' : 'refused')
         );
     }
