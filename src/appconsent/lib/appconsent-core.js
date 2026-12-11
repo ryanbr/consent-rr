@@ -354,8 +354,14 @@ function consentRRAppConsent(grantAll) {
     });
 
     // What their consent listener does once a decision is in, in their order,
-    // and their init's callback after it. A task later, as theirs never runs
-    // before its own fetches return.
+    // and their init's callback after it. Theirs never runs before its own
+    // fetches return; this runs where their tag was, which can be a parser-
+    // blocking script or an async one with nothing to download, so the rest
+    // of the page has not run yet. Announced then, a choiceDone reached for
+    // functions the page had not defined, and a page's own later
+    // "var dataLayer = [...]" threw every push away. So it waits for the
+    // document to be parsed - every parser-blocking script run - and a task
+    // more.
     const announce = ( ) => {
         const data = tcf.tcData();
         let layer = null;
@@ -394,8 +400,18 @@ function consentRRAppConsent(grantAll) {
         call('listener', data, true);
         call('init', null, saved !== null ? saved : {});
     };
+    const later = ( ) => {
+        try {
+            w.setTimeout(announce, 0);
+        } catch(ex) {
+        }
+    };
     try {
-        w.setTimeout(announce, 0);
+        if ( doc.readyState === 'loading' ) {
+            doc.addEventListener('DOMContentLoaded', later, { once: true });
+        } else {
+            later();
+        }
     } catch(ex) {
     }
 

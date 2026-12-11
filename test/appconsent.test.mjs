@@ -10,7 +10,7 @@ import { strict as assert } from 'node:assert';
 import { before, describe, it } from 'node:test';
 import { TCString } from '@iabtcf/core';
 import vm from 'node:vm';
-import { JSDOM, VirtualConsole } from 'jsdom';
+import { JSDOM, VirtualConsole, requestInterceptor } from 'jsdom';
 import { filtersText, loadResources, runDom, versions } from './helpers.mjs';
 import { freesListener } from './helpers.mjs';
 
@@ -338,7 +338,7 @@ describe('appconsent', ( ) => {
         }
     });
 
-    it('does what their listener does, in their order, a task later', async ( ) => {
+    it('does what their listener does, in their order, not at once', async ( ) => {
         const w = bootWithConfig(reject, LOGGING_CONFIG, { before: logging });
         assert.deepEqual(w.seen, [], 'nothing before their fetches would return');
         await tick(w);
@@ -355,6 +355,48 @@ describe('appconsent', ( ) => {
         const init = w.seen[7];
         assert.equal(init[1], null);
         assert.deepEqual(plain(init[2]), {});
+    });
+
+    // Where their tag runs, the page below it has not: theirs announces only
+    // after its own fetches return. Inline in <head>, with a slow script
+    // holding the parser, the page's later code - a dataLayer reset, a
+    // function its choiceDone needs, one defined in its own DOMContentLoaded
+    // handler, registered after this one - has to have run first.
+    it('waits for the page below its tag before announcing', async ( ) => {
+        const html = '<!doctype html><html><head><script>' +
+            'const configSFBXAppConsent = { callbacks: {' +
+            ' choiceDone: function() { window.saw = [' +
+            '  typeof window.startPlayer, typeof window.startAds ]; } } };' +
+            '</script><script>' + reject + '</script>' +
+            '<script src="https://www.example.fr/slow.js"></script>' +
+            '<script>var dataLayer = [ { page: "home" } ];' +
+            ' function startPlayer() {}' +
+            ' document.addEventListener("DOMContentLoaded", function() {' +
+            '  window.startAds = function() {}; });</script>' +
+            '</head><body></body></html>';
+        const dom = new JSDOM(html, {
+            url: URL, runScripts: 'dangerously',
+            virtualConsole: new VirtualConsole(),
+            resources: {
+                interceptors: [ requestInterceptor(( ) => new Promise(done => {
+                    setTimeout(( ) => done(new Response('/* slow */', {
+                        headers: { 'Content-Type': 'application/javascript' },
+                    })), 150);
+                })) ],
+            },
+        });
+        const w = dom.window;
+        // Until it has announced, rather than a fixed wait a loaded machine
+        // can outrun.
+        for ( let waited = 0; waited < 5000; waited += 25 ) {
+            if ( w.saw !== undefined ) { break; }
+            await new Promise(done => { setTimeout(done, 25); });
+        }
+        assert.deepEqual(plain(w.saw), [ 'function', 'function' ]);
+        const names = w.dataLayer.map(item => item.event || Object.keys(item)[0]);
+        assert.equal(names[0], 'page');
+        assert.ok(names.includes('appconsent_loaded'), names.join());
+        w.close();
     });
 
     it('raises a control event per purpose granted', async ( ) => {

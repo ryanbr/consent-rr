@@ -2207,9 +2207,8 @@ as `sendMessage("setIabKeys")`, and the one thing it puts in localStorage is
 their own state - in all five bundles checked, 30.0.0 to 33.4.0, and in the
 chunks the core loads.
 
-**What their listener does once a decision is in** (1.0.9), in their order and
-a task later, as theirs never runs before its own fetches return: it pushes
-`AppConsent_IAB_PURPOSES`, an `appconsent_ctrl_<id>` event for each purpose
+**What their listener does once a decision is in** (1.0.9), in their order:
+it pushes `AppConsent_IAB_PURPOSES`, an `appconsent_ctrl_<id>` event for each purpose
 consented, `AppConsent_EXTRA_PURPOSES`, `AppConsent_EXTRA_VENDORS` and
 `appconsent_choice_available` into `dataLayer`; calls the page's
 `callbacks.choiceDone(tcData, true)`; pushes `appconsent_loaded`; calls
@@ -2221,6 +2220,16 @@ waiting on one, or a tag-manager trigger on those events, otherwise waited for
 ever. Their Consent Mode, Utiq, Meta, OpenAI and script-guardian handling in
 the same listener is left out: those are their features, not answers a page
 waits on.
+
+**When** (1.0.10): once the document has been parsed, and a task after that.
+Theirs never runs before its own fetches return; this runs where their tag
+was, which can be a parser-blocking script or an async one with nothing to
+download, so the page below it has not run yet. 1.0.9 announced a task later,
+and with the parser held by a slow script that was too soon: a `choiceDone`
+reached for a function the page had not yet defined, and the page's own later
+`var dataLayer = [...]` threw every push away. Waiting for `DOMContentLoaded`
+lets every parser-blocking script run first; the task after it lets a page's
+own `DOMContentLoaded` handler, registered after this one, run first too.
 
 Their `getTCData`, and their listener with it, also adds **`extraPurpose`,
 `extraVendor`, `acExtraPurposes` and `acExtraVendors`**, and their own
