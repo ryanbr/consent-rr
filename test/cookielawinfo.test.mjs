@@ -144,7 +144,7 @@ describe('cookielawinfo-reject', ( ) => {
         assert.equal(w.l1hs(''), '#');
     });
 
-    it('inserts nothing where their 3.x and 4.x would prepend', ( ) => {
+    it('inserts nothing where their 1.0.1 to 1.4 would prepend', ( ) => {
         const w = win({ html: PAGE_3X });
         callIn(w);
         assert.equal(present(w, 'cookie-law-info-bar'), false);
@@ -205,6 +205,57 @@ describe('cookielawinfo, their server-rendered bar', ( ) => {
         assert.equal(present(w, 'cookie-law-info-bar'), false);
     });
 
+    // Their PHP prints the bar under the site's own id, which this learns
+    // only from their call. The page has loaded here, so nothing but the
+    // watch can take a bar put back afterwards.
+    it('keeps taking a renamed bar their call named, put back later', async ( ) => {
+        const w = win({ html: PAGE_3X });
+        callIn(w, { notify_div_id: 'my-bar', showagain_div_id: '#my-tab' });
+        await settle(40);
+        for ( const id of [ 'my-bar', 'my-tab' ] ) {
+            const node = w.document.createElement('div');
+            node.id = id;
+            w.document.body.append(node);
+        }
+        await settle(200);
+        assert.equal(present(w, 'my-bar'), false);
+        assert.equal(present(w, 'my-tab'), false);
+        // And nothing it was never told about.
+        const other = w.document.createElement('div');
+        other.id = 'not-theirs';
+        w.document.body.append(other);
+        await settle(200);
+        assert.equal(present(w, 'not-theirs'), true);
+    });
+
+    // Their PHP prints the id as given, less a #, so the bar is always an id:
+    // kept exactly, a . in it is part of the id, and a value starting with .
+    // names no bar at all - as a selector it would take the page's own class
+    // on every pass for the life of the page.
+    it('keeps the exact id, and never a class', async ( ) => {
+        const w = win({ html: PAGE_3X });
+        callIn(w, { notify_div_id: 'my.bar', showagain_div_id: '.footer' });
+        await settle(40);
+        const add = (id, className) => {
+            const node = w.document.createElement('div');
+            if ( id ) { node.id = id; }
+            if ( className ) { node.className = className; }
+            w.document.body.append(node);
+            return node;
+        };
+        const bar = add('my.bar');
+        const twice = add('my.bar');
+        const lookalike = add('my', 'bar');
+        const footer = add('', 'footer');
+        const named = add('footer');
+        await settle(200);
+        assert.equal(bar.isConnected, false, 'their id, as printed');
+        assert.equal(twice.isConnected, false, 'printed twice, both');
+        assert.equal(lookalike.isConnected, true, 'not #my.bar read as CSS');
+        assert.equal(footer.isConnected, true, 'not a class');
+        assert.equal(named.isConnected, true, 'and nothing learnt from one');
+    });
+
     it('survives being called with nothing of theirs', ( ) => {
         const w = win();
         for ( const given of [ undefined, null, {}, { settings: 'not json' },
@@ -262,7 +313,7 @@ describe('cookielawinfo, the console line and the list', ( ) => {
     });
 
     it('is pinned at the version the package names', ( ) => {
-        assert.equal(versions.cookielawinfo, '1.0.2');
+        assert.equal(versions.cookielawinfo, '1.0.3');
     });
 
     // One rule by path: every copy is served by the site itself, so there is

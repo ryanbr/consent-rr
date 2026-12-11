@@ -72,6 +72,8 @@
 
     Both of theirs go, by the ids their own settings name - notify_div_id and
     showagain_div_id - and by their defaults where the page never calls in.
+    The ids their call names are kept for the watch as well, so a renamed bar
+    put back later goes too.
 
     THE ?ver= ON THEIR URL IS NOT ALWAYS THEIR VERSION. Up to 1.5 the
     plugin enqueues the file with no version, so WordPress appends its own:
@@ -172,17 +174,22 @@ function consentRRCookieLawInfo() {
     // Their own default ids, from their settings on every version sampled.
     const DEFAULT_IDS = [ '#cookie-law-info-bar', '#cookie-law-info-again' ];
 
+    // Their settings name the ids as the site configured them, with or
+    // without the leading #, as their own l1hs allows.
+    const selectorOf = given => {
+        const text = String(given || '').trim();
+        if ( text === '' ) { return ''; }
+        return text.charAt(0) === '#' || text.charAt(0) === '.'
+            ? text
+            : '#' + text;
+    };
+
     let removed = 0;
-    const drop = selector => {
-        const text = String(selector || '').trim();
-        if ( text === '' ) { return; }
+    const remove = selector => {
+        if ( selector === '' ) { return; }
         let nodes = [];
         try {
-            nodes = Array.from(doc.querySelectorAll(
-                text.charAt(0) === '#' || text.charAt(0) === '.'
-                    ? text
-                    : '#' + text
-            ));
+            nodes = Array.from(doc.querySelectorAll(selector));
         } catch ( ex ) {
             return;
         }
@@ -192,9 +199,53 @@ function consentRRCookieLawInfo() {
             removed += 1;
         }
     };
+    const drop = given => { remove(selectorOf(given)); };
+
+    // The ids a site renamed its bar and tab to, learnt from their call:
+    // their PHP prints the bar under the site's own notify_div_id, and the
+    // watch below knew only the defaults - so a renamed bar put back later,
+    // by a theme's AJAX page change, stayed.
+    //
+    // Kept as the exact id their PHP prints, and matched as one, because the
+    // watch runs for the life of the page - by getElementById, which answers
+    // from the document's id map, where an [id="..."] selector walks the whole
+    // document on every pass:
+    //
+    //   '<div id="' . cookielawinfo_remove_hash($the_options["notify_div_id"])
+    //
+    // strips a # and nothing else, so the bar is always an id, never a class -
+    // a value starting with . names no bar, and as a selector would take
+    // whatever the page has under that class, on every pass. And an id with
+    // a . or a space in it is not the same id read as CSS.
+    const learnt = [];
+    const learn = given => {
+        let id = String(given || '').trim();
+        if ( id.charAt(0) === '#' ) { id = id.slice(1); }
+        if ( id === '' || id.charAt(0) === '.' ) { return; }
+        if ( DEFAULT_IDS.indexOf('#' + id) !== -1 ) { return; }
+        if ( learnt.indexOf(id) !== -1 ) { return; }
+        learnt.push(id);
+    };
+    // A page can print an id twice; each lookup takes the first, so it
+    // repeats until none is left - bounded, in case a page puts one back as
+    // fast as it goes.
+    const removeId = id => {
+        for ( let left = 16; left > 0; left -= 1 ) {
+            let node = null;
+            try {
+                node = doc.getElementById(id);
+            } catch ( ex ) {
+                return;
+            }
+            if ( node === null || node.parentNode === null ) { return; }
+            node.parentNode.removeChild(node);
+            removed += 1;
+        }
+    };
 
     const sweep = ( ) => {
         for ( const id of DEFAULT_IDS ) { drop(id); }
+        for ( const id of learnt ) { removeId(id); }
         return 0;
     };
 
@@ -218,6 +269,8 @@ function consentRRCookieLawInfo() {
             settings = null;
         }
         if ( settings !== null && typeof settings === 'object' ) {
+            learn(settings.notify_div_id);
+            learn(settings.showagain_div_id);
             drop(settings.notify_div_id);
             drop(settings.showagain_div_id);
         }

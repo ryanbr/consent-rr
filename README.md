@@ -3718,6 +3718,21 @@ Both of theirs are taken out, by the ids their own settings name
 calls in. Removed rather than hidden: with no banner to reopen, a show-again tab
 that does nothing is worse than no tab.
 
+**A renamed bar is remembered** (1.0.3). Their PHP prints the bar under the
+site's own `notify_div_id`, and the call that names it comes in a jQuery ready
+handler, after the document - so the watch, which knew only the default ids,
+left a renamed bar that a theme's AJAX page change put back. The ids their call
+names are now added to the watch - exactly as their PHP prints them, `#`
+stripped and nothing else, and looked up with `getElementById`, which answers
+from the document's id map where an `[id="..."]` selector would walk the whole
+page on every pass. The watch runs for the
+life of the page, so `my.bar` is that id and not `#my` with a class, and a value
+starting with `.` names no bar and is not kept, rather than taking the page's
+own class on every pass. The moment before their call cannot be
+closed without reading their inline script, and is not: their stylesheet styles
+the default id, so a renamed bar is an unstyled block in the footer, not an
+overlay.
+
 **The `?ver=` on their URL is not always their version.** Up to 1.5 the plugin
 enqueues the file with no version, so WordPress appends its own: live copies at
 `?ver=3.3.2` and `?ver=4.1.10` are WordPress core versions on sites running a
