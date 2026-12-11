@@ -299,8 +299,8 @@ uBlock Origin does the blocking.
 [consent-rr] cookieyes-reject-unblock 1.3.4 categories=necessary+functional+analytics+performance+advertisement+other cookie=written consentid=none freed=1 events=2 tags=2 tcf=refused euconsent=none gpc=unset banner=none log=none
 [consent-rr] cookieyes-wp-reject 1.3.4 law=gdpr categories=necessary config=page cookie=written path=/ consentid=none erased=0 events=1 gpc=unset banner=none log=none
 [consent-rr] cookieyes-wp-reject-unblock 1.3.4 law=gdpr categories=necessary+functional+analytics+advertisement config=page cookie=written path=/ consentid=none erased=0 events=1 gpc=unset banner=none log=none
-[consent-rr] tarteaucitron-reject 1.2.0 refused=2 allowed=0 launched=0 cookie=tarteaucitron entries=2 events=2 banner=none reload=no beacon=none
-[consent-rr] tarteaucitron-reject-unblock 1.2.0 refused=1 allowed=1 launched=0 types=video+social cookie=tarteaucitron entries=2 events=2 banner=none reload=no beacon=none
+[consent-rr] tarteaucitron-reject 1.2.1 refused=2 allowed=0 launched=0 cookie=tarteaucitron entries=2 events=2 banner=none reload=no beacon=none
+[consent-rr] tarteaucitron-reject-unblock 1.2.1 refused=1 allowed=1 launched=0 types=video+social cookie=tarteaucitron entries=2 events=2 banner=none reload=no beacon=none
 [consent-rr] fundingchoices-reject 1.1.11 frames=2 answered=0 replied=0 cleared=0 tcf=refused usp=1--- queued=0
 [consent-rr] didomi-reject 1.0.3 purposes=none token=written ready=0 listeners=0 decision=new tcf=on
 [consent-rr] didomi-accept 1.0.3 purposes=all token=written ready=0 listeners=0 decision=new tcf=on

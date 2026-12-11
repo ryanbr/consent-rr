@@ -314,6 +314,49 @@ describe('tarteaucitron-reject', ( ) => {
             w.tarteaucitron.job._push);
     });
 
+    // Their README's line for every service assigns the list to itself. Fed
+    // through its own push, the live list grew as it was walked: a page's
+    // second service took 12s and 1.3GB to a RangeError, and every push
+    // after it threw.
+    it('takes their own idiom, the list assigned to itself', ( ) => {
+        const w = boot(reject);
+        const started = Date.now();
+        for ( const key of [ 'youtube', 'googleads', 'xiti' ] ) {
+            w.eval('(tarteaucitron.job = tarteaucitron.job || []).push("' +
+                key + '");');
+        }
+        assert.ok(Date.now() - started < 2000, 'at once');
+        assert.deepEqual([ ...w.tarteaucitron.job ],
+            [ 'youtube', 'googleads', 'xiti' ]);
+        assert.deepEqual(entries(record(w)),
+            [ 'googleads=false', 'xiti=false', 'youtube=false' ]);
+    });
+
+    // Theirs: if (tarteaucitron.job.indexOf(id) === -1) { push; addService }.
+    it('skips a service already listed, as their push does', ( ) => {
+        const w = boot(reject);
+        w.tarteaucitron.job.push('youtube');
+        w.tarteaucitron.job.push('youtube', 'googleads');
+        assert.deepEqual([ ...w.tarteaucitron.job ], [ 'youtube', 'googleads' ]);
+        assert.equal(
+            w.__events.filter(name => name === 'youtube_consentModeKo').length,
+            1, 'told once'
+        );
+    });
+
+    it('keeps listing what the page had queued, and skips it again', ( ) => {
+        const w = boot(reject, {
+            before: ww => {
+                ww.eval('window.tarteaucitron = { job: ["xiti", "googleads"] };');
+            },
+        });
+        assert.deepEqual([ ...w.tarteaucitron.job ], [ 'xiti', 'googleads' ]);
+        const told = w.__events.length;
+        w.tarteaucitron.job.push('xiti');
+        assert.equal(w.__events.length, told);
+        assert.deepEqual([ ...w.tarteaucitron.job ], [ 'xiti', 'googleads' ]);
+    });
+
     it('honours their own expiry globals', ( ) => {
         // Theirs reads tarteaucitronForceExpire in days, or in hours when
         // tarteaucitronExpireInDay is false, and only below its own ceilings

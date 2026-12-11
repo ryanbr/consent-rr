@@ -829,15 +829,20 @@ function consentRRTarteaucitron(mode) {
 
     // Their job list, which is a live pushable in their own build too: theirs
     // replaces job.push after init so a service declared later is handled as
-    // it arrives. Whatever is already in it is refused now.
+    // it arrives. Whatever is already in it stays listed, as in theirs, and
+    // is decided when init settles. A name already listed is skipped, as
+    // their own push skips it:
+    //
+    //   if (tarteaucitron.job.indexOf(id) === -1) {
+    //       Array.prototype.push.call(this, id); ...
     const job = Array.isArray(standing !== null ? standing.job : null)
         ? standing.job
         : [];
     const queued = job.slice();
-    job.length = 0;
     job._push = Array.prototype.push;
     job.push = function() {
         for ( const name of arguments ) {
+            if ( job.indexOf(name) !== -1 ) { continue; }
             job._push(name);
             decide(name);
         }
@@ -1056,6 +1061,16 @@ function consentRRTarteaucitron(mode) {
     // the live list with a plain array, and nothing would be decided at all -
     // silently. Their own build is exposed to the same thing, since it also
     // replaces job.push after init. An assignment is fed through instead.
+    //
+    // Their own README's line for every service assigns the list TO ITSELF:
+    //
+    //   (tarteaucitron.job = tarteaucitron.job || []).push('youtube');
+    //
+    // and feeding the live list through its own push walked a list that grew
+    // as it was walked - 1.3GB and a RangeError on a page's second service,
+    // and every push after it throwing. job.push now skips a name already
+    // listed, as theirs does, so walking the list through it adds nothing
+    // and ends.
     try {
         Object.defineProperty(out, 'job', {
             configurable: true,

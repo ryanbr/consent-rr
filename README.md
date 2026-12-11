@@ -2658,6 +2658,22 @@ self-hosted build, `info.gouv.fr/build/tarteaucitron.<hash>.js`:
   page values win, by `hasOwnProperty` - and `job.push` is live, which is also
   what theirs is: their own build replaces `job.push` after init.
 
+**Their own line for adding a service assigns the list to itself**, and until
+1.2.1 that hung the page:
+
+```js
+(tarteaucitron.job = tarteaucitron.job || []).push('youtube');
+```
+
+It is in their README for every service and on ten of the tenants measured. The
+resource feeds an assigned list through its live `push`, so a page that assigns
+instead of pushing is still decided - and assigned the live list itself, that
+walked a list growing as it was walked: a page's second service took 12 seconds
+and 1.3GB to a `RangeError`, and every push after it threw. Their own push
+skips a name already listed (`if (job.indexOf(id) === -1)`), and 1.2.1 does
+too, which ends the walk at once and tells a page a repeated service once.
+Names the page queued before the resource loaded stay in the list, as theirs.
+
 **Their record is one cookie**, named by `parameters.cookieName` and defaulting
 to `tarteaucitron`, with an entry per service:
 
