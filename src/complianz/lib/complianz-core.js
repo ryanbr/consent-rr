@@ -135,7 +135,22 @@ function consentRRComplianz(mode) {
             policyId: take('current_policy_id', ''),
             consentType: String(take('consenttype', 'optin')),
             region: take('region', ''),
-            domain: String(take('cookie_domain', '')),
+            // Their cmplz_get_cookie_domain: the domain only where the site
+            // asked for root cookies, and never a short or localhost one -
+            //   Number(set_cookies_on_root) === 1 &&
+            //   cookie_domain.length > 3 && !cookie_domain.includes('localhost')
+            // - and host-only otherwise. Their PHP prints cookie_domain
+            // whatever the switch says, so reading it alone would scope the
+            // record wider than theirs and leave their own host-only allow
+            // standing beside it, first in what their server reads.
+            domain: (( ) => {
+                const domain = String(take('cookie_domain', ''));
+                if ( Number(take('set_cookies_on_root', 0)) !== 1 ) { return ''; }
+                if ( domain.length <= 3 || domain.includes('localhost') ) {
+                    return '';
+                }
+                return domain;
+            })(),
             path: String(take('cookie_path', '/')) || '/',
             cleanCookies: Number(take('clean_cookies', 0)) === 1,
             tmCategories: Number(take('tm_categories', 0)) === 1,

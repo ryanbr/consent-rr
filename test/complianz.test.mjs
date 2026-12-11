@@ -15,6 +15,7 @@ import { strict as assert } from 'node:assert';
 import { before, describe, it } from 'node:test';
 import {
     cookies, filtersText, loadResources, runDom, settle, versions,
+    cookiesInJar,
 } from './helpers.mjs';
 
 const URL = 'https://www.newdelhitimes.com/world/';
@@ -381,6 +382,74 @@ describe('complianz-reject', ( ) => {
 });
 
 /******************************************************************************/
+
+// Their cmplz_get_cookie_domain: the domain only with root cookies on, and
+// never a short or localhost one. Their PHP prints cookie_domain either way.
+describe('complianz, where the record is scoped', ( ) => {
+    const withDomain = (domain, root) => CONFIG.replace('cookie_domain: ""',
+        'cookie_domain: "' + domain + '", set_cookies_on_root: "' + root + '"');
+    // The jar is on the JSDOM, which boot() does not hand back.
+    const bootDom = (which, options = {}) => runDom(
+        which, options.url || URL, options.html || PAGE,
+        w => {
+            w.eval(options.config);
+            if ( typeof options.before === 'function' ) { options.before(w); }
+        }
+    );
+    const scope = (dom, url, name) => cookiesInJar(dom, url || URL, 'cmplz_' + name)
+        .map(c => (c.hostOnly ? 'host:' : 'domain:') + c.domain + '=' + c.value);
+
+    it('keeps it to the host where root cookies are off, domain or no', ( ) => {
+        for ( const root of [ '', '0' ] ) {
+            const dom = bootDom(reject, { config: withDomain('newdelhitimes.com', root) });
+            assert.deepEqual(scope(dom, URL, 'marketing'),
+                [ 'host:www.newdelhitimes.com=deny' ], 'root=' + root);
+        }
+    });
+
+    it('scopes it to the domain where root cookies are on, as theirs does', ( ) => {
+        for ( const root of [ '1', 1, true ] ) {
+            const config = CONFIG.replace('cookie_domain: ""',
+                'cookie_domain: "newdelhitimes.com", set_cookies_on_root: ' +
+                JSON.stringify(root));
+            const dom = bootDom(reject, { config });
+            assert.deepEqual(scope(dom, URL, 'marketing'),
+                [ 'domain:newdelhitimes.com=deny' ], 'root=' + root);
+        }
+    });
+
+    it('keeps a short or localhost domain to the host, as theirs does', ( ) => {
+        // Three characters is short to theirs; four is not.
+        const short = bootDom(reject, { url: 'https://www.x.y/x',
+            config: withDomain('x.y', '1') });
+        assert.deepEqual(scope(short, 'https://www.x.y/x', 'marketing'),
+            [ 'host:www.x.y=deny' ]);
+        const four = bootDom(reject, { url: 'https://www.a.io/x',
+            config: withDomain('a.io', '1') });
+        assert.deepEqual(scope(four, 'https://www.a.io/x', 'marketing'),
+            [ 'domain:a.io=deny' ]);
+        const local = bootDom(reject, { url: 'https://www.localhost-shop.com/x',
+            config: withDomain('localhost-shop.com', '1') });
+        assert.deepEqual(scope(local, 'https://www.localhost-shop.com/x', 'marketing'),
+            [ 'host:www.localhost-shop.com=deny' ]);
+    });
+
+    // Their own host-only allow, from before this was installed, is what their
+    // server's $_COOKIE reads first. The refusal has to land on it.
+    it('overwrites their own host-only allow rather than sitting beside it', ( ) => {
+        const dom = bootDom(reject, {
+            config: withDomain('newdelhitimes.com', '0'),
+            before: w => {
+                w.document.cookie = 'cmplz_marketing=allow;path=/';
+                w.document.cookie = 'cmplz_statistics=allow;path=/';
+            },
+        });
+        assert.deepEqual(scope(dom, URL, 'marketing'), [ 'host:www.newdelhitimes.com=deny' ]);
+        assert.deepEqual(scope(dom, URL, 'statistics'), [ 'host:www.newdelhitimes.com=deny' ]);
+        assert.equal(dom.window.cmplz_set_cookie('marketing', 'deny'), true);
+        assert.equal(scope(dom, URL, 'marketing').length, 1);
+    });
+});
 
 describe('complianz-accept', ( ) => {
     it('allows every category', ( ) => {

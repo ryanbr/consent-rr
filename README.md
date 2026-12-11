@@ -2353,6 +2353,16 @@ Three of their behaviours the resource has to follow rather than approximate:
   changed, so the first load records the answer and the rest are quiet - and a
   plugin gated on `wp_has_consent` hears the accept resource's yes. Where the
   API's script comes after this one, it is told at DOMContentLoaded.
+- **The cookie domain is theirs only where they use it.** Their
+  `cmplz_get_cookie_domain` scopes the record to `complianz.cookie_domain` only
+  where `set_cookies_on_root` is 1, the domain is longer than three characters
+  and it is not a localhost one; otherwise their cookies are host-only. Their
+  PHP prints `cookie_domain` whatever the switch says, so before 1.2.1 a site
+  that had filled it in and then turned root cookies off got this refusal on
+  the domain while an `allow` their own script wrote earlier stayed on the
+  host, beside it - and their server-side `cmplz_has_consent` reads `$_COOKIE`,
+  where PHP keeps the first of two same-named cookies, which is the older one.
+  Written where theirs writes, the refusal replaces it.
 
 Their four categories are fixed - `functional`, `preferences`, `statistics`,
 `marketing` - and `functional` is always consented, because their own
