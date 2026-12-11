@@ -1071,10 +1071,6 @@ describe('filters, transcend', ( ) => {
         assert.deepEqual(ours, [
             '||transcend-cdn.com/cm*/*/ui.js$script,redirect=transcend-reject.js',
             '||transcend-cdn.com/cm*/*/uiV2.js$script,redirect=transcend-reject.js',
-            // A tenant serving the bundle from its own assets, which no rule
-            // above can reach.
-            '||assets.mayoclinic.org/content/dam/cpm-transcend/ui.js' +
-                '$script,redirect=transcend-reject.js',
             // And the form Chromium needs, where a redirect to a user
             // resource cannot work at all: named sites rather than every
             // page, because their record is persistent and this only has to
@@ -1105,8 +1101,6 @@ describe('filters, transcend', ( ) => {
             'https://transcend-cdn.com/cm-test/619e6e3b-1a5c-4516-be11-6d77bdcbd717/uiV2.js',
             // ef49a3f1 names its ui relatively, "ui.js", which resolves here.
             'https://transcend-cdn.com/cm/ef49a3f1-d8c1-47d6-88fc-50e41130631f/ui.js',
-            // And one served from the tenant's own assets.
-            'https://assets.mayoclinic.org/content/dam/cpm-transcend/ui.js',
             // The TCF banner, which a tenant with the IAB layer on serves
             // beside the other. * spans the path separator, so the rules
             // reach it - deliberately, and the README says what that trades:

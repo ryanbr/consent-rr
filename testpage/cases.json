@@ -259,12 +259,6 @@
       "live": false
     },
     {
-      "family": "transcend",
-      "rule": "||assets.mayoclinic.org/content/dam/cpm-transcend/ui.js$script,redirect=transcend-reject.js",
-      "url": "https://assets.mayoclinic.org/content/dam/cpm-transcend/ui.js",
-      "idle": "their self-hosted ui.js waits for Transcend's airgap engine, which only their page loads"
-    },
-    {
       "family": "usercentrics",
       "rule": "||cmp.usercentrics.eu/ui/loader.js$script,redirect=usercentrics-reject.js",
       "url": "https://web.cmp.usercentrics.eu/ui/loader.js"

@@ -55,9 +55,10 @@
 !
 ! A tenant may serve the bundle from its own assets rather than the CDN, at a
 ! path of its own choosing - Mayo Clinic does, while its engine still comes from
-! transcend-cdn.com - so no rule above can reach it and it needs naming:
+! transcend-cdn.com - so no rule above can reach it. It needs no rule of its
+! own: the scriptlet line below names mayoclinic.org, and that answers on every
+! browser.
 ! -----------------------------------------------------------------------------
-||assets.mayoclinic.org/content/dam/cpm-transcend/ui.js$script,redirect=transcend-reject.js
 
 ! -----------------------------------------------------------------------------
 ! Where the banner cannot be found at all.

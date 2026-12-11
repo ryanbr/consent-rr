@@ -380,8 +380,10 @@ describe('testpage, what a row says', ( ) => {
     });
 
     it('calls an empty load inconclusive only where the file is idle anyway', ( ) => {
-        const idle = cases.find(c => typeof c.idle === 'string');
+        // No row is idle today, so the test makes one: the same row, saying
+        // what its file does on a bare page.
         const busy = cases.find(c => c.family === 'cookiebot');
+        const idle = { ...busy, idle: 'it waits for an engine only the page loads' };
         const empty = { status: 'neutered', detail: '' };
         assert.equal(harness.settle(idle, empty).status, 'inconclusive');
         assert.equal(harness.settle(busy, empty).status, 'neutered');

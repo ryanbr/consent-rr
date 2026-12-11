@@ -1199,7 +1199,6 @@ the old cookie before this takes over.
 ```
 ||transcend-cdn.com/cm*/*/ui.js$script,redirect=transcend-reject.js
 ||transcend-cdn.com/cm*/*/uiV2.js$script,redirect=transcend-reject.js
-||assets.mayoclinic.org/content/dam/cpm-transcend/ui.js$script,redirect=transcend-reject.js
 ```
 
 **Replace the banner, not the engine.** Transcend ships in two halves, and the
@@ -1297,8 +1296,8 @@ tenant's mapping, not the stub's doing.
 `loadOptions.ui`, so a tenant can point that anywhere: Mayo Clinic's airgap
 config names the usual `/cm/<id>/ui.js`, yet the page overrides it and serves
 the banner from `assets.mayoclinic.org`, which no `transcend-cdn.com` rule can
-reach. That one is named above. For any other site that does the same, the
-scriptlet form needs no url:
+reach. It needs no rule of its own: Mayo Clinic is on the scriptlet line, and
+for any other site that does the same, the scriptlet form needs no url:
 
 ```
 example.com##+js(transcend-reject)
