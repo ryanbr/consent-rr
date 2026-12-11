@@ -211,11 +211,15 @@
       navigator.doNotTrack      read, but only to report it to their collector
                                 as &dnt= - never to decide anything. Nothing
                                 is reported here.
-      their reject-all path     Kt(): instance.onReject(), then the events
-                                CookieScriptReject and
-                                CookieScriptCurrentState carrying
-                                currentState(), then the strict category freed
-                                and CookieScriptConsentUpdated[strict] pushed.
+      their load and their      every load: CookieScriptLoaded then
+      reject-all path           CookieScriptCurrentState, a task after their
+                                bundle runs, and at window load se() frees
+                                strict - CookieScriptCategory-strict and
+                                CookieScriptConsentUpdated[strict]. Their
+                                reject-all Cn() - instance.onReject(), then
+                                CookieScriptReject - runs from their button
+                                only, so here only where this refusal is the
+                                decision. Read again December 2026.
                                 CookieScriptAcceptAll is their accept-all
                                 event and has no business firing here.
 
@@ -315,6 +319,9 @@ function consentRRCookieScript() {
     // Whether the visitor already carried a refusal before this ran, which
     // is what the reload below is gated on.
     let decided = false;
+    // A blind run has the tenant's own cookie name only once their tag has
+    // parsed; until then, decided is read off the default one.
+    let settled = !blind;
 
     // Their record, one field at a time as their a() builds it. Whatever was
     // already in it is kept: their key comes back from their collector, which
@@ -738,7 +745,9 @@ function consentRRCookieScript() {
     const pushEvents = ( ) => {
         const mode = consentMode();
         try {
-            if ( Array.isArray(w.dataLayer) === false ) { w.dataLayer = []; }
+            // Their y(): window.dataLayer = window.dataLayer || [] - a layer
+            // that is not an array is the page's, and is left to it.
+            w.dataLayer = w.dataLayer || [];
             w.dataLayer.push({ event: 'CookieScriptConsentUpdated[strict]' });
             if ( typeof w.gtag === 'function' ) {
                 w.gtag('consent', 'update', mode.state);
@@ -890,14 +899,13 @@ function consentRRCookieScript() {
         }
     };
 
-    // Their load event, which goes out as soon as they are there.
-    fire('CookieScriptLoaded');
-
-    // The rest is their reject-all path, in their order - the callback the
-    // page may have set, then the refusal, then the state. It waits a tick:
-    // a page assigns CookieScript.instance.onReject in the script after
-    // theirs, which has not run yet at this point.
-    const announce = ( ) => {
+    // Their reject-all handler, Cn(): onReject and CookieScriptReject. Theirs
+    // runs it from the button only - tn(), the reject-all action - and at
+    // load says nothing of the kind, so it goes out only where this refusal
+    // is the decision: no refusal stored before this ran. A returning
+    // refusal is told only what theirs tells it on every load.
+    const tellChoice = ( ) => {
+        if ( decided ) { return; }
         try {
             if ( typeof instance.onReject === 'function' ) {
                 instance.onReject();
@@ -905,6 +913,19 @@ function consentRRCookieScript() {
         } catch(ex) {
         }
         fire('CookieScriptReject');
+    };
+
+    // Their load, a task after their bundle runs - setTimeout(..., Z), Z 0 on
+    // a live tenant - CookieScriptLoaded then CookieScriptCurrentState; a
+    // page script after their tag is in time for both. The choice goes
+    // between them where there is one, as their handler's own order has it.
+    // It also waits for the page to assign CookieScript.instance.onReject.
+    // A blind run schedules it from settleName(), once their tag is there:
+    // that is when theirs would run, and decided is then read off the record
+    // their code reads rather than the default name.
+    const announce = ( ) => {
+        fire('CookieScriptLoaded');
+        tellChoice();
         fire('CookieScriptCurrentState', instance.currentState());
         // Their p(category), which their refusal calls for strict: the name
         // goes on the instance, out as an event, and onto the data layer.
@@ -913,17 +934,21 @@ function consentRRCookieScript() {
             instance.dispatchEventNames.push(name);
             fire(name);
             try {
-                if ( Array.isArray(w.dataLayer) === false ) { w.dataLayer = []; }
+                // Their u(): window.dataLayer = window.dataLayer || [].
+                w.dataLayer = w.dataLayer || [];
                 w.dataLayer.push({ event: name });
             } catch(ex) {
             }
         }
     };
-    try {
-        w.setTimeout(announce, 0);
-    } catch(ex) {
-        announce();
-    }
+    const scheduleAnnounce = ( ) => {
+        try {
+            w.setTimeout(announce, 0);
+        } catch(ex) {
+            announce();
+        }
+    };
+    if ( settled ) { scheduleAnnounce(); }
 
     // The watch above frees a parked tag as it parses, which is the earlier
     // and quieter of the two ways to get one running in the position the page
@@ -1040,7 +1065,6 @@ function consentRRCookieScript() {
     // again; a tenant's own gets the record, and the default one this wrote
     // is taken back unless the visitor had it already. Then the reload,
     // decided against the record their code will actually read.
-    let settled = !blind;
     const settleName = ( ) => {
         if ( settled ) { return; }
         settled = true;
@@ -1051,6 +1075,7 @@ function consentRRCookieScript() {
             stored = store();
             if ( hadDefault === false ) { forget(wrote); }
         }
+        scheduleAnnounce();
         const how = reload();
         if ( how.startsWith('reloading') === false && show !== null ) {
             show();

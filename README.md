@@ -2281,19 +2281,38 @@ Their two data-layer events go out, `CookieScriptConsentUpdated[strict]` and
 the page's own `gtag` - where there is none, the console says `gcm=nogtag`
 rather than inventing one.
 
-**The window events are their reject-all path, in their order.** Theirs is:
+**The events are their load, and their reject-all only for a choice.** Read
+again against a live tenant's bundle (December 2026), every page load says,
+a task after their bundle runs:
 
 ```js
-Kt = function() { instance.onReject(); dispatch('CookieScriptReject');
-                  dispatch('CookieScriptCurrentState', instance.currentState()); ... }
+setTimeout(function() { ...; d('CookieScriptLoaded');
+                        d('CookieScriptCurrentState', e.currentState()) }, Z)
 ```
 
-so `CookieScriptLoaded` goes out at once, and then the page's `onReject`
-callback, `CookieScriptReject` and `CookieScriptCurrentState` - a tick later,
-because a page assigns `CookieScript.instance.onReject` in the script *after*
-theirs, which has not run when this does. `CookieScriptAcceptAll` is their
-accept-all event and is not fired: an earlier pass of this resource did fire
-it, which is page code being told the opposite of what was recorded.
+and at window `load` their `se()` frees the stored categories - for a
+refusal, `CookieScriptCategory-strict` and `CookieScriptConsentUpdated[strict]`
+on the data layer. Their reject-all handler is the only place that says more:
+
+```js
+Cn = function() { e.onReject(); d('CookieScriptReject');
+                  d('CookieScriptCurrentState', e.currentState()); u('strict'); ... }
+```
+
+and it runs from their reject-all button alone. So `CookieScriptLoaded` and
+`CookieScriptCurrentState` go out on every page, a task after this runs - a
+page's listener in the script after their tag hears both - and the page's
+`onReject` callback and `CookieScriptReject` go out only where this refusal is
+the decision: no refusal was stored before it ran. Until cookiescript 1.0.9
+`CookieScriptLoaded` went out synchronously, before a later script could
+listen, and `onReject` and `CookieScriptReject` on every page - a page told a
+refusal had just been made each time it loaded. Run as a scriptlet ahead of
+their tag, the announce waits for the tag, so the record it decides against
+is the one under the tenant's own cookie name. `CookieScriptAcceptAll` is
+their accept-all event and is not fired: an earlier pass of this resource did
+fire it, which is page code being told the opposite of what was recorded.
+Their data layer is `window.dataLayer = window.dataLayer || []`, and a layer
+that is not an array is left to the page.
 
 ### Deliberate gaps
 

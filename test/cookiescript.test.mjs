@@ -413,11 +413,11 @@ describe('cookiescript-reject', ( ) => {
                 }
             },
         }).window;
-        // Their load event goes out at once; the rest is their Kt(), the
-        // reject-all path, which waits a tick so a page assigning its
-        // callback in the script after theirs is still heard.
-        // detail is null rather than undefined on a CustomEvent with none.
-        assert.deepEqual(plain(seen), [ [ 'CookieScriptLoaded', null ] ]);
+        // Nothing yet: their load step is a task later, setTimeout(..., Z),
+        // so a page assigning its callback - or its listener - in the script
+        // after theirs is still heard. detail is null rather than undefined
+        // on a CustomEvent with none.
+        assert.deepEqual(plain(seen), []);
         w.eval('window.__calls = [];' +
             'window.CookieScript.instance.onReject = function() {' +
             ' window.__calls.push("onReject"); };');
@@ -433,6 +433,79 @@ describe('cookiescript-reject', ( ) => {
         // fired it on a refusal, which is page code being told the opposite
         // of what was recorded.
         assert.equal(seen.some(entry => entry[0].indexOf('Accept') !== -1), false);
+    });
+
+    // Their load step tells Loaded and CurrentState on every page, and
+    // se() frees strict; their Cn() - onReject, CookieScriptReject - runs
+    // from the reject-all button only. A refusal already stored is not told
+    // as a choice again.
+    const hear = w_ => {
+        w_.__seen = [];
+        w_.__calls = [];
+        for ( const name of [ 'CookieScriptLoaded', 'CookieScriptReject', 'CookieScriptCurrentState', 'CookieScriptCategory-strict' ] ) {
+            w_.document.addEventListener(name, ( ) => { w_.__seen.push(name); });
+        }
+    };
+    const stored = action => w_ => {
+        hear(w_);
+        w_.document.cookie = 'CookieScriptConsent=' + encodeURIComponent(
+            JSON.stringify({ action, categories: '[]' })) + '; path=/';
+    };
+    const onReject = w => {
+        w.eval('window.CookieScript.instance.onReject = function() {' +
+            ' window.__calls.push("onReject"); };');
+    };
+
+    it('tells a returning refusal only what theirs tells every load', async ( ) => {
+        const w = boot({ before: stored('reject') }).window;
+        onReject(w);
+        await settle(20);
+        assert.deepEqual(plain(w.__seen), [
+            'CookieScriptLoaded', 'CookieScriptCurrentState',
+            'CookieScriptCategory-strict',
+        ]);
+        assert.deepEqual(plain(w.__calls), []);
+    });
+
+    it('tells a refusal that replaces an acceptance as the choice it is', async ( ) => {
+        const w = boot({ before: stored('accept') }).window;
+        onReject(w);
+        await settle(20);
+        assert.deepEqual(plain(w.__seen), [ 'CookieScriptLoaded', 'CookieScriptReject', 'CookieScriptCurrentState', 'CookieScriptCategory-strict' ]);
+        assert.deepEqual(plain(w.__calls), [ 'onReject' ]);
+    });
+
+    it('tells the refusal once across loads, not on every one', async ( ) => {
+        let jar;
+        let rejects = 0;
+        for ( let load = 0; load < 3; load += 1 ) {
+            const w = boot({ before: w_ => {
+                hear(w_);
+                if ( jar !== undefined ) {
+                    w_.document.cookie = 'CookieScriptConsent=' + jar + '; path=/';
+                }
+            } }).window;
+            await settle(20);
+            rejects += w.__seen.filter(name => name === 'CookieScriptReject').length;
+            jar = cookies(w).get('CookieScriptConsent');
+        }
+        assert.equal(rejects, 1);
+    });
+
+    it('is heard by a listener the page adds after it', async ( ) => {
+        const w = boot().window;
+        // The script after theirs, run once this has.
+        w.__late = [];
+        w.document.addEventListener('CookieScriptLoaded', ( ) => { w.__late.push('loaded'); });
+        await settle(20);
+        assert.deepEqual(plain(w.__late), [ 'loaded' ]);
+    });
+
+    // Their u() and y(): window.dataLayer = window.dataLayer || [].
+    it('leaves a data layer that is not an array to the page', async ( ) => {
+        const w = boot({ before: w_ => { w_.dataLayer = { mine: true }; } }).window;
+        await settle(20);
+        assert.deepEqual(plain(w.dataLayer), { mine: true });
     });
 
     it('carries their own instance fields', ( ) => {
@@ -982,13 +1055,20 @@ describe('cookiescript-reject, as a scriptlet and a redirect both', ( ) => {
     // the same file served where their bundle was, as the redirect. A
     // fixture whose tag is already parsed cannot show what the scriptlet
     // could not see.
-    const both = ({ name, scriptlet = true, cookie } = {}) => new Promise(resolve => {
+    const both = ({ name, scriptlet = true, cookie, listen = false } = {}) => new Promise(resolve => {
         const out = [];
         const navigations = [];
         const virtualConsole = new VirtualConsole();
         virtualConsole.on('info', line => { out.push(String(line)); });
         virtualConsole.on('jsdomError', ex => { navigations.push(ex.message); });
         const dom = new JSDOM('<!doctype html><html lang="en"><head>' +
+            (listen
+                ? '<script>window.__rejects = 0; window.__loaded = 0;' +
+                    ' document.addEventListener("CookieScriptReject",' +
+                    ' function() { window.__rejects += 1; });' +
+                    ' document.addEventListener("CookieScriptLoaded",' +
+                    ' function() { window.__loaded += 1; });</script>'
+                : '') +
             (cookie !== undefined
                 ? '<script>document.cookie = ' + JSON.stringify(cookie) + ';</script>'
                 : '') +
@@ -1025,6 +1105,23 @@ describe('cookiescript-reject, as a scriptlet and a redirect both', ( ) => {
     const refusal = 'MyConsent=' + encodeURIComponent(JSON.stringify({
         action: 'reject', categories: [], key: 'k1',
     })) + '; path=/';
+
+    // Blind, the default name is all there is until their tag parses; the
+    // choice waits for the tenant's own record, which is what says whether
+    // there was a refusal before.
+    it('tells a blind run\'s choice against the tenant\'s own record', async ( ) => {
+        // Read after their load step has had its task, not at window load.
+        // The announce is scheduled once the tag is seen, and only then: one
+        // CookieScriptLoaded, as theirs sends one.
+        const back = await both({ name: 'MyConsent', listen: true, cookie: refusal });
+        await settle(30);
+        assert.equal(back.w.__rejects, 0, 'a refusal they had');
+        assert.equal(back.w.__loaded, 1);
+        const first = await both({ name: 'MyConsent', listen: true });
+        await settle(30);
+        assert.equal(first.w.__rejects, 1, 'a first visit');
+        assert.equal(first.w.__loaded, 1);
+    });
 
     it('writes under the tenant\'s own name, though the scriptlet ran blind', async ( ) => {
         const { w, out, navigations, namedAtTag } = await both({ name: 'MyConsent' });
