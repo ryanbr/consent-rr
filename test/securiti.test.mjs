@@ -270,6 +270,78 @@ describe('securiti-reject', ( ) => {
         w.close();
     });
 
+    // The same race, the other way: theirs sets up both arrays after the page
+    // below its tag has run, this where the tag was. The classic GTM snippet
+    // assigns dataLayer outright, and a page may do the same to
+    // SecuritiDataLayer - copying what was there with concat, here.
+    const slowPage = body => {
+        const html = '<!doctype html><html><head>' +
+            '<script>window.SecuritiDataLayer = [ [ "onConsentGiven",' +
+            ' function() { window.heard.push("early"); } ] ];' +
+            ' window.heard = [];</script>' +
+            '<script>' + reject + '</script>' +
+            '<script src="https://www.example.com/slow.js"></script>' +
+            '<script>' + body + '</script></head><body></body></html>';
+        return new JSDOM(html, {
+            url: URL, runScripts: 'dangerously',
+            virtualConsole: new VirtualConsole(),
+            resources: {
+                interceptors: [ requestInterceptor(( ) => new Promise(done => {
+                    setTimeout(( ) => done(new Response('/* slow */', {
+                        headers: { 'Content-Type': 'application/javascript' },
+                    })), 150);
+                })) ],
+            },
+        }).window;
+    };
+    const settled = async w => {
+        for ( let waited = 0; waited < 5000; waited += 25 ) {
+            if ( w.heard.length !== 0 ) { break; }
+            await new Promise(done => { setTimeout(done, 25); });
+        }
+        await new Promise(done => { setTimeout(done, 50); });
+    };
+    const updates = w => w.dataLayer.filter(entry =>
+        entry !== null && typeof entry === 'object' && entry[0] === 'consent' &&
+        entry[1] === 'update'
+    );
+
+    it('takes back what a page below its tag replaced', async ( ) => {
+        const w = slowPage(
+            'dataLayer = [ { pageType: "article" } ];' +
+            ' SecuritiDataLayer = SecuritiDataLayer.concat([ [ "onReady",' +
+            '  function() { window.heard.push("late"); } ] ]);'
+        );
+        await settled(w);
+        // Each once - the copied entry is not answered twice - and in their
+        // order, onReady before onConsentGiven, across both arrays.
+        assert.deepEqual(plain(w.heard), [ 'late', 'early' ]);
+        assert.equal(updates(w).length, 1);
+        assert.deepEqual(plain(updates(w)[0][2]), GCM);
+        // And a push onto the page's own array is still heard.
+        w.SecuritiDataLayer.push([ 'onReady', ( ) => { w.heard.push('after'); } ]);
+        await tick(w);
+        assert.ok(w.heard.includes('after'));
+        w.close();
+    });
+
+    it('pushes the update once where the page keeps the layer', async ( ) => {
+        const w = slowPage('window.dataLayer = window.dataLayer || [];');
+        await settled(w);
+        assert.equal(updates(w).length, 1);
+        w.close();
+    });
+
+    it('leaves a data layer the page made something else alone', async ( ) => {
+        const w = slowPage(
+            'window.dataLayer = { mine: true, push: function() {} };'
+        );
+        await settled(w);
+        assert.equal(w.dataLayer.mine, true);
+        assert.equal(Array.isArray(w.dataLayer), false);
+        w.close();
+    });
+
     it('survives a callback that throws', async ( ) => {
         const w = open().window;
         w.console.error = ( ) => {};

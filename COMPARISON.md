@@ -127,7 +127,7 @@ the same fixture as its sibling.
 | `civic-reject` | 27.6 KB | `CookieControl` |
 | `civic-reject-unblock` | 27.6 KB | `CookieControl` |
 | `cookiebot-reject` | 15.5 KB | `CookieConsent`, `Cookiebot`, `uetq`, `CB_OnTagsExecuted_Processed` |
-| `securiti-reject` | 10.5 KB | `SecuritiDataLayer`, `SecuritiSDK`, `__ScrtSdkApiOps`, `initCmp`, `setConsentBannerParams`, `showConsentPreferencesPopup` +5 more |
+| `securiti-reject` | 11.3 KB | `SecuritiDataLayer`, `SecuritiSDK`, `__ScrtSdkApiOps`, `initCmp`, `setConsentBannerParams`, `showConsentPreferencesPopup` +5 more |
 | `transcend-reject` | 12.6 KB | - |
 | `complianz-reject` | 19.1 KB | `cmplz_get_cookie`, `cmplz_set_cookie`, `cmplz_has_consent`, `cmplz_in_array`, `cmplz_get_banner_status`, `cmplz_set_banner_status` +10 more |
 | `complianz-accept` | 19.1 KB | `cmplz_get_cookie`, `cmplz_set_cookie`, `cmplz_has_consent`, `cmplz_in_array`, `cmplz_get_banner_status`, `cmplz_set_banner_status` +10 more |
@@ -274,7 +274,7 @@ uBlock Origin does the blocking.
 [consent-rr] civic-reject 1.4.4 mode=gdpr revoked=analytics,embedded iab=off cookie=written
 [consent-rr] civic-reject-unblock 1.4.4 mode=gdpr revoked=analytics accepted=embedded iab=off cookie=written
 [consent-rr] cookiebot-reject 1.0.2 necessary=true denied=preferences,statistics,marketing iab=off cookie=written
-[consent-rr] securiti-reject 1.0.1 consents=none tenant=read gcm=denied cookie=written
+[consent-rr] securiti-reject 1.0.2 consents=none tenant=read gcm=denied cookie=written
 [consent-rr] transcend-reject 1.5.4 refused=Advertising,Analytics,Functional,SaleOfInfo via=setConsent
 [consent-rr] complianz-reject 1.2.1 categories=functional cookies=4 services=2 revived=0 told=8 prefix=cmplz_ policy=kept consenttype=optin
 [consent-rr] complianz-accept 1.2.1 categories=all cookies=4 services=2 revived=2 told=15 prefix=cmplz_ policy=kept consenttype=optin

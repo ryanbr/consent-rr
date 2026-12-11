@@ -1081,6 +1081,18 @@ theirs does when ready. A page that both pushes `onReady` and calls
 answer only the call; being ready sooner than theirs, this answers a late push
 rather than dropping it.
 
+**What a page below the tag replaces** (1.0.2). Theirs sets up
+`SecuritiDataLayer` and pushes its Google consent-mode update only after its
+fetches return, so after the page has run; this does both where their tag
+was. A page that then assigns either outright - the classic GTM snippet is
+`dataLayer = [{...}]`, and `SecuritiDataLayer = [[...]]` is the same idiom -
+replaced what was there: in 1.0.1 its registrations went unanswered and the
+denied update was gone. Once the page has been parsed, a replaced queue is now
+taken over - drained, watched, and answered in the same batch, in their order,
+with nothing answered twice - and a lost update is pushed again. Where the page
+kept the layer, nothing is pushed twice; where it put something other than an
+array there, that is left alone.
+
 **The categories are the part no page can supply.** They live in the tenant's
 configuration, fetched from their CDN by id, so a refusal cannot name them - and
 does not have to. Every reader in their SDK asks whether a category's id is set

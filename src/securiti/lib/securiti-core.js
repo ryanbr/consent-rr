@@ -222,12 +222,14 @@ function consentRRSecuriti() {
     }
 
     // Their GCM push, which is gtag's own shape: the arguments object goes
-    // into the data layer.
+    // into the data layer. Kept, so it can be found again: see below.
+    let consentPushed = null;
     const pushConsentMode = ( ) => {
         try {
             if ( Array.isArray(w.dataLayer) === false ) { w.dataLayer = []; }
             const layer = w.dataLayer;
             (function() {
+                consentPushed = arguments;
                 layer.push(arguments);
             })('consent', 'update', gcm);
         } catch(ex) {
@@ -316,9 +318,12 @@ function consentRRSecuriti() {
             }
         }
     };
+    const taken = new WeakSet();
     const take = entry => {
         if ( Array.isArray(entry) === false || entry.length < 2 ) { return; }
         if ( typeof entry[1] !== 'function' ) { return; }
+        if ( taken.has(entry) ) { return; }
+        taken.add(entry);
         pending.push(entry);
         if ( ready === false || flushing ) { return; }
         flushing = true;
@@ -330,20 +335,52 @@ function consentRRSecuriti() {
 
     // Their queue: created if the page has none, drained, then watched.
     let layer;
+    const adopt = list => {
+        layer = list;
+        try {
+            for ( const entry of list ) { take(entry); }
+            const push = list.push;
+            list.push = function() {
+                const out = push.apply(this, arguments);
+                for ( const entry of arguments ) { take(entry); }
+                return out;
+            };
+        } catch(ex) {
+        }
+    };
     try {
         if ( Array.isArray(w.SecuritiDataLayer) === false ) {
             w.SecuritiDataLayer = [];
         }
-        layer = w.SecuritiDataLayer;
-        for ( const entry of layer ) { take(entry); }
-        const push = layer.push;
-        layer.push = function() {
-            const out = push.apply(this, arguments);
-            for ( const entry of arguments ) { take(entry); }
-            return out;
-        };
+        adopt(w.SecuritiDataLayer);
     } catch(ex) {
     }
+
+    // Theirs sets both of these up only after its fetches return, so after
+    // the page below its tag has run; this does it where their tag was. A
+    // page that then assigns either outright - the classic GTM snippet is
+    // "dataLayer = [{...}]", and "SecuritiDataLayer = [[...]]" is the same
+    // idiom - replaced what was there: its registrations went unanswered
+    // and the denied update was gone. So once the page has been parsed, a
+    // replaced queue is taken over, and a lost update is pushed again.
+    const reclaim = ( ) => {
+        try {
+            const now = w.SecuritiDataLayer;
+            if ( Array.isArray(now) && now !== layer ) { adopt(now); }
+        } catch(ex) {
+        }
+        // Only into an array, or where there is none: a page may have put an
+        // object of its own there, which is not this resource's to replace.
+        try {
+            const now = w.dataLayer;
+            if ( now === undefined || now === null ) {
+                pushConsentMode();
+            } else if ( Array.isArray(now) ) {
+                if ( now.indexOf(consentPushed) === -1 ) { pushConsentMode(); }
+            }
+        } catch(ex) {
+        }
+    };
 
     const sdk = {
         // Theirs puts a registration on the queue.
@@ -378,6 +415,7 @@ function consentRRSecuriti() {
     const later = ( ) => {
         try {
             w.setTimeout(( ) => {
+                reclaim();
                 ready = true;
                 flush();
             }, 0);
