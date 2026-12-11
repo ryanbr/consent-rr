@@ -16,6 +16,9 @@
     on all of it. That comparison is in the commit; the pins here are what it
     established.
 
+    Re-run against 3.3.1 in December 2026, theirs and this still agree on all
+    of it - reject and accept, first, returning and changed.
+
 */
 
 import { strict as assert } from 'node:assert';

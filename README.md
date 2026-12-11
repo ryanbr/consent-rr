@@ -3553,6 +3553,15 @@ in which order. They agreed on all of it. The self-hosted copy measured
 (`csc.edu`) is byte-identical to jsDelivr's 3.1.0, same sha1, which is why one
 rule by filename covers every deployment.
 
+**Re-run against 3.3.1** (December 2026), with 3.2.1 and 3.3.0 between: a first
+refusal, a returning one and a stored acceptance refused, and the accept
+resource's same three, agree with theirs on events, callbacks, record and
+auto-clear - `onConsent` on every load, `onFirstConsent` and `onChange` only
+where theirs sends them. Their 3.2.0 lets a site leave the cookie domain out;
+the record is host-only either way, and their newer eraser's fallback to the
+host is already covered. Their opt-in `respectGpc` refuses a first visit that
+sends GPC, which the reject resource does anyway.
+
 **Their record**, and their own gate on it:
 
 ```js

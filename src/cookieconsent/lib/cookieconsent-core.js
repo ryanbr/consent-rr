@@ -18,6 +18,12 @@
     rather than inferred - and the 3.1.0 file on jsDelivr is byte-identical to
     the copy csc.edu serves from its own domain, so one resource covers both.
 
+    Run again against 3.3.1 (December 2026), the bundle beside this in the
+    same page: a first refusal, a returning one, a stored acceptance refused,
+    and the accept resource's three cases agree on events, callbacks, record
+    and auto-clear, as they do with 3.1.0. Their 3.2.0 lets a site leave the
+    cookie domain out; the record is host-only either way, as theirs.
+
     THEIR OWN DEFAULTS, verbatim from the bundle:
 
         {
