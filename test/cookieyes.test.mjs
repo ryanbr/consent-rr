@@ -934,6 +934,55 @@ describe('cookieyes, as a page meets it', ( ) => {
             [ 'cookieyes_consent_update', 'cookieyes_banner_load' ]);
     });
 
+    // Their banner.js fires the update at load only where no action is
+    // stored - a first visit, with the default state. A stored decision gets
+    // the tags told and banner_load, and the update is left for a choice: a
+    // site that reloads on it would otherwise reload on every page.
+    const stored = value => '<script>document.cookie = "cookieyes-consent=' +
+        value + '; path=/";</script>';
+
+    it('leaves the update for a choice where one is stored', async ( ) => {
+        for ( const action of [ 'yes', 'no' ] ) {
+            const w = open_(reject, { head: stored('consentid:abc,consent:no,action:' +
+                action + ',necessary:yes,functional:no,analytics:no,performance:no,' +
+                'advertisement:no,other:no') + '<script>window.dataLayer = [];</script>' });
+            await settle(50);
+            assert.deepEqual(plain(w.__heard), [ 'cookieyes_banner_load' ], action);
+            // The tags are still told, as their B() tells them.
+            assert.ok(Array.from(w.dataLayer).some(entry =>
+                entry && entry.event === 'cookie_consent_update'), action);
+        }
+    });
+
+    it('tells a first visit, with their own empty record, the update too', async ( ) => {
+        const w = open_(reject, { head: stored(FRESH.split('=').slice(1).join('=')) });
+        await settle(50);
+        assert.deepEqual(plain(w.__heard),
+            [ 'cookieyes_consent_update', 'cookieyes_banner_load' ]);
+    });
+
+    it('does not reload a page that reloads on the update, past the first', async ( ) => {
+        let jar = '';
+        let reloads = 0;
+        for ( let load = 0; load < 3; load += 1 ) {
+            const w = open_(reject, { head: jar === '' ? '' : stored(jar) });
+            w.document.addEventListener('cookieyes_consent_update', ( ) => { reloads += 1; });
+            await settle(50);
+            jar = cookies(w).get('cookieyes-consent');
+        }
+        assert.equal(reloads, 1);
+    });
+
+    it('fires the update for a choice through performBannerAction', async ( ) => {
+        const w = open_(reject, { head: stored('consentid:,consent:no,action:yes,' +
+            'necessary:yes,functional:no,analytics:no,performance:no,' +
+            'advertisement:no,other:no') });
+        await settle(50);
+        w.performBannerAction('reject');
+        assert.deepEqual(plain(w.__heard),
+            [ 'cookieyes_banner_load', 'cookieyes_consent_update' ]);
+    });
+
     it('tells Google consent mode what the record says', async ( ) => {
         const w = open_(reject, { head: '<script>window.dataLayer = [];</script>' });
         await settle(50);

@@ -289,6 +289,10 @@ function consentRRWpLite(product, mode) {
         const consentId = typeof stored.consentid === 'string'
             ? stored.consentid
             : '';
+        // CookieYes's plugin fires its update at load only from
+        // _ckySetInitialState, which runs where no action is stored - a first
+        // visit. Any stored value counts, as their test is truthiness.
+        const decidedBefore = typeof stored.action === 'string' && stored.action !== '';
 
         // The record, as a Map in their key order.
         const record = new Map();
@@ -499,7 +503,7 @@ function consentRRWpLite(product, mode) {
             erase();
             const split = { accepted: accepted.slice(), rejected: rejected.slice() };
             if ( cky ) {
-                fire(doc, P.update, split);
+                if ( decidedBefore === false ) { fire(doc, P.update, split); }
             } else {
                 if ( conf._customEvents ) {
                     push({ event: 'cookie_consent_updated' });

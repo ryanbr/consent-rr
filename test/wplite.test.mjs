@@ -248,6 +248,23 @@ describe('cookieyes-wp: their WordPress plugin', ( ) => {
         assert.equal(w.__events.some(e => e.type === '_wccBannerVisible'), false);
     });
 
+    // Their plugin fires it at load only from _ckySetInitialState, which
+    // runs where no action is stored; a stored decision is left alone.
+    it('leaves the update for a choice where one is stored', async ( ) => {
+        for ( const action of [ 'yes', 'no' ] ) {
+            const w = boot('cookieyes-wp-reject.js', {
+                config: CFG,
+                before: w_ => {
+                    w_.document.cookie = 'cookieyes-consent=consentid:abc,consent:no,' +
+                        'action:' + action + ',necessary:yes,functional:no; path=/';
+                },
+            }).window;
+            await settle(20);
+            assert.equal(w.__events.filter(e =>
+                e.type === 'cookieyes_consent_update').length, 0, action);
+        }
+    });
+
     it('waits for DOMContentLoaded to fire, as their init does', async ( ) => {
         const dom = runDom(
             res.get('cookieyes-wp-reject.js'),

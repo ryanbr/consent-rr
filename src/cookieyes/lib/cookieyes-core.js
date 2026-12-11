@@ -299,6 +299,10 @@ function consentRRCookieYes(mode, installTcf) {
     };
 
     const store = parse(readCookie(COOKIE));
+    // Whether a decision was already stored before this ran - theirs reads
+    // the same field, and any value counts, "no" included (their no-banner
+    // path writes that). It decides whether a load tells the page a choice.
+    const decidedBefore = typeof store.action === 'string' && store.action !== '';
 
     // Theirs mints 22 random characters here. An id invented by this repo
     // would be an id of its own making, so one already stored is kept and
@@ -732,12 +736,19 @@ function consentRRCookieYes(mode, installTcf) {
         }
     };
 
-    // Their banner.js order: the update, the tags told, then banner_load.
+    // Their banner.js, read on a live tenant in December 2026: a first visit,
+    // with no action stored, gets the default state as a
+    // cookieyes_consent_update, then the tags told; a visit with one stored
+    // gets the tags told and nothing else - the update is theirs to fire for
+    // a choice, and a site that reloads on it would otherwise reload on every
+    // page. Then banner_load, either way.
     const ready = ( ) => {
-        fire('cookieyes_consent_update', {
-            accepted: CATEGORIES.filter(slug => reported(slug)),
-            rejected: CATEGORIES.filter(slug => reported(slug) === false),
-        });
+        if ( decidedBefore === false ) {
+            fire('cookieyes_consent_update', {
+                accepted: CATEGORIES.filter(slug => reported(slug)),
+                rejected: CATEGORIES.filter(slug => reported(slug) === false),
+            });
+        }
         tellTags();
         fire('cookieyes_banner_load', consentState());
         say();

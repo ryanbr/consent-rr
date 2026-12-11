@@ -2868,6 +2868,16 @@ configuration has come down - so a page's listener in the body, or one attached
 in its own ready handler, is in time. These fire a task after
 `DOMContentLoaded`; fired at document_start they would reach nobody.
 
+**The update is for a choice, not for every load.** Their `banner.js` (read on
+a live tenant, December 2026) fires `cookieyes_consent_update` at load only
+where no `action` is stored - a first visit, carrying the default state - and
+otherwise only when the visitor chooses; a returning visitor gets the tags
+told and `cookieyes_banner_load`, nothing else. Their WordPress plugin is the
+same, from `_ckySetInitialState`. So these fire it at load only where no
+decision was stored before they ran, and `performBannerAction` still fires it.
+Until cookieyes 1.3.2 it went out on every page, so a site that reloads on it
+to apply a new decision reloaded on every page.
+
 **Google consent mode and Microsoft UET are told**, as their `banner.js` tells
 them on every load: where `window[ckySettings.dataLayerName || "dataLayer"]` is
 an array,
