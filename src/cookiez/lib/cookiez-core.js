@@ -342,6 +342,19 @@ function consentRRCookiezInstall(mode) {
     // original position. A refusal frees nothing, because their own filter
     // returns early when no category is consented.
     let revived = 0;
+    // The copies this put in. Their own fallback blocker - an inline
+    // MutationObserver their PHP prints in <head> - parks a script inserted
+    // after the page, once per pattern, and our copy is the first insertion
+    // its pattern meets when their server parked the original. It re-parks
+    // that node in place: type text/plain and their data-cc- attributes, a
+    // file's src moved to data-cc-src, an inline one matched on its text.
+    // That cannot stop it - a script is under way the moment it is inserted,
+    // an inline one run and one with a src fetching, before any observer
+    // hears of it - but the node now reads as parked, and the pass below saw
+    // it again and freed it again. Measured
+    // with their fallback script itself: the freed script ran twice. A node
+    // this inserted is never freed a second time.
+    const mine = new WeakSet();
     const revive = added => {
         if ( reviveAll === false ) { return 0; }
         let freed = 0;
@@ -357,6 +370,7 @@ function consentRRCookiezInstall(mode) {
             return;
         }
         for ( const node of nodes ) {
+            if ( mine.has(node) ) { continue; }
             try {
                 const parent = node.parentNode;
                 if ( parent === null ) { continue; }
@@ -376,6 +390,7 @@ function consentRRCookiezInstall(mode) {
                 const next = node.nextSibling;
                 parent.removeChild(node);
                 parent.insertBefore(copy, next);
+                mine.add(copy);
                 revived += 1;
                 freed += 1;
             } catch ( ex ) {

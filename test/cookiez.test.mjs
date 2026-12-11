@@ -17,6 +17,7 @@
 
 import { strict as assert } from 'node:assert';
 import { before, describe, it } from 'node:test';
+import { JSDOM, VirtualConsole, requestInterceptor } from 'jsdom';
 import {
     cookies, cookiesInJar, filtersText, loadResources, runDom, settle,
     versions, watchObservers,
@@ -442,6 +443,63 @@ describe('cookiez-reject-unblock', ( ) => {
 });
 
 /******************************************************************************/
+
+// Their fallback blocker, which their PHP prints inline in <head> wherever a
+// site has blockable scripts: it parks a script inserted after the page,
+// matching on src, once per pattern - its usedPatterns - and in place. This is
+// its shape, cut to the one category and file this needs.
+const THEIR_FALLBACK = '(function() {' +
+    ' var used = new Set();' +
+    ' new MutationObserver(function(mutations) {' +
+    '  mutations.forEach(function(m) { m.addedNodes.forEach(function(s) {' +
+    '   if ( s.nodeName !== "SCRIPT" || s.type === "text/plain" ) { return; }' +
+    '   var src = s.getAttribute("src");' +
+    '   if ( !src || src.indexOf("tracker.example/a.js") === -1 ) { return; }' +
+    '   if ( used.has("a.js") ) { return; }' +
+    '   used.add("a.js");' +
+    '   s.setAttribute("data-cc-src", src); s.removeAttribute("src");' +
+    '   s.type = "text/plain";' +
+    '   s.setAttribute("data-cc-category", "analytics");' +
+    '   s.setAttribute("data-cc-mode", "until_consent");' +
+    '  }); });' +
+    ' }).observe(document.documentElement, { childList: true, subtree: true });' +
+    '})();';
+
+describe('cookiez-reject-unblock, beside their fallback blocker', ( ) => {
+    // Their server parked the tag, so their fallback has not used its pattern
+    // yet and parks the copy this inserts. The copy is already loading by
+    // then; freeing it again ran the script a second time.
+    it('runs a freed script once, not twice', async ( ) => {
+        const html = '<!doctype html><html><head>' +
+            '<script>' + THEIR_FALLBACK + '</script>' +
+            '<script>window.cookiezBannerSettings = { settings: {},' +
+            ' cookiesHash: "h" }; window.runs = 0;</script>' +
+            '<script>' + unblock + '</script>' +
+            '</head><body>' +
+            '<script type="text/plain" data-cc-category="analytics"' +
+            ' data-cc-mode="until_consent"' +
+            ' data-cc-src="https://tracker.example/a.js"></script>' +
+            '<p>x</p></body></html>';
+        const w = new JSDOM(html, {
+            url: 'https://site.example/', runScripts: 'dangerously',
+            virtualConsole: new VirtualConsole(),
+            resources: {
+                interceptors: [ requestInterceptor(( ) =>
+                    new Response('window.runs++;', {
+                        headers: { 'Content-Type': 'application/javascript' },
+                    })) ],
+            },
+        }).window;
+        for ( let waited = 0; waited < 3000; waited += 25 ) {
+            if ( w.runs !== 0 ) { break; }
+            await settle(25);
+        }
+        // Long enough for the pass that freed it twice: 100ms after a batch.
+        await settle(400);
+        assert.equal(w.runs, 1);
+        w.close();
+    });
+});
 
 describe('filters, cookiez', ( ) => {
     it('matches the file under any cookiez plugin directory', ( ) => {

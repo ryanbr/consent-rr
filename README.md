@@ -3473,6 +3473,16 @@ The copy drops every `data-cc-` attribute and the `type`, takes its `src` from
 all of which is what theirs does. A node marked `data-cc-mode="always"` stays
 parked even there, because that is their own never-free marker.
 
+**A freed script runs once** (1.1.4). Their PHP also prints a fallback blocker
+inline in `<head>`: a `MutationObserver` that parks a script inserted after the
+page, once per pattern. Where their server parked the original, the copy this
+inserts is the first insertion that pattern meets, so theirs re-parks it in
+place. That cannot stop it - the script is already loading - but the node then
+reads as parked, and up to 1.1.3 the next pass freed it again: measured with
+their fallback script itself, the script ran twice. A copy this inserted is
+never freed a second time, so it now runs once, and the node may be left
+looking parked.
+
 **What their boot does that this deliberately overrides.** Their settings come
 from `cookiezBannerSettings.settings` merged over their own defaults
 (`consentExpiration` 180, `gpcDntSupport` false, `supportGcm` false), with
