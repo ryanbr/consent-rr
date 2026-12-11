@@ -265,6 +265,20 @@ describe('cookieyes-wp: their WordPress plugin', ( ) => {
         }
     });
 
+    // Renewal is WebToffee's alone; their CookieYes plugin has no such rule.
+    it('does not take a WebToffee renewal for its own', async ( ) => {
+        const w = boot('cookieyes-wp-reject.js', {
+            config: config('_ckyConfig', CKY, c => { c._renewConsent = Date.now(); }),
+            before: w_ => {
+                w_.document.cookie = 'cookieyes-consent=consentid:abc,consent:no,' +
+                    'action:yes,necessary:yes,functional:no; path=/';
+            },
+        }).window;
+        await settle(20);
+        assert.equal(w.__events.filter(e =>
+            e.type === 'cookieyes_consent_update').length, 0);
+    });
+
     it('waits for DOMContentLoaded to fire, as their init does', async ( ) => {
         const dom = runDom(
             res.get('cookieyes-wp-reject.js'),
@@ -458,6 +472,48 @@ describe('webtoffee-wcc: WebToffee Cookie Consent 3.x', ( ) => {
                 },
             },
         ]);
+    });
+
+    // Theirs fires these from _wccSetInitialState and a choice only: where no
+    // action is stored, or the site renewed consent after the stored time.
+    const storedWcc = (action, time) => w_ => {
+        w_.eval('window.dataLayer = [];');
+        w_.document.cookie = 'wt_consent=consentid:abc,consent:no,action:' + action +
+            (time === undefined ? '' : ',consent_time:' + time) +
+            ',necessary:yes,analytics:no,others:no; path=/';
+    };
+    const told = w => ({
+        update: w.__events.filter(e => e.type === 'wcc_consent_update').length,
+        pushed: Array.from(w.dataLayer).length,
+        visible: w.__events.filter(e => e.type === '_wccBannerVisible').length,
+    });
+
+    it('tells a returning visitor nothing but that the banner rendered', async ( ) => {
+        for ( const action of [ 'yes', 'no' ] ) {
+            const w = boot('webtoffee-wcc-reject.js', {
+                config: CFG, before: storedWcc(action, Date.now() - 1000),
+            }).window;
+            await settle(20);
+            assert.deepEqual(told(w), { update: 0, pushed: 0, visible: 1 }, action);
+        }
+    });
+
+    it('tells a visitor whose decision the site renewed, as theirs does', async ( ) => {
+        const renewed = config('_wccConfig', WCC, c => { c._renewConsent = Date.now(); });
+        const old = boot('webtoffee-wcc-reject.js', {
+            config: renewed, before: storedWcc('yes', Date.now() - 60000),
+        }).window;
+        // Their consent_time is null without one, and a renewal beats null.
+        const untimed = boot('webtoffee-wcc-reject.js', {
+            config: renewed, before: storedWcc('yes'),
+        }).window;
+        const newer = boot('webtoffee-wcc-reject.js', {
+            config: renewed, before: storedWcc('yes', Date.now() + 60000),
+        }).window;
+        await settle(20);
+        assert.deepEqual(told(old), { update: 1, pushed: 2, visible: 1 });
+        assert.deepEqual(told(untimed), { update: 1, pushed: 2, visible: 1 });
+        assert.deepEqual(told(newer), { update: 0, pushed: 0, visible: 1 });
     });
 
     it('fires _wccBannerVisible at the body, bubbling, as VISIBLE - false grants all in their GCM', async ( ) => {

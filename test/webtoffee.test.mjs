@@ -327,6 +327,52 @@ describe('webtoffee-reject', ( ) => {
         );
     });
 
+    // Theirs calls AfterConsent from its buttons and ConsentAction only, so a
+    // stored decision - which theirs reads by truthiness - is told nothing.
+    it('tells a returning visitor nothing, as theirs does', async ( ) => {
+        for ( const value of [ 'yes', 'no' ] ) {
+            const w = win(reject, { before: w_ => {
+                w_.document.cookie = 'viewed_cookie_policy=' + value + '; path=/';
+            } });
+            await settle(40);
+            assert.equal(w.__events.length, 0, value);
+            assert.equal(cookies(w).get('viewed_cookie_policy'), 'no', value);
+        }
+    });
+
+    it('takes an empty value as no decision, as their truthiness does', async ( ) => {
+        const w = win(reject, { before: w_ => {
+            w_.document.cookie = 'viewed_cookie_policy=; path=/';
+        } });
+        await settle(40);
+        assert.equal(w.__events.length, 1);
+    });
+
+    it('tells a page that reloads on it once, not on every load', async ( ) => {
+        let jar;
+        let heard = 0;
+        for ( let load = 0; load < 3; load += 1 ) {
+            const w = win(reject, { before: w_ => {
+                if ( jar !== undefined ) {
+                    w_.document.cookie = 'viewed_cookie_policy=' + jar + '; path=/';
+                }
+            } });
+            await settle(40);
+            heard += w.__events.length;
+            jar = cookies(w).get('viewed_cookie_policy');
+        }
+        assert.equal(heard, 1);
+    });
+
+    it('still fires it for their AfterConsent on a returning visit', async ( ) => {
+        const w = win(reject, { before: w_ => {
+            w_.document.cookie = 'viewed_cookie_policy=no; path=/';
+        } });
+        await settle(40);
+        w.CLI.AfterConsent('reject');
+        assert.equal(w.__events.length, 1);
+    });
+
     it('answers their api', ( ) => {
         const w = win(reject);
         for ( const name of [
@@ -519,7 +565,7 @@ describe('webtoffee, the console line and the lists', ( ) => {
     });
 
     it('is pinned at the version the package names', ( ) => {
-        assert.equal(versions.webtoffee, '1.1.4');
+        assert.equal(versions.webtoffee, '1.1.5');
     });
 
     // One rule by path: the file name is the same under both plugin slugs,

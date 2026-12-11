@@ -392,6 +392,10 @@ function consentRRWebToffee(mode) {
         if ( keptCookies.has(name) ) { continue; }
         eraseCookie(name);
     }
+    // Their bar shows where this reads false - if(!CLI_Cookie.read(
+    // CLI_ACCEPT_COOKIE_NAME)) - so an empty value is no decision either.
+    // Read before it is written over.
+    const decidedBefore = Boolean(readCookie(ACCEPT_COOKIE));
     if ( setCookie(ACCEPT_COOKIE, 'no', EXPIRE_DAYS) ) { written += 1; }
 
     // Their own toggleUserPreferenceCheckBox, which runs on load and writes a
@@ -721,8 +725,13 @@ function consentRRWebToffee(mode) {
     consentRRDeferred(w, doc, pass, unblockAll ? NAME + ' ' + VERSION : '');
 
     // Their own ConsentAction fires this after the record is written and the
-    // bar is closed, which is where this is.
-    afterConsent('reject');
+    // bar is closed, which is where this is. Theirs calls AfterConsent from
+    // their buttons and ConsentAction only - a choice, never a load - so it
+    // goes out where this refusal is the first decision, and a returning
+    // visitor's page, which theirs tells nothing, is told nothing here.
+    if ( decidedBefore === false ) {
+        afterConsent('reject');
+    }
 
     /**************************************************************************/
 

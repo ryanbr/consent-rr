@@ -292,7 +292,19 @@ function consentRRWpLite(product, mode) {
         // CookieYes's plugin fires its update at load only from
         // _ckySetInitialState, which runs where no action is stored - a first
         // visit. Any stored value counts, as their test is truthiness.
-        const decidedBefore = typeof stored.action === 'string' && stored.action !== '';
+        // WebToffee's is the same, from _wccSetInitialState, with one more
+        // case of theirs: a site that renewed consent after the stored
+        // consent_time shows the banner and fires it again -
+        //   if (!action || preview || renew_date && renew_date > consent_time)
+        // where their consent_time is null for a record without one.
+        let decidedBefore = typeof stored.action === 'string' && stored.action !== '';
+        if ( cky === false && decidedBefore ) {
+            const renew = conf._renewConsent;
+            const time = Number(stored.consent_time);
+            const storedTime = typeof stored.consent_time === 'string' &&
+                Number.isNaN(time) === false ? time : null;
+            if ( renew && renew > storedTime ) { decidedBefore = false; }
+        }
 
         // The record, as a Map in their key order.
         const record = new Map();
@@ -505,23 +517,27 @@ function consentRRWpLite(product, mode) {
             if ( cky ) {
                 if ( decidedBefore === false ) { fire(doc, P.update, split); }
             } else {
-                if ( conf._customEvents ) {
-                    push({ event: 'cookie_consent_updated' });
+                // Theirs fires these from a choice or its initial state, never
+                // for a decision already stored.
+                if ( decidedBefore === false ) {
+                    if ( conf._customEvents ) {
+                        push({ event: 'cookie_consent_updated' });
+                    }
+                    fire(doc, P.update, {
+                        status: 'reject',
+                        categories: split,
+                        currentLaw: lawKey,
+                    });
+                    push({
+                        event: 'wcc_cookie_consent_update',
+                        cookie_consent_status: 'reject',
+                        cookie_consent_categories: {
+                            accepted: accepted.slice(),
+                            rejected: rejected.slice(),
+                        },
+                    });
                 }
-                fire(doc, P.update, {
-                    status: 'reject',
-                    categories: split,
-                    currentLaw: lawKey,
-                });
-                push({
-                    event: 'wcc_cookie_consent_update',
-                    cookie_consent_status: 'reject',
-                    cookie_consent_categories: {
-                        accepted: accepted.slice(),
-                        rejected: rejected.slice(),
-                    },
-                });
-                // Theirs: at the body, bubbling, a turn later. Visible, so
+                // Theirs, on every render: at the body, bubbling, a turn later. Visible, so
                 // their GCM reads the record rather than granting all.
                 setTimeout(( ) => {
                     const at = doc.body || doc.documentElement;

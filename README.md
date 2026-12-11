@@ -3732,6 +3732,13 @@ Their own `ConsentAction` fires `cli_consent_update` at `document`, carrying
 the refusal actually produced - and in `reject-unblock`, with nothing rejected,
 because that is what the page is being told.
 
+**It is for a decision, not for every load.** Their script calls `AfterConsent`
+from its buttons and `ConsentAction` only, so a returning visitor's page is told
+nothing. Here it goes out only where no decision was stored before this ran -
+their own test, `!CLI_Cookie.read(CLI_ACCEPT_COOKIE_NAME)`, so an empty value
+is none either - and their `AfterConsent`, called by the page, still fires it.
+Until webtoffee 1.1.5 it went out on every page.
+
 Once per page: a second copy - their tag printed twice, or a redirect and a
 `+js()` both - finds `CLI.consentRR` from the first, says `kept=` and does
 nothing else, rather than telling the page again and putting a second watcher
@@ -3868,6 +3875,18 @@ own scripts every category is on through the getter - CookieYes's video-player
 and WP Go Maps modules hold their scripts as `type="text/plain"` and free them
 on `getCkyConsent` - but WebToffee's GCM turns a `wcc_consent_update` into a
 Google consent update, so an event saying yes would be a consent signal sent on.
+
+**WebToffee's events are for a decision, not for every load.** Their
+`_wccSendConsentEvent` - `wcc_consent_update` and the `wcc_cookie_consent_update`
+push - runs from `_wccSetInitialState` and a choice, and their
+`cookie_consent_updated` push from a choice. `_wccSetInitialState` runs where no
+`action` is stored, or where the site renewed consent after the record's
+`consent_time` (theirs reads a missing time as null, which any renewal beats).
+So those go out here only in the same cases, as CookieYes's update does;
+`_wccBannerVisible` still fires on every load, as their render fires it, and it
+is what has their GCM read the stored refusal and send Google denied for a
+returning visitor - their `isConsentGiven()` is true there. Until webtoffee
+1.1.5 all three went out on every page.
 
 **Their blocker is runtime only** and lives in the replaced file; nothing else
 is parked in the markup, and uBlock Origin is what blocks. CookieYes 3.6 skips
