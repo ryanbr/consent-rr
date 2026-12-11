@@ -434,12 +434,17 @@ needs exactly one global line and no redirect rule at all:
 *##+js(transcend-reject)
 ```
 
-Their own `ui.js` is never fetched once a refusal is recorded, so there is
-nothing left to block.
+Their engine still asks for `ui.js` as it boots, whatever is stored; only
+showing it waits for the page's load event, and the scriptlet's refusal lands
+before that - for an engine in `<head>`, where their snippet puts it; one a
+tag manager loads after the page has loaded gets the refusal on the next page
+instead. So with this line alone the banner file is fetched but not
+shown. A list that also carries the `ui.js` rules in `filters/transcend.txt`
+keeps the file out as well: on Chromium those requests fail outright.
 
 **Or name the sites, because it only has to run once on each.** Their record
 is persistent and their own boot takes it: with a confirmed refusal stored,
-their engine does not prompt and so never fetches the banner. The tenants read
+their engine does not prompt. The tenants read
 here carry `consentExpiry: 525600` minutes with `onConsentExpiry: Prompt`, so
 one run answers for a year - and the line wants leaving in place for the next
 one, and for a visitor who clears their storage. `filters/transcend.txt`

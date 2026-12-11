@@ -89,8 +89,9 @@
 !
 ! Such a banner reads the same refusal, so it has nothing to prompt for - but it
 ! may ask before airgap has got as far as loading ui.js. Injecting the scriptlet
-! at document_start records the refusal before anything renders, and the
-! redirect above then has nothing left to do:
+! at document_start records the refusal before anything renders. Their engine
+! still asks for ui.js as it boots, and the redirect above still answers it;
+! from 1.5.5 that copy finds the scriptlet's marker and stands aside:
 !
 ! costco.ca##+js(transcend-reject)
 ! costco.com##+js(transcend-reject)
@@ -105,9 +106,24 @@
 !   GET https://transcend-cdn.com/cm/<id>/airgap.js net::ERR_UNSAFE_REDIRECT
 !
 ! - the request fails outright, so neither their script nor the replacement
-! loads. The scriptlet form does not redirect anything, and this family needs
-! no block rule beside it: their engine has to load, and their ui.js is never
-! fetched once a refusal is recorded.
+! loads. The scriptlet form does not redirect anything, and their engine has
+! to load, so nothing may block airgap.js.
+!
+! Their banner is another matter: their engine asks for ui.js as it boots,
+! whatever is stored - in one build's minified names,
+!
+!   let r = $l(); r && !Ad && !pS && !Yd() && ZC(r)
+!
+! with Ad their ui: "off" and pS their lazyLoadUi: "on" - and only showing it
+! waits, for the page's load event. The scriptlet's refusal lands first: at
+! once where a tenant takes it without proof, or on that same load event,
+! where its listener was added before theirs. That is for an engine that boots
+! before the page has loaded, as their snippet in <head> does; one a tag
+! manager brings in after load finds that event gone, and the refusal goes to
+! their stores for the next page instead. So with the scriptlet line alone the
+! banner file is fetched but not shown. A list that also carries the
+! ui.js rules at the top of this one keeps the file out as well: on Chromium
+! those requests fail outright, which is a block in all but name.
 !
 !   example.com##+js(transcend-reject)
 !
@@ -118,9 +134,8 @@
 !
 ! which is safe because this resource waits for their own self.airgap to be
 ! defined before it does anything at all. On a page that never defines it
-! there is no global carrying a value, no cookie, no storage and no line. No
-! block rule is wanted beside it either: their engine has to load, and their
-! ui.js is never fetched once a refusal is recorded.
+! there is no global carrying a value, no cookie, no storage and no line.
+! Nothing may block airgap.js beside it: their engine has to load.
 ! -----------------------------------------------------------------------------
 
 ! -----------------------------------------------------------------------------
