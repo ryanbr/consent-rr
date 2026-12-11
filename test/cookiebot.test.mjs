@@ -284,6 +284,68 @@ describe('cookiebot-reject', ( ) => {
             [ 'consent', 'update', { ad_storage: 'denied' } ]);
     });
 
+    // Their getGTMDataLayer, on their dataLayerName: the tag's
+    // data-layer-name, else a GTM container's own layer, else dataLayer.
+    const updates = layer => Array.from(layer || []).filter(entry =>
+        entry && entry[0] === 'consent' && entry[1] === 'update').length;
+
+    it('signals into the data layer the tag names, as theirs does', async ( ) => {
+        const w = open({ html: PAGE.replace('data-blockingmode="auto"',
+            'data-blockingmode="auto" data-layer-name="cbLayer"') }).window;
+        await settle(30);
+        assert.equal(updates(w.cbLayer), 1);
+        assert.equal(w.dataLayer, undefined);
+        assert.ok(Array.from(w.cbLayer).some(entry =>
+            entry && entry.event === 'cookie_consent_update'));
+    });
+
+    it('signals into a GTM container\'s own layer, unless the tag names one', async ( ) => {
+        const gtm = w_ => {
+            w_.google_tag_manager = {
+                'GTM-ABC': { dataLayer: { name: 'gtmLayer' } },
+            };
+        };
+        const w = open({ before: gtm }).window;
+        await settle(30);
+        assert.equal(updates(w.gtmLayer), 1);
+        assert.equal(w.dataLayer, undefined);
+        const named = open({ before: gtm, html: PAGE.replace('data-blockingmode="auto"',
+            'data-blockingmode="auto" data-layer-name="cbLayer"') }).window;
+        await settle(30);
+        assert.equal(updates(named.cbLayer), 1);
+        assert.equal(named.gtmLayer, undefined);
+    });
+
+    it('leaves a data layer that is not an array, and UET\'s queue, in place', async ( ) => {
+        const w = open({ before: w_ => {
+            w_.dataLayer = { mine: true };
+            w_.uetq = { seen: [], push: function() {
+                this.seen.push(Array.prototype.slice.call(arguments));
+            } };
+        } }).window;
+        await settle(30);
+        assert.deepEqual(plain(w.dataLayer), { mine: true });
+        assert.equal(typeof w.uetq.push, 'function');
+        assert.deepEqual(plain(w.uetq.seen),
+            [ [ 'consent', 'update', { ad_storage: 'denied' } ] ]);
+    });
+
+    // Theirs is false until triggerOnloadEvents sets it, before onload.
+    it('is loaded by the time onload runs, and not before', async ( ) => {
+        const w = open({ before: w_ => {
+            w_.__loaded = [];
+            w_.CookiebotCallback_OnLoad = ( ) => {
+                w_.__loaded.push(w_.Cookiebot.loaded);
+            };
+        } }).window;
+        assert.equal(w.Cookiebot.loaded, false);
+        // Their own onload is the first thing called, and it sees it too.
+        w.Cookiebot.onload = ( ) => { w.__loaded.push('onload:' + w.Cookiebot.loaded); };
+        await settle(30);
+        assert.deepEqual(plain(w.__loaded), [ 'onload:true', true ]);
+        assert.equal(w.Cookiebot.loaded, true);
+    });
+
     it('reads the site configuration off their own script tag', ( ) => {
         const w = open().window;
         assert.equal(w.Cookiebot.serial, 'df50ecbc-61eb-4c83-9bde-3ac95023ce42');

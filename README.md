@@ -983,6 +983,27 @@ consent-mode signals are theirs too, values and all: Google's seven keys with
 `security_storage` granted and the rest denied, their developer id,
 `ads_data_redaction`, Microsoft's `uetq` and Clarity.
 
+**On every load, as theirs does.** Read again against `uc.js` 2.152.0: their
+`triggerOnloadEvents` fires `OnLoad` and then the accepted or declined half for
+a stored decision on every page, and their `init` sends the consent modes for
+one on every page - so a site's `CookiebotOnDecline` handler and the
+`cookie_consent_update` trigger hear a refusal each time, with theirs as with
+this.
+
+**Into the data layer theirs uses.** Their `dataLayerName` is the tag's
+`data-layer-name`, else the data layer of a GTM container already on the page,
+else `dataLayer`; Google's signals go there, so a site on a renamed layer gets
+the denied update where its GTM reads. A layer that is not an array is left
+alone, as theirs leaves it, and so is UET's queue once its tag has replaced the
+array - theirs is `window.uetq = window.uetq || []`. Before cookiebot 1.0.2
+the signals went to `dataLayer` whatever the tag said, and either value was
+replaced with an empty array.
+
+**`Cookiebot.loaded`** is false until the events start, and true by the time
+`onload` runs, as their `triggerOnloadEvents` sets it - so a page that checks
+it before listening for `CookiebotOnLoad` is not left waiting for an event
+that has already gone.
+
 ### Deliberate gaps
 
 - **A tag marked `necessary` runs; everything else stays parked.** Their own
@@ -999,6 +1020,11 @@ consent-mode signals are theirs too, values and all: Google's seven keys with
   is named on the console line - `iab=IAB` rather than `iab=off` - so it is
   visible rather than silent. Tell me if you hit one and it can be built from
   that site's own module.
+- **Their consent-mode switches are not followed.** Theirs sends nothing to
+  Google under `data-consentmode="disabled"`, nothing to UET under
+  `data-ms-consent-mode="disabled"`, and no `ads_data_redaction` unless
+  redaction is `dynamic`. Every signal this sends is a refusal, so it sends
+  them whatever the tag says rather than leave a site's default standing.
 - **The decision cannot be changed from the page.** `show`, `renew`, `withdraw`
   and `submitCustomConsent` answer without doing anything: theirs re-render a
   dialog that was never built.

@@ -18,7 +18,8 @@
 
     Home: https://github.com/ryanbr/consent-rr
 
-    Stands in for Cookiebot's uc.js, which is the engine: it defines the API,
+    Stands in for Cookiebot's uc.js (read again at 2.152.0, December 2026),
+    which is the engine: it defines the API,
     blocks the tags, writes the cookie and fires the events. cc.js beside it is
     the dialog and the site's own configuration, and is never asked for here.
 
@@ -231,10 +232,39 @@ function consentRRCookiebot() {
 
     let stored = writeCookie();
 
+    // Their dataLayerName: the tag's data-layer-name, else the data layer of a
+    // GTM container already on the page, else "dataLayer" -
+    //   containerName ? google_tag_manager[containerName].dataLayer.name
+    //                 : "dataLayer"
+    // - settled once, as theirs is at init.
+    const layerName = (( ) => {
+        const named = attribute('data-layer-name');
+        if ( named !== '' ) { return named; }
+        try {
+            const gtm = w.google_tag_manager;
+            if ( gtm !== null && typeof gtm === 'object' ) {
+                for ( const key of Object.keys(gtm) ) {
+                    const entry = gtm[key];
+                    if ( !entry || !entry.dataLayer ) { continue; }
+                    const name = entry.dataLayer.name;
+                    if ( typeof name === 'string' && name !== '' ) { return name; }
+                    break;
+                }
+            }
+        } catch(ex) {
+        }
+        return 'dataLayer';
+    })();
+
+    // Their getGTMDataLayer: made where there is none, and a value that is
+    // not an array is left alone rather than replaced - pushed to a throwaway
+    // instead, as theirs does.
     const dataLayer = ( ) => {
         try {
-            if ( Array.isArray(w.dataLayer) === false ) { w.dataLayer = []; }
-            return w.dataLayer;
+            if ( w[layerName] === null || w[layerName] === undefined ) {
+                w[layerName] = [];
+            }
+            return Array.isArray(w[layerName]) ? w[layerName] : [];
         } catch(ex) {
         }
         return null;
@@ -266,8 +296,11 @@ function consentRRCookiebot() {
             if ( layer !== null ) { layer.push({ event: 'cookie_consent_update' }); }
         } catch(ex) {
         }
+        // Their getMsDataLayer: window.uetq = window.uetq || [] - so UET's
+        // own queue object, once its tag has loaded, is pushed to rather
+        // than replaced.
         try {
-            if ( Array.isArray(w.uetq) === false ) { w.uetq = []; }
+            w.uetq = w.uetq || [];
             w.uetq.push('consent', 'update', { ad_storage: 'denied' });
         } catch(ex) {
         }
@@ -487,6 +520,9 @@ function consentRRCookiebot() {
             fire('CookiebotOnTagsExecuted');
             fire('CookieConsentOnTagsExecuted');
         },
+        // Theirs is false until triggerOnloadEvents, which sets it before
+        // calling onload; a page that finds it false waits for OnLoad.
+        loaded: false,
         consentRR: {
             mode: 'reject',
             version: VERSION,
@@ -519,6 +555,7 @@ function consentRRCookiebot() {
     // Their own order, once the state is in place: onload, then the decline
     // half, then the tags, then consent-ready a tick later.
     const announce = ( ) => {
+        cookieConsent.loaded = true;
         try {
             cookieConsent.onload();
         } catch(ex) {
