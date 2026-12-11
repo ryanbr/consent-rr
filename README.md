@@ -3285,7 +3285,7 @@ cookie and no decision is recorded at all.
 ```
 ||consentmanager.net/delivery/js/semiautomatic.min.js$script,redirect=consentmanager-reject.js
 ||consentmanager.net/delivery/cmp.php$script,redirect=consentmanager-reject.js
-||consentmanager.net/delivery/js/cmp_final.min.js$script,redirect=consentmanager-reject.js
+||consentmanager.net/delivery/js/cmp_*.min.js$script,redirect=consentmanager-reject.js
 ```
 
 Jaeger & Kloss's CMP, measured across all four files they serve, on two
@@ -3297,11 +3297,16 @@ tenants' delivery - fasthosts.co.uk and dastelefonbuch.de.
 | --- | --- | --- |
 | `delivery/js/semiautomatic.min.js` | 18 KB | the bootstrap: builds the `cmp.php` URL from window globals and loads the bundle |
 | `delivery/cmp.php?cdid=…&h=…` | 6 KB | per tenant: `window.cmp_config_data`, the loader functions, and the request for the custom data |
-| `delivery/js/cmp_final.min.js` | **493 KB** | the CMP itself |
+| `delivery/js/cmp_final.min.js` | **493 KB** | the CMP itself, also served as `cmp_<lang>.min.js` |
 | `delivery/customdata/<base64>.js` | 43–147 KB | per tenant vendor and UI data |
 
 Replacing the bootstrap or `cmp.php` takes the rest with it - better than half a
-megabyte a visitor stops fetching. The `||` rules match every delivery host
+megabyte a visitor stops fetching. **Except the bundle:** their current inline
+code, pasted into the page with no bootstrap file (fcn.de), asks for `cmp.php`
+and the bundle side by side, naming the bundle by the visitor's language -
+`delivery/js/cmp_en.min.js`, byte for byte `cmp_final.min.js`. So the bundle
+rule takes either name. Both are async, so either can arrive first; whichever
+copy runs second stands aside on the first one's marker. The `||` rules match every delivery host
 they use (`cdn.`, `b.delivery.`, and the rest), and the customdata needs no rule
 because nothing asks for it once `cmp.php` is replaced. That filename is itself
 the configuration: base64 of

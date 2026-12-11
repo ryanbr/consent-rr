@@ -559,11 +559,38 @@ describe('consentmanager-reject-unblock', ( ) => {
 describe('filters, consentmanager', ( ) => {
     it('matches every delivery host they use', ( ) => {
         for ( const path of [
-            'js\\/semiautomatic\\.min\\.js', 'cmp\\.php', 'js\\/cmp_final\\.min\\.js',
+            'js\\/semiautomatic\\.min\\.js', 'cmp\\.php', 'js\\/cmp_\\*\\.min\\.js',
         ] ) {
             assert.match(filtersText, new RegExp(
                 '\\|\\|consentmanager\\.net\\/delivery\\/' + path +
                 '\\$script,redirect=consentmanager-reject\\.js'));
+        }
+    });
+
+    it('takes the bundle under either name their loaders give it', ( ) => {
+        // uBO's pattern rules: || anchors a host, * spans anything.
+        const rules = filtersText.split('\n')
+            .filter(line => line.startsWith('||consentmanager.net/'))
+            .map(line => new RegExp('^https?://([^/]*\\.)?' + line.slice(2, line.indexOf('$'))
+                .replace(/[.+?^${}()|[\]\\]/g, '\\$&').replace(/\*/g, '.*')));
+        const hit = url => rules.some(re => re.test(url));
+        // The bootstrap's name, and what their inline code builds:
+        // "/delivery/js/cmp" + "_" + lang + ".min.js".
+        for ( const url of [
+            'https://cdn.consentmanager.net/delivery/js/cmp_final.min.js',
+            'https://cdn.consentmanager.net/delivery/js/cmp_en.min.js',
+            'https://cdn.consentmanager.net/delivery/js/cmp_de.min.js',
+            'https://b.delivery.consentmanager.net/delivery/js/cmp_final.min.js',
+        ] ) {
+            assert.ok(hit(url), url);
+        }
+        // Their other files, which are not the CMP.
+        for ( const url of [
+            'https://cdn.consentmanager.net/delivery/js/modules/display_custom.min.js?2026-12-12',
+            'https://cdn.consentmanager.net/delivery/js/console.min.js',
+            'https://cdn.consentmanager.net/delivery/customdata/bV8xLndfMTYwMjc.js',
+        ] ) {
+            assert.equal(hit(url), false, url);
         }
     });
 

@@ -80,8 +80,8 @@
     },
     {
       "family": "consentmanager",
-      "rule": "||consentmanager.net/delivery/js/cmp_final.min.js$script,redirect=consentmanager-reject.js",
-      "url": "https://cdn.consentmanager.net/delivery/js/cmp_final.min.js"
+      "rule": "||consentmanager.net/delivery/js/cmp_*.min.js$script,redirect=consentmanager-reject.js",
+      "url": "https://cdn.consentmanager.net/delivery/js/cmp_en.min.js"
     },
     {
       "family": "cookiebot",
