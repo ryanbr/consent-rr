@@ -1456,6 +1456,23 @@ A partitioned tenant gets their partitioned shapes: the record under its
 partition key inside `tcmMPConsent`, merged into whatever other partitions are
 there, and the cookie named `tcm-<partition>`.
 
+### On their object (1.5.5)
+
+`airgap.consentRR` answers in one expression what the line says:
+
+```
+airgap.consentRR   // { mode: "reject", version: "1.5.5", via: "load" }
+```
+
+Their engine boots into an object of its own and installs it over the one
+their prelude made, so a marker left only on the prelude's is gone once it
+has booted. Up to 1.5.4 that also broke the second-copy guard: on a site with
+both installs - the scriptlet line, and a redirect rule that answers the
+engine's request for `ui.js` - the redirect found no marker and ran again, for
+two refusals and two lines. The marker is now carried over to their object as
+their engine drains its queue, which is before it asks for its banner, and
+before a tamper-resistant tenant freezes the object.
+
 ### Reading their cookie afterwards
 
 A purpose may still say `"Auto"` in `tcm` once this has run, and that is not

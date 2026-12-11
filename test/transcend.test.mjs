@@ -519,6 +519,38 @@ describe('transcend-reject', ( ) => {
         assert.equal(w.airgap.consentRR.version, versions.transcend);
     });
 
+    // Their engine boots into an object of its own - var Z = new dS - and
+    // installs it over the prelude's, so a marker left on the prelude is gone
+    // by the time it asks for ui.js. On a site with both installs that was a
+    // second run: the scriptlet's, and the redirect's.
+    it('stands aside for a scriptlet once their engine swaps its object in',
+        async ( ) => {
+            let out;
+            const w = runDom(reject, URL, '<html><body><p>x</p></body></html>',
+                w_ => { out = lines(w_); }).window;
+            w.eval(airgap(undefined) +
+                'var q = window.airgap;' +
+                'var Z = { loadOptions: q.loadOptions, getConsent: q.getConsent,' +
+                ' setConsent: q.setConsent, ready: function(c) { c(Z); } };' +
+                'window.airgap = Z;' +
+                'q.readyQueue.forEach(function(c) { c(Z); });');
+            // Then it asks for its banner, and the redirect answers.
+            servedAsUi(w);
+            w.eval(reject);
+            await settle(120);
+            assert.equal(w.__calls.length, 1, 'one refusal');
+            assert.equal(out.length, 1, 'one line');
+            assert.equal(w.airgap.consentRR.mode, 'reject');
+            assert.equal(w.airgap.consentRR.via, 'load');
+        }
+    );
+
+    it('says on their object how it went', ( ) => {
+        const w = asUi().window;
+        assert.equal(w.airgap.consentRR.via, 'setConsent');
+        assert.equal(typeof w.airgap.consentRR.version, 'string');
+    });
+
     it('does nothing the second time it is injected', ( ) => {
         const dom = asUi();
         const w = dom.window;

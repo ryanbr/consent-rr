@@ -259,6 +259,12 @@ function consentRRTranscend() {
 
     let spoke = false;
 
+    // On their object, and with how it went, so one expression answers "did
+    // this run, which version, and did it take". One object, kept here: their
+    // engine replaces self.airgap with an object of its own when it boots, so
+    // refuse() carries this over to that one - see there.
+    const marker = { mode: 'reject', version: VERSION };
+
     // WHERE THEIR RECORD ACTUALLY LIVES. Their persister writes two places,
     // and the cookie is the conditional one:
     //
@@ -339,6 +345,7 @@ function consentRRTranscend() {
 
     const announce = (names, how) => {
         spoke = true;
+        marker.via = how;
         if ( typeof console !== 'object' ) { return; }
         if ( typeof console.info !== 'function' ) { return; }
         console.info(
@@ -352,6 +359,17 @@ function consentRRTranscend() {
 
     const refuse = airgap => {
         readied = true;
+        // Their engine boots into a new object - var Z = new dS, installed
+        // over self.airgap - and hands it to the queue it drains, so the
+        // marker put on their prelude's object is not on this one. Carried
+        // over here, while they drain and before they ask for their banner:
+        // otherwise a scriptlet that queued this, and the redirect that then
+        // answers that request for ui.js, both run - two refusals, two lines.
+        // Also before a tamper-resistant tenant freezes it, which comes later.
+        try {
+            if ( airgap.consentRR === undefined ) { airgap.consentRR = marker; }
+        } catch(ex) {
+        }
         let purposes = {};
         try {
             const consent = airgap.getConsent();
@@ -443,7 +461,7 @@ function consentRRTranscend() {
     // once, as it always did.
     const start = ( ) => {
         try {
-            w.airgap.consentRR = { mode: 'reject', version: VERSION };
+            w.airgap.consentRR = marker;
         } catch(ex) {
         }
         try {
