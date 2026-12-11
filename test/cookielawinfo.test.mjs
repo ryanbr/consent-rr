@@ -235,6 +235,8 @@ describe('cookielawinfo, their server-rendered bar', ( ) => {
     it('keeps the exact id, and never a class', async ( ) => {
         const w = win({ html: PAGE_3X });
         callIn(w, { notify_div_id: 'my.bar', showagain_div_id: '.footer' });
+        // Their cookielawinfo_remove_hash strips every leading #.
+        callIn(w, { notify_div_id: '##deep-bar', showagain_div_id: '' });
         await settle(40);
         const add = (id, className) => {
             const node = w.document.createElement('div');
@@ -244,12 +246,14 @@ describe('cookielawinfo, their server-rendered bar', ( ) => {
             return node;
         };
         const bar = add('my.bar');
+        const deep = add('deep-bar');
         const twice = add('my.bar');
         const lookalike = add('my', 'bar');
         const footer = add('', 'footer');
         const named = add('footer');
         await settle(200);
         assert.equal(bar.isConnected, false, 'their id, as printed');
+        assert.equal(deep.isConnected, false, 'every leading # stripped');
         assert.equal(twice.isConnected, false, 'printed twice, both');
         assert.equal(lookalike.isConnected, true, 'not #my.bar read as CSS');
         assert.equal(footer.isConnected, true, 'not a class');
@@ -313,7 +317,7 @@ describe('cookielawinfo, the console line and the list', ( ) => {
     });
 
     it('is pinned at the version the package names', ( ) => {
-        assert.equal(versions.cookielawinfo, '1.0.3');
+        assert.equal(versions.cookielawinfo, '1.0.4');
     });
 
     // One rule by path: every copy is served by the site itself, so there is

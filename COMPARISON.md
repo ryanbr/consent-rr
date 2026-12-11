@@ -288,7 +288,7 @@ uBlock Origin does the blocking.
 [consent-rr] cookieconsent-reject 1.0.2 store=cookie name=cc_cookie accepted=necessary type=necessary surface=necessary parked=1 freed=0 cleared=0 told=2 banner=none
 [consent-rr] cookieconsent-reject-unblock 1.0.2 store=cookie name=cc_cookie accepted=necessary type=necessary surface=all parked=1 freed=1 cleared=0 told=2 banner=none
 [consent-rr] cookieconsent-accept 1.0.2 store=cookie name=cc_cookie accepted=necessary,analytics type=all surface=all parked=1 freed=1 cleared=0 told=2 banner=none
-[consent-rr] cookielawinfo-reject 1.0.3 cookie=viewed_cookie_policy=no stored=yes was=absent removed=2 banner=none blocked=none sent=none
+[consent-rr] cookielawinfo-reject 1.0.4 cookie=viewed_cookie_policy=no stored=yes was=absent removed=2 banner=none blocked=none sent=none
 [consent-rr] webtoffee-reject 1.1.5 cookie=viewed_cookie_policy=no written=4 erased=0 categories=necessary,analytics surface=necessary removed=3 parked=1 freed=0 told=1 banner=none logged=none
 [consent-rr] webtoffee-reject-unblock 1.1.5 cookie=viewed_cookie_policy=no written=4 erased=0 categories=necessary,analytics surface=all removed=3 parked=1 freed=1 told=1 banner=none logged=none
 [consent-rr] webtoffee-wcc-reject 1.1.5 law=gdpr categories=necessary config=page cookie=written path=/ consentid=none erased=0 events=2 gpc=unset banner=none log=none

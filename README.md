@@ -3722,8 +3722,9 @@ that does nothing is worse than no tab.
 site's own `notify_div_id`, and the call that names it comes in a jQuery ready
 handler, after the document - so the watch, which knew only the default ids,
 left a renamed bar that a theme's AJAX page change put back. The ids their call
-names are now added to the watch - exactly as their PHP prints them, `#`
-stripped and nothing else, and looked up with `getElementById`, which answers
+names are now added to the watch - exactly as their PHP prints them, every
+leading `#` stripped (their `cookielawinfo_remove_hash` recurses, which 1.0.4
+follows) and nothing else, and looked up with `getElementById`, which answers
 from the document's id map where an `[id="..."]` selector would walk the whole
 page on every pass. The watch runs for the
 life of the page, so `my.bar` is that id and not `#my` with a class, and a value

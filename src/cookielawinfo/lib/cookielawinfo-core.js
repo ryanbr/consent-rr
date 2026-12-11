@@ -213,14 +213,21 @@ function consentRRCookieLawInfo() {
     //
     //   '<div id="' . cookielawinfo_remove_hash($the_options["notify_div_id"])
     //
-    // strips a # and nothing else, so the bar is always an id, never a class -
+    // strips every leading # and nothing else -
+    //
+    //   function cookielawinfo_remove_hash($str) {
+    //       if ($str{0} == "#") { $str = substr($str, 1, ...); }
+    //       else { return $str; }
+    //       return cookielawinfo_remove_hash($str);
+    //   }
+    //
+    // - so the bar is always an id, never a class -
     // a value starting with . names no bar, and as a selector would take
     // whatever the page has under that class, on every pass. And an id with
     // a . or a space in it is not the same id read as CSS.
     const learnt = [];
     const learn = given => {
-        let id = String(given || '').trim();
-        if ( id.charAt(0) === '#' ) { id = id.slice(1); }
+        const id = String(given || '').trim().replace(/^#+/, '');
         if ( id === '' || id.charAt(0) === '.' ) { return; }
         if ( DEFAULT_IDS.indexOf('#' + id) !== -1 ) { return; }
         if ( learnt.indexOf(id) !== -1 ) { return; }
