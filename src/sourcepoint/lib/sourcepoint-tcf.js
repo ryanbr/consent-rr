@@ -336,6 +336,11 @@ function consentRRSourcepointTcf(config, priorTcString) {
         } catch ( ex ) {
         }
     };
+    // Their custom commands that go to their service answer off a fetch,
+    // so never before the caller's next line.
+    const callLater = (callback, value, success) => {
+        Promise.resolve().then(( ) => { callSafely(callback, value, success); });
+    };
 
     const tcfApi = (command, version, callback, parameter) => {
         // No arguments hands back the queue, which is how their own chunk
@@ -376,13 +381,16 @@ function consentRRSourcepointTcf(config, priorTcString) {
             callSafely(callback, customVendorConsents(), true);
             break;
         case 'postCustomConsent':
+            callLater(callback, customVendorConsents(), true);
+            break;
+        // (null, true) once their reject-all is stored, as 4.42.0 answers.
         case 'postRejectAll':
-            callSafely(callback, customVendorConsents(), true);
+            callLater(callback, null, true);
             break;
         // Theirs fetches /vendor-list/vendor-purpose-mapping and calls back
         // (null, false) when that fails, which is this case exactly.
         case 'getVendorPurposeMapping':
-            callSafely(callback, null, false);
+            callLater(callback, null, false);
             break;
         default:
             callSafely(callback, null, false);
@@ -414,7 +422,6 @@ function consentRRSourcepointTcf(config, priorTcString) {
 
     /**************************************************************************/
 
-    let framed = false;
     let waitsLeft = 200;
 
     const addLocatorFrame = ( ) => {
@@ -437,7 +444,6 @@ function consentRRSourcepointTcf(config, priorTcString) {
             frame.style.display = 'none';
             frame.setAttribute('aria-hidden', 'true');
             parent.appendChild(frame);
-            framed = true;
         } catch ( ex ) {
         }
     };
@@ -491,11 +497,5 @@ function consentRRSourcepointTcf(config, priorTcString) {
         });
     }
 
-    return {
-        tcString,
-        gdprApplies,
-        vendorListVersion: VENDOR_LIST_VERSION,
-        language,
-        framed,
-    };
+    return { tcString };
 }

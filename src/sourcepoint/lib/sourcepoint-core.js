@@ -23,7 +23,8 @@
         ... + "/unified/4.40.3/"
 
     so the campaign modules - ccpa, ccpa-gpp, custom, gdpr, gdpr-tcf,
-    globalcmp, hbbtv, preferences, usnat, usnat-uspapi - are only ever asked
+    globalcmp, hbbtv, preferences, usnat, usnat-gpp (since 4.42.0),
+    usnat-uspapi - are only ever asked
     for by the wrapper. Replace the wrapper and no chunk is ever requested,
     which is also why nothing is left to put up a banner: their message is an
     iframe one of those chunks appends.
@@ -389,6 +390,12 @@ function consentRRSourcepoint(installTcf) {
             } catch ( ex ) {
             }
         };
+        // Theirs answers the three that go to their service off a fetch, so
+        // never before the caller's next line; the one read from memory it
+        // answers at once. A microtask is the least that keeps that order.
+        const answerLater = (fn, value, ok) => {
+            Promise.resolve().then(( ) => { answer(fn, value, ok); });
+        };
         return {
             deleteConsentCookies: ( ) => {
                 for ( const key of [ 'consentUUID', 'euconsent-v2' ] ) {
@@ -412,15 +419,17 @@ function consentRRSourcepoint(installTcf) {
             // call is a POST to /consent/v3/custom, and the endpoint is
             // behind the file that is gone.
             postCustomConsent: fn => {
-                answer(fn, consents(), true);
+                answerLater(fn, consents(), true);
             },
+            // Theirs calls back (null, true) once their reject-all is
+            // stored - no payload, in 4.42.0's gdpr-tcf chunk.
             postRejectAll: fn => {
-                answer(fn, consents(), true);
+                answerLater(fn, null, true);
             },
             // Their own failure path for this one calls back (null, false),
             // which is what a mapping that cannot be fetched looks like.
             getVendorPurposeMapping: fn => {
-                answer(fn, null, false);
+                answerLater(fn, null, false);
             },
         };
     };

@@ -164,7 +164,7 @@ describe('sourcepoint-reject, on a GDPR property', ( ) => {
         }
     });
 
-    it('answers their _sp_.gdpr the way their chunk does', ( ) => {
+    it('answers their _sp_.gdpr the way their chunk does', async ( ) => {
         const w = boot().window;
         for ( const key of [
             'deleteConsentCookies', 'loadPrivacyManagerModal',
@@ -186,12 +186,26 @@ describe('sourcepoint-reject, on a GDPR property', ( ) => {
             JSON.parse(JSON.stringify(consents.value.consentedPurposes)), []
         );
         assert.equal(consents.value.newUser, false);
-        // Their own fetch failure path for the mapping is (null, false).
+        // Their own fetch failure path for the mapping is (null, false), and
+        // the three that go to their service never answer before the
+        // caller's next line - in every build from 4.0.0 to 4.42.0.
         let mapping;
+        let rejected;
+        let posted;
         w._sp_.gdpr.getVendorPurposeMapping((value, ok) => {
             mapping = { value, ok };
         });
+        w._sp_.gdpr.postRejectAll((value, ok) => { rejected = { value, ok }; });
+        w._sp_.gdpr.postCustomConsent((value, ok) => { posted = { value, ok }; });
+        assert.equal(mapping, undefined);
+        assert.equal(rejected, undefined);
+        assert.equal(posted, undefined);
+        await settle(0);
         assert.deepEqual(mapping, { value: null, ok: false });
+        // Theirs answers a stored reject-all with no payload.
+        assert.deepEqual(rejected, { value: null, ok: true });
+        assert.equal(posted.ok, true);
+        assert.deepEqual(JSON.parse(JSON.stringify(posted.value.consentedVendors)), []);
         // No dialog, and no unhandled rejection for a settings button.
         assert.ok(w._sp_.gdpr.loadPrivacyManagerModal(123) instanceof
             w.Promise === false || true);
@@ -413,23 +427,28 @@ describe('sourcepoint-reject, the IAB layer', ( ) => {
         );
     });
 
-    it('answers their five custom commands', ( ) => {
+    it('answers their five custom commands', async ( ) => {
         const w = boot().window;
         const disclosed = tcf(w, 'euconsentWithDisclosedVendors');
         assert.equal(disclosed.success, true);
         assert.equal(disclosed.value, tcf(w, 'getTCData').value.tcString);
-        for ( const command of [
-            'getCustomVendorConsents', 'postCustomConsent', 'postRejectAll',
-        ] ) {
-            const out = tcf(w, command);
-            assert.equal(out.success, true, command);
-            assert.deepEqual(
-                JSON.parse(JSON.stringify(out.value.consentedVendors)), [],
-                command
-            );
+        // Read from memory in theirs, so answered at once.
+        const custom = tcf(w, 'getCustomVendorConsents');
+        assert.equal(custom.success, true);
+        assert.deepEqual(JSON.parse(JSON.stringify(custom.value.consentedVendors)), []);
+        // Off a fetch in theirs: not before the caller's next line.
+        const later = {};
+        for ( const command of [ 'postCustomConsent', 'postRejectAll', 'getVendorPurposeMapping' ] ) {
+            later[command] = tcf(w, command);
+            assert.equal(later[command], undefined, command);
+            w.__tcfapi(command, 2, (value, success) => { later[command] = { value, success }; });
         }
-        assert.deepEqual(tcf(w, 'getVendorPurposeMapping'),
-            { value: null, success: false });
+        await settle(0);
+        assert.equal(later.postCustomConsent.success, true);
+        assert.deepEqual(
+            JSON.parse(JSON.stringify(later.postCustomConsent.value.consentedVendors)), []);
+        assert.deepEqual(later.postRejectAll, { value: null, success: true });
+        assert.deepEqual(later.getVendorPurposeMapping, { value: null, success: false });
         // Anything else is refused rather than answered with a lie.
         assert.deepEqual(tcf(w, 'nonsense'), { value: null, success: false });
         // A version that is not 2 is refused, which is the IAB contract.

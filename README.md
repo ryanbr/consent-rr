@@ -4152,7 +4152,7 @@ window._sp_.config.baseEndpoint || "https://cdn.privacy-mgmt.com"
 ```
 
 `ccpa`, `ccpa-gpp`, `custom`, `gdpr`, `gdpr-tcf`, `globalcmp`, `hbbtv`,
-`preferences`, `usnat`, `usnat-uspapi`. Nothing else ever asks for them, so one
+`preferences`, `usnat`, `usnat-gpp` (since 4.42.0), `usnat-uspapi`. Nothing else ever asks for them, so one
 rule takes the message iframe, the privacy manager and the consent call with
 it - and there is no banner left to hide, because their banner is one of those
 iframes.
@@ -4237,7 +4237,14 @@ that grants nothing in any set it carries. Each of those was read out of that
 chunk. Their five custom commands answer too -
 `euconsentWithDisclosedVendors`, `getCustomVendorConsents`,
 `postCustomConsent`, `postRejectAll` and `getVendorPurposeMapping`, the last
-with `(null, false)`, which is their own failure path for it.
+with `(null, false)`, which is their own failure path for it. They answer as
+theirs does in every build read, 4.0.0, 4.20.0, 4.30.0, 4.40.3 and 4.42.0 -
+the same here and on `_sp_.gdpr`, which shares their module:
+`euconsentWithDisclosedVendors` and `getCustomVendorConsents` at once, as
+theirs reads them from memory, and the three that go to their service a
+microtask later, never before the caller's next line. `postRejectAll` answers
+`(null, true)`, no payload, as theirs does once it is stored; until 1.0.5 it
+answered the consents object, which no build of theirs ever has.
 
 **No legitimate interest is kept**, unlike the InMobi resource. That one could
 read a real refusal of theirs off a sampled `euconsent-v2` and keep what it

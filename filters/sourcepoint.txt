@@ -17,8 +17,8 @@
 !   window._sp_.config.baseEndpoint || "https://cdn.privacy-mgmt.com"
 !       + "/unified/4.40.3/"
 !
-! ccpa, ccpa-gpp, custom, gdpr, gdpr-tcf, globalcmp, hbbtv, preferences, usnat
-! and usnat-uspapi. Nothing else ever asks for them, so replacing the wrapper
+! ccpa, ccpa-gpp, custom, gdpr, gdpr-tcf, globalcmp, hbbtv, preferences, usnat,
+! usnat-gpp (since 4.42.0) and usnat-uspapi. Nothing else ever asks for them, so replacing the wrapper
 ! takes the message iframe, the privacy manager and the consent call with it -
 ! and there is no banner left to hide, because their banner is one of those
 ! iframes.
