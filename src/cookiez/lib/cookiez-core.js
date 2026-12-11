@@ -294,6 +294,44 @@ function consentRRCookiezInstall(mode) {
     const granted = value => (value ? 'granted' : 'denied');
 
     let told = 0;
+    // The WordPress Consent API's wp_set_consent comes from that plugin's own
+    // script, which it enqueues in the footer - so where this runs, in <head>,
+    // it is not there yet on the page this writes the record on. Their PHP
+    // answers every later page itself, from that record, and their bundle
+    // only ever calls it on a decision, after load. So where it is missing it
+    // is waited for: their PHP dispatches wp_consent_type_defined on the
+    // document right after that script, before anything enqueued after it,
+    // and load is the fallback. Not waiting mattered on an opt-out template,
+    // where the API answers wp_has_consent true until a deny is stored.
+    let toldWp = false;
+    const tellWp = decided => {
+        if ( typeof w.wp_set_consent !== 'function' ) { return false; }
+        toldWp = true;
+        for ( const name of Object.keys(WP) ) {
+            try {
+                w.wp_set_consent(WP[name], allow(decided[name]));
+                told += 1;
+            } catch ( ex ) {
+            }
+        }
+        return true;
+    };
+    const tellWpLater = decided => {
+        const late = ( ) => {
+            if ( toldWp || tellWp(decided) === false ) { return; }
+            if ( typeof console !== 'object' ) { return; }
+            if ( typeof console.info !== 'function' ) { return; }
+            console.info('[consent-rr] ' + NAME + ' ' + VERSION +
+                ' told=wp-consent-api late');
+        };
+        try {
+            doc.addEventListener('wp_consent_type_defined', late, { once: true });
+            if ( doc.readyState !== 'complete' ) {
+                w.addEventListener('load', late, { once: true });
+            }
+        } catch ( ex ) {
+        }
+    };
     const announce = decided => {
         const supportGcm = option('supportGcm', false) === true;
         const integrations = settings().integrations;
@@ -304,15 +342,7 @@ function consentRRCookiezInstall(mode) {
             typeof integrations === 'object' &&
             Boolean(integrations.delegateGcmToSiteKit);
         if ( supportGcm && wpActive ) {
-            try {
-                if ( typeof w.wp_set_consent === 'function' ) {
-                    for ( const name of Object.keys(WP) ) {
-                        w.wp_set_consent(WP[name], allow(decided[name]));
-                        told += 1;
-                    }
-                }
-            } catch ( ex ) {
-            }
+            if ( tellWp(decided) === false ) { tellWpLater(decided); }
         }
         if ( supportGcm && toSiteKit === false ) {
             try {

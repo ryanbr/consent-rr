@@ -148,8 +148,8 @@ the same fixture as its sibling.
 | `webtoffee-reject-unblock` | 23.8 KB | `CLI_ACCEPT_COOKIE_NAME`, `CLI_PREFERNCE_COOKIE`, `CLI_ACCEPT_COOKIE_EXPIRE`, `CLI_COOKIEBAR_AS_POPUP`, `CLI`, `CLI_Cookie` +1 more |
 | `webtoffee-wcc-reject` | 18.2 KB | `webtoffee`, `getWccConsent`, `revisitWccConsent` |
 | `webtoffee-wcc-reject-unblock` | 18.2 KB | `webtoffee`, `getWccConsent`, `revisitWccConsent` |
-| `cookiez-reject` | 11.7 KB | - |
-| `cookiez-reject-unblock` | 11.7 KB | - |
+| `cookiez-reject` | 12.4 KB | - |
+| `cookiez-reject-unblock` | 12.4 KB | - |
 | `cookieyes-reject` | 26.2 KB | `_ckyStore`, `_ckyGetFromStore`, `_ckySetInStore`, `_ckyGetCookieMap`, `_ckySetCookie`, `_ckyIsCategoryToBeBlocked` +19 more |
 | `cookieyes-reject-unblock` | 26.2 KB | `_ckyStore`, `_ckyGetFromStore`, `_ckySetInStore`, `_ckyGetCookieMap`, `_ckySetCookie`, `_ckyIsCategoryToBeBlocked` +19 more |
 | `cookieyes-wp-reject` | 18.2 KB | `cookieyes`, `getCkyConsent`, `revisitCkyConsent` |
@@ -293,8 +293,8 @@ uBlock Origin does the blocking.
 [consent-rr] webtoffee-reject-unblock 1.1.5 cookie=viewed_cookie_policy=no written=4 erased=0 categories=necessary,analytics surface=all removed=3 parked=1 freed=1 told=1 banner=none logged=none
 [consent-rr] webtoffee-wcc-reject 1.1.5 law=gdpr categories=necessary config=page cookie=written path=/ consentid=none erased=0 events=2 gpc=unset banner=none log=none
 [consent-rr] webtoffee-wcc-reject-unblock 1.1.5 law=gdpr categories=necessary+analytics+advertisement config=page cookie=written path=/ consentid=none erased=0 events=2 gpc=unset banner=none log=none
-[consent-rr] cookiez-reject 1.1.4 categories=necessary cookie=written hash=theirs consentid=none told=1 freed=0 gpc=unset banner=none log=none
-[consent-rr] cookiez-reject-unblock 1.1.4 categories=necessary cookie=written hash=theirs consentid=none told=1 freed=1 gpc=unset banner=none log=none
+[consent-rr] cookiez-reject 1.1.5 categories=necessary cookie=written hash=theirs consentid=none told=1 freed=0 gpc=unset banner=none log=none
+[consent-rr] cookiez-reject-unblock 1.1.5 categories=necessary cookie=written hash=theirs consentid=none told=1 freed=1 gpc=unset banner=none log=none
 [consent-rr] cookieyes-reject 1.3.4 categories=necessary cookie=written consentid=none freed=0 events=2 tags=2 tcf=refused euconsent=none gpc=unset banner=none log=none
 [consent-rr] cookieyes-reject-unblock 1.3.4 categories=necessary+functional+analytics+performance+advertisement+other cookie=written consentid=none freed=1 events=2 tags=2 tcf=refused euconsent=none gpc=unset banner=none log=none
 [consent-rr] cookieyes-wp-reject 1.3.4 law=gdpr categories=necessary config=page cookie=written path=/ consentid=none erased=0 events=1 gpc=unset banner=none log=none

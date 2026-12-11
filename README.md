@@ -3454,6 +3454,18 @@ not the category names (`analytics` becomes `statistics`, `advertising` becomes
 `window.gtag` directly rather than pushing to a data layer, and skips where a
 tenant delegates it to Site Kit.
 
+**When the Consent API is told** (1.1.5). Its `wp_set_consent` comes from that
+plugin's own script, which it puts in the footer, so on the page this writes
+the record on it is not there yet where this runs. Up to 1.1.4 it was then not
+told on that page at all - and on their opt-out template the API answers
+`wp_has_consent` true until a deny is stored, so a plugin asking it heard yes
+for one page. It is now told as soon as that script is in: their PHP
+dispatches `wp_consent_type_defined` right after it, before anything enqueued
+after it, with `load` as the fallback, and the console says
+`told=wp-consent-api late`. From the next page on, their PHP prints the denials
+itself, from the record. Google consent mode needs no such wait: their PHP
+defines `gtag` and prints its default at the top of `<head>`.
+
 **There is no page-facing API to reproduce**, which is worth saying plainly
 because the temptation is to invent one. Their bundle dispatches no
 `CustomEvent` and no DOM event of any kind, and the one global it sets -

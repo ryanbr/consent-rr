@@ -243,6 +243,46 @@ describe('cookiez-reject', ( ) => {
         ]);
     });
 
+    // Their footer: the API's script, then their PHP's inline line after it.
+    const API_ARRIVES = 'window.wp_set_consent = function(c, v) {' +
+        ' window.__wp.push(c + "=" + v); };' +
+        'document.dispatchEvent(new CustomEvent("wp_consent_type_defined"));';
+
+    it('tells the WordPress consent api once its footer script is in', ( ) => {
+        let out;
+        const w = boot(reject, { before: w_ => {
+            out = lines(w_);
+            delete w_.wp_set_consent;
+        } });
+        assert.deepEqual([ ...w.__wp ], [], 'not there yet');
+        w.eval(API_ARRIVES);
+        assert.deepEqual([ ...w.__wp ], [
+            'functional=deny', 'statistics=deny', 'marketing=deny',
+        ]);
+        assert.ok(out.some(line => line.endsWith(' told=wp-consent-api late')));
+    });
+
+    it('falls back to load, and tells it once', async ( ) => {
+        const w = boot(reject, { before: w_ => { delete w_.wp_set_consent; } });
+        w.eval('window.wp_set_consent = function(c, v) {' +
+            ' window.__wp.push(c + "=" + v); };');
+        await settle(80);
+        const DENIED = [ 'functional=deny', 'statistics=deny', 'marketing=deny' ];
+        assert.deepEqual([ ...w.__wp ], DENIED, 'on load');
+        w.eval('document.dispatchEvent(new CustomEvent("wp_consent_type_defined"));');
+        assert.deepEqual([ ...w.__wp ], DENIED, 'and not again');
+    });
+
+    it('waits for nothing where that integration is off', ( ) => {
+        const w = boot(reject, {
+            settings: 'window.cookiezBannerSettings = { cookiesHash: "h",' +
+                ' settings: { supportGcm: true }, integrations: {} };',
+            before: w_ => { delete w_.wp_set_consent; },
+        });
+        w.eval(API_ARRIVES);
+        assert.deepEqual([ ...w.__wp ], []);
+    });
+
     it('updates Google consent mode through gtag, as theirs does', ( ) => {
         // Theirs calls window.gtag directly rather than pushing a data layer.
         const w = boot(reject);
