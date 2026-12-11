@@ -272,7 +272,7 @@ function consentRROneTrust(mode, installTcf, installGpp, named) {
     // banner. intType 1 is the SDK's "Banner - Allow All", 2 its
     // "Banner - Reject All". An existing consentId is kept so that a site does
     // not see a new visitor on every page load.
-    const writeConsentCookies = ( ) => {
+    const writeDecision = ( ) => {
         const previous = new URLSearchParams(readCookie('OptanonConsent'));
         const consented = new Set(consentedIds());
         const groups = [];
@@ -284,7 +284,7 @@ function consentRROneTrust(mode, installTcf, installGpp, named) {
         const params = new URLSearchParams();
         params.set('isGpcEnabled', accept ? '0' : gpc);
         params.set('datestamp', now.toString());
-        params.set('version', previous.get('version') || '202501.1.0');
+        params.set('version', previous.get('version') || '202612.1.0');
         params.set('browserGpcFlag', gpc);
         params.set('isIABGlobal', 'false');
         params.set('hosts', '');
@@ -305,6 +305,19 @@ function consentRROneTrust(mode, installTcf, installGpp, named) {
         // SDK does not, so put them back.
         writeCookie('OptanonConsent', params.toString()
             .replace(/%28/g, '(').replace(/%29/g, ')'));
+        return now;
+    };
+
+    // How many groups the stored decision names. Their SDK writes every group
+    // the tenant has; this learns a site's own ids (C0007, SPD_BG...) only as
+    // the page shows them, so the record is written again whenever that list
+    // grows - otherwise the globals would carry a group the cookie does not,
+    // and a server reading the cookie would answer differently from the page.
+    let recordedGroups = 0;
+
+    const writeConsentCookies = ( ) => {
+        const now = writeDecision();
+        recordedGroups = groupIds.size;
         writeCookie('OptanonAlertBoxClosed', now.toISOString());
         // Google's Additional Consent string: version, the consented ids, then
         // the disclosed ones. Both lists are empty here - a refusal consents to
@@ -472,11 +485,25 @@ function consentRROneTrust(mode, installTcf, installGpp, named) {
     // consent state, so every scan is fenced off and whatever this one missed is
     // picked up by the next.
     const safeScan = root => {
+        let active;
         try {
-            return scan(root);
+            active = scan(root);
+        } catch(ex) {
+            active = setGlobals();
+        }
+        recordNewGroups();
+        return active;
+    };
+
+    // Only once the first record is down, and only OptanonConsent: when the
+    // banner was closed does not change because a group turned up.
+    const recordNewGroups = ( ) => {
+        if ( recordedGroups === 0 || groupIds.size === recordedGroups ) { return; }
+        recordedGroups = groupIds.size;
+        try {
+            writeDecision();
         } catch(ex) {
         }
-        return setGlobals();
     };
 
     // Gated tags and the banner markup arrive as the document is parsed, and

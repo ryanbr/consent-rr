@@ -485,6 +485,14 @@ reproduced.
   writes, including `interactionCount=1` and `intType` (`1` is its
   "Banner - Allow All", `2` its "Banner - Reject All"). An existing `consentId`
   is reused so a site does not see a brand new visitor on every page load.
+  Their SDK names every group the tenant has; this learns a site's own ids
+  (`C0007`, `SPD_BG`...) only as the page shows them, so `OptanonConsent` is
+  written again whenever that list grows - in the same `consentId`, with
+  `OptanonAlertBoxClosed` left as it was - and a server reading the cookie
+  answers as the page's globals do. Until onetrust 1.6.0 and zdconsent 1.0.10
+  it named only the groups known at install, so under accept a later group was
+  missing from the cookie while the page was told it was consented. A first
+  record is stamped with their current SDK version, `202612.1.0`.
 - `dataLayer` seeded or pushed with the SDK's own `OneTrustLoaded` /
   `OptanonLoaded` events, plus the `OneTrustGroupsUpdated` entry the banner half
   adds once consent is announced, so GTM triggers still fire. A site's own

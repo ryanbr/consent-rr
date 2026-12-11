@@ -579,6 +579,95 @@ describe('page integration', ( ) => {
 
 /******************************************************************************/
 
+// Their SDK writes every group the tenant has; this learns a site's own ids
+// as the page shows them, so the record is written again as the list grows.
+// The resource inline in <head>, as a redirect lands, and the gated tags in
+// the body after it.
+describe('the record keeps up with the groups the page shows', ( ) => {
+    const URL = 'https://www.example.com/';
+    const page = resource => '<!doctype html><html><head><script>' + resource +
+        '</script></head><body>' +
+        '<script type="text/plain" class="optanon-category-C0007">window.__ran7 = 1;</script>' +
+        '<div class="optanon-category-C0009"></div></body></html>';
+    const open = async (resource, extraBody) => {
+        const dom = new JSDOM(page(resource), { url: URL, runScripts: 'dangerously',
+            virtualConsole: new VirtualConsole() });
+        await new Promise(resolve => dom.window.addEventListener('load', resolve));
+        await settle(150);
+        return dom.window;
+    };
+    const groupsOf = w => (consentParams(w).get('groups') || '').split(',');
+
+    it('names a group found later, refused, under reject', async ( ) => {
+        const w = await open(reject);
+        assert.ok(groupsOf(w).includes('C0007:0'), groupsOf(w).join());
+        assert.ok(groupsOf(w).includes('C0009:0'), groupsOf(w).join());
+        assert.equal(w.__ran7, undefined);
+        w.close();
+    });
+
+    it('names it consented under accept, as the page is told', async ( ) => {
+        const w = await open(accept);
+        assert.ok(groupsOf(w).includes('C0007:1'), groupsOf(w).join());
+        assert.ok(groupsOf(w).includes('C0009:1'), groupsOf(w).join());
+        assert.ok(String(w.OptanonActiveGroups).includes(',C0007,'));
+        w.close();
+    });
+
+    it('keeps the visitor and when the banner closed', async ( ) => {
+        const dom = new JSDOM('<!doctype html><html><head><script>window.__seen = [];' +
+            ' var d = Object.getOwnPropertyDescriptor(Document.prototype, "cookie");' +
+            ' Object.defineProperty(document, "cookie", { configurable: true,' +
+            '  get: function() { return d.get.call(document); },' +
+            '  set: function(v) { __seen.push(v); d.set.call(document, v); } });' +
+            '</script><script>' + reject + '</script></head><body>' +
+            '<div class="optanon-category-C0007"></div></body></html>',
+            { url: URL, runScripts: 'dangerously', virtualConsole: new VirtualConsole() });
+        await new Promise(resolve => dom.window.addEventListener('load', resolve));
+        await settle(150);
+        const seen = Array.from(dom.window.__seen).filter(v => / domain=/.test(v));
+        const consents = seen.filter(v => v.startsWith('OptanonConsent='));
+        const closed = seen.filter(v => v.startsWith('OptanonAlertBoxClosed='));
+        assert.equal(consents.length, 2, consents.join('\n'));
+        assert.equal(closed.length, 1);
+        const id = v => new URLSearchParams(decodeURIComponent(v.split(';')[0].slice(15))).get('consentId');
+        assert.equal(id(consents[0]), id(consents[1]));
+        dom.window.close();
+    });
+
+    it('writes it once where the page shows no group it did not know', async ( ) => {
+        const dom = new JSDOM('<!doctype html><html><head><script>window.__n = 0;' +
+            ' var d = Object.getOwnPropertyDescriptor(Document.prototype, "cookie");' +
+            ' Object.defineProperty(document, "cookie", { configurable: true,' +
+            '  get: function() { return d.get.call(document); },' +
+            '  set: function(v) { if (/^OptanonConsent=[^;]/.test(v)) { __n++; }' +
+            '  d.set.call(document, v); } });' +
+            '</script><script>' + reject + '</script></head><body>' +
+            '<div class="optanon-category-C0004"></div></body></html>',
+            { url: URL, runScripts: 'dangerously', virtualConsole: new VirtualConsole() });
+        await new Promise(resolve => dom.window.addEventListener('load', resolve));
+        await settle(150);
+        assert.equal(dom.window.__n, 1);
+        dom.window.close();
+    });
+
+    it('catches a group an app adds after load', async ( ) => {
+        const w = await open(reject);
+        const div = w.document.createElement('div');
+        div.className = 'optanon-category-C0011';
+        w.document.body.appendChild(div);
+        await settle(200);
+        assert.ok(groupsOf(w).includes('C0011:0'), groupsOf(w).join());
+        w.close();
+    });
+
+    it('stamps a first record with their current SDK version', async ( ) => {
+        const w = await open(reject);
+        assert.equal(consentParams(w).get('version'), '202612.1.0');
+        w.close();
+    });
+});
+
 describe('filters', ( ) => {
     const shipped = async ( ) => new Set(
         Array.from((await loadResources()).keys())
