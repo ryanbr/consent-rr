@@ -3683,8 +3683,10 @@ here; nothing of `_ckyStore`, `cookieyes-consent` or `data-cookieyes` exists in
 this one.
 
 Every copy is served by the site itself, so one rule by path covers all of them.
-Four versions were read - 1.5.4, 1.6.3, 3.3.2 and 4.1.10, the last two
-byte-identical - and this is the whole plugin: two globals, one cookie, no
+The file shipped in plugin 1.0.1 to 1.6.5 - 1.6.6 replaced it with
+`public/js/cookie-law-info-public-1.6.6.js` - and all nine distinct copies in
+the wordpress.org repository were read, and four live ones. This is the whole
+plugin: two globals, one cookie, no
 script blocking, no categories, no API. It is the smallest resource in the repo.
 
 **Their record** is one cookie, and their own constants:
@@ -3696,15 +3698,15 @@ document.cookie = name+"="+value+expires+"; path=/";
 ```
 
 `'yes'` from their accept, `'no'` from their decline - which only 1.5.4 and
-1.6.3 write, the later file having no decline path at all. `'no'` is what goes
+later write, the earlier files having no decline path at all. `'no'` is what goes
 in, and a stored `'yes'` is overwritten. Their banner shows on that cookie being
 *absent* rather than on its value.
 
 ### Their banner is not always theirs to insert
 
-This is the thing to know about this plugin. 3.3.2 and 4.1.10 prepend the markup
+This is the thing to know about this plugin. 1.0.1 to 1.4 prepend the markup
 themselves (`jQuery('body').prepend(html)`), so replacing the file leaves nothing
-in the document. **1.5.4 and 1.6.3 have no prepend at all** - their markup is
+in the document. **1.5 to 1.6.5 have no prepend at all** - their markup is
 printed into the page by PHP and the script only wires and positions it. A live
 1.6.3 page carries `#cookie-law-info-bar` and `#cookie-law-info-again`, and
 their own `cli-style.css` gives the bar `position:absolute; z-index:9999` with
@@ -3715,6 +3717,15 @@ Both of theirs are taken out, by the ids their own settings name
 (`notify_div_id`, `showagain_div_id`) and by their defaults where the page never
 calls in. Removed rather than hidden: with no banner to reopen, a show-again tab
 that does nothing is worse than no tab.
+
+**The `?ver=` on their URL is not always their version.** Up to 1.5 the plugin
+enqueues the file with no version, so WordPress appends its own: live copies at
+`?ver=3.3.2` and `?ver=4.1.10` are WordPress core versions on sites running a
+plugin from 1.0.1 to 1.4 (both prepend, and are byte-identical). From 1.5.3 it
+passes its own, so `?ver=1.5.4` and `?ver=1.6.3` are the plugin's. 1.0.1 also
+takes `cli_show_cookiebar(html, json_payload)` as two arguments; the resource
+then finds no settings object and sweeps the default ids, which is all there is
+on a page whose plugin prepends.
 
 ### It cannot be blocked instead
 

@@ -16,9 +16,10 @@
     same company's work and has its own family here. Nothing of _ckyStore,
     cookieyes-consent or data-cookieyes exists in this one.
 
-    THE SMALLEST CMP IN THIS REPO. Four versions were read - 1.5.4, 1.6.3,
-    3.3.2 and 4.1.10, the last two byte-identical to each other - and all of
-    them are one file with two globals and one cookie:
+    THE SMALLEST CMP IN THIS REPO. The file shipped in plugin 1.0.1 to
+    1.6.5 and was gone from 1.6.6; all nine distinct copies in the
+    wordpress.org repository were read, and four live ones. Every one is a
+    file with two globals and one cookie:
 
         function cli_show_cookiebar(p)      the banner, taking
                                             {html, settings} from the page
@@ -40,8 +41,8 @@
         document.cookie = name+"="+value+expires+"; path=/";
 
     with 'yes' from their accept and 'no' from their decline - which only
-    1.5.4 and 1.6.3 write, the later file having no decline path at all. 'no'
-    is what goes in here, because it is their own value for this answer.
+    1.5.4 and later write, the earlier files having no decline path at all.
+    'no' is what goes in here, because it is their own value for this answer.
 
     Their banner shows on the absence of that cookie rather than on its
     value:
@@ -52,13 +53,13 @@
     this was installed is overwritten.
 
     THEIR BANNER IS NOT ALWAYS THEIRS TO INSERT, which is the one thing a
-    no-op gets wrong. 3.3.2 and 4.1.10 prepend the markup themselves -
+    no-op gets wrong. 1.0.1 to 1.4 prepend the markup themselves -
 
         jQuery('body').prepend(html);
 
-    - so replacing the file leaves nothing in the document. 1.5.4 and 1.6.3
-    have no prepend at all, no mention of body: their markup is printed into
-    the page by PHP and the script only wires and positions it. Measured on a
+    - so replacing the file leaves nothing in the document. 1.5 to 1.6.5 have
+    no prepend at all, no mention of body: their markup is printed into the
+    page by PHP and the script only wires and positions it. Measured on a
     live 1.6.3 site, the page carries
 
         <div id="cookie-law-info-bar">...</div>
@@ -72,7 +73,19 @@
     Both of theirs go, by the ids their own settings name - notify_div_id and
     showagain_div_id - and by their defaults where the page never calls in.
 
-    WHAT THIS FILE DOES NOT DO, in any of the four versions: block or park a
+    THE ?ver= ON THEIR URL IS NOT ALWAYS THEIR VERSION. Up to 1.5 the
+    plugin enqueues the file with no version, so WordPress appends its own:
+    the live ?ver=3.3.2 and ?ver=4.1.10 copies are WordPress core versions,
+    on sites running a plugin from 1.0.1 to 1.4 - the two prepend, and are
+    byte-identical to each other. From 1.5.3 it passes its own $version, so
+    ?ver=1.5.4 and ?ver=1.6.3 are the plugin's.
+
+    1.0.1 ALSO TAKES ITS ARGUMENTS APART, cli_show_cookiebar(html,
+    json_payload), and eval()s the settings; from 1.2 it is the one object
+    above. Given two, this finds no settings object and sweeps the default
+    ids - and 1.0.1 prepends, so there is nothing else in the page to take.
+
+    WHAT THIS FILE DOES NOT DO, in any version: block or park a
     single script, name a category, or offer an api. There is nothing to
     un-block and nothing to accept, which is why this family is one resource.
 
@@ -185,8 +198,8 @@ function consentRRCookieLawInfo() {
         return 0;
     };
 
-    // Their banner. On 3.3.2 and 4.1.10 the markup arrives here and theirs
-    // prepends it, so not prepending is the whole job; on 1.5.4 and 1.6.3 it
+    // Their banner. On 1.0.1 to 1.4 the markup arrives here and theirs
+    // prepends it, so not prepending is the whole job; on 1.5 to 1.6.5 it
     // is already in the page, so the ids their settings name are taken out.
     let called = 0;
     const showCookieBar = function(given) {

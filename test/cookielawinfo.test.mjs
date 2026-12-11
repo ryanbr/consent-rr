@@ -6,15 +6,16 @@
 
     The legacy Cookie Law Info plugin for WordPress.
 
-    Four versions were read for this - 1.5.4, 1.6.3, 3.3.2 and 4.1.10, the
-    last two byte-identical - and the one that matters most is the split
-    between them: 3.x and 4.x prepend their banner markup themselves, 1.x does
-    not prepend anything at all and has its markup printed into the page by
-    PHP. A live 1.6.3 page carries #cookie-law-info-bar and
-    #cookie-law-info-again, and their own cli-style.css gives the bar
-    position:absolute and z-index:9999 with no display:none - so their script
-    is what hides it, and a stub that only wrote the cookie would leave a dead
-    cookie bar on screen. That is what these tests are mostly about.
+    The file shipped in plugin 1.0.1 to 1.6.5, and the one thing that matters
+    most is the split in it: 1.0.1 to 1.4 prepend their banner markup
+    themselves, 1.5 to 1.6.5 do not prepend anything at all and have their
+    markup printed into the page by PHP. (Live copies at ?ver=3.3.2 and
+    ?ver=4.1.10 are the first kind: that ?ver= is WordPress's own, appended
+    where the plugin gave none, up to 1.5.) A live 1.6.3 page carries
+    #cookie-law-info-bar and #cookie-law-info-again, and their own
+    cli-style.css gives the bar position:absolute and z-index:9999 with no
+    display:none - so their script is what hides it, and a stub that only
+    wrote the cookie would leave a dead cookie bar on screen. That is what these tests are mostly about.
 
 */
 

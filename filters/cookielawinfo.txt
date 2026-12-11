@@ -16,8 +16,10 @@
 ! this one.
 !
 ! Every copy is served by the site itself, so there is no host to name - one
-! rule by path. Four live examples, all the same asset at different plugin
-! versions, and the last two byte-identical to each other:
+! rule by path. Four live examples. The first two ?ver= are the plugin's own;
+! the last two are WordPress core versions, which WordPress appends where a
+! plugin up to 1.5 gave none - those sites run 1.0.1 to 1.4, and their files
+! are byte-identical to each other:
 !
 !   www.adamoads.com/wp-content/plugins/cookie-law-info/js/cookielawinfo.js?ver=1.6.3
 !   www.wowaura.com/es/wp-content/plugins/cookie-law-info/js/cookielawinfo.js?ver=1.5.4
@@ -43,11 +45,11 @@
 
 ! -----------------------------------------------------------------------------
 ! THEIR BANNER IS NOT ALWAYS THEIRS TO INSERT, which is the thing to know about
-! this plugin. 3.3.2 and 4.1.10 prepend the markup themselves -
+! this plugin. 1.0.1 to 1.4 prepend the markup themselves -
 !
 !   jQuery('body').prepend(html);
 !
-! so replacing the file leaves nothing in the document. 1.5.4 and 1.6.3 have no
+! so replacing the file leaves nothing in the document. 1.5 to 1.6.5 have no
 ! prepend at all, and no mention of body: their markup is printed into the page
 ! by PHP, and the script only wires and positions it. A live 1.6.3 page carries
 !
@@ -72,7 +74,7 @@
 !   document.cookie = name+"="+value+expires+"; path=/";
 !
 ! with 'yes' from their accept and 'no' from their decline - which only 1.5.4
-! and 1.6.3 write, the later file having no decline path at all. 'no' is what
+! and later write, the earlier files having no decline path at all. 'no' is what
 ! goes in, because it is their own value for this answer, and a stored 'yes'
 ! from before this was installed is overwritten. Their banner shows on that
 ! cookie being absent rather than on its value.
