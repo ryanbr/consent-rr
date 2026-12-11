@@ -6,7 +6,7 @@
 
     iubenda's Cookie Solution. Everything asserted here was read out of the
     two files this family replaces - cdn.iubenda.com/cs/iubenda_cs.js and the
-    450KB cookie_solution/iubenda_cs/1.108.0/core-en.js it fetches - and the
+    450KB cookie_solution/iubenda_cs/1.111.1/core-en.js it fetches - and the
     TC strings are decoded with the IAB's own library rather than compared
     against themselves.
 
@@ -102,7 +102,7 @@ describe('iubenda-reject', ( ) => {
         const stored = record(w);
         assert.equal(typeof stored.timestamp, 'string');
         assert.match(stored.timestamp, /^\d{4}-\d{2}-\d{2}T/);
-        assert.equal(stored.version, '1.108.0');
+        assert.equal(stored.version, '1.111.1');
         // Purpose 1 is true in every mode: their own storeConsent forces it.
         assert.deepEqual(
             JSON.parse(JSON.stringify(stored.purposes)),
@@ -266,6 +266,20 @@ describe('iubenda-reject', ( ) => {
         assert.equal(w._iub.csReady, true);
     });
 
+    // Their activator sets both flags, then calls onActivationDone.
+    it('marks activation done before onActivationDone, as theirs does', async ( ) => {
+        const w = win(reject, {
+            config: CONFIG.replace('gdprApplies: true', 'gdprApplies: true,' +
+                ' callback: { onActivationDone: ( ) => window.__cb.push(' +
+                'String(window._iub.csActivationDone) + "/" +' +
+                ' String(window._iub.csActivationInProgress)) }'),
+        });
+        assert.equal(w._iub.csActivationDone, undefined, 'not before their time');
+        await settle(40);
+        assert.deepEqual(w.__cb, [ 'true/false' ]);
+        assert.equal(w._iub.csActivationDone, true);
+    });
+
     // Their fireCallback prefers onConsentRead where a page defined one.
     it('prefers their onConsentRead over onConsentRejected', async ( ) => {
         const w = win(reject, {
@@ -396,8 +410,8 @@ describe('iubenda-reject', ( ) => {
         const w = win(reject);
         assert.equal(w._iub.csConfigLegacy, false);
         assert.equal(w._iub.GVL2, 224);
-        assert.equal(w._iub.GVL3, 179);
-        assert.equal(w._iub.vendorsCountGVL3, 1223);
+        assert.equal(w._iub.GVL3, 188);
+        assert.equal(w._iub.vendorsCountGVL3, 1247);
         assert.equal(typeof w._iub.invTcfC, 'number');
     });
 
@@ -437,7 +451,7 @@ describe('iubenda, the IAB layer', ( ) => {
         const tc = decode(w);
         assert.equal(tc.cmpId, 123);
         assert.equal(tc.policyVersion, 5);
-        assert.equal(tc.vendorListVersion, 179);
+        assert.equal(tc.vendorListVersion, 188);
         assert.equal(tc.isServiceSpecific, true);
         assert.equal(tc.publisherCountryCode, 'AA');
         assert.equal(tc.consentLanguage, 'IT', 'the document language');
@@ -483,7 +497,7 @@ describe('iubenda, the IAB layer', ( ) => {
         assert.equal(seen.ping.cmpId, 123);
         assert.equal(seen.ping.gdprApplies, true);
         assert.equal(seen.ping.cmpStatus, 'loaded');
-        assert.equal(seen.ping.gvlVersion, 179);
+        assert.equal(seen.ping.gvlVersion, 188);
         w.__tcfapi('getTCData', 2, data => { seen.data = data; });
         assert.equal(seen.data.addtlConsent, '2~~dv');
         assert.equal(seen.data.eventStatus, 'tcloaded');
@@ -737,9 +751,13 @@ describe('iubenda-accept', ( ) => {
             );
         }
         assert.equal(tc.specialFeatureOptins.has(1), true);
-        // Their loader's own _iub.vendorsCountGVL3.
-        assert.equal(tc.vendorConsents.has(1223), true);
-        assert.equal(tc.vendorConsents.has(1224), false);
+        // Every id in list 188, up to its highest - 1679, well past the
+        // 1247 their vendorsCountGVL3 counts.
+        for ( const id of [ 1, 755, 1223, 1224, 1247, 1248, 1654, 1679 ] ) {
+            assert.equal(tc.vendorConsents.has(id), true, 'vendor ' + id);
+        }
+        assert.equal(tc.vendorConsents.has(1680), false);
+        assert.equal(tc.vendorListVersion, 188);
         // A granting additional-consent string is not invented.
         let data;
         w.__tcfapi('getTCData', 2, value => { data = value; });
@@ -841,7 +859,7 @@ describe('iubenda, before their configuration exists', ( ) => {
         assert.equal(w._iub.cs, undefined, 'and no api answering for a tenant');
         // What their own loader sets before fetching anything is still set,
         // because an integration reads those while it waits.
-        assert.equal(w._iub.GVL3, 179);
+        assert.equal(w._iub.GVL3, 188);
         assert.equal(w._iub.csConfigLegacy, false);
     });
 
@@ -1046,7 +1064,7 @@ describe('iubenda, the console line and the lists', ( ) => {
     });
 
     it('is pinned at the version the package names', ( ) => {
-        assert.equal(versions.iubenda, '1.0.7');
+        assert.equal(versions.iubenda, '1.0.8');
     });
 
     it('names their loader and both of their cores', ( ) => {

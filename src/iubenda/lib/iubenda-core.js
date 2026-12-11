@@ -11,7 +11,7 @@
     _iub.csConfiguration, install window._cmp.pubSub, set a handful of _iub
     fields and fetch the real thing:
 
-        "https://cdn.iubenda.com/cookie_solution/iubenda_cs/1.108.0/core-"
+        "https://cdn.iubenda.com/cookie_solution/iubenda_cs/1.111.1/core-"
             + o.lang + ".js"
 
     which is 450KB. Replacing the loader means neither arrives, so everything
@@ -127,8 +127,8 @@ function consentRRIubenda(mode, installTcf) {
         iub.csConfigLegacy = false;
         iub.invTcfC = Date.now() - 31104e6;
         iub.GVL2 = iub.GVL2 || 224;
-        iub.GVL3 = iub.GVL3 || 179;
-        iub.vendorsCountGVL3 = iub.vendorsCountGVL3 || 1223;
+        iub.GVL3 = iub.GVL3 || 188;
+        iub.vendorsCountGVL3 = iub.vendorsCountGVL3 || 1247;
     } catch ( ex ) {
     }
 
@@ -206,7 +206,7 @@ function consentRRIubendaInstall(mode, installTcf) {
     // The bundle version their loader names in the url it fetches. Nothing
     // reads it back - their own invalidation works off invalidateConsentBefore
     // timestamps - but their record carries it, so this one does too.
-    const BUNDLE_VERSION = '1.108.0';
+    const BUNDLE_VERSION = '1.111.1';
 
     const accept = mode === 'accept';
     const unblockAll = mode === 'reject-unblock';
@@ -1022,6 +1022,15 @@ function consentRRIubendaInstall(mode, installTcf) {
                 fire('onConsentRejected');
             }
             fireExpressed(expressed());
+        }
+        // Their activator ends the same way for a stored decision, the flags
+        // first and the callback after:
+        //   _iub.csActivationInProgress = !1, _iub.csActivationDone = !0,
+        //   n.emit("activation-done"), ..., i && i()
+        try {
+            iub.csActivationInProgress = false;
+            iub.csActivationDone = true;
+        } catch ( ex ) {
         }
         fire('onActivationDone');
         // Said here rather than at the top: told and fired are only final

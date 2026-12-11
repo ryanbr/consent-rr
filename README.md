@@ -3361,7 +3361,7 @@ real extension registers first, it wins and this resource does nothing.
 fields and fetches the real thing -
 
 ```js
-"https://cdn.iubenda.com/cookie_solution/iubenda_cs/1.108.0/core-" + o.lang + ".js"
+"https://cdn.iubenda.com/cookie_solution/iubenda_cs/1.111.1/core-" + o.lang + ".js"
 ```
 
 — 450KB of it. Replace the loader and neither arrives.
@@ -3373,7 +3373,7 @@ encodes a value that looks like JSON for a cookie and leaves it decoded for
 `localStorage`.
 
 ```json
-{"timestamp":"2026-10-06T00:00:00.000Z","version":"1.108.0",
+{"timestamp":"2026-10-06T00:00:00.000Z","version":"1.111.1",
  "purposes":{"1":true,"2":false,"3":false,"4":false,"5":false}}
 ```
 
@@ -3430,8 +3430,11 @@ marker comes off the freed node.
 Theirs is often run as a wall, and a wall answers to the record rather than to
 the tags - freeing the parked scripts does not take it down. `iubenda-accept.js`
 is the one for that case: every purpose true in their record, consent mode told
-granted, and the IAB string consenting to their own vendor count, 1223, which
-their loader states as `_iub.vendorsCountGVL3`. It consents on your behalf;
+granted, and the IAB string consenting to every vendor id in the list their
+loader names (`_iub.GVL3`, 188): 1 to 1679, its highest. Their
+`_iub.vendorsCountGVL3`, 1247, counts the vendors rather than bounding their
+ids; until iubenda 1.0.8 it was taken for the ceiling, and list 179's 1223
+left every vendor from 1224 up without consent. It consents on your behalf;
 `iubenda-reject.js` is the default everywhere else.
 
 ### The IAB layer

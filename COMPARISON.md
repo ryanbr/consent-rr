@@ -137,9 +137,9 @@ the same fixture as its sibling.
 | `consentmanager-reject-unblock` | 28.7 KB | `cmpmngr`, `__cmp`, `__uspapi`, `__tcfapi`, `wp_consent_type` |
 | `ampconsent-reject` | 18.6 KB | `AMP` |
 | `ampconsent-reject-unblock` | 18.6 KB | `AMP` |
-| `iubenda-reject` | 42.2 KB | `__tcfapi`, `_cmp` |
-| `iubenda-reject-unblock` | 42.3 KB | `__tcfapi`, `_cmp` |
-| `iubenda-accept` | 42.2 KB | `__tcfapi`, `_cmp` |
+| `iubenda-reject` | 42.4 KB | `__tcfapi`, `_cmp` |
+| `iubenda-reject-unblock` | 42.4 KB | `__tcfapi`, `_cmp` |
+| `iubenda-accept` | 42.4 KB | `__tcfapi`, `_cmp` |
 | `cookieconsent-reject` | 26.7 KB | `CookieConsent`, `_ccRun` |
 | `cookieconsent-reject-unblock` | 26.7 KB | `CookieConsent`, `_ccRun` |
 | `cookieconsent-accept` | 26.7 KB | `CookieConsent`, `_ccRun` |
@@ -282,9 +282,9 @@ uBlock Origin does the blocking.
 [consent-rr] zdconsent-accept/onetrust 1.0.10 groups=,C0001,C0002,C0003,C0004,C0005,V2STACK42, tcf=granted gpp=granted
 [consent-rr] consentmanager-reject 1.1.5 purposes=none vendors=none api=__cmp+__uspapi tcf=refused freed=0 events=5 told=waiting banner=none crossdomain=none tracking=none
 [consent-rr] consentmanager-reject-unblock 1.1.5 purposes=none vendors=none api=__cmp+__uspapi tcf=refused freed=1 events=5 told=waiting banner=none crossdomain=none tracking=none
-[consent-rr] iubenda-reject 1.0.7 cookie=_iub_cs-7654321 stored=cookie mode=per-purpose accepted=necessary surface=denied tcf=refused told=2 banner=none sent=none
-[consent-rr] iubenda-reject-unblock 1.0.7 cookie=_iub_cs-7654321 stored=cookie mode=per-purpose accepted=necessary surface=granted tcf=refused told=2 banner=none sent=none
-[consent-rr] iubenda-accept 1.0.7 cookie=_iub_cs-7654321 stored=cookie mode=per-purpose accepted=necessary,functionality,experience,measurement,marketing surface=granted tcf=granted told=2 banner=none sent=none
+[consent-rr] iubenda-reject 1.0.8 cookie=_iub_cs-7654321 stored=cookie mode=per-purpose accepted=necessary surface=denied tcf=refused told=2 banner=none sent=none
+[consent-rr] iubenda-reject-unblock 1.0.8 cookie=_iub_cs-7654321 stored=cookie mode=per-purpose accepted=necessary surface=granted tcf=refused told=2 banner=none sent=none
+[consent-rr] iubenda-accept 1.0.8 cookie=_iub_cs-7654321 stored=cookie mode=per-purpose accepted=necessary,functionality,experience,measurement,marketing surface=granted tcf=granted told=2 banner=none sent=none
 [consent-rr] cookieconsent-reject 1.0.1 store=cookie name=cc_cookie accepted=necessary type=necessary surface=necessary parked=1 freed=0 cleared=0 told=2 banner=none
 [consent-rr] cookieconsent-reject-unblock 1.0.1 store=cookie name=cc_cookie accepted=necessary type=necessary surface=all parked=1 freed=1 cleared=0 told=2 banner=none
 [consent-rr] cookieconsent-accept 1.0.1 store=cookie name=cc_cookie accepted=necessary,analytics type=all surface=all parked=1 freed=1 cleared=0 told=2 banner=none

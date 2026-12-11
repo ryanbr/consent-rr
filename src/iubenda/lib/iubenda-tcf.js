@@ -21,11 +21,17 @@
       cmpVersion 1      not derivable: theirs is cmpVersion.tcf in the
                         per-tenant configuration and undefined by default.
                         Informational in the string.
-      vendor list 179   their own loader sets _iub.GVL3 = 179, which agrees
-                        with the current published list.
+      vendor list 188   their own loader sets _iub.GVL3 = 188 (1.111.1,
+                        December 2026); the IAB had just published 189.
       policy version 5  their own TCF module sets B.tcfPolicyVersion = 5.
-      vendors 1223      their own loader sets _iub.vendorsCountGVL3 = 1223, so
-                        the grant case does not need a guessed ceiling.
+      vendors 1-1679    the highest vendor id in list 188, which the grant
+                        case consents to as one range. Their loader's
+                        _iub.vendorsCountGVL3 = 1247 is a COUNT, list 188
+                        carrying 1247 vendors - not the highest id, which ids
+                        left unused by departed vendors put well above it.
+                        Until iubenda 1.0.8 the count was taken for the
+                        ceiling, and list 179's 1223 left every vendor from
+                        1224 to its 1654 without consent.
       publisher CC AA   "not stated": theirs is tcfPublisherCC, null by
                         default and per tenant where it is set.
       apiVersion "2"    what their own cmp library answers - it sets
@@ -60,10 +66,10 @@ function consentRRIubendaTcf(grant, tenantVersion) {
         ? Math.floor(tenantVersion)
         : 1;
     const POLICY_VERSION = 5;       // their own TCF module sets this
-    const VENDOR_LIST_VERSION = 179; // their loader: _iub.GVL3
-    // Vendor ids are granted as one range, and the ceiling is theirs rather
-    // than a guess: their loader sets _iub.vendorsCountGVL3 = 1223.
-    const VENDOR_MAX = 1223;
+    const VENDOR_LIST_VERSION = 188; // their loader: _iub.GVL3
+    // Vendor ids are granted as one range, up to the highest id in list 188
+    // - not their vendorsCountGVL3, which is how many there are.
+    const VENDOR_MAX = 1679;
     // tcfPublisherCC is null by default and per tenant where it is set, so
     // nothing is claimed: AA is the user-assigned code, not a country.
     const PUBLISHER_CC = 'AA';
