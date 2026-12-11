@@ -197,15 +197,19 @@ describe('didomi-reject', ( ) => {
         assert.equal(w.__tcfapi, undefined, 'no TCF API is stood up');
     });
 
-    it('fires their own DOM event for a page that waits on it', async ( ) => {
-        let heard = false;
+    // Their SDK and loader dispatch no DOM event; didomi-ready is a type
+    // their tag-manager integrations pass, and goes to the data layer.
+    it('fires no DOM event, as theirs fires none', async ( ) => {
+        let heard = 0;
         boot(reject, {
             before: w_ => {
-                w_.addEventListener('didomi-ready', ( ) => { heard = true; });
+                for ( const target of [ w_, w_.document ] ) {
+                    target.addEventListener('didomi-ready', ( ) => { heard += 1; });
+                }
             },
         });
         await settle();
-        assert.equal(heard, true);
+        assert.equal(heard, 0);
     });
 
     it('stands aside where their SDK already answered', ( ) => {
@@ -292,6 +296,39 @@ describe('didomi-accept', ( ) => {
 });
 
 /******************************************************************************/
+
+// Measured on their SDK, booted with a tenant's own configuration and driven
+// through their own refusal and acceptance.
+describe('didomi, their public surface', ( ) => {
+    const plain = value => JSON.parse(JSON.stringify(value));
+
+    it('keys getCurrentUserStatus by id, as theirs does', ( ) => {
+        for ( const [ which, enabled ] of [ [ reject, false ], [ accept, true ] ] ) {
+            const w = boot(which);
+            const status = w.Didomi.getCurrentUserStatus();
+            assert.deepEqual(Object.keys(status), [
+                'user_id', 'created', 'updated', 'vendors', 'purposes',
+                'regulation', 'consent_string', 'addtl_consent',
+            ]);
+            assert.deepEqual(plain(status.purposes.cookies),
+                { id: 'cookies', enabled });
+            assert.equal(status.regulation, 'gdpr');
+            assert.deepEqual(plain(status.vendors), {});
+            assert.equal(status.user_id, w.Didomi.getUserStatus().user_id);
+        }
+    });
+
+    it('answers the rest of their documented API, rather than throwing', ( ) => {
+        const D = boot(reject).Didomi;
+        assert.equal(D.shouldUserStatusBeCollected(), false);
+        assert.equal(D.isUserStatusPartial(), false);
+        assert.equal(D.getExperiment(), null);
+        assert.equal(D.addVendorStatusListener('google', ( ) => {}), -1);
+        assert.equal(D.setUser({ organizationUserId: 'x' }), undefined);
+        assert.equal(typeof D.clearUser().then, 'function');
+        assert.equal(D.getUserConsentStatusForPurpose('cookies'), false);
+    });
+});
 
 describe('didomi, a visit that is not the first', ( ) => {
     const tokenOf = purposes => encodeURIComponent(Buffer.from(JSON.stringify({

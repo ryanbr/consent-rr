@@ -66,6 +66,12 @@
     way: theirs writes one only for a tenant with Google's list switched on,
     which is in the loader this replaces.
 
+    THEIR PUBLIC SURFACE was measured by booting their SDK (55153825, the
+    loader's default, December 2026) with marmiton.org's own configuration
+    and driving their own refusal and acceptance. getCurrentUserStatus is
+    keyed by id, the documented methods this lacked answer as theirs do,
+    and no DOM event is fired, because theirs fires none.
+
 */
 
 function consentRRDidomi(mode, tcfLayer) {
@@ -396,6 +402,34 @@ function consentRRDidomi(mode, tcfLayer) {
         };
     };
 
+    // Their getCurrentUserStatus is not getUserStatus under another name:
+    // purposes and vendors keyed by id, each {id, enabled}, and the
+    // regulation beside them - measured on their SDK with a tenant's own
+    // configuration, after their own refusal and acceptance:
+    //
+    //   {user_id, created, updated, vendors: {<id>: {id, enabled}},
+    //    purposes: {cookies: {id: "cookies", enabled: false}, ...},
+    //    regulation: "gdpr", consent_string, addtl_consent}
+    //
+    // A page reading .purposes.cookies.enabled - their documented way - got
+    // undefined.cookies and a TypeError when this returned the other shape.
+    const currentStatus = ( ) => {
+        const purposes = {};
+        for ( const id of purposeIds() ) {
+            purposes[id] = { id, enabled: accept };
+        }
+        return {
+            user_id: record.user_id,
+            created: record.created,
+            updated: record.updated,
+            vendors: {},
+            purposes,
+            regulation: 'gdpr',
+            consent_string: tcString,
+            addtl_consent: '',
+        };
+    };
+
     /**************************************************************************/
 
     // Their listener registry: an array of { event, listener } the page fills
@@ -486,7 +520,7 @@ function consentRRDidomi(mode, tcfLayer) {
     api.removeEventListener = api.off;
 
     api.getUserStatus = userStatus;
-    api.getCurrentUserStatus = userStatus;
+    api.getCurrentUserStatus = currentStatus;
     api.getUserConsentToken = ( ) => record;
     api.getUserConsentStatus = consented;
     api.getUserConsentStatusForPurpose = consented;
@@ -496,6 +530,15 @@ function consentRRDidomi(mode, tcfLayer) {
     api.getLegitimateInterestStatusForPurpose = consented;
     api.getLegitimateInterestStatusForVendor = ( ) => accept;
     api.getRequiredPurposes = ( ) => purposeIds().map(id => ({ id }));
+    // The rest of their documented API - developers.didomi.io's reference,
+    // December 2026 - each answered as their SDK answers it for this
+    // decision. A missing one is a TypeError in the page's own code.
+    api.getExperiment = ( ) => null;
+    // Theirs answers -1 for a vendor it does not know, which is every vendor
+    // here: the tenant's list was in the loader this replaces.
+    api.addVendorStatusListener = ( ) => -1;
+    api.setUser = noop;
+    api.clearUser = ( ) => Promise.resolve();
     api.getRequiredPurposeIds = purposeIds;
     api.getRequiredVendors = noopList;
     api.getRequiredVendorIds = noopList;
@@ -524,6 +567,8 @@ function consentRRDidomi(mode, tcfLayer) {
     api.shouldConsentBeCollected = noopFalse;
     api.isUserConsentStatusPartial = noopFalse;
     api.isUserLegitimateInterestStatusPartial = noopFalse;
+    api.isUserStatusPartial = noopFalse;
+    api.shouldUserStatusBeCollected = noopFalse;
     api.willNoticeBeShown = noopFalse;
     api.willAutoShowNotice = noopFalse;
     api.isNoticeVisible = noopFalse;
@@ -693,13 +738,10 @@ function consentRRDidomi(mode, tcfLayer) {
     const readyCount = drainReady();
     if ( decidedHere ) { announce(); }
 
-    // Their own DOM event, for a page that waits on it rather than on the
-    // listener registry.
-    try {
-        const event = new w.Event('didomi-ready');
-        w.dispatchEvent(event);
-    } catch(ex) {
-    }
+    // No DOM event. Earlier versions dispatched didomi-ready at the window
+    // as theirs; their SDK and loader dispatch none - didomi-ready is only
+    // a type their tag-manager integrations pass, published above in the
+    // data layer.
 
     say('purposes=' + (accept ? 'all' : 'none') +
         ' token=' + (wrote ? 'written' : 'refused') +

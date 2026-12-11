@@ -157,8 +157,8 @@ the same fixture as its sibling.
 | `tarteaucitron-reject` | 27.1 KB | `pdl`, `uetq` |
 | `tarteaucitron-reject-unblock` | 27.1 KB | `pdl`, `uetq` |
 | `fundingchoices-reject` | 27.1 KB | `googlefc`, `__fcInternalApiManager`, `__fcInternalApiPostMessageReady`, `__tcfapi`, `__uspapi`, `__uspapiPostMessageReady` |
-| `didomi-reject` | 29.0 KB | `Didomi`, `didomiState`, `didomiEventListeners`, `didomiOnReady` |
-| `didomi-accept` | 29.0 KB | `Didomi`, `didomiState`, `didomiEventListeners`, `didomiOnReady` |
+| `didomi-reject` | 29.6 KB | `Didomi`, `didomiState`, `didomiEventListeners`, `didomiOnReady` |
+| `didomi-accept` | 29.6 KB | `Didomi`, `didomiState`, `didomiEventListeners`, `didomiOnReady` |
 | `cookiescript-reject` | 21.8 KB | `CookieScriptData`, `CookieScript` |
 | `appconsent-reject` | 17.7 KB | `__tcfapi`, `appconsent` |
 | `appconsent-accept` | 17.7 KB | `__tcfapi`, `appconsent` |
@@ -302,8 +302,8 @@ uBlock Origin does the blocking.
 [consent-rr] tarteaucitron-reject 1.2.1 refused=2 allowed=0 launched=0 cookie=tarteaucitron entries=2 events=2 banner=none reload=no beacon=none
 [consent-rr] tarteaucitron-reject-unblock 1.2.1 refused=1 allowed=1 launched=0 types=video+social cookie=tarteaucitron entries=2 events=2 banner=none reload=no beacon=none
 [consent-rr] fundingchoices-reject 1.1.11 frames=2 answered=0 replied=0 cleared=0 tcf=refused usp=1--- queued=0
-[consent-rr] didomi-reject 1.0.3 purposes=none token=written ready=0 listeners=0 decision=new tcf=on
-[consent-rr] didomi-accept 1.0.3 purposes=all token=written ready=0 listeners=0 decision=new tcf=on
+[consent-rr] didomi-reject 1.0.4 purposes=none token=written ready=0 listeners=0 decision=new tcf=on
+[consent-rr] didomi-accept 1.0.4 purposes=all token=written ready=0 listeners=0 decision=new tcf=on
 [consent-rr] cookiescript-reject 1.0.9 action=reject categories=strict cookie=written freed=1 removed=0 gcm=denied/default api=ready watch=watching reload=reloading
 [consent-rr] appconsent-reject 1.0.8 tcf=refused cmp=2/33/default cc=FR keys=17 state=absent drained=0
 [consent-rr] appconsent-accept 1.0.8 tcf=granted cmp=2/33/default cc=FR keys=17 state=absent drained=0

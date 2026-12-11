@@ -1477,6 +1477,26 @@ field sites gate their players on - the `OptanonActiveGroups` of this CMP.
 applies - a page reading no would load every vendor it has - while
 `shouldConsentBeCollected()` answers no, because the answer is already in.
 
+**Their public surface, measured on their SDK** (1.0.4). Their SDK was booted
+in a page with a tenant's own configuration - marmiton.org's loader - and
+driven through their own refusal and acceptance. Three things came of it:
+
+- `getCurrentUserStatus()` is not `getUserStatus()` under another name. Theirs
+  keys purposes and vendors by id - `{cookies: {id: "cookies", enabled: false}}`
+  - beside `regulation: "gdpr"`. This returned the other shape, so a page
+  reading `.purposes.cookies.enabled`, their documented way, threw.
+- Their `window.Didomi` carries 97 members; their API reference documents
+  about thirty. Of those, `shouldUserStatusBeCollected` and
+  `isUserStatusPartial` (false), `getExperiment` (null),
+  `addVendorStatusListener` (-1, as theirs for a vendor it does not know),
+  `setUser` and `clearUser` were missing here, so a page calling one threw;
+  they now answer as theirs does. The undocumented rest is left out, and so
+  are the documented numeric-id lookups, `openCurrentUserStatusTransaction`,
+  `syncUser` and `getRemoteConsentsFromAPI`, which no page seen calls.
+- **No DOM event.** Earlier versions fired `didomi-ready` at the window as
+  theirs; their SDK and loader dispatch none. `didomi-ready` is only a type
+  their tag-manager integrations pass, and it goes to the data layer as above.
+
 **An accept resource is possible here, which is not true of every CMP.**
 Didomi's purpose ids are a fixed vocabulary - `cookies`,
 `create_ads_profile`, `select_personalized_ads`, `measure_ad_performance` and
