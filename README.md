@@ -113,59 +113,59 @@ files, not described.
    whitespace-separated:
 
    ```
-   https://raw.githubusercontent.com/ryanbr/consent-rr/v1.67.25/dist/onetrust-reject.js
-   https://raw.githubusercontent.com/ryanbr/consent-rr/v1.67.25/dist/onetrust-accept.js
-   https://raw.githubusercontent.com/ryanbr/consent-rr/v1.67.25/dist/onetrust-reject-unblock.js
-   https://raw.githubusercontent.com/ryanbr/consent-rr/v1.67.25/dist/cookieinformation-reject.js
-   https://raw.githubusercontent.com/ryanbr/consent-rr/v1.67.25/dist/cookielawinfo-reject.js
-   https://raw.githubusercontent.com/ryanbr/consent-rr/v1.67.25/dist/webtoffee-reject.js
-   https://raw.githubusercontent.com/ryanbr/consent-rr/v1.67.25/dist/webtoffee-reject-unblock.js
-   https://raw.githubusercontent.com/ryanbr/consent-rr/v1.67.25/dist/webtoffee-wcc-reject.js
-   https://raw.githubusercontent.com/ryanbr/consent-rr/v1.67.25/dist/webtoffee-wcc-reject-unblock.js
-   https://raw.githubusercontent.com/ryanbr/consent-rr/v1.67.25/dist/chcookieconsent-reject.js
-   https://raw.githubusercontent.com/ryanbr/consent-rr/v1.67.25/dist/chcookieconsent-reject-unblock.js
-   https://raw.githubusercontent.com/ryanbr/consent-rr/v1.67.25/dist/inmobi-reject.js
-   https://raw.githubusercontent.com/ryanbr/consent-rr/v1.67.25/dist/iubenda-reject.js
-   https://raw.githubusercontent.com/ryanbr/consent-rr/v1.67.25/dist/iubenda-reject-unblock.js
-   https://raw.githubusercontent.com/ryanbr/consent-rr/v1.67.25/dist/iubenda-accept.js
-   https://raw.githubusercontent.com/ryanbr/consent-rr/v1.67.25/dist/osano-reject.js
-   https://raw.githubusercontent.com/ryanbr/consent-rr/v1.67.25/dist/civic-reject.js
-   https://raw.githubusercontent.com/ryanbr/consent-rr/v1.67.25/dist/civic-reject-unblock.js
-   https://raw.githubusercontent.com/ryanbr/consent-rr/v1.67.25/dist/cookiebot-reject.js
-   https://raw.githubusercontent.com/ryanbr/consent-rr/v1.67.25/dist/cookieconsent-reject.js
-   https://raw.githubusercontent.com/ryanbr/consent-rr/v1.67.25/dist/cookieconsent-reject-unblock.js
-   https://raw.githubusercontent.com/ryanbr/consent-rr/v1.67.25/dist/cookieconsent-accept.js
-   https://raw.githubusercontent.com/ryanbr/consent-rr/v1.67.25/dist/securiti-reject.js
-   https://raw.githubusercontent.com/ryanbr/consent-rr/v1.67.25/dist/transcend-reject.js
-   https://raw.githubusercontent.com/ryanbr/consent-rr/v1.67.25/dist/usercentrics-reject.js
-   https://raw.githubusercontent.com/ryanbr/consent-rr/v1.67.25/dist/usercentrics-accept.js
-   https://raw.githubusercontent.com/ryanbr/consent-rr/v1.67.25/dist/pubtech-reject.js
-   https://raw.githubusercontent.com/ryanbr/consent-rr/v1.67.25/dist/termly-reject.js
-   https://raw.githubusercontent.com/ryanbr/consent-rr/v1.67.25/dist/ketch-reject.js
-   https://raw.githubusercontent.com/ryanbr/consent-rr/v1.67.25/dist/ketch-reject-unblock.js
-   https://raw.githubusercontent.com/ryanbr/consent-rr/v1.67.25/dist/appconsent-reject.js
-   https://raw.githubusercontent.com/ryanbr/consent-rr/v1.67.25/dist/appconsent-accept.js
-   https://raw.githubusercontent.com/ryanbr/consent-rr/v1.67.25/dist/cookiescript-reject.js
-   https://raw.githubusercontent.com/ryanbr/consent-rr/v1.67.25/dist/didomi-reject.js
-   https://raw.githubusercontent.com/ryanbr/consent-rr/v1.67.25/dist/didomi-accept.js
-   https://raw.githubusercontent.com/ryanbr/consent-rr/v1.67.25/dist/complianz-reject.js
-   https://raw.githubusercontent.com/ryanbr/consent-rr/v1.67.25/dist/complianz-accept.js
-   https://raw.githubusercontent.com/ryanbr/consent-rr/v1.67.25/dist/zdconsent-reject.js
-   https://raw.githubusercontent.com/ryanbr/consent-rr/v1.67.25/dist/zdconsent-accept.js
-   https://raw.githubusercontent.com/ryanbr/consent-rr/v1.67.25/dist/fundingchoices-reject.js
-   https://raw.githubusercontent.com/ryanbr/consent-rr/v1.67.25/dist/tarteaucitron-reject.js
-   https://raw.githubusercontent.com/ryanbr/consent-rr/v1.67.25/dist/tarteaucitron-reject-unblock.js
-   https://raw.githubusercontent.com/ryanbr/consent-rr/v1.67.25/dist/cookieyes-reject.js
-   https://raw.githubusercontent.com/ryanbr/consent-rr/v1.67.25/dist/cookieyes-reject-unblock.js
-   https://raw.githubusercontent.com/ryanbr/consent-rr/v1.67.25/dist/cookieyes-wp-reject.js
-   https://raw.githubusercontent.com/ryanbr/consent-rr/v1.67.25/dist/cookieyes-wp-reject-unblock.js
-   https://raw.githubusercontent.com/ryanbr/consent-rr/v1.67.25/dist/consentmanager-reject.js
-   https://raw.githubusercontent.com/ryanbr/consent-rr/v1.67.25/dist/consentmanager-reject-unblock.js
-   https://raw.githubusercontent.com/ryanbr/consent-rr/v1.67.25/dist/cookiez-reject.js
-   https://raw.githubusercontent.com/ryanbr/consent-rr/v1.67.25/dist/cookiez-reject-unblock.js
-   https://raw.githubusercontent.com/ryanbr/consent-rr/v1.67.25/dist/sourcepoint-reject.js
-   https://raw.githubusercontent.com/ryanbr/consent-rr/v1.67.25/dist/ampconsent-reject.js
-   https://raw.githubusercontent.com/ryanbr/consent-rr/v1.67.25/dist/ampconsent-reject-unblock.js
+   https://raw.githubusercontent.com/ryanbr/consent-rr/v1.67.26/dist/onetrust-reject.js
+   https://raw.githubusercontent.com/ryanbr/consent-rr/v1.67.26/dist/onetrust-accept.js
+   https://raw.githubusercontent.com/ryanbr/consent-rr/v1.67.26/dist/onetrust-reject-unblock.js
+   https://raw.githubusercontent.com/ryanbr/consent-rr/v1.67.26/dist/cookieinformation-reject.js
+   https://raw.githubusercontent.com/ryanbr/consent-rr/v1.67.26/dist/cookielawinfo-reject.js
+   https://raw.githubusercontent.com/ryanbr/consent-rr/v1.67.26/dist/webtoffee-reject.js
+   https://raw.githubusercontent.com/ryanbr/consent-rr/v1.67.26/dist/webtoffee-reject-unblock.js
+   https://raw.githubusercontent.com/ryanbr/consent-rr/v1.67.26/dist/webtoffee-wcc-reject.js
+   https://raw.githubusercontent.com/ryanbr/consent-rr/v1.67.26/dist/webtoffee-wcc-reject-unblock.js
+   https://raw.githubusercontent.com/ryanbr/consent-rr/v1.67.26/dist/chcookieconsent-reject.js
+   https://raw.githubusercontent.com/ryanbr/consent-rr/v1.67.26/dist/chcookieconsent-reject-unblock.js
+   https://raw.githubusercontent.com/ryanbr/consent-rr/v1.67.26/dist/inmobi-reject.js
+   https://raw.githubusercontent.com/ryanbr/consent-rr/v1.67.26/dist/iubenda-reject.js
+   https://raw.githubusercontent.com/ryanbr/consent-rr/v1.67.26/dist/iubenda-reject-unblock.js
+   https://raw.githubusercontent.com/ryanbr/consent-rr/v1.67.26/dist/iubenda-accept.js
+   https://raw.githubusercontent.com/ryanbr/consent-rr/v1.67.26/dist/osano-reject.js
+   https://raw.githubusercontent.com/ryanbr/consent-rr/v1.67.26/dist/civic-reject.js
+   https://raw.githubusercontent.com/ryanbr/consent-rr/v1.67.26/dist/civic-reject-unblock.js
+   https://raw.githubusercontent.com/ryanbr/consent-rr/v1.67.26/dist/cookiebot-reject.js
+   https://raw.githubusercontent.com/ryanbr/consent-rr/v1.67.26/dist/cookieconsent-reject.js
+   https://raw.githubusercontent.com/ryanbr/consent-rr/v1.67.26/dist/cookieconsent-reject-unblock.js
+   https://raw.githubusercontent.com/ryanbr/consent-rr/v1.67.26/dist/cookieconsent-accept.js
+   https://raw.githubusercontent.com/ryanbr/consent-rr/v1.67.26/dist/securiti-reject.js
+   https://raw.githubusercontent.com/ryanbr/consent-rr/v1.67.26/dist/transcend-reject.js
+   https://raw.githubusercontent.com/ryanbr/consent-rr/v1.67.26/dist/usercentrics-reject.js
+   https://raw.githubusercontent.com/ryanbr/consent-rr/v1.67.26/dist/usercentrics-accept.js
+   https://raw.githubusercontent.com/ryanbr/consent-rr/v1.67.26/dist/pubtech-reject.js
+   https://raw.githubusercontent.com/ryanbr/consent-rr/v1.67.26/dist/termly-reject.js
+   https://raw.githubusercontent.com/ryanbr/consent-rr/v1.67.26/dist/ketch-reject.js
+   https://raw.githubusercontent.com/ryanbr/consent-rr/v1.67.26/dist/ketch-reject-unblock.js
+   https://raw.githubusercontent.com/ryanbr/consent-rr/v1.67.26/dist/appconsent-reject.js
+   https://raw.githubusercontent.com/ryanbr/consent-rr/v1.67.26/dist/appconsent-accept.js
+   https://raw.githubusercontent.com/ryanbr/consent-rr/v1.67.26/dist/cookiescript-reject.js
+   https://raw.githubusercontent.com/ryanbr/consent-rr/v1.67.26/dist/didomi-reject.js
+   https://raw.githubusercontent.com/ryanbr/consent-rr/v1.67.26/dist/didomi-accept.js
+   https://raw.githubusercontent.com/ryanbr/consent-rr/v1.67.26/dist/complianz-reject.js
+   https://raw.githubusercontent.com/ryanbr/consent-rr/v1.67.26/dist/complianz-accept.js
+   https://raw.githubusercontent.com/ryanbr/consent-rr/v1.67.26/dist/zdconsent-reject.js
+   https://raw.githubusercontent.com/ryanbr/consent-rr/v1.67.26/dist/zdconsent-accept.js
+   https://raw.githubusercontent.com/ryanbr/consent-rr/v1.67.26/dist/fundingchoices-reject.js
+   https://raw.githubusercontent.com/ryanbr/consent-rr/v1.67.26/dist/tarteaucitron-reject.js
+   https://raw.githubusercontent.com/ryanbr/consent-rr/v1.67.26/dist/tarteaucitron-reject-unblock.js
+   https://raw.githubusercontent.com/ryanbr/consent-rr/v1.67.26/dist/cookieyes-reject.js
+   https://raw.githubusercontent.com/ryanbr/consent-rr/v1.67.26/dist/cookieyes-reject-unblock.js
+   https://raw.githubusercontent.com/ryanbr/consent-rr/v1.67.26/dist/cookieyes-wp-reject.js
+   https://raw.githubusercontent.com/ryanbr/consent-rr/v1.67.26/dist/cookieyes-wp-reject-unblock.js
+   https://raw.githubusercontent.com/ryanbr/consent-rr/v1.67.26/dist/consentmanager-reject.js
+   https://raw.githubusercontent.com/ryanbr/consent-rr/v1.67.26/dist/consentmanager-reject-unblock.js
+   https://raw.githubusercontent.com/ryanbr/consent-rr/v1.67.26/dist/cookiez-reject.js
+   https://raw.githubusercontent.com/ryanbr/consent-rr/v1.67.26/dist/cookiez-reject-unblock.js
+   https://raw.githubusercontent.com/ryanbr/consent-rr/v1.67.26/dist/sourcepoint-reject.js
+   https://raw.githubusercontent.com/ryanbr/consent-rr/v1.67.26/dist/ampconsent-reject.js
+   https://raw.githubusercontent.com/ryanbr/consent-rr/v1.67.26/dist/ampconsent-reject-unblock.js
    ```
 
    Then reload the filter lists (*Filter lists* → *Purge all caches* →
@@ -179,8 +179,8 @@ files, not described.
    would rather not fetch from GitHub - same bytes, same pinning:
 
    ```
-   https://cdn.jsdelivr.net/npm/consent-rr@1.67.25/dist/onetrust-reject.js
-   https://unpkg.com/consent-rr@1.67.25/dist/onetrust-reject.js
+   https://cdn.jsdelivr.net/npm/consent-rr@1.67.26/dist/onetrust-reject.js
+   https://unpkg.com/consent-rr@1.67.26/dist/onetrust-reject.js
    ```
 
    The package is `dist/` and `filters/` and nothing else; `npm i consent-rr`
@@ -4358,7 +4358,7 @@ and its tag gives a URL that never moves - useful both for pinning and as its ow
 cache-buster, since uBO will not refetch a URL it already has:
 
 ```
-https://raw.githubusercontent.com/ryanbr/consent-rr/v1.67.25/dist/onetrust-reject.js
+https://raw.githubusercontent.com/ryanbr/consent-rr/v1.67.26/dist/onetrust-reject.js
 ```
 
 [AGENTS.md](AGENTS.md) is the working guide - the format traps, the filter-token
