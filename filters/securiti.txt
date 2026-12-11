@@ -14,8 +14,10 @@
 ! CSS, its utils and the site's configuration. Replacing the loader means none
 ! of that is requested.
 !
-! Their loader takes its CDN base from its own src, so a tenant served from
-! another Securiti host needs that host adding here.
+! Their loader takes its CDN base from its own src, and it is served from
+! more than one host: cdn-prod.securiti.ai, cdn-prod.eu.securiti.ai (vox.com,
+! byte-identical) and cdn-app5.securiti.ai are all in public pages. So these
+! match the path on any securiti.ai host.
 !
 ! The :5 is not decoration. The noopjs rule for cookie-consent-sdk-*.js below
 ! matches the loader too, and uBO breaks a tie between two redirects of equal
@@ -24,7 +26,7 @@
 ! no refusal is written while the banner is gone anyway, which looks like
 ! success. 5 rather than 10, so a per-site override at :10 still beats it.
 ! -----------------------------------------------------------------------------
-||cdn-prod.securiti.ai/consent/cookie-consent-sdk-loader.js$script,redirect=securiti-reject.js:5
+||securiti.ai/consent/cookie-consent-sdk-loader.js$script,redirect=securiti-reject.js:5
 
 ! -----------------------------------------------------------------------------
 ! Where a redirect cannot land.
@@ -67,7 +69,7 @@
 ! utils and stylesheet, the IAB stub, and the location lookup it will not start
 ! without.
 ! -----------------------------------------------------------------------------
-||cdn-prod.securiti.ai/consent/cookie-consent-sdk-*.js$script,redirect=noopjs
-||cdn-prod.securiti.ai/consent/sdk-stub.js$script,redirect=noopjs
-||cdn-prod.securiti.ai/consent/cookie-consent-*.css$stylesheet,redirect=noopcss
-||app.securiti.ai/core/v1/utils/geo/location$xhr,redirect=noopjson
+||securiti.ai/consent/cookie-consent-sdk-*.js$script,redirect=noopjs
+||securiti.ai/consent/sdk-stub.js$script,redirect=noopjs
+||securiti.ai/consent/cookie-consent-*.css$stylesheet,redirect=noopcss
+||securiti.ai/core/v1/utils/geo/location$xhr,redirect=noopjson

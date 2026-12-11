@@ -1032,8 +1032,14 @@ that has already gone.
 ## Securiti
 
 ```
-||cdn-prod.securiti.ai/consent/cookie-consent-sdk-loader.js$script,redirect=securiti-reject.js
+||securiti.ai/consent/cookie-consent-sdk-loader.js$script,redirect=securiti-reject.js:5
 ```
+
+Their loader is served from more than one host - `cdn-prod.securiti.ai`,
+`cdn-prod.eu.securiti.ai` (vox.com's, byte-identical) and
+`cdn-app5.securiti.ai` are all in public pages - so the rules match the path on
+any `securiti.ai` host. Before 1.0.1 only the first was matched, and a site on
+the EU host ran the real CMP.
 
 The loader is a bootstrapper: it asks `app.securiti.ai` where the visitor is,
 decides whether TCF applies, and then fetches the SDK - 600 kB of it - with its
@@ -1043,12 +1049,37 @@ none of that is requested.
 It parks five functions for the SDK to drain - `initCmp`,
 `setConsentBannerParams`, `showConsentPreferencesPopup`, `overrideThemeMatching`
 and `registerSrtiCookieSDKEvents` - and those answer here rather than queueing
-for something that never arrives. `window.SecuritiSDK` carries their
-`registerEvent` and `onReady`, and the events that describe a decision already
-made - `onLoad`, `onReady`, `onConsentGiven` - are answered on registration,
-because theirs fire them once the SDK is ready and this is ready as soon as it
-exists. Their Google consent mode goes out denied, in their own key order, the
-way gtag pushes it.
+for something that never arrives. Their Google consent mode goes out denied, in
+their own key order, the way gtag pushes it.
+
+**How a page hears the answer** (1.0.1). Pages register by pushing `[event,
+callback]` onto **`window.SecuritiDataLayer`** - vox.com, Tealium's own
+Securiti integration and others do - and their SDK creates that queue if the
+page has not, drains it, then watches it; `SecuritiSDK.registerEvent` is a push
+onto it too. 1.0.0 never read it, so none of those callbacks ran. Now the
+events a decided visit raises are answered, in the order theirs raises them -
+`beforeLoad`, `onConfigLoad`, `onLoad`, `onReady` - and `onConsentGiven`, as
+the decision is this load's. The ones that wait on a click never come.
+
+Each callback is handed **their API object**, not `SecuritiSDK`:
+`isConsentGiven` (yes), `getConsent` (`{category: {}, gcm}`),
+`getCategoryConsent` (`"not_available"`, theirs for a category its record does
+not name), `getCategories` (none), `getDefaultConsentState`, the version
+getters (`null`, theirs before its configuration loads), and
+`showPreferenceCenter`, `showBanner`, `acceptAll`, `rejectAll`,
+`changeLanguage`, `setLanguage`, `setLocation`, `setUuid` and the rest doing
+nothing. 1.0.0 handed over `SecuritiSDK`, so Tealium's integration - which
+calls `sdk.isConsentGiven()` - threw, and a page checking for those methods
+decided the CMP had failed.
+
+**When**: once the document has been parsed, and a task after that - theirs
+answers only once its own fetches return, and the page below their tag has not
+run when this does. After that a registration is answered a task later, not
+inside the page's own `push`, and `SecuritiSDK.onReady` answers at once, as
+theirs does when ready. A page that both pushes `onReady` and calls
+`SecuritiSDK.onReady` hears it twice here where theirs, already ready, would
+answer only the call; being ready sooner than theirs, this answers a late push
+rather than dropping it.
 
 **The categories are the part no page can supply.** They live in the tenant's
 configuration, fetched from their CDN by id, so a refusal cannot name them - and
@@ -1094,9 +1125,12 @@ the old cookie before this takes over.
 
 ### Deliberate gaps
 
-- **The category names are never known**, so anything a site drives off them -
-  `onCategoryConsented`, a preference centre built from them - sees an empty
-  map rather than a list of refusals. Nothing is granted either way.
+- **The category names are never known**, so anything a site drives off them
+  sees an empty map rather than a list of refusals: `getConsent().category`,
+  `getCategories()`, a preference centre built from them. The per-category
+  events - `onCategoryConsented`, `onCategoryDeclined`, `onCategoryChange` -
+  never fire, as theirs fire them per category on a click. Nothing is granted
+  either way.
 - **No location is claimed.** `__isTcfEnabledForLocation` is `false` and
   `getUserLocationAndLanguage()` answers `null`; theirs come back from the
   lookup this never makes.

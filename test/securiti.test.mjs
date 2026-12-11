@@ -8,6 +8,7 @@
 
 import { strict as assert } from 'node:assert';
 import { before, describe, it } from 'node:test';
+import { JSDOM, VirtualConsole, requestInterceptor } from 'jsdom';
 import {
     cookies, cookiesInJar, filtersText, loadResources, runDom, versions,
 } from './helpers.mjs';
@@ -43,6 +44,16 @@ const lines = w => {
     w.console.info = line => { out.push(line); };
     return out;
 };
+
+const tick = w => new Promise(resolve => { w.setTimeout(resolve, 20); });
+
+// Their callback API, as a page reaches for it.
+const API_METHODS = [
+    'isConsentGiven', 'getConsent', 'getCategoryConsent', 'getCategories',
+    'getDefaultConsentState', 'showPreferenceCenter', 'showBanner',
+    'acceptAll', 'rejectAll', 'getBannerVersion', 'getSdkVersion',
+    'setLanguage', 'setLocation', 'setUuid',
+];
 
 const GCM = {
     ad_storage: 'denied',
@@ -140,27 +151,135 @@ describe('securiti-reject', ( ) => {
         assert.equal(w.loadConfigFile('x'), 'x');
     });
 
-    it('answers the events that describe a decision already made', ( ) => {
+    it('answers the events that describe a decision already made', async ( ) => {
         const w = open().window;
         const seen = [];
-        w.SecuritiSDK.registerEvent('onLoad', ( ) => { seen.push('onLoad'); });
-        w.SecuritiSDK.registerEvent('onReady', ( ) => { seen.push('onReady'); });
         let detail;
+        let given;
         w.SecuritiSDK.registerEvent('onConsentGiven', (sdk, value) => {
             seen.push('onConsentGiven');
+            given = sdk;
             detail = value;
         });
+        w.SecuritiSDK.registerEvent('onReady', ( ) => { seen.push('onReady'); });
+        w.SecuritiSDK.registerEvent('onLoad', ( ) => { seen.push('onLoad'); });
         // One a refusal never earns.
         w.SecuritiSDK.registerEvent('onCategoryConsented', ( ) => {
             seen.push('onCategoryConsented');
         });
-        w.SecuritiSDK.onReady(( ) => { seen.push('viaOnReady'); });
         // And the same registration through the name their loader parks.
         w.registerSrtiCookieSDKEvents('onLoad', ( ) => { seen.push('viaLoader'); });
+        assert.deepEqual(seen, [], 'theirs fires once its fetches return');
+        await tick(w);
+        // In the order theirs raises them, not the order they were asked.
         assert.deepEqual(plain(seen), [
-            'onLoad', 'onReady', 'onConsentGiven', 'viaOnReady', 'viaLoader',
+            'onLoad', 'viaLoader', 'onReady', 'onConsentGiven',
         ]);
         assert.deepEqual(plain(detail), { category: {}, gcm: GCM });
+        for ( const name of API_METHODS ) {
+            assert.equal(typeof given[name], 'function', name);
+        }
+        // Once ready, their onReady answers at once.
+        let direct = false;
+        w.SecuritiSDK.onReady(sdk => { direct = typeof sdk.getConsent; });
+        assert.equal(direct, 'function');
+    });
+
+    it('drains SecuritiDataLayer, and watches it', async ( ) => {
+        // vox.com's own registrations, made before their loader runs.
+        const w = open({
+            before: w_ => {
+                w_.seen = [];
+                w_.SecuritiDataLayer = [
+                    [ 'beforeLoad', sdk => {
+                        sdk.setLanguage('en');
+                        sdk.setLocation('EG');
+                        w_.seen.push('beforeLoad');
+                    } ],
+                    [ 'onConsentGiven', sdk => {
+                        w_.seen.push([ 'onConsentGiven', sdk.getConsent() ]);
+                    } ],
+                    [ 'not an event', ( ) => { w_.seen.push('bogus'); } ],
+                    'not an entry',
+                ];
+            },
+        }).window;
+        await tick(w);
+        assert.deepEqual(plain(w.seen), [
+            'beforeLoad', [ 'onConsentGiven', { category: {}, gcm: GCM } ],
+        ]);
+        // Agora's: two entries in one push, after this is up.
+        w.SecuritiDataLayer.push(
+            [ 'onConsentGiven', ( ) => { w.seen.push('late consent'); } ],
+            [ 'onReady', sdk => { w.seen.push('late ready ' + sdk.isConsentGiven()); } ]
+        );
+        assert.equal(w.seen.length, 2, 'not inside the page\'s own push');
+        await tick(w);
+        assert.deepEqual(plain(w.seen.slice(2)), [ 'late ready true', 'late consent' ]);
+        // And it makes the queue where the page has none.
+        assert.ok(Array.isArray(open().window.SecuritiDataLayer));
+    });
+
+    it('hands Tealium\'s integration a decision it can read', async ( ) => {
+        const w = open().window;
+        let cache;
+        // Their published integration, as it reads the decision.
+        const fetchAndCacheDecision = sdk => {
+            const isExplicit = sdk.isConsentGiven();
+            const defaults = sdk.getDefaultConsentState();
+            const decision = isExplicit ? sdk.getConsent() : defaults;
+            cache = { category: decision.category, isExplicit };
+        };
+        w.SecuritiDataLayer.push([ 'onReady', fetchAndCacheDecision ]);
+        await tick(w);
+        assert.deepEqual(plain(cache), { category: {}, isExplicit: true });
+        assert.equal(w.SecuritiDataLayer.length, 1);
+    });
+
+    // Where their loader runs, the page below it has not; theirs answers once
+    // its fetches return. Inline in <head>, with a slow script holding the
+    // parser, a callback has to find what the page defines after it.
+    it('waits for the page below its tag before answering', async ( ) => {
+        const html = '<!doctype html><html><head>' +
+            '<script>window.SecuritiDataLayer = [ [ "onConsentGiven",' +
+            ' function(sdk) { window.saw = [ typeof window.Consent,' +
+            '  typeof window.Voxlytics ]; } ] ];</script>' +
+            '<script>' + reject + '</script>' +
+            '<script src="https://www.example.com/slow.js"></script>' +
+            '<script>window.Consent = {};' +
+            ' document.addEventListener("DOMContentLoaded", function() {' +
+            '  window.Voxlytics = {}; });</script>' +
+            '</head><body></body></html>';
+        const dom = new JSDOM(html, {
+            url: URL, runScripts: 'dangerously',
+            virtualConsole: new VirtualConsole(),
+            resources: {
+                interceptors: [ requestInterceptor(( ) => new Promise(done => {
+                    setTimeout(( ) => done(new Response('/* slow */', {
+                        headers: { 'Content-Type': 'application/javascript' },
+                    })), 150);
+                })) ],
+            },
+        });
+        const w = dom.window;
+        for ( let waited = 0; waited < 5000; waited += 25 ) {
+            if ( w.saw !== undefined ) { break; }
+            await new Promise(done => { setTimeout(done, 25); });
+        }
+        assert.deepEqual(plain(w.saw), [ 'object', 'object' ]);
+        w.close();
+    });
+
+    it('survives a callback that throws', async ( ) => {
+        const w = open().window;
+        w.console.error = ( ) => {};
+        let after = false;
+        w.SecuritiDataLayer.push(
+            [ 'onReady', ( ) => { throw new Error('page bug'); } ],
+            [ 'onReady', ( ) => { after = true; } ]
+        );
+        await tick(w);
+        assert.equal(after, true);
     });
 
     it('pushes their Google consent mode, denied', ( ) => {
@@ -231,10 +350,35 @@ describe('filters, securiti', ( ) => {
             .filter(line => line.includes('securiti-reject'));
         assert.equal(ours.length, 1);
         assert.ok(active.includes(
-            '||cdn-prod.securiti.ai/consent/cookie-consent-sdk-loader.js' +
-            '$script,redirect=securiti-reject.js'
+            '||securiti.ai/consent/cookie-consent-sdk-loader.js' +
+            '$script,redirect=securiti-reject.js:5'
         ));
         // The SDK itself, which only the loader asks for.
         assert.ok(active.includes('cookie-consent-sdk-*.js$script,redirect=noopjs'));
+    });
+
+    it('matches their loader on every host it is served from', ( ) => {
+        const matches = (pattern, url) => {
+            const body = pattern.slice(2, pattern.indexOf('$'));
+            const re = new RegExp(
+                '^https?://([^/]*\\.)?' +
+                body.replace(/[.+?^${}()|[\]\\]/g, '\\$&').replace(/\*/g, '.*')
+            );
+            return re.test(url);
+        };
+        const rules = active.split('\n').filter(line => line.startsWith('||'));
+        const loader = rules.filter(line => line.includes('securiti-reject'));
+        for ( const host of [
+            'cdn-prod.securiti.ai', 'cdn-prod.eu.securiti.ai', 'cdn-app5.securiti.ai',
+        ] ) {
+            const url = 'https://' + host + '/consent/cookie-consent-sdk-loader.js';
+            assert.ok(loader.some(rule => matches(rule, url)), url);
+        }
+        // Their auto-blocking script is left alone, on purpose.
+        const blocking = 'https://cdn-app3.securiti.ai/consent/auto_blocking/t/d.js';
+        assert.equal(rules.some(rule => matches(rule, blocking)), false);
+        // And the location lookup, on the EU backend too.
+        assert.ok(rules.some(rule => matches(rule,
+            'https://app.eu.securiti.ai/core/v1/utils/geo/location')));
     });
 });

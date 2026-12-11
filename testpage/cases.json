@@ -202,8 +202,13 @@
     },
     {
       "family": "securiti",
-      "rule": "||cdn-prod.securiti.ai/consent/cookie-consent-sdk-loader.js$script,redirect=securiti-reject.js:5",
+      "rule": "||securiti.ai/consent/cookie-consent-sdk-loader.js$script,redirect=securiti-reject.js:5",
       "url": "https://cdn-prod.securiti.ai/consent/cookie-consent-sdk-loader.js"
+    },
+    {
+      "family": "securiti",
+      "rule": "||securiti.ai/consent/cookie-consent-sdk-loader.js$script,redirect=securiti-reject.js:5",
+      "url": "https://cdn-prod.eu.securiti.ai/consent/cookie-consent-sdk-loader.js"
     },
     {
       "family": "sourcepoint",

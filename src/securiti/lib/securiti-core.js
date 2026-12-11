@@ -33,6 +33,17 @@
                             loader before the SDK arrives
       window.SecuritiSDK    { registerEvent, onReady }, and the events are
                             onLoad, onReady, onConsentGiven and the rest
+      SecuritiDataLayer     how pages register: an array of [event,
+                            callback] the SDK creates if the page has not,
+                            drains, then watches. vox.com, Tealium's own
+                            Securiti integration and others push onto it;
+                            registerEvent is a push onto it too
+      the callback's object their API - isConsentGiven, getConsent,
+                            getCategoryConsent, getCategories,
+                            getDefaultConsentState, showPreferenceCenter
+                            and the rest, with setLanguage, setLocation and
+                            setUuid for beforeLoad. Callbacks reach for
+                            these: Tealium's calls sdk.isConsentGiven()
       __privaci_cookie_consents   the record: { consents, st, gcm, ts }
       __privaci_cookie_consent_uuid   the visitor id beside it
       consentTypeIdMap      their Google consent-mode keys, the standard seven
@@ -231,42 +242,120 @@ function consentRRSecuriti() {
         gcm,
     });
 
-    const listeners = new Map();
+    const noopfn = function() {
+    }.bind();
 
-    const listenersFor = name => {
-        let list = listeners.get(name);
-        if ( list === undefined ) {
-            list = [];
-            listeners.set(name, list);
-        }
-        return list;
-    };
+    // What their callbacks are handed: their API object, one here for every
+    // event. The getters answer the refusal - the categories are the
+    // tenant's, so none is named - and what would show, accept, reject or
+    // re-ask does nothing, as there is nothing to show and the answer is in.
+    const api = Object.freeze({
+        isConsentGiven: ( ) => true,
+        getConsent: ( ) => consentDetail(),
+        // Theirs, for a category its record does not name.
+        getCategoryConsent: ( ) => 'not_available',
+        getCategories: ( ) => [],
+        getDefaultConsentState: ( ) => ({ category: {} }),
+        // Theirs answers null until its configuration has loaded.
+        getBannerVersion: ( ) => null,
+        getSdkVersion: ( ) => null,
+        getCookiesByCategory: ( ) => ({}),
+        showBanner: noopfn,
+        closeBanner: noopfn,
+        showPreferenceCenter: noopfn,
+        closePreferenceCenter: noopfn,
+        acceptAll: noopfn,
+        rejectAll: noopfn,
+        changeLanguage: noopfn,
+        setSubjectId: noopfn,
+        // And the ones beforeLoad's is given.
+        setUuid: noopfn,
+        setLanguage: noopfn,
+        setLocation: noopfn,
+        stopShowingBanner: noopfn,
+        enableSPA: noopfn,
+    });
 
-    const callSafely = (fn, args) => {
+    // The events a decided visit raises, in the order theirs raises them on
+    // load, and what each callback is handed. onConsentGiven is theirs on a
+    // decision, and the decision is this load's. The rest wait for a click
+    // that never comes.
+    const ORDER = [
+        'beforeLoad', 'onConfigLoad', 'onLoad', 'onReady', 'onConsentGiven',
+    ];
+    const argsFor = name =>
+        name === 'onConfigLoad' || name === 'onConsentGiven'
+        ? [ api, consentDetail() ]
+        : [ api ];
+
+    const callSafely = (entry, args) => {
         try {
-            fn.apply(null, args);
+            entry[1].apply(entry, args);
         } catch(ex) {
             if ( typeof console === 'object' ) {
-                console.error('Error in SDK callback', ex);
+                console.error('Error in ' + entry[0] + ' callback', ex);
             }
         }
     };
 
+    // Theirs fires only once its own fetches return; this is where their
+    // loader was, and the page below it has not run. So nothing is answered
+    // until the document is parsed - every parser-blocking script run - and a
+    // task more; after that, a registration is answered a task later rather
+    // than inside the page's own push.
+    let ready = false;
+    let pending = [];
+    let flushing = false;
+    const flush = ( ) => {
+        flushing = false;
+        const batch = pending;
+        pending = [];
+        for ( const name of ORDER ) {
+            for ( const entry of batch ) {
+                if ( entry[0] === name ) { callSafely(entry, argsFor(name)); }
+            }
+        }
+    };
+    const take = entry => {
+        if ( Array.isArray(entry) === false || entry.length < 2 ) { return; }
+        if ( typeof entry[1] !== 'function' ) { return; }
+        pending.push(entry);
+        if ( ready === false || flushing ) { return; }
+        flushing = true;
+        try {
+            w.setTimeout(flush, 0);
+        } catch(ex) {
+        }
+    };
+
+    // Their queue: created if the page has none, drained, then watched.
+    let layer;
+    try {
+        if ( Array.isArray(w.SecuritiDataLayer) === false ) {
+            w.SecuritiDataLayer = [];
+        }
+        layer = w.SecuritiDataLayer;
+        for ( const entry of layer ) { take(entry); }
+        const push = layer.push;
+        layer.push = function() {
+            const out = push.apply(this, arguments);
+            for ( const entry of arguments ) { take(entry); }
+            return out;
+        };
+    } catch(ex) {
+    }
+
     const sdk = {
+        // Theirs puts a registration on the queue.
         registerEvent: function(name, callback) {
             if ( typeof callback !== 'function' ) { return; }
-            listenersFor(name).push(callback);
-            // The three that describe a decision already made are answered on
-            // registration, because theirs fires them once the SDK is ready
-            // and this is ready as soon as it exists.
-            if ( name === 'onLoad' || name === 'onReady' ) {
-                callSafely(callback, [ sdk ]);
-                return;
-            }
-            if ( name === 'onConsentGiven' ) {
-                callSafely(callback, [ sdk, consentDetail() ]);
+            try {
+                layer.push([ name, callback ]);
+            } catch(ex) {
+                take([ name, callback ]);
             }
         },
+        // Theirs answers at once when ready, and queues until it is.
         onReady: function(callback) {
             if ( typeof callback !== 'function' ) {
                 if ( typeof console === 'object' ) {
@@ -274,7 +363,11 @@ function consentRRSecuriti() {
                 }
                 return;
             }
-            callSafely(callback, [ sdk ]);
+            if ( ready ) {
+                callSafely([ 'onReady', callback ], [ api ]);
+                return;
+            }
+            take([ 'onReady', callback ]);
         },
         consentRR: {
             mode: 'reject',
@@ -282,8 +375,23 @@ function consentRRSecuriti() {
         },
     };
 
-    const noopfn = function() {
-    }.bind();
+    const later = ( ) => {
+        try {
+            w.setTimeout(( ) => {
+                ready = true;
+                flush();
+            }, 0);
+        } catch(ex) {
+        }
+    };
+    try {
+        if ( doc.readyState === 'loading' ) {
+            doc.addEventListener('DOMContentLoaded', later, { once: true });
+        } else {
+            later();
+        }
+    } catch(ex) {
+    }
 
     w.SecuritiSDK = sdk;
     w.__ScrtSdkApiOps = {
