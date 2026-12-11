@@ -18,9 +18,9 @@
 
     Home: https://github.com/ryanbr/consent-rr
 
-    Stands in for AppConsent's core.bundle.js: nothing consented, their
-    IABTCF_ keys saying so, and __tcfapi answering instead of a stub nothing
-    will replace.
+    Stands in for AppConsent's core.bundle.js: nothing consented, __tcfapi
+    answering instead of a stub nothing will replace, and the page's own
+    callbacks told so.
 
 */
 

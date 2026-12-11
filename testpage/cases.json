@@ -47,6 +47,11 @@
       "url": "https://cdn.appconsent.io/tcf2-clear/current/core.bundle.js"
     },
     {
+      "family": "appconsent",
+      "rule": "||cdn.appconsent.io/tcf2/*/core.bundle.js$script,redirect=appconsent-reject.js:5",
+      "url": "https://cdn.appconsent.io/tcf2/current/core.bundle.js"
+    },
+    {
       "family": "chcookieconsent",
       "rule": "/chcookieconsent/js/cookie_consent.js$script,redirect=chcookieconsent-reject.js",
       "url": "bundles/chcookieconsent/js/cookie_consent.js",

@@ -1,6 +1,6 @@
 ! Title: consent-rr - AppConsent
 ! Description: Replaces AppConsent's core bundle with a stub that answers
-!              __tcfapi and writes their IABTCF_ keys.
+!              __tcfapi and the page's own callbacks.
 ! Expires: 7 days
 ! Homepage: https://github.com/ryanbr/consent-rr
 !
@@ -19,8 +19,13 @@
 ! it, which one a visitor gets is not up to this list, and where noopjs wins
 ! there is no __tcfapi at all and every vendor waits for ever. 5 rather than
 ! 10, so a per-site override at :10 (below) still beats it.
+!
+! Two builds of it are served. tcf2-clear/ is the one their documentation
+! gives; tcf2/ is the one their own loader, cdn.appconsent.io/loader.js,
+! appends - the same version, built differently, under its own path.
 ! -----------------------------------------------------------------------------
 ||cdn.appconsent.io/tcf2-clear/*/core.bundle.js$script,redirect=appconsent-reject.js:5
+||cdn.appconsent.io/tcf2/*/core.bundle.js$script,redirect=appconsent-reject.js:5
 
 ! -----------------------------------------------------------------------------
 ! Those chunks - 1284, 5572, 6648 and 807 in the version sampled - are the
@@ -28,12 +33,13 @@
 ! requested; this line only matters where something else does.
 ! -----------------------------------------------------------------------------
 ||cdn.appconsent.io/tcf2-clear/*/*.bundle.js$script,redirect=noopjs
+||cdn.appconsent.io/tcf2/*/*.bundle.js$script,redirect=noopjs
 
 ! -----------------------------------------------------------------------------
 ! For a site that makes a refusal cost something.
 !
 ! appconsent-accept.js grants: every purpose, every legitimate interest, both
-! special features and every vendor, in the string and in their IABTCF_ keys.
+! special features and every vendor, in the string.
 ! It is for a consent-or-pay wall that keeps the page shut until the answer is
 ! yes - and the trade is real, because a vendor handed that string is entitled
 ! to act on it. uBlock Origin still filters what those vendors request, which
@@ -42,4 +48,5 @@
 ! Per site, and never globally:
 !
 ! ||cdn.appconsent.io/tcf2-clear/*/core.bundle.js$script,redirect=appconsent-accept.js:10,domain=example.com
+! ||cdn.appconsent.io/tcf2/*/core.bundle.js$script,redirect=appconsent-accept.js:10,domain=example.com
 ! -----------------------------------------------------------------------------

@@ -9,6 +9,8 @@
 import { strict as assert } from 'node:assert';
 import { before, describe, it } from 'node:test';
 import { TCString } from '@iabtcf/core';
+import vm from 'node:vm';
+import { JSDOM, VirtualConsole } from 'jsdom';
 import { filtersText, loadResources, runDom, versions } from './helpers.mjs';
 import { freesListener } from './helpers.mjs';
 
@@ -60,6 +62,39 @@ const tcData = w => {
 };
 
 const decode = w => TCString.decode(tcData(w).tcString);
+
+// Their documentation declares the configuration with const in a page script,
+// which makes a global name that is not a property of window - so it is put
+// there the way a page script would, not as window.configSFBXAppConsent.
+const bootWithConfig = (code, config, options = {}) => {
+    const dom = new JSDOM(PAGE, {
+        runScripts: 'outside-only', url: URL, virtualConsole: new VirtualConsole(),
+    });
+    const w = dom.window;
+    if ( typeof options.before === 'function' ) { options.before(w); }
+    new vm.Script(config).runInContext(dom.getInternalVMContext());
+    w.eval(code);
+    return w;
+};
+
+const tick = w => new Promise(resolve => { w.setTimeout(resolve, 20); });
+
+// A page that logs what their listener hands it, in order.
+const LOGGING_CONFIG = 'const configSFBXAppConsent = { appKey: "x", callbacks: {' +
+    ' choiceDone: function(t, s) { window.seen.push(["choiceDone", t, s]); },' +
+    ' listener: function(t, s) { window.seen.push(["listener", t, s]); },' +
+    ' init: function(e, st) { window.seen.push(["init", e, st]); }' +
+    ' } };';
+
+const logging = w => {
+    w.seen = [];
+    w.dataLayer = [];
+    const push = w.dataLayer.push.bind(w.dataLayer);
+    w.dataLayer.push = item => {
+        w.seen.push([ item.event || Object.keys(item)[0], item ]);
+        return push(item);
+    };
+};
 
 // A real state, captured from a site after accepting with none of this in
 // play. Their enum is ALLOWED 1, PENDING 0, DISALLOWED -1, and the four types
@@ -231,81 +266,129 @@ describe('appconsent', ( ) => {
         }
     });
 
-    it('writes their IABTCF keys, in their encoding', ( ) => {
-        const w = boot(accept).window;
-        // Their lt(set, length): one character per id, "1" where it is in.
-        assert.equal(
-            w.localStorage.getItem('IABTCF_PurposeConsents'),
-            '111111111110000000000000'
-        );
-        assert.equal(
-            w.localStorage.getItem('IABTCF_SpecialFeaturesOptIns'),
-            '110000000000'
-        );
-        assert.equal(w.localStorage.getItem('IABTCF_VendorConsents').length, 4000);
-        assert.equal(
-            w.localStorage.getItem('IABTCF_VendorConsents').indexOf('0'), -1
-        );
-        assert.equal(w.localStorage.getItem('IABTCF_CmpSdkID'), '2');
-        assert.equal(w.localStorage.getItem('IABTCF_PolicyVersion'), '5');
-        assert.equal(w.localStorage.getItem('IABTCF_PublisherCC'), 'FR');
-        assert.equal(
-            w.localStorage.getItem('IABTCF_TCString'), tcData(w).tcString
-        );
-        // Theirs calls setAllVendorsDisclosed, so this does whichever way the
-        // answer goes.
-        const refusing = boot(reject).window;
-        assert.equal(
-            refusing.localStorage.getItem('IABTCF_DisclosedVendors').indexOf('0'),
-            -1
-        );
-        assert.equal(
-            refusing.localStorage.getItem('IABTCF_PurposeConsents'),
-            '000000000000000000000000'
-        );
+    it('writes no IABTCF keys, as their web build writes none', ( ) => {
+        // Their key map goes only to their mobile-app bridge; on the web the
+        // one thing they put in localStorage is their own state.
+        for ( const code of [ reject, accept ] ) {
+            const w = boot(code).window;
+            const names = [];
+            for ( let i = 0; i < w.localStorage.length; i++ ) {
+                names.push(w.localStorage.key(i));
+            }
+            assert.deepEqual(names, []);
+        }
     });
 
-    it('keeps the identity a visitor already carries', ( ) => {
-        // cmpVersion comes back with the configuration a replaced bundle
-        // never fetches, so a string already there is where it is read from.
+    it('keeps the identity their own state carries', ( ) => {
+        // Theirs is 10, parseInt("10.5.0"), in every bundle seen; a string
+        // in their state is where any other is read from.
         const first = boot(reject).window;
-        // A version their own bundle would have carried, which is not the one
-        // this falls back to - otherwise reusing and not reusing look alike.
-        const theirs = withCmpVersion(
-            first.localStorage.getItem('IABTCF_TCString'), 77
-        );
+        const theirs = withCmpVersion(tcData(first).tcString, 77);
         let out;
         const w = boot(accept, {
             before: w_ => {
                 out = lines(w_);
-                w_.localStorage.setItem('IABTCF_TCString', theirs);
+                w_.localStorage.setItem('appconsent', JSON.stringify(
+                    Object.assign({ consentstring: theirs }, THEIR_STATE)
+                ));
             },
         }).window;
         assert.equal(decode(w).cmpVersion, 77);
-        assert.equal(w.localStorage.getItem('IABTCF_CmpSdkVersion'), '77');
         assert.ok(out[0].includes(' cmp=2/77 '), out[0]);
         assert.equal(out[0].includes('/default'), false, out[0]);
-        // And without one, their own fallback.
-        assert.equal(decode(boot(reject).window).cmpVersion, 33);
+        // And without one, their own.
+        assert.equal(decode(boot(reject).window).cmpVersion, 10);
+        // An IABTCF_TCString is not theirs - their web build never writes
+        // one - so it is not read.
+        const stray = boot(reject, {
+            before: w_ => { w_.localStorage.setItem('IABTCF_TCString', theirs); },
+        }).window;
+        assert.equal(decode(stray).cmpVersion, 10);
     });
 
-    it('keeps the publisher country a visitor already carries', ( ) => {
+    it('keeps the publisher country their own state carries', ( ) => {
         const first = boot(reject).window;
-        const theirs = withPublisherCC(
-            first.localStorage.getItem('IABTCF_TCString'), 'DE'
-        );
+        const theirs = withPublisherCC(tcData(first).tcString, 'DE');
         let out;
         const w = boot(reject, {
             before: w_ => {
                 out = lines(w_);
-                w_.localStorage.setItem('IABTCF_TCString', theirs);
+                w_.localStorage.setItem('appconsent', JSON.stringify(
+                    Object.assign({ consentstring: theirs }, THEIR_REFUSAL)
+                ));
             },
         }).window;
         // It is the publisher's, not theirs, so a string already carrying one
         // is where it comes from - FR is only the fallback.
         assert.equal(decode(w).publisherCountryCode, 'DE');
-        assert.equal(w.localStorage.getItem('IABTCF_PublisherCC'), 'DE');
         assert.ok(out[0].includes(' cc=DE '), out[0]);
+    });
+
+    it('carries their getTCData additions, empty', ( ) => {
+        // Their documentation's own listener reads
+        // tcData.extraPurpose.consents[id]; without the field, that throws.
+        const w = boot(accept).window;
+        let heard;
+        w.__tcfapi('addEventListener', 2, d => { heard = d; });
+        for ( const data of [ tcData(w), heard ] ) {
+            assert.equal(data.extraPurpose.consents.taxK3L1v, undefined);
+            assert.deepEqual(plain(data.extraVendor), { consents: {} });
+            assert.deepEqual(plain(data.acExtraPurposes), []);
+            assert.deepEqual(plain(data.acExtraVendors), []);
+        }
+    });
+
+    it('does what their listener does, in their order, a task later', async ( ) => {
+        const w = bootWithConfig(reject, LOGGING_CONFIG, { before: logging });
+        assert.deepEqual(w.seen, [], 'nothing before their fetches would return');
+        await tick(w);
+        assert.deepEqual(w.seen.map(entry => entry[0]), [
+            'AppConsent_IAB_PURPOSES', 'AppConsent_EXTRA_PURPOSES',
+            'AppConsent_EXTRA_VENDORS', 'appconsent_choice_available',
+            'choiceDone', 'appconsent_loaded', 'listener', 'init',
+        ]);
+        const done = w.seen[4];
+        assert.equal(done[1].tcString, tcData(w).tcString);
+        assert.equal(done[1].eventStatus, 'tcloaded');
+        assert.equal(done[2], true);
+        assert.equal(w.seen[0][1].AppConsent_IAB_PURPOSES[1], false);
+        const init = w.seen[7];
+        assert.equal(init[1], null);
+        assert.deepEqual(plain(init[2]), {});
+    });
+
+    it('raises a control event per purpose granted', async ( ) => {
+        const w = bootWithConfig(accept, LOGGING_CONFIG, { before: logging });
+        await tick(w);
+        const names = w.seen.map(entry => entry[0]);
+        const controls = names.filter(name => name.startsWith('appconsent_ctrl_'));
+        assert.equal(controls.length, 11);
+        assert.equal(names.indexOf('appconsent_ctrl_1'), 1);
+        assert.ok(names.indexOf('appconsent_ctrl_11') < names.indexOf('choiceDone'));
+    });
+
+    it('hands their init the state it restamped', async ( ) => {
+        const w = bootWithConfig(accept, LOGGING_CONFIG, {
+            before: w_ => {
+                logging(w_);
+                w_.localStorage.setItem('appconsent', JSON.stringify(THEIR_REFUSAL));
+            },
+        });
+        await tick(w);
+        const init = w.seen.find(entry => entry[0] === 'init');
+        assert.equal(init[2].consents.consentables[0].status, 1);
+    });
+
+    it('announces without a configuration, and survives a broken one', async ( ) => {
+        const bare = boot(reject).window;
+        await tick(bare);
+        assert.ok(bare.dataLayer.some(item => item.event === 'appconsent_loaded'));
+        const w = bootWithConfig(reject,
+            'const configSFBXAppConsent = { callbacks: {' +
+            ' choiceDone: function() { throw new Error("page bug"); },' +
+            ' listener: function() { window.after = true; } } };');
+        await tick(w);
+        assert.equal(w.after, true);
     });
 
     it('answers what their stub was asked before it was replaced', ( ) => {
@@ -552,7 +635,7 @@ describe('appconsent', ( ) => {
         assert.equal(
             out[0],
             '[consent-rr] appconsent-reject ' + versions.appconsent +
-            ' tcf=refused cmp=2/33/default cc=FR keys=17 state=absent' +
+            ' tcf=refused cmp=2/10/default cc=FR state=absent' +
             ' drained=0'
         );
         let granting;
@@ -586,7 +669,10 @@ describe('filters, appconsent', ( ) => {
             // and an equal priority leaves the winner to uBO's bucket order.
             '||cdn.appconsent.io/tcf2-clear/*/core.bundle.js' +
                 '$script,redirect=appconsent-reject.js:5',
+            '||cdn.appconsent.io/tcf2/*/core.bundle.js' +
+                '$script,redirect=appconsent-reject.js:5',
             '||cdn.appconsent.io/tcf2-clear/*/*.bundle.js$script,redirect=noopjs',
+            '||cdn.appconsent.io/tcf2/*/*.bundle.js$script,redirect=noopjs',
         ]);
     });
 
@@ -605,6 +691,9 @@ describe('filters, appconsent', ( ) => {
         for ( const url of [
             'https://cdn.appconsent.io/tcf2-clear/current/core.bundle.js',
             'https://cdn.appconsent.io/tcf2-clear/33.2.0/core.bundle.js',
+            // What their own loader, cdn.appconsent.io/loader.js, appends.
+            'https://cdn.appconsent.io/tcf2/current/core.bundle.js',
+            'https://cdn.appconsent.io/tcf2/33.4.0/core.bundle.js',
         ] ) {
             assert.ok(core.some(r => matches(r, url)), 'no rule matches ' + url);
         }
@@ -615,6 +704,8 @@ describe('filters, appconsent', ( ) => {
             'https://cdn.appconsent.io/tcf2-clear/33.2.0/5572.bundle.js',
             'https://cdn.appconsent.io/tcf2-clear/33.2.0/6648.bundle.js',
             'https://cdn.appconsent.io/tcf2-clear/33.2.0/807.bundle.js',
+            'https://cdn.appconsent.io/tcf2/33.4.0/2163.bundle.js',
+            'https://cdn.appconsent.io/tcf2/33.4.0/7644.bundle.js',
         ] ) {
             assert.ok(noops.some(r => matches(r, url)), 'no noop rule for ' + url);
         }

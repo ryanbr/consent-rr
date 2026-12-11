@@ -30,7 +30,7 @@ Control**, **Cookiebot**, **Securiti**, **Transcend**, **Usercentrics**,
 | `securiti-reject.js` | Securiti: a refusal recorded in their own `__privaci_cookie_consents`, with the API their loader parks answering instead of queueing for an SDK that never arrives. |
 | `transcend-reject.js` | Transcend: no banner, and the refusal recorded through airgap's own API - which leaves airgap itself in place, blocking by that refusal. |
 | `cookiescript-reject.js` | CookieScript: their own reject-all record in their cookie, their consent mode denied, and the tags their auto-blocker parked left parked. |
-| `appconsent-reject.js` | AppConsent: nothing consented, their `IABTCF_` keys saying so, and `__tcfapi` answering instead of a stub nothing will replace. |
+| `appconsent-reject.js` | AppConsent: nothing consented, `__tcfapi` answering instead of a stub nothing will replace, and the page's own callbacks told so. |
 | `appconsent-accept.js` | AppConsent, granting - for a consent-or-pay wall that keeps the page shut until the answer is yes. Every purpose and vendor consented, and a vendor handed that string may act on it. |
 | `ketch-reject.js` | Ketch: their 1.9MB SDK never fetched, their command queue answering a refusal, and a returning visitor's record revoked code by code. |
 | `ketch-reject-unblock.js` | Ketch, for a site that withholds content until a purpose is consented to: the same stored and sent refusal, while the API tells the page every purpose is on except the tracking ones. |
@@ -2167,9 +2167,17 @@ is told no rather than being sent down an iterate path that throws.
 ## AppConsent
 
 ```
-||cdn.appconsent.io/tcf2-clear/*/core.bundle.js$script,redirect=appconsent-reject.js
+||cdn.appconsent.io/tcf2-clear/*/core.bundle.js$script,redirect=appconsent-reject.js:5
+||cdn.appconsent.io/tcf2/*/core.bundle.js$script,redirect=appconsent-reject.js:5
 ||cdn.appconsent.io/tcf2-clear/*/*.bundle.js$script,redirect=noopjs
+||cdn.appconsent.io/tcf2/*/*.bundle.js$script,redirect=noopjs
 ```
+
+Two builds of the core are served. `tcf2-clear/` is the one their
+documentation gives; `tcf2/` is the one their own loader,
+`cdn.appconsent.io/loader.js`, appends - the same version, built differently.
+Before 1.0.9 only the first was matched, so a site on their loader ran the
+real CMP.
 
 Their core bundle is the whole CMP - the TCF API with the IAB's own `cmpapi`
 embedded, their state, and the loader for the banner chunks it fetches
@@ -2186,16 +2194,40 @@ n.setAllVendorsDisclosed();
 ```
 
 so every string carries `cmpId 2`, policy version 5, and every vendor as
-disclosed - up to the **4000** their own vendor cap falls back to. `cmpVersion`
-and the publisher country come back with a configuration a replaced bundle
-never fetches, so both are read out of a string the visitor already carries
-where there is one, and otherwise default to theirs (33, matching the bundle
-series, and `FR`).
+disclosed - up to the **4000** their own vendor cap falls back to. Their
+`cmpVersion` is **10**: the manager is built with `parseInt("10.5.0")` in every
+bundle from 30.0.0 to 33.4.0, not with the bundle's own version (this said 33
+before 1.0.9). It and the publisher country are read back out of the string
+their own state keeps, `appconsent.consentstring`, where the visitor has one.
 
-Beside `__tcfapi` they keep the standard **`IABTCF_` keys** in localStorage -
-seventeen of them - each a string of `0` and `1`, one character per id, built
-by their `lt(set, length)`. Those are written here the same way, which is what
-a vendor or an in-app bridge reads when it does not ask the API.
+**No `IABTCF_` keys** (1.0.9). Earlier versions wrote seventeen of them to
+localStorage on every load, three of them 4000 characters. Their web build
+writes none: the key map in their bundle goes only to their mobile-app bridge,
+as `sendMessage("setIabKeys")`, and the one thing it puts in localStorage is
+their own state - in all five bundles checked, 30.0.0 to 33.4.0, and in the
+chunks the core loads.
+
+**What their listener does once a decision is in** (1.0.9), in their order and
+a task later, as theirs never runs before its own fetches return: it pushes
+`AppConsent_IAB_PURPOSES`, an `appconsent_ctrl_<id>` event for each purpose
+consented, `AppConsent_EXTRA_PURPOSES`, `AppConsent_EXTRA_VENDORS` and
+`appconsent_choice_available` into `dataLayer`; calls the page's
+`callbacks.choiceDone(tcData, true)`; pushes `appconsent_loaded`; calls
+`callbacks.listener(tcData, true)`; and their `init` resolves to
+`callbacks.init(null, state)`. The callbacks are the page's
+`configSFBXAppConsent`, which their documentation declares with `const` - a
+global name, not a property of `window` - so it is read by name. A page
+waiting on one, or a tag-manager trigger on those events, otherwise waited for
+ever. Their Consent Mode, Utiq, Meta, OpenAI and script-guardian handling in
+the same listener is left out: those are their features, not answers a page
+waits on.
+
+Their `getTCData`, and their listener with it, also adds **`extraPurpose`,
+`extraVendor`, `acExtraPurposes` and `acExtraVendors`**, and their own
+documentation's listener example reads `tcData.extraPurpose.consents[id]` -
+which threw here before 1.0.9. They are the publisher's own purposes and
+vendors, which come back with the configuration this never fetches, so they
+are present and empty.
 
 Their global answers under **their manager's own method names** - `init`,
 `startCMP`, `initIAB`, `setConfiguration`, `update`, `updateExtraPurpose`,
@@ -2208,11 +2240,12 @@ resolve without doing any of it.
 
 ```
 ||cdn.appconsent.io/tcf2-clear/*/core.bundle.js$script,redirect=appconsent-accept.js:10,domain=example.com
+||cdn.appconsent.io/tcf2/*/core.bundle.js$script,redirect=appconsent-accept.js:10,domain=example.com
 ```
 
 `appconsent-accept.js` is the same resource one line apart, and it **grants**:
 every purpose, every legitimate interest, both special features, every vendor
-to 4000, and the publisher purposes - in the string and in their keys. It is
+to 4000, and the publisher purposes. It is
 for a consent-or-pay wall, where refusing is what keeps the page shut.
 
 The trade is real and worth stating plainly: **a vendor handed that string is

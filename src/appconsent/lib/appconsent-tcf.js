@@ -28,24 +28,31 @@
       cmpId = 2                 hard-coded, twice, in that builder
       publisherCountryCode      "FR", their default
       created, lastUpdated      midnight UTC, the same rounding this repo uses
-      cmpVersion                config.CMP_VERSION, which comes back with the
-                                configuration a replaced bundle never fetches
+      cmpVersion                10: their manager is built with
+                                parseInt("10.5.0"), in every bundle from
+                                30.0.0 to 33.4.0 - not the bundle's own
+                                version
       policyVersion             vendorlist.tcf_policy_version, 5 under TCF 2.2
       setAllVendorsDisclosed()  so their strings carry every vendor as
                                 disclosed, up to the 4000 their own vendor cap
                                 falls back to
 
-    They also write the IABTCF_ keys into localStorage - CmpSdkID,
-    CmpSdkVersion, PolicyVersion, PublisherCC, PurposeOneTreatment,
-    UseNonStandardTexts, TCString, VendorConsents, VendorLegitimateInterests,
-    PurposeConsents, PurposeLegitimateInterests, SpecialFeaturesOptIns,
-    PublisherConsent, PublisherLegitimateInterests, the two custom-purpose ones
-    and DisclosedVendors - each a string of "0" and "1", one character per id,
-    built by their lt(set, length).
+    Their IABTCF_ keys are not written: on the web theirs never writes them.
+    The key map in their bundle goes only to their mobile-app bridge, as
+    sendMessage("setIabKeys"), and the one thing their web build puts in
+    localStorage is their own state, under "appconsent". Earlier versions of
+    this wrote seventeen keys, three of them 4000 characters, on every load.
+
+    Their getTCData - a custom command, which their listener answers with
+    too - adds extraPurpose, extraVendor, acExtraPurposes and acExtraVendors,
+    and their documentation reads tcData.extraPurpose.consents[id] in its own
+    listener example. Those are the publisher's own purposes and vendors,
+    which come back with the configuration this never fetches, so they are
+    here empty: a page reading one gets nothing rather than a TypeError.
 
     Two things a replaced bundle cannot know, and both are recovered rather
-    than invented: cmpVersion and the publisher country, read back out of a
-    string the visitor already carries where there is one.
+    than invented: cmpVersion and the publisher country, read back out of the
+    string their own state carries, where the visitor has one.
 
 */
 
@@ -54,7 +61,7 @@ function consentRRAppConsentTcf(grantAll, previousString, language) {
     const B64 = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_';
 
     const CMP_ID = 2;
-    const CMP_VERSION_FALLBACK = 33;    // the bundle series seen, 33.2.0
+    const CMP_VERSION_FALLBACK = 10;    // their parseInt("10.5.0")
     const POLICY_VERSION = 5;
     const VENDOR_MAX = 4000;            // their own fallback cap
     const PURPOSES = 11;
@@ -227,48 +234,6 @@ function consentRRAppConsentTcf(grantAll, previousString, language) {
         return out;
     };
 
-    // Their lt(): one character per id, "1" where it is in the set.
-    const bits = (list, count) => {
-        let text = '';
-        for ( let id = 1; id <= count; id++ ) {
-            text += list.indexOf(id) !== -1 ? '1' : '0';
-        }
-        return text;
-    };
-
-    const allBits = count => {
-        let text = '';
-        for ( let id = 1; id <= count; id++ ) { text += granted ? '1' : '0'; }
-        return text;
-    };
-
-    // The keys they put in localStorage, with their names and their encoding.
-    const storageEntries = ( ) => ({
-        IABTCF_CmpSdkID: CMP_ID,
-        IABTCF_CmpSdkVersion: CMP_VERSION,
-        IABTCF_PolicyVersion: POLICY_VERSION,
-        IABTCF_PublisherCC: publisherCC,
-        IABTCF_PurposeOneTreatment: 0,
-        IABTCF_UseNonStandardTexts: 0,
-        IABTCF_TCString: tcString,
-        IABTCF_VendorConsents: allBits(VENDOR_MAX),
-        IABTCF_VendorLegitimateInterests: allBits(VENDOR_MAX),
-        IABTCF_PurposeConsents: bits(purposeIds, 24),
-        IABTCF_PurposeLegitimateInterests: bits(purposeIds, 24),
-        IABTCF_SpecialFeaturesOptIns: bits(specialFeatureIds, 12),
-        IABTCF_PublisherConsent: bits(publisherIds, 24),
-        IABTCF_PublisherLegitimateInterests: bits(publisherIds, 24),
-        IABTCF_PublisherCustomPurposesConsents: '',
-        IABTCF_PublisherCustomPurposesLegitimateInterests: '',
-        // Theirs calls setAllVendorsDisclosed, so every vendor is disclosed
-        // whichever way the answer goes.
-        IABTCF_DisclosedVendors: (( ) => {
-            let text = '';
-            for ( let id = 1; id <= VENDOR_MAX; id++ ) { text += '1'; }
-            return text;
-        })(),
-    });
-
     const tcData = ( ) => ({
         tcString,
         tcfPolicyVersion: POLICY_VERSION,
@@ -297,8 +262,13 @@ function consentRRAppConsentTcf(grantAll, previousString, language) {
             customPurpose: { consents: {}, legitimateInterests: {} },
             restrictions: {},
         },
+        // Their custom getTCData's additions; see above.
+        extraPurpose: { consents: {} },
+        extraVendor: { consents: {} },
+        acExtraPurposes: [],
+        acExtraVendors: [],
     });
 
     return { tcString, cmpId: CMP_ID, cmpVersion: CMP_VERSION, publisherCC,
-        reusedIdentity: theirs !== null, storageEntries, tcData, granted };
+        reusedIdentity: theirs !== null, tcData, granted };
 }

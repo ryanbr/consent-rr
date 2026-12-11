@@ -160,8 +160,8 @@ the same fixture as its sibling.
 | `didomi-reject` | 29.6 KB | `Didomi`, `didomiState`, `didomiEventListeners`, `didomiOnReady` |
 | `didomi-accept` | 29.6 KB | `Didomi`, `didomiState`, `didomiEventListeners`, `didomiOnReady` |
 | `cookiescript-reject` | 21.8 KB | `CookieScriptData`, `CookieScript` |
-| `appconsent-reject` | 17.7 KB | `__tcfapi`, `appconsent` |
-| `appconsent-accept` | 17.7 KB | `__tcfapi`, `appconsent` |
+| `appconsent-reject` | 17.5 KB | `__tcfapi`, `appconsent` |
+| `appconsent-accept` | 17.5 KB | `__tcfapi`, `appconsent` |
 | `ketch-reject` | 34.9 KB | - |
 | `ketch-reject-unblock` | 34.9 KB | - |
 | `chcookieconsent-reject-unblock` | 20.2 KB | `serializeForm` |
@@ -216,8 +216,8 @@ the same fixture as its sibling.
 | `didomi-reject` | `euconsent-v2`, `didomi_token` | `didomi_token`, `euconsent-v2` | - | `__tcfapi` | no |
 | `didomi-accept` | `euconsent-v2`, `didomi_token` | `didomi_token`, `euconsent-v2` | - | `__tcfapi` | no |
 | `cookiescript-reject` | `CookieScriptConsent` | - | update: granted security_storage | - | no |
-| `appconsent-reject` | - | `IABTCF_CmpSdkID`, `IABTCF_CmpSdkVersion`, `IABTCF_DisclosedVendors`, `IABTCF_PolicyVersion` +13 more | - | `__tcfapi` | no |
-| `appconsent-accept` | - | `IABTCF_CmpSdkID`, `IABTCF_CmpSdkVersion`, `IABTCF_DisclosedVendors`, `IABTCF_PolicyVersion` +13 more | - | `__tcfapi` | no |
+| `appconsent-reject` | - | - | - | `__tcfapi` | no |
+| `appconsent-accept` | - | - | - | `__tcfapi` | no |
 | `ketch-reject` | `_ketch_consent_v1_` | - | update: granted security_storage | - | no |
 | `ketch-reject-unblock` | `_ketch_consent_v1_` | - | update: granted security_storage | - | no |
 | `chcookieconsent-reject-unblock` | `Cookie_Consent`, `Cookie_Consent_Key`, `Cookie_Category_analytics`, `Cookie_Category_tracking` | - | - | - | no |
@@ -305,8 +305,8 @@ uBlock Origin does the blocking.
 [consent-rr] didomi-reject 1.0.4 purposes=none token=written ready=0 listeners=0 decision=new tcf=on
 [consent-rr] didomi-accept 1.0.4 purposes=all token=written ready=0 listeners=0 decision=new tcf=on
 [consent-rr] cookiescript-reject 1.0.9 action=reject categories=strict cookie=written freed=1 removed=0 gcm=denied/default api=ready watch=watching reload=reloading
-[consent-rr] appconsent-reject 1.0.8 tcf=refused cmp=2/33/default cc=FR keys=17 state=absent drained=0
-[consent-rr] appconsent-accept 1.0.8 tcf=granted cmp=2/33/default cc=FR keys=17 state=absent drained=0
+[consent-rr] appconsent-reject 1.0.9 tcf=refused cmp=2/10/default cc=FR state=absent drained=0
+[consent-rr] appconsent-accept 1.0.9 tcf=granted cmp=2/10/default cc=FR state=absent drained=0
 [consent-rr] ketch-reject 1.4.3 purposes=2 denied record=revoked gcm=denied usprivacy=none tcf=waiting gpp=waiting queue=ready drained=0
 [consent-rr] ketch-reject 1.4.3 purposes=2 denied surface=untracked stored=denied record=revoked gcm=denied usprivacy=none tcf=waiting gpp=waiting queue=ready drained=0
 [consent-rr] chcookieconsent-reject-unblock 1.2.1 cookie=Cookie_Consent written=4 blocked=0 refused=analytics,tracking allowed=none removed=1 told=1 banner=none parked=none posted=none logged=none

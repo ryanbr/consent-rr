@@ -46,9 +46,19 @@
                                  entry is: their own accepted record does not
                                  claim one, and inventing applicability is not
                                  this resource's business.
-      the IABTCF_ keys           the standard set, in localStorage, each a
-                                 string of "0" and "1" built by their
-                                 lt(set, length)
+      their consent listener     once a decision is in, pushes
+                                 AppConsent_IAB_PURPOSES, appconsent_ctrl_<id>
+                                 for each purpose consented,
+                                 AppConsent_EXTRA_PURPOSES and _VENDORS and
+                                 appconsent_choice_available into dataLayer,
+                                 calls the page's callbacks.choiceDone, pushes
+                                 appconsent_loaded and calls
+                                 callbacks.listener - both with the TC data -
+                                 and their init resolves to callbacks.init
+                                 with their state. The callbacks are the
+                                 page's configSFBXAppConsent, which their
+                                 documentation declares with const, so it is
+                                 a global name and not a window property.
       __tcfapi                   the embedded cmpapi, with the locator frame
                                  and the queue a stub keeps
       cmpId 2                    hard-coded in their TC model builder
@@ -67,9 +77,9 @@
     and a legitimate interest already marked not-applicable stays that way.
     The list itself cannot be invented - the consentables come back with the
     configuration this never fetches - so a first visit leaves the key alone
-    and the answer lives in the IABTCF_ keys and in __tcfapi, which is where a
-    vendor looks. An earlier pass wrote hasConsent and consentedAll into that
-    key; neither field appears anywhere in their bundle.
+    and the answer lives in __tcfapi, which is where a vendor looks. An
+    earlier pass wrote hasConsent and consentedAll into that key; neither
+    field appears anywhere in their bundle.
 
     Two modes, one line apart:
 
@@ -99,7 +109,6 @@ function consentRRAppConsent(grantAll) {
         if ( w.__tcfapi.consentRR !== undefined ) { return; }
     }
 
-    const TC_KEY = 'IABTCF_TCString';
     const STATE = 'appconsent';
     // Their enum: p = { MIXED: 2, ALLOWED: 1, PENDING: 0, DISALLOWED: -1 },
     // and their own validator refuses anything but -1, 0 and 1.
@@ -141,36 +150,34 @@ function consentRRAppConsent(grantAll) {
         return 'fr';
     };
 
-    const tcf = consentRRAppConsentTcf(grantAll, read(TC_KEY), language());
-
-    // The keys they keep in localStorage, with their names and their encoding.
-    const store = ( ) => {
-        const entries = tcf.storageEntries();
-        let wrote = 0;
-        for ( const name of Object.keys(entries) ) {
-            try {
-                w.localStorage.setItem(name, String(entries[name]));
-                wrote += 1;
-            } catch(ex) {
+    // Their own state, read once: the string it keeps is where a returning
+    // visitor's cmpVersion and publisher country are recovered from.
+    const saved = (( ) => {
+        try {
+            const raw = read(STATE);
+            if ( raw === '' ) { return null; }
+            const parsed = JSON.parse(raw);
+            if ( parsed !== null && typeof parsed === 'object' ) {
+                return parsed;
             }
+        } catch(ex) {
         }
-        return wrote;
-    };
+        return null;
+    })();
 
-    const stored = store();
+    const tcf = consentRRAppConsentTcf(
+        grantAll,
+        saved !== null && typeof saved.consentstring === 'string'
+            ? saved.consentstring
+            : '',
+        language()
+    );
 
     // Rewrite what is there rather than invent a list: the consentables come
     // back with their configuration, which a replaced bundle never fetches.
     const restate = ( ) => {
-        let state;
-        try {
-            const raw = read(STATE);
-            if ( raw === '' ) { return 'absent'; }
-            state = JSON.parse(raw);
-        } catch(ex) {
-            return 'absent';
-        }
-        if ( state === null || typeof state !== 'object' ) { return 'absent'; }
+        const state = saved;
+        if ( state === null ) { return 'absent'; }
         const consents = state.consents;
         if ( consents === null || typeof consents !== 'object' ) {
             return 'absent';
@@ -346,6 +353,52 @@ function consentRRAppConsent(grantAll) {
         }, call.parameter);
     });
 
+    // What their consent listener does once a decision is in, in their order,
+    // and their init's callback after it. A task later, as theirs never runs
+    // before its own fetches return.
+    const announce = ( ) => {
+        const data = tcf.tcData();
+        let layer = null;
+        try {
+            w.dataLayer = w.dataLayer || [];
+            layer = w.dataLayer;
+        } catch(ex) {
+        }
+        const push = item => {
+            try { layer.push(item); } catch(ex) { }
+        };
+        let callbacks;
+        try {
+            callbacks = configSFBXAppConsent.callbacks;
+        } catch(ex) {
+        }
+        const call = (name, first, second) => {
+            try {
+                if ( typeof callbacks[name] === 'function' ) {
+                    callbacks[name](first, second);
+                }
+            } catch(ex) {
+            }
+        };
+        push({ AppConsent_IAB_PURPOSES: data.purpose.consents });
+        for ( const id of Object.keys(data.purpose.consents) ) {
+            if ( data.purpose.consents[id] ) {
+                push({ event: 'appconsent_ctrl_' + id });
+            }
+        }
+        push({ AppConsent_EXTRA_PURPOSES: {} });
+        push({ AppConsent_EXTRA_VENDORS: {} });
+        push({ event: 'appconsent_choice_available' });
+        call('choiceDone', data, true);
+        push({ event: 'appconsent_loaded' });
+        call('listener', data, true);
+        call('init', null, saved !== null ? saved : {});
+    };
+    try {
+        w.setTimeout(announce, 0);
+    } catch(ex) {
+    }
+
     // Their global, so a page calling it does not throw on a function that
     // went away with the bundle. The names are their manager's own, and the
     // ones that would render, record or re-ask resolve without doing any of
@@ -385,7 +438,6 @@ function consentRRAppConsent(grantAll) {
             ' cmp=' + tcf.cmpId + '/' + tcf.cmpVersion +
             (tcf.reusedIdentity ? '' : '/default') +
             ' cc=' + tcf.publisherCC +
-            ' keys=' + stored +
             ' state=' + restated +
             ' drained=' + answered
         );
