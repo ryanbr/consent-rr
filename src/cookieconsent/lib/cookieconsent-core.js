@@ -21,8 +21,10 @@
     Run again against 3.3.1 (December 2026), the bundle beside this in the
     same page: a first refusal, a returning one, a stored acceptance refused,
     and the accept resource's three cases agree on events, callbacks, record
-    and auto-clear, as they do with 3.1.0. Their 3.2.0 lets a site leave the
-    cookie domain out; the record is host-only either way, as theirs.
+    and auto-clear, as they do with 3.1.0. Six things their 3.2.0 to 3.3.1
+    do besides - the eraser's fallback to the host, an expired localStorage
+    record dropped, a removed service not a change, the cookie name matched
+    literally, no empty Domain, loadScript by src - are each followed below.
 
     THEIR OWN DEFAULTS, verbatim from the bundle:
 
@@ -201,21 +203,39 @@ function consentRRCookieConsent(mode) {
             out.slice(12, 16) + '-' + out.slice(16, 20) + '-' + out.slice(20);
     };
 
+    // A cookie name matched literally, as theirs has since 3.2.0: a name with
+    // a ( or + in it would otherwise throw, and read as no record at all.
+    const nameMatch = name => String(doc.cookie || '').match(
+        '(^|;)\\s*' +
+            String(name).replace(/[.*+?^${}()|[\]\\]/g, '\\$&') +
+            '\\s*=\\s*([^;]+)'
+    );
+
     // Their own reader: the cookie is URL-encoded JSON, localStorage is not.
+    // A localStorage record past its expirationTime is dropped, as theirs
+    // drops it - their 3.3.1:
+    //
+    //   t.cookie.useLocalStorage && (new Date).getTime() >
+    //       (n.expirationTime || 0) && (Fe(t.cookie.name), n = {})
+    //
+    // so that visit is a first consent again, under a new id.
     const readRecord = ( ) => {
         const name = cookieConfig.name;
         if ( cookieConfig.useLocalStorage === true ) {
             try {
                 const raw = w.localStorage.getItem(name);
-                if ( raw !== null ) { return JSON.parse(raw) || {}; }
+                if ( raw === null ) { return {}; }
+                const held = JSON.parse(raw) || {};
+                if ( Date.now() > (Number(held.expirationTime) || 0) ) {
+                    return {};
+                }
+                return held;
             } catch ( ex ) {
             }
             return {};
         }
         try {
-            const match = String(doc.cookie || '').match(
-                '(^|;)\\s*' + name + '\\s*=\\s*([^;]+)'
-            );
+            const match = nameMatch(name);
             if ( match === null ) { return {}; }
             return JSON.parse(decodeURIComponent(match.pop())) || {};
         } catch ( ex ) {
@@ -256,7 +276,9 @@ function consentRRCookieConsent(mode) {
         out += '; Path=' + cookieConfig.path;
         out += '; SameSite=' + cookieConfig.sameSite;
         try {
-            if ( String(w.location.hostname).indexOf('.') !== -1 ) {
+            // Their 3.2.0 lets a site leave the domain out: no attribute then.
+            if ( cookieConfig.domain &&
+                String(w.location.hostname).indexOf('.') !== -1 ) {
                 out += '; Domain=' + cookieConfig.domain;
             }
             if ( cookieConfig.secure && w.location.protocol === 'https:' ) {
@@ -273,10 +295,17 @@ function consentRRCookieConsent(mode) {
     };
 
     // Their own eraser: host-only, the configured domain dot-prefixed, and
-    // for a www host the bare domain as well.
+    // for a www host the bare domain as well. Where a site left the domain
+    // out, theirs falls back to the page's host - their 3.3.1:
+    //
+    //   const n = o || g.t.cookie.domain || location.hostname
+    //
+    // without which a domain-scoped cookie outlives the refusal.
     const eraseCookies = (names, path, domain) => {
         if ( Array.isArray(names) === false || names.length === 0 ) { return; }
-        const useDomain = domain || cookieConfig.domain;
+        let host = '';
+        try { host = w.location.hostname; } catch ( ex ) { }
+        const useDomain = domain || cookieConfig.domain || host;
         const usePath = path || cookieConfig.path;
         const isWww = String(useDomain).slice(0, 4) === 'www.';
         const bare = isWww ? String(useDomain).substring(4) : '';
@@ -665,7 +694,11 @@ function consentRRCookieConsent(mode) {
                 ? previous.services
                 : {};
             for ( const id of categoryIds ) {
-                const was = Array.isArray(before[id]) ? before[id] : [];
+                // A service the config no longer lists is not a change, as
+                // theirs ignores it (their 3.2.1).
+                const listed = servicesByCategory[id] || [];
+                const was = (Array.isArray(before[id]) ? before[id] : [])
+                    .filter(name => listed.indexOf(name) !== -1);
                 const now = record.services[id] || [];
                 changedServices[id] = difference(was, now);
                 if ( changedServices[id].length !== 0 ) { serviceChanged = true; }
@@ -765,9 +798,7 @@ function consentRRCookieConsent(mode) {
         validConsent: ( ) => started && stored !== '',
         validCookie: name => {
             try {
-                const match = String(doc.cookie || '').match(
-                    '(^|;)\\s*' + name + '\\s*=\\s*([^;]+)'
-                );
+                const match = nameMatch(name);
                 return match !== null && match.pop() !== '';
             } catch ( ex ) {
             }
@@ -798,10 +829,12 @@ function consentRRCookieConsent(mode) {
         // calling this is loading something of its own, by its own decision.
         loadScript: (src, attributes) => new Promise(resolve => {
             try {
-                const already = doc.querySelector(
-                    'script[src="' + String(src) + '"]'
+                // Found by comparing src, as theirs has since 3.2.0: a
+                // selector built from a src with a quote in it throws.
+                const already = Array.from(doc.scripts).find(
+                    node => node.getAttribute('src') === String(src)
                 );
-                if ( already !== null ) { return resolve(true); }
+                if ( already !== undefined ) { return resolve(true); }
                 const script = doc.createElement('script');
                 if ( attributes !== null && typeof attributes === 'object' ) {
                     for ( const key of Object.keys(attributes) ) {

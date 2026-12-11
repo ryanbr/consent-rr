@@ -3557,10 +3557,9 @@ rule by filename covers every deployment.
 refusal, a returning one and a stored acceptance refused, and the accept
 resource's same three, agree with theirs on events, callbacks, record and
 auto-clear - `onConsent` on every load, `onFirstConsent` and `onChange` only
-where theirs sends them. Their 3.2.0 lets a site leave the cookie domain out;
-the record is host-only either way, and their newer eraser's fallback to the
-host is already covered. Their opt-in `respectGpc` refuses a first visit that
-sends GPC, which the reject resource does anyway.
+where theirs sends them. Their opt-in `respectGpc` refuses a first visit that
+sends GPC, which the reject resource does anyway. A closer pass then found six
+things their 3.2.0 to 3.3.1 do that this did not - see below; 1.0.2 does them.
 
 **Their record**, and their own gate on it:
 
@@ -3620,6 +3619,30 @@ comparing more of the surface:
   flag starts false; the unblock and accept resources call `onAccept`.
 - **`setLanguage` answers `false`** for a code that is not in their
   translations *and* for one that is already current, unless `force` is passed.
+
+### Six things their 3.3.1 does
+
+Each measured with their 3.3.1 beside the resource, in 1.0.2:
+
+- **A site can leave the cookie domain out** (their 3.2.0), and their eraser
+  then falls back to the page's host -
+  `const n = o || g.t.cookie.domain || location.hostname` - so a refused
+  category's `_ga` goes host-only, on `.www.example.org` and on `.example.org`.
+  This erased host-only alone, and a domain-scoped cookie outlived the refusal.
+  jsdom keeps the two as one cookie, which is why the first 3.3.1 run missed it;
+  the test watches the writes instead. The record itself gets no empty
+  `Domain=` then, as theirs.
+- **An expired localStorage record is dropped** -
+  `useLocalStorage && Date.now() > (n.expirationTime || 0) && (Fe(name), n = {})` -
+  so that visit is a first consent again under a new id. This read it as
+  held, and fired `onConsent` alone.
+- **A service the config no longer lists is not a change** (their 3.2.1). A
+  stored `necessary: ["gone"]` fired `onChange` here; both their 3.1.0 and
+  3.3.1 send `onConsent` alone.
+- **The cookie name is matched literally** (their 3.2.0), in the reader and
+  `validCookie`: a name with a `+` or `(` in it read as no record, every load.
+- **`loadScript` finds an existing tag by comparing `src`** (their 3.2.0): a
+  selector built from a src with a quote in it threw, and nothing loaded.
 
 ### Deliberate gaps
 

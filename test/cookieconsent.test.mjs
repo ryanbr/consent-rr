@@ -584,6 +584,153 @@ describe('cookieconsent, their callbacks and events', ( ) => {
 
 /******************************************************************************/
 
+// Six things their 3.2.0 to 3.3.1 do that this did not, each measured with
+// their 3.3.1 beside this in the same page.
+describe('cookieconsent, as their 3.3.1 does it', ( ) => {
+    const held = (extra = {}) => Object.assign({
+        categories: [ 'necessary' ],
+        revision: 2,
+        consentId: 'aaaaaaaa-bbbb-4ccc-8ddd-eeeeeeeeeeee',
+        consentTimestamp: '2026-01-01T00:00:00.000Z',
+        lastConsentTimestamp: '2026-01-02T00:00:00.000Z',
+        services: { necessary: [], analytics: [], marketing: [] },
+        languageCode: 'en',
+        data: null,
+        expirationTime: Date.now() + 864e5,
+    }, extra);
+    // Every write to document.cookie, which jsdom alone cannot show: it keeps
+    // a host-only cookie and a domain one of the same name as one entry.
+    const writes = ww => {
+        ww.__writes = [];
+        const own = Object.getOwnPropertyDescriptor(
+            ww.Document.prototype, 'cookie'
+        );
+        Object.defineProperty(ww.document, 'cookie', {
+            configurable: true,
+            get() { return own.get.call(this); },
+            set(value) {
+                ww.__writes.push(String(value));
+                own.set.call(this, value);
+            },
+        });
+    };
+
+    it('erases on the host where a site left the domain out', ( ) => {
+        const w = win(reject, {
+            url: 'https://www.example.org/page',
+            config: { cookie: { domain: '' } },
+            before: writes,
+        });
+        const erased = w.__writes.filter(line => /^_ga=;/.test(line));
+        assert.ok(
+            erased.some(line => /; domain=\.www\.example\.org;/.test(line)),
+            'the host, dot-prefixed: ' + erased.join(' | ')
+        );
+        assert.ok(
+            erased.some(line => /; domain=\.example\.org;/.test(line)),
+            'and the bare domain of a www host'
+        );
+    });
+
+    it('writes no empty Domain where a site left the domain out', ( ) => {
+        const w = win(reject, {
+            config: { cookie: { domain: '' } },
+            before: writes,
+        });
+        const line = w.__writes.find(item => /^cc_cookie=/.test(item));
+        assert.ok(line, 'the record was written');
+        assert.equal(/Domain=/.test(line), false, line);
+        const set = win(reject, { before: writes });
+        assert.ok(
+            /; Domain=example\.org/.test(
+                set.__writes.find(item => /^cc_cookie=/.test(item))
+            ),
+            'their default, the host, still is'
+        );
+    });
+
+    it('takes an expired localStorage record as a first consent', ( ) => {
+        const w = win(reject, {
+            config: { cookie: { useLocalStorage: true } },
+            before: ww => {
+                ww.localStorage.setItem('cc_cookie', JSON.stringify(
+                    held({ expirationTime: 1000 })
+                ));
+            },
+        });
+        assert.deepEqual(w.__order, [ 'onFirstConsent', 'onConsent' ]);
+        const stored = JSON.parse(w.localStorage.getItem('cc_cookie'));
+        assert.notEqual(
+            stored.consentId, 'aaaaaaaa-bbbb-4ccc-8ddd-eeeeeeeeeeee',
+            'theirs drops it, id and all'
+        );
+        const live = win(reject, {
+            config: { cookie: { useLocalStorage: true } },
+            before: ww => {
+                ww.localStorage.setItem('cc_cookie', JSON.stringify(held()));
+            },
+        });
+        assert.deepEqual(live.__order, [ 'onConsent' ], 'one still valid');
+    });
+
+    it('does not count a service the config no longer has as a change', ( ) => {
+        const w = win(reject, {
+            before: ww => {
+                ww.document.cookie = 'cc_cookie=' + encodeURIComponent(
+                    JSON.stringify(held({
+                        services: { necessary: [ 'gone' ], analytics: [] },
+                    }))
+                ) + '; path=/';
+            },
+        });
+        assert.deepEqual(w.__order, [ 'onConsent' ]);
+        const moved = win(reject, {
+            before: ww => {
+                ww.document.cookie = 'cc_cookie=' + encodeURIComponent(
+                    JSON.stringify(held({
+                        categories: [ 'necessary', 'analytics' ],
+                        services: { necessary: [], analytics: [ 'ga4' ] },
+                    }))
+                ) + '; path=/';
+            },
+        });
+        assert.deepEqual(
+            JSON.parse(JSON.stringify(moved.__change.changedServices)),
+            { necessary: [], analytics: [ 'ga4' ], marketing: [] },
+            'one it still has is'
+        );
+    });
+
+    it('matches their cookie name literally', ( ) => {
+        const w = win(reject, {
+            config: { cookie: { name: 'cc+x' } },
+            before: ww => {
+                ww.document.cookie = 'cc+x=' + encodeURIComponent(
+                    JSON.stringify(held())
+                ) + '; path=/';
+            },
+        });
+        assert.deepEqual(w.__order, [ 'onConsent' ], 'read as held');
+        assert.equal(w.CookieConsent.validCookie('cc+x'), true);
+        assert.equal(w.CookieConsent.validCookie('c+x'), false);
+    });
+
+    it('loads a script whose src has a quote in it', ( ) => {
+        const w = win(reject);
+        const src = 'https://x.example/a"b.js';
+        w.CookieConsent.loadScript(src);
+        const added = Array.from(w.document.head.querySelectorAll('script'))
+            .filter(node => node.getAttribute('src') === src);
+        assert.equal(added.length, 1);
+        w.CookieConsent.loadScript(src);
+        assert.equal(
+            Array.from(w.document.scripts)
+                .filter(node => node.getAttribute('src') === src).length,
+            1, 'and finds it there the second time'
+        );
+    });
+});
+
 describe('cookieconsent-reject-unblock', ( ) => {
     it('frees what their manager parked, their own way', async ( ) => {
         const w = win(unblock);
@@ -749,7 +896,7 @@ describe('cookieconsent, the console line and the lists', ( ) => {
     });
 
     it('is pinned at the version the package names', ( ) => {
-        assert.equal(versions.cookieconsent, '1.0.1');
+        assert.equal(versions.cookieconsent, '1.0.2');
     });
 
     // One rule, because the filename is the same wherever it is served from -
