@@ -653,6 +653,44 @@ reproduced.
 - Accept mode revives advertising tags too, which is what accepting means. uBO
   still blocks the requests they make.
 
+## Cookie Information
+
+```
+||policy.app.cookieinformation.com/uc.js$script,redirect=cookieinformation-reject.js
+```
+
+Stands in for their `uc.js` with the necessary category approved and the rest
+denied: `window.cicc` and `window.cicl`, `CookieInformation.getConsentGivenFor`
+(their raw `cicc` value, so nothing for a category the page does not use), their
+`CookieInformationConsent` cookie in their field layout, and the tags they park
+(`data-category-consent`, no `src`) freed for necessary and hidden otherwise.
+
+**What a page hears** (1.0.3), in their order for a load with an answer stored:
+`CookieInformationAPIReady` at `window`; then their integrations - a Google
+consent-mode `update` (ad, analytics and functional keys denied, security
+granted; `wait_for_update: 500` and the `ad_user_data`/`ad_personalization`
+keys follow `data-gcm-version`, a TCF tenant on 2.0 leaves the ad keys out,
+`data-gcm-enabled="false"` or `gcmEnabledByConsentLibrary=false` on their tag
+turns it off), `ads_data_redaction` and their developer id, the
+`CookieInformationConsentForGCMTemplate` event their GTM template listens for,
+`{event: 'cookie_cat_necessary'}` onto `dataLayer` and Matomo's `_mtm`, and
+`utag_data.cookie_information_categories` for Tealium where their tag is on the
+page and does not say `data-tealium-enabled="false"`; then
+`CookieInformationConsentGiven` and `CookieInformationConsentSubmitted`. A
+`dataLayer` the page made something other than an array is left alone, as
+theirs leaves it - and, as with theirs, the consent-mode update and the
+template event are then not sent.
+
+**When.** Theirs announces once its fetches return, after the page's own ready
+handlers. This runs where their tag was, so it waits for `DOMContentLoaded` and
+then one task more: a listener a page adds in its own ready handler hears it.
+
+**Deliberate differences.** `CookieInformationConsentSubmitted` is theirs for a
+fresh choice and fires here on every load: pages wait on it, and to a page this
+is the load where the choice was made. The cookie is scoped to the broadest
+domain the browser accepts, so one refusal covers every subdomain; theirs
+(library 1.2.0) writes it host-only.
+
 ## InMobi Choice
 
 Two files make up this CMP, and **the replacement goes on the second one**:

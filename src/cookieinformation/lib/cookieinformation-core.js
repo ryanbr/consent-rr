@@ -84,8 +84,10 @@ function consentRRCookieInformation() {
         return '';
     };
 
-    // Their own code scopes the cookie to the parent domain. There is no public
-    // suffix list in a page, so probe for the broadest one the browser accepts.
+    // Scoped to the broadest domain the browser accepts, so one refusal covers
+    // every subdomain. Theirs (library 1.2.0) writes it host-only and clears
+    // copies on the parent; narrowing ours would cover less, so it stays. There
+    // is no public suffix list in a page, hence the probe.
     let cookieDomain;
 
     const findCookieDomain = ( ) => {
@@ -189,20 +191,98 @@ function consentRRCookieInformation() {
         return map;
     };
 
-    // One push per approved category, and the template event their GCM
-    // integration listens for.
-    const pushDataLayer = ( ) => {
-        const told = approved();
-        const dl = w.dataLayer;
-        if ( Array.isArray(dl) === false ) {
-            w.dataLayer = told.map(id => ({ event: id }));
+    // Their tag, found the way theirs finds it: by src, or by the id their
+    // snippet gives it. Its attributes switch their integrations on and off.
+    const findTag = ( ) => {
+        for ( const node of doc.getElementsByTagName('script') ) {
+            const src = node.getAttribute('src');
+            if ( src === null || src === '' ) { continue; }
+            const lower = src.toLowerCase();
+            if ( lower.includes('/uc.js') && lower.includes('cookieinformation') ) {
+                return node;
+            }
+            if ( node.getAttribute('id') === 'CookieConsent' ) { return node; }
+        }
+        return null;
+    };
+
+    // Their query-string reader, which their tag's src can carry flags in.
+    const param = (src, name) => {
+        const rest = src.split(name + '=').pop();
+        return src === '' || rest === src ? null : rest.split('&').shift();
+    };
+
+    // Their consent-mode update, for what is approved here: the ad keys follow
+    // marketing, analytics statistic, functionality and personalization
+    // functional, and security necessary. On unless the tag turns it off; the
+    // shape follows data-gcm-version, and a TCF tenant on 2.0 leaves the ad
+    // keys to the TCF string.
+    const updateConsentMode = tag => {
+        const attr = name => tag === null ? null : tag.getAttribute(name);
+        const byLibrary = param(attr('src') || '', 'gcmEnabledByConsentLibrary');
+        if ( attr('data-gcm-enabled') === 'false' || byLibrary === 'false' ) {
             return;
         }
-        for ( const id of told ) {
-            try {
-                dl.push({ event: id });
-            } catch(ex) {
+        const version = attr('data-gcm-version') || '1.0';
+        const tcf = attr('data-tcf-v2-enabled') === 'true' && version === '2.0';
+        const told = new Set(approved());
+        const state = id => told.has(id) ? 'granted' : 'denied';
+        const ad = state('cookie_cat_marketing');
+        const update = {};
+        if ( tcf === false ) {
+            update.ad_storage = ad;
+            if ( version === '2.0' ) {
+                update.ad_user_data = ad;
+                update.ad_personalization = ad;
             }
+        }
+        update.analytics_storage = state('cookie_cat_statistic');
+        update.functionality_storage = state('cookie_cat_functional');
+        update.personalization_storage = state('cookie_cat_functional');
+        update.security_storage = state(NECESSARY);
+        if ( tcf === false && version !== '2.0' ) { update.wait_for_update = 500; }
+        w.gtag('consent', 'update', update);
+        if ( tcf || ad === 'denied' ) { w.gtag('set', 'ads_data_redaction', true); }
+        w.gtag('set', 'developer_id.dNmIyNz', true);
+    };
+
+    // What theirs does with a stored answer before announcing it: the data
+    // layer (consent mode, the template event their GTM template listens for,
+    // one push per approved category), Tealium's utag_data, and Matomo's
+    // _mtm. A data layer the page made something other than an array is left
+    // alone, as theirs leaves it.
+    const announceIntegrations = ( ) => {
+        const told = approved();
+        const tag = findTag();
+        try {
+            w.dataLayer = w.dataLayer || [];
+            if ( Array.isArray(w.dataLayer) ) {
+                if ( typeof w.gtag !== 'function' ) {
+                    w.gtag = function() { w.dataLayer.push(arguments); };
+                }
+                try {
+                    updateConsentMode(tag);
+                } catch(ex) {
+                }
+                const granted = {};
+                for ( const id of told ) { granted[id] = true; }
+                dispatchOn('CookieInformationConsentForGCMTemplate', granted);
+                for ( const id of told ) { w.dataLayer.push({ event: id }); }
+            }
+        } catch(ex) {
+        }
+        try {
+            const tealium = tag === null ? null : tag.getAttribute('data-tealium-enabled');
+            if ( tag !== null && (tealium === null || tealium === 'true') ) {
+                w.utag_data = w.utag_data || {};
+                w.utag_data.cookie_information_categories = told.slice();
+            }
+        } catch(ex) {
+        }
+        try {
+            w._mtm = w._mtm || [];
+            for ( const id of told ) { w._mtm.push({ event: id }); }
+        } catch(ex) {
         }
     };
 
@@ -322,13 +402,15 @@ function consentRRCookieInformation() {
 
     const api = {
         consentRR: { mode: 'reject', version: VERSION },
-        getConsentGivenFor: id => w.cicc[id] === true,
+        getConsentGivenFor: id => w.cicc[id],
         getStatusOfUsedConsentTypes: statusOfUsedConsentTypes,
         // The decision is fixed by which resource was injected.
         submitAllCategories: noopfn,
         declineAllCategories: noopfn,
         submitConsent: noopfn,
         sendConsent: noopfn,
+        changeCategoryConsentDecision: noopfn,
+        injectCategoriesConsent: noopfn,
         // There is no banner to have shown, and the choice is already made.
         wasBannerShown: ( ) => false,
         wasBannerConfirmed: ( ) => true,
@@ -341,12 +423,17 @@ function consentRRCookieInformation() {
     };
 
     w.CookieInformation = Object.assign({}, preset, api);
+    // Theirs makes these one object, its accept and decline buttons on it.
+    const dialog = Object.assign({}, w.CookieConsentDialog, {
+        submitConsent: noopfn,
+        submitDecline: noopfn,
+    });
     w.CookieConsent = Object.assign({}, w.CookieConsent, {
         show: noopfn,
         renew: noopfn,
-        dialog: {},
+        dialog,
     });
-    w.CookieConsentDialog = Object.assign({}, w.CookieConsentDialog);
+    w.CookieConsentDialog = dialog;
 
     /**************************************************************************/
 
@@ -371,27 +458,31 @@ function consentRRCookieInformation() {
     } catch(ex) {
     }
 
-    // Their init fires both of these on every load, consent being stored, so a
-    // page waiting on either is answered rather than left waiting.
+    // Their load with an answer stored, in their order: API ready, the
+    // integrations, consent given. Submitted is theirs for a fresh choice; it
+    // is kept here because pages wait on it and every load is, to the page, the
+    // one where this choice was made.
     const onReady = ( ) => {
         safeScan();
-        pushDataLayer();
         dispatchOn('CookieInformationAPIReady', null);
+        announceIntegrations();
         dispatchOn('CookieInformationConsentGiven', {
             consents: statusOfUsedConsentTypes(),
         });
         dispatchOn('CookieInformationConsentSubmitted', {
             consents: statusOfUsedConsentTypes(),
         });
-        const granted = {};
-        for ( const id of approved() ) { granted[id] = true; }
-        dispatchOn('CookieInformationConsentForGCMTemplate', granted);
     };
 
+    // Theirs announces once its fetches return, so after the page below its
+    // tag has run, its own ready handlers included. This runs where the tag
+    // was: wait for the page, then one task more, so a listener a page adds in
+    // its own DOMContentLoaded handler is there to hear it.
+    const later = ( ) => { w.setTimeout(onReady, 0); };
     if ( doc.readyState === 'loading' ) {
-        doc.addEventListener('DOMContentLoaded', onReady, { once: true });
+        doc.addEventListener('DOMContentLoaded', later, { once: true });
     } else {
-        w.setTimeout(onReady, 0);
+        later();
     }
 
     if ( typeof console === 'object' && typeof console.info === 'function' ) {

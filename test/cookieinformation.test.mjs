@@ -8,6 +8,7 @@
 
 import { strict as assert } from 'node:assert';
 import { before, describe, it } from 'node:test';
+import { JSDOM, VirtualConsole, requestInterceptor } from 'jsdom';
 import {
     cookies, cookiesInJar, filtersText, loadResources, runDom, settle,
 } from './helpers.mjs';
@@ -29,6 +30,17 @@ const PAGE = '<html lang="da"><head>' +
     '<p id="content">x</p></body></html>';
 
 let reject;
+// The last thing announced is Matomo's queue, so once it is there the round
+// is over: wait for that rather than for a guessed time.
+const announced = async (...doms) => {
+    for ( let waited = 0; waited < 3000; waited += 10 ) {
+        if ( doms.every(dom => dom.window._mtm !== undefined) ) { return; }
+        await settle(10);
+    }
+    throw new Error('never announced');
+};
+const plainLayer = w => Array.from(w.dataLayer, entry =>
+    JSON.parse(JSON.stringify(entry.length === undefined ? entry : Array.from(entry))));
 
 before(async ( ) => {
     reject = (await loadResources()).get('cookieinformation-reject.js');
@@ -81,7 +93,8 @@ describe('cookieinformation-reject', ( ) => {
         const w = open().window;
         assert.equal(w.CookieInformation.getConsentGivenFor('cookie_cat_necessary'), true);
         assert.equal(w.CookieInformation.getConsentGivenFor('cookie_cat_marketing'), false);
-        assert.equal(w.CookieInformation.getConsentGivenFor('nonsense'), false);
+        // Theirs returns cicc[c] as it is: nothing for a category not in use.
+        assert.equal(w.CookieInformation.getConsentGivenFor('nonsense'), undefined);
         const status = w.CookieInformation.getStatusOfUsedConsentTypes();
         assert.equal(status.cookie_cat_statistic, false);
         assert.equal(w.CookieInformation.wasBannerConfirmed(), true);
@@ -178,16 +191,140 @@ describe('cookieinformation-reject', ( ) => {
             });
         }
         await settle(80);
+        // Their order: ready, the integrations, consent given.
         assert.deepEqual(seen, [
-            'CookieInformationAPIReady', 'CookieInformationConsentGiven',
-            'CookieInformationConsentSubmitted',
+            'CookieInformationAPIReady',
             'CookieInformationConsentForGCMTemplate',
+            'CookieInformationConsentGiven',
+            'CookieInformationConsentSubmitted',
         ]);
         assert.equal(consents.cookie_cat_marketing, false);
         assert.deepEqual(
-            JSON.parse(JSON.stringify(dom.window.dataLayer)),
+            plainLayer(dom.window).slice(-1),
             [ { event: 'cookie_cat_necessary' } ]
         );
+    });
+
+    // Theirs, on every load with an answer stored, for gtag pages with no
+    // template in GTM: ad and functional keys denied, security granted.
+    it('updates consent mode the way theirs does', async ( ) => {
+        const dom = open();
+        await announced(dom);
+        assert.deepEqual(plainLayer(dom.window), [
+            [ 'consent', 'update', {
+                ad_storage: 'denied',
+                analytics_storage: 'denied',
+                functionality_storage: 'denied',
+                personalization_storage: 'denied',
+                security_storage: 'granted',
+                wait_for_update: 500,
+            } ],
+            [ 'set', 'ads_data_redaction', true ],
+            [ 'set', 'developer_id.dNmIyNz', true ],
+            { event: 'cookie_cat_necessary' },
+        ]);
+    });
+
+    it('follows the switches on their tag', async ( ) => {
+        const UC = 'https://policy.app.cookieinformation.com/uc.js';
+        const tagged = (attrs, src = UC) => open(
+            '<html><head><script ' + attrs + ' src="' + src + '"></' +
+            'script></head><body></body></html>'
+        );
+        // Found by its src, and - self-hosted - by the id their snippet gives.
+        const v2 = tagged('data-gcm-version="2.0"');
+        const off = tagged('id="CookieConsent" data-gcm-enabled="false"',
+            '/assets/consent.js');
+        const byLibrary = tagged('', UC + '?culture=da&gcmEnabledByConsentLibrary=false');
+        const tcf = tagged('data-gcm-version="2.0" data-tcf-v2-enabled="true"');
+        await announced(v2, off, byLibrary, tcf);
+        const update = dom => plainLayer(dom.window)
+            .find(entry => entry[0] === 'consent');
+        assert.deepEqual(Object.keys(update(v2)[2]), [
+            'ad_storage', 'ad_user_data', 'ad_personalization',
+            'analytics_storage', 'functionality_storage',
+            'personalization_storage', 'security_storage',
+        ]);
+        assert.equal(update(off), undefined);
+        assert.equal(update(byLibrary), undefined);
+        assert.deepEqual(plainLayer(off.window), [ { event: 'cookie_cat_necessary' } ]);
+        assert.equal(update(tcf)[2].ad_storage, undefined);
+        assert.equal(update(tcf)[2].security_storage, 'granted');
+        // With their tag there, Tealium hears it unless the tag says not to.
+        assert.deepEqual(Array.from(v2.window.utag_data.cookie_information_categories),
+            [ 'cookie_cat_necessary' ]);
+        const quiet = tagged('data-tealium-enabled="false"');
+        await announced(quiet);
+        assert.equal(quiet.window.utag_data, undefined);
+    });
+
+    it('answers Matomo, and leaves Tealium alone without their tag', async ( ) => {
+        const dom = open();
+        await announced(dom);
+        assert.deepEqual(JSON.parse(JSON.stringify(dom.window._mtm)),
+            [ { event: 'cookie_cat_necessary' } ]);
+        assert.equal(dom.window.utag_data, undefined);
+    });
+
+    it('uses the page gtag, and leaves a data layer that is not an array', async ( ) => {
+        const calls = [];
+        const mine = open(PAGE, w => {
+            w.dataLayer = [];
+            w.gtag = (...args) => { calls.push(args[0] + ' ' + args[1]); };
+        });
+        const odd = open(PAGE, w => {
+            w.dataLayer = { mine: true, push( ) {} };
+        });
+        await announced(mine, odd);
+        assert.deepEqual(calls, [
+            'consent update', 'set ads_data_redaction', 'set developer_id.dNmIyNz',
+        ]);
+        assert.deepEqual(plainLayer(mine.window), [ { event: 'cookie_cat_necessary' } ]);
+        assert.equal(odd.window.dataLayer.mine, true);
+        assert.equal(Array.isArray(odd.window.dataLayer), false);
+    });
+
+    it('keeps the buttons their dialog object has', ( ) => {
+        const w = open().window;
+        assert.equal(w.CookieConsent.dialog, w.CookieConsentDialog);
+        w.CookieConsent.dialog.submitDecline();
+        w.CookieConsentDialog.submitConsent();
+        w.CookieInformation.changeCategoryConsentDecision('cookie_cat_marketing', true);
+        w.CookieInformation.injectCategoriesConsent('', '');
+        assert.equal(w.cicc.cookie_cat_marketing, false);
+    });
+
+    // Theirs answers after its fetches, so after the page's own ready
+    // handlers; this runs where the tag was, and must wait as long. Inline in
+    // <head>, a slow script after it, the listener added in the page's own
+    // DOMContentLoaded handler.
+    it('answers a listener the page adds once it is ready', async ( ) => {
+        const html = '<!doctype html><html><head>' +
+            '<script>' + reject + '</script>' +
+            '<script src="https://www.example.com/slow.js"></script>' +
+            '<script>window.heard = [];' +
+            ' document.addEventListener("DOMContentLoaded", function() {' +
+            '  window.addEventListener("CookieInformationConsentGiven",' +
+            '   function() { window.heard.push("given"); });' +
+            ' });</script></head><body></body></html>';
+        const w = new JSDOM(html, {
+            url: URL, runScripts: 'dangerously',
+            virtualConsole: new VirtualConsole(),
+            resources: {
+                interceptors: [ requestInterceptor(( ) => new Promise(done => {
+                    setTimeout(( ) => done(new Response('/* slow */', {
+                        headers: { 'Content-Type': 'application/javascript' },
+                    })), 150);
+                })) ],
+            },
+        }).window;
+        for ( let waited = 0; waited < 3000; waited += 25 ) {
+            if ( w.heard !== undefined && w.heard.length !== 0 ) { break; }
+            await settle(25);
+        }
+        await settle(50);
+        assert.deepEqual(Array.from(w.heard), [ 'given' ]);
+        w.close();
     });
 
     // "no cookie" and "never ran" looked identical from the console, which cost
@@ -216,8 +353,9 @@ describe('cookieinformation-reject', ( ) => {
         dom.window.eval(reject);
         assert.equal(dom.window.CookieInformation.consentRR.mode, 'reject');
         await settle(80);
-        // One push, not two: the second injection returned at the guard.
-        assert.equal(dom.window.dataLayer.length, 1);
+        // One round, not two: the second injection returned at the guard.
+        assert.equal(dom.window.dataLayer.filter(entry =>
+            entry.event === 'cookie_cat_necessary').length, 1);
     });
 });
 

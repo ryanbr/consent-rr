@@ -45,7 +45,7 @@ almbrand.dk##+js(cookieinformation-reject)
 ! inside uc.js builds it:
 !
 !   { cdnUrl: "https://policy.app.cookieinformation.com", version: "latest",
-!     libraryVersion: "1.1.2",
+!     libraryVersion: "1.2.0",
 !     mainEndpoint: "https://consent.app.cookieinformation.com",
 !     apiPrefix: "/api", consentAcceptanceEndpoint: "/consent",
 !     IABendpoint: "https://vendorlist.consensu.org",
