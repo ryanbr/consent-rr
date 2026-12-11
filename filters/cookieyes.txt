@@ -96,11 +96,11 @@
 !                            cookie descriptions. BOTH are fetched by banner.js,
 !                            not by script.js, so replacing the loader takes
 !                            them too and there is nothing to match.
-!   common/iab-gvl-v3.json   the global vendor list they ship, 917KB. With the
+!   common/iab-gvl-v3.json   the global vendor list they ship, 915KB. With the
 !                            loader replaced nothing asks for it, so there is
 !                            nothing to match - and the version it declares,
-!                            179 with policy version 5, is what the IAB layer
-!                            here reports.
+!                            189 with policy version 5 in December 2026, is
+!                            what the IAB layer here reports.
 !   their blocker            it lives in the file being replaced: script.js
 !                            patches document.createElement so a script whose
 !                            src matches their provider list has its type

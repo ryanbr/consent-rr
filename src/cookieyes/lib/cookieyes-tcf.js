@@ -34,15 +34,18 @@
                                 per-tenant banner configuration their
                                 replaced file carries. It is informational in
                                 the string, so it says 1 rather than guessing.
-      vendor list 179           and policy version 5, read off the global
+      vendor list 189           and policy version 5, read off the global
                                 vendor list THEY SHIP -
-                                cdn-cookieyes.com/common/iab-gvl-v3.json -
-                                which is 917KB and declares
-                                vendorListVersion 179, tcfPolicyVersion 5 and
-                                1223 vendors. Their own file is the evidence
-                                here, not a third party's copy. Replacing
-                                script.js means nothing asks for it, which is
-                                most of a megabyte a visitor stops fetching.
+                                cdn-cookieyes.com/common/iab-gvl-v3.json,
+                                their banner.js's latestFilename - which is
+                                915KB and declared, on 11 December 2026,
+                                vendorListVersion 189 (lastUpdated the 10th),
+                                tcfPolicyVersion 5 and 1247 vendors; it said
+                                179 when first read. Their own file is the
+                                evidence here, not a third party's copy.
+                                Replacing script.js means nothing asks for
+                                it, which is most of a megabyte a visitor
+                                stops fetching.
       publisher country AA      which is what "not stated" looks like. Theirs
                                 is per tenant and in the replaced file.
 
@@ -62,7 +65,7 @@ function consentRRCookieYesTcf() {
 
     const CMP_ID = 401;
     const CMP_VERSION = 1;
-    const VENDOR_LIST_VERSION = 179;
+    const VENDOR_LIST_VERSION = 189;
     const POLICY_VERSION = 5;
     const PUBLISHER_CC = 'AA';
 

@@ -681,9 +681,9 @@ describe('cookieyes, the IAB layer', ( ) => {
 
     it('reports the vendor list version their own file ships', ( ) => {
         // cdn-cookieyes.com/common/iab-gvl-v3.json declares
-        // vendorListVersion 179 and tcfPolicyVersion 5.
+        // vendorListVersion 189 and tcfPolicyVersion 5 (December 2026).
         const decoded = TCString.decode(tcData(boot(reject)).tcString);
-        assert.equal(decoded.vendorListVersion, 179);
+        assert.equal(decoded.vendorListVersion, 189);
         assert.equal(decoded.policyVersion, 5);
     });
 
