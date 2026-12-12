@@ -129,8 +129,8 @@ the same fixture as its sibling.
 | `cookiebot-reject` | 15.5 KB | `CookieConsent`, `Cookiebot`, `uetq`, `CB_OnTagsExecuted_Processed` |
 | `securiti-reject` | 11.3 KB | `SecuritiDataLayer`, `SecuritiSDK`, `__ScrtSdkApiOps`, `initCmp`, `setConsentBannerParams`, `showConsentPreferencesPopup` +5 more |
 | `transcend-reject` | 12.8 KB | - |
-| `complianz-reject` | 19.1 KB | `cmplz_get_cookie`, `cmplz_set_cookie`, `cmplz_has_consent`, `cmplz_in_array`, `cmplz_get_banner_status`, `cmplz_set_banner_status` +10 more |
-| `complianz-accept` | 19.1 KB | `cmplz_get_cookie`, `cmplz_set_cookie`, `cmplz_has_consent`, `cmplz_in_array`, `cmplz_get_banner_status`, `cmplz_set_banner_status` +10 more |
+| `complianz-reject` | 30.3 KB | `cmplz_get_cookie`, `cmplz_set_cookie`, `cmplz_has_consent`, `cmplz_in_array`, `cmplz_get_banner_status`, `cmplz_set_banner_status` +10 more |
+| `complianz-accept` | 19.9 KB | `cmplz_get_cookie`, `cmplz_set_cookie`, `cmplz_has_consent`, `cmplz_in_array`, `cmplz_get_banner_status`, `cmplz_set_banner_status` +10 more |
 | `zdconsent-reject` | 56.7 KB | `Optanon`, `OneTrust`, `OnetrustActiveGroups`, `OptanonActiveGroups`, `__tcfapi`, `__gpp` +2 more |
 | `zdconsent-accept` | 56.7 KB | `Optanon`, `OneTrust`, `OnetrustActiveGroups`, `OptanonActiveGroups`, `__tcfapi`, `__gpp` +2 more |
 | `consentmanager-reject` | 39.5 KB | `cmpmngr`, `__cmp`, `__cmapi`, `__uspapi`, `__tcfapi`, `cmp_dataLayer` +5 more |
@@ -276,8 +276,8 @@ uBlock Origin does the blocking.
 [consent-rr] cookiebot-reject 1.0.2 necessary=true denied=preferences,statistics,marketing iab=off cookie=written
 [consent-rr] securiti-reject 1.0.2 consents=none tenant=read gcm=denied cookie=written
 [consent-rr] transcend-reject 1.5.5 refused=Advertising,Analytics,Functional,SaleOfInfo via=setConsent
-[consent-rr] complianz-reject 1.2.1 categories=functional cookies=4 services=2 revived=0 told=8 prefix=cmplz_ policy=kept consenttype=optin
-[consent-rr] complianz-accept 1.2.1 categories=all cookies=4 services=2 revived=2 told=15 prefix=cmplz_ policy=kept consenttype=optin
+[consent-rr] complianz-reject 1.3.0 categories=functional cookies=4 services=2 revived=0 told=8 prefix=cmplz_ policy=kept consenttype=optin tcf=off
+[consent-rr] complianz-accept 1.3.0 categories=all cookies=4 services=2 revived=2 told=15 prefix=cmplz_ policy=kept consenttype=optin tcf=off
 [consent-rr] zdconsent-reject/onetrust 1.0.12 groups=,C0001, tcf=refused gpp=refused
 [consent-rr] zdconsent-accept/onetrust 1.0.12 groups=,C0001,C0002,C0003,C0004,C0005,V2STACK42, tcf=granted gpp=granted
 [consent-rr] consentmanager-reject 1.2.1 purposes=none vendors=none api=__cmp+__uspapi tcf=refused gpp=absent gcm=denied signals=uet+hubspot+etracker freed=0 events=1 told=waiting banner=none crossdomain=none
