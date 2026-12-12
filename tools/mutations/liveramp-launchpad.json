@@ -1,0 +1,92 @@
+{
+    "resource": "extra/liveramp-launchpad.js",
+    "test": "test/liveramp-launchpad.test.mjs",
+    "expected": {},
+    "mutations": [
+        {
+            "name": "no api at all",
+            "from": "    w.__launchpad = api;",
+            "to": "    void api;"
+        },
+        {
+            "name": "does not stand aside for theirs",
+            "from": "        if ( typeof existing.receiveMessage === 'function' ) { return; }",
+            "to": "        if ( false ) { return; }"
+        },
+        {
+            "name": "does not stand aside for itself",
+            "from": "        if ( existing.consentRR === true ) { return; }",
+            "to": "        if ( false ) { return; }"
+        },
+        {
+            "name": "drops their stub's queue",
+            "from": "Array.isArray(existing.commandQueue) ? existing.commandQueue : [];",
+            "to": "false ? existing.commandQueue : [];"
+        },
+        {
+            "name": "ping says not loaded",
+            "from": "                loaded: true,",
+            "to": "                loaded: false,"
+        },
+        {
+            "name": "ping says ATS loaded",
+            "from": "                atsLoaded: false,",
+            "to": "                atsLoaded: true,"
+        },
+        {
+            "name": "ping ignores the version",
+            "from": "        ping: (version, callback) => {\n            if ( wrongVersion(version, callback) ) { return; }",
+            "to": "        ping: (version, callback) => {"
+        },
+        {
+            "name": "ecst answers",
+            "from": "        ecst: ( ) => { },",
+            "to": "        ecst: (version, callback) => { callback({}, true); },"
+        },
+        {
+            "name": "addEventListener takes no event",
+            "from": "            if ( !event ) {\n                callback({ error: 'Event not provided' }, false);\n                return;\n            }",
+            "to": "            if ( false ) { }"
+        },
+        {
+            "name": "a late isLoaded is not answered",
+            "from": "            if ( event === 'isLoaded' ) { callback({ event }, true); }",
+            "to": "            if ( false ) { callback({ event }, true); }"
+        },
+        {
+            "name": "removal runs before ready",
+            "from": "            ready === false && command !== 'ping' && command !== 'ecst' &&\n            command !== 'addEventListener'",
+            "to": "            ready === false && command !== 'ping' && command !== 'ecst' &&\n            command !== 'addEventListener' && command !== 'removeEventListener'"
+        },
+        {
+            "name": "no isReady",
+            "from": "        notify('isReady');",
+            "to": "        void 0;"
+        },
+        {
+            "name": "no atsWrapperNotLoaded",
+            "from": "        notify('atsWrapperNotLoaded');",
+            "to": "        void 0;"
+        },
+        {
+            "name": "ready at once, before the page",
+            "from": "    if ( doc.readyState === 'loading' ) {\n        doc.addEventListener('DOMContentLoaded', later, { once: true });\n    } else {\n        later();\n    }",
+            "to": "    begin();"
+        },
+        {
+            "name": "no start",
+            "from": "    api.start = ( ) => { };",
+            "to": "    void 0;"
+        },
+        {
+            "name": "removal by number says removed",
+            "from": "            callback(event ? isNaN(event) : true);",
+            "to": "            callback(true);"
+        },
+        {
+            "name": "no VERSION, so their bundle takes over",
+            "from": "    api.VERSION = 2;",
+            "to": "    void 0;"
+        }
+    ]
+}

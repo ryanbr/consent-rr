@@ -22,6 +22,7 @@ on:
       - 'test/datadome.test.mjs'
       - 'test/ensighten.test.mjs'
       - 'test/vwo.test.mjs'
+      - 'test/liveramp-launchpad.test.mjs'
       - 'test/application-insights.test.mjs'
       - 'test/fingerprint-probe.test.mjs'
       - 'test/optimizely.test.mjs'
@@ -43,6 +44,7 @@ on:
       - 'test/datadome.test.mjs'
       - 'test/ensighten.test.mjs'
       - 'test/vwo.test.mjs'
+      - 'test/liveramp-launchpad.test.mjs'
       - 'test/application-insights.test.mjs'
       - 'test/fingerprint-probe.test.mjs'
       - 'test/optimizely.test.mjs'
@@ -77,7 +79,7 @@ jobs:
       # whether optimizely is still clean.
       fail-fast: false
       matrix:
-        resource: [adobe-launch, application-insights, constructorio, cxense, datadome, ensighten, fingerprint-probe, optimizely, perimeterx, tealium, vwo]
+        resource: [adobe-launch, application-insights, constructorio, cxense, datadome, ensighten, fingerprint-probe, liveramp-launchpad, optimizely, perimeterx, tealium, vwo]
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-node@v7

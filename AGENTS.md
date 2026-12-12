@@ -48,7 +48,8 @@ pointed at it. The notes below are the things that have actually gone wrong.
 - `extra/` - hand-maintained resources that are not consent managers and are
   not built: `tealium.js`, `perimeterx.js`, `optimizely.js`,
   `adobe-launch.js`, `vwo.js`, `application-insights.js`, `cxense.js`,
-  `datadome.js`, `ensighten.js`, `constructorio.js`. `ensighten.js` is the
+  `datadome.js`, `ensighten.js`, `constructorio.js`,
+  `liveramp-launchpad.js`. `ensighten.js` is the
   odd one there: the
   file it replaces is a tag manager AND a consent manager in one, because
   CHEQ's privacy gateway ships inside the tenant's own `Bootstrap.js` along
@@ -93,7 +94,8 @@ pointed at it. The notes below are the things that have actually gone wrong.
   shipped to every user, and the long form of the notes lives in a sibling
   `extra/<name>.md` rather than in the file - `tealium.md`, `perimeterx.md`,
   `optimizely.md`, `adobe-launch.md`, `cxense.md`, `datadome.md`,
-  `ensighten.md` and `constructorio.md`, one per resource. The header carries the filter
+  `ensighten.md`, `constructorio.md` and `liveramp-launchpad.md`, one per
+  resource. The header carries the filter
   rules and the load-bearing decisions; the `.md` carries the evidence for
   them, the builds that were read, and the member-by-member detail. Keep it
   that way: `tealium.js` was once 75% header, and the notes are easier to
@@ -101,7 +103,7 @@ pointed at it. The notes below are the things that have actually gone wrong.
 - `tools/build.mjs` - bundles, substitutes, and refuses to ship what uBO cannot
   parse. `npm run build`.
 - `tools/mutate.mjs` + `tools/mutations/*.json` - mutation testing for the
-  eleven in `extra/` that have a list. `npm run mutate` sweeps all of them, `npm run mutate --
+  twelve in `extra/` that have a list. `npm run mutate` sweeps all of them, `npm run mutate --
   optimizely` one, and a second argument filters by mutation name. Each entry
   is one substitution whose `from` must occur exactly once; `expected` names
   the mutations that cannot be killed, with the reason, and every other
