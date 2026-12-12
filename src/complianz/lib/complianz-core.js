@@ -154,6 +154,7 @@ function consentRRComplianz(mode) {
             path: String(take('cookie_path', '/')) || '/',
             cleanCookies: Number(take('clean_cookies', 0)) === 1,
             tmCategories: Number(take('tm_categories', 0)) === 1,
+            tcf: Number(take('tcf_active', 0)) === 1,
         };
     };
 
@@ -528,6 +529,36 @@ function consentRRComplianz(mode) {
 
     /**************************************************************************/
 
+    // Their TCF mode: the refusal answered in place of their build, which the
+    // list keeps out. Only where the page turned it on, and only in a build
+    // that carries the TCF layer - which the accept resource does not, so
+    // there it is left to their build.
+    const answerTcf = ( ) => {
+        if ( cfg.tcf === false ) { return 'off'; }
+        if ( typeof consentRRComplianzTcf !== 'function' ) { return 'left'; }
+        let settings = null;
+        try {
+            settings = w.cmplz_tcf;
+        } catch(ex) {
+        }
+        const layer = consentRRComplianzTcf(settings);
+        if ( layer.install() === false ) { return 'failed'; }
+        // Their stored string, rewritten where there is one, and their
+        // additional-consent string dropped, as their own save does when no
+        // vendor is consented.
+        try {
+            const store = w.localStorage;
+            if ( store.getItem('cmplz_tcf_consent') !== null ) {
+                store.setItem('cmplz_tcf_consent', layer.tcString);
+            }
+            store.removeItem('cmplz_ac_string');
+        } catch(ex) {
+        }
+        return 'refused';
+    };
+
+    /**************************************************************************/
+
     // Their public surface, which other scripts on the page call. Every name
     // here is one theirs puts on the window.
     const install = ( ) => {
@@ -602,6 +633,7 @@ function consentRRComplianz(mode) {
 
     install();
     const record = writeRecord();
+    const tcf = answerTcf();
     let revived = 0;
     // Only where there is something to free: a mode that frees nothing by
     // design does not want an observer watching the page for it.
@@ -634,5 +666,6 @@ function consentRRComplianz(mode) {
         ' told=' + told +
         ' prefix=' + cfg.prefix +
         ' policy=' + (cfg.policyId !== '' ? 'kept' : 'absent') +
-        ' consenttype=' + cfg.consentType);
+        ' consenttype=' + cfg.consentType +
+        ' tcf=' + tcf);
 }

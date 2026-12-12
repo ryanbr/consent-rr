@@ -1,6 +1,7 @@
 ! Title: consent-rr - Complianz
 ! Description: Replaces Complianz's cookiebanner script with a stub that
-!              records their own refusal and leaves their parked tags parked.
+!              records their own refusal and leaves their parked tags parked,
+!              and answers the refusal in place of their TCF build.
 ! Expires: 7 days
 ! Homepage: https://github.com/ryanbr/consent-rr
 !
@@ -24,6 +25,21 @@
 ! Swap in complianz-accept.js on a site that breaks under a refusal.
 ! -----------------------------------------------------------------------------
 /wp-content/plugins/*/complianz.min.js$script,redirect=complianz-reject.js
+
+! -----------------------------------------------------------------------------
+! Their TCF build, which Premium loads beside the banner script where
+! complianz.tcf_active is 1. It is the IAB's own CmpApi, and it only records a
+! decision on cmplz_revoke for a region their banner script looked up - so
+! with that script replaced it never answers, and holds every ad tag's call.
+! It runs first, too (defer, earlier in the document), so it has to be kept
+! out rather than overwritten. complianz-reject.js answers the refusal in its
+! place, adopting the queue of their stub (pro/tcf-stub/), which is left alone.
+!
+! On a site swapped to complianz-accept.js, which answers no TCF, let their
+! build run again:
+!   @@/wp-content/plugins/*/pro/tcf/build/index.js$script,domain=example.com
+! -----------------------------------------------------------------------------
+/wp-content/plugins/*/pro/tcf/build/index.js$script,redirect=noopjs
 
 ! -----------------------------------------------------------------------------
 ! NOTHING IN THEIR RECORD CAN BE HARDCODED, which is worth knowing before

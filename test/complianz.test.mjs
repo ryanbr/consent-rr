@@ -383,6 +383,147 @@ describe('complianz-reject', ( ) => {
 
 /******************************************************************************/
 
+// Premium's TCF mode. Their stub (pro/tcf-stub/) is the IAB's standard one,
+// reduced: a queue, answered with itself when called with no arguments. Their
+// build (pro/tcf/) is kept out by the list, so nothing else answers.
+const TCF_CONFIG = CONFIG.replace('tm_categories: 0 };',
+    'tm_categories: 0, tcf_active: "1" };');
+const TCF_SETTINGS = 'window.cmplz_tcf = { publisherCountryCode: "DE",' +
+    ' lspact: "N", ccpa_applies: "" };';
+const TCF_STUB = '(function() { var q = [];' +
+    ' window.__tcfapi = function() { if ( !arguments.length ) { return q; }' +
+    ' q.push(Array.prototype.slice.call(arguments)); }; })();' +
+    'window.early = [];' +
+    'window.__tcfapi("addEventListener", 2, function(d, ok) {' +
+    ' window.early.push([ d, ok ]); });';
+
+const bootTcf = (which, options = {}) => boot(which, {
+    config: (options.config || TCF_CONFIG) + (options.settings === undefined
+        ? TCF_SETTINGS : options.settings) + TCF_STUB,
+    before: options.before,
+});
+
+// The core string's leading fields, read the way the IAB's decoder does.
+const decodeCore = tcString => {
+    const B64 = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_';
+    let bits = '';
+    for ( const c of tcString.split('.')[0] ) {
+        bits += B64.indexOf(c).toString(2).padStart(6, '0');
+    }
+    let at = 0;
+    const take = n => { const v = parseInt(bits.slice(at, at + n), 2); at += n; return v; };
+    const letters = ( ) => String.fromCharCode(65 + take(6), 65 + take(6));
+    const out = {};
+    out.version = take(6); take(36); take(36);
+    out.cmpId = take(12); out.cmpVersion = take(12); take(6);
+    out.language = letters();
+    out.vendorListVersion = take(12); out.policyVersion = take(6);
+    out.serviceSpecific = take(1); take(1);
+    out.specialFeatures = take(12); out.purposeConsents = take(24);
+    out.purposeLegitimate = take(24); take(1);
+    out.publisherCC = letters();
+    return out;
+};
+
+describe('complianz-reject, their TCF mode', ( ) => {
+    it('answers the refusal, and the call their stub parked', ( ) => {
+        const w = bootTcf(reject);
+        assert.equal(w.early.length, 1);
+        const [ data, ok ] = w.early[0];
+        assert.equal(ok, true);
+        assert.equal(data.eventStatus, 'tcloaded');
+        assert.equal(data.cmpStatus, 'loaded');
+        assert.equal(data.gdprApplies, true);
+        assert.equal(data.cmpId, 332);
+        assert.equal(data.publisherCC, 'DE');
+        assert.equal(data.isServiceSpecific, false);
+        assert.equal(typeof data.listenerId, 'number');
+        assert.ok(Object.values(data.purpose.consents).every(v => v === false));
+        let ping = null;
+        w.__tcfapi('ping', 2, value => { ping = value; });
+        assert.equal(ping.cmpId, 332);
+        assert.equal(ping.gvlVersion, 149);
+        assert.equal(ping.cmpStatus, 'loaded');
+    });
+
+    it('writes their identity into the string, as their build would', ( ) => {
+        const w = bootTcf(reject);
+        let data = null;
+        w.__tcfapi('getTCData', 2, value => { data = value; });
+        assert.equal(data.addtlConsent, undefined);
+        assert.equal(data.enableAdvertiserConsentMode, undefined);
+        assert.equal(data.tcString.split('.').length, 3);
+        assert.deepEqual(decodeCore(data.tcString), {
+            version: 2, cmpId: 332, cmpVersion: 1, language: 'EN',
+            vendorListVersion: 149, policyVersion: 5, serviceSpecific: 0,
+            specialFeatures: 0, purposeConsents: 0, purposeLegitimate: 0,
+            publisherCC: 'DE',
+        });
+    });
+
+    it('follows their service-specific switch, and says AA with no country', ( ) => {
+        const w = bootTcf(reject, {
+            settings: 'window.cmplz_tcf = { isServiceSpecific: "1",' +
+                ' publisherCountryCode: "Germany" };',
+        });
+        let data = null;
+        w.__tcfapi('getTCData', 2, value => { data = value; });
+        assert.equal(data.isServiceSpecific, true);
+        assert.equal(data.publisherCC, 'AA');
+        const core = decodeCore(data.tcString);
+        assert.equal(core.serviceSpecific, 1);
+        assert.equal(core.publisherCC, 'AA');
+        const bare = bootTcf(reject, { settings: '' });
+        let none = null;
+        bare.__tcfapi('getTCData', 2, value => { none = value; });
+        assert.equal(none.publisherCC, 'AA');
+    });
+
+    // A visitor who once accepted has their string stored; their build reads
+    // it back while the policy id matches, which this resource keeps.
+    it('rewrites a stored acceptance to the refusal, and drops the AC string', ( ) => {
+        const w = bootTcf(reject, { before: w_ => {
+            w_.localStorage.setItem('cmplz_tcf_consent', 'CQaccepted.YAAAAAAAAAAA');
+            w_.localStorage.setItem('cmplz_ac_string', '1~89.2008');
+        } });
+        let data = null;
+        w.__tcfapi('getTCData', 2, value => { data = value; });
+        assert.equal(w.localStorage.getItem('cmplz_tcf_consent'), data.tcString);
+        assert.equal(w.localStorage.getItem('cmplz_ac_string'), null);
+    });
+
+    it('makes no stored string where there was none', ( ) => {
+        const w = bootTcf(reject);
+        assert.equal(w.localStorage.getItem('cmplz_tcf_consent'), null);
+    });
+
+    it('leaves __tcfapi alone where the site has TCF off', ( ) => {
+        let out;
+        const w = boot(reject, {
+            config: CONFIG + TCF_SETTINGS + TCF_STUB,
+            before: w_ => { out = lines(w_); },
+        });
+        assert.equal(w.early.length, 0);
+        assert.ok(Array.isArray(w.__tcfapi()), 'their stub is still there');
+        assert.ok(out[0].includes('tcf=off'), out[0]);
+    });
+
+    it('leaves it to their build under accept', ( ) => {
+        let out;
+        const w = bootTcf(accept, { before: w_ => { out = lines(w_); } });
+        assert.equal(w.early.length, 0);
+        assert.ok(out[0].includes('tcf=left'), out[0]);
+    });
+
+    it('says it answered', ( ) => {
+        let out;
+        bootTcf(reject, { before: w_ => { out = lines(w_); } });
+        assert.ok(out[0].includes('tcf=refused'), out[0]);
+    });
+});
+
+/******************************************************************************/
+
 // Their cmplz_get_cookie_domain: the domain only with root cookies on, and
 // never a short or localhost one. Their PHP prints cookie_domain either way.
 describe('complianz, where the record is scoped', ( ) => {
@@ -530,6 +671,14 @@ describe('filters, complianz', ( ) => {
             filtersText,
             /\/wp-content\/plugins\/\*\/complianz\.min\.js\$script,redirect=complianz-reject\.js/
         );
+    });
+
+    it('keeps their TCF build out, and their stub in', ( ) => {
+        const rule = '/wp-content/plugins/*/pro/tcf/build/index.js' +
+            '$script,redirect=noopjs';
+        assert.ok(filtersText.split('\n').includes(rule));
+        assert.equal(/pro\/tcf-stub/.test(filtersText.split('\n')
+            .filter(line => line.startsWith('!') === false).join('\n')), false);
     });
 
     it('says in the list that nothing in the record is hardcoded', ( ) => {

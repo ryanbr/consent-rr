@@ -2671,6 +2671,39 @@ Deliberately left alone as well: their `/wp-json/complianz/` REST routes, which
 only the banner script calls, and `complianz-gpc.min.js`, their Global Privacy
 Control helper, which is on the visitor's side.
 
+### Their TCF mode (Premium)
+
+```
+/wp-content/plugins/*/pro/tcf/build/index.js$script,redirect=noopjs
+```
+
+**With `complianz.tcf_active` on, the refusal answers `__tcfapi` too** (1.3.0).
+Premium then loads two more files beside the banner script: `pro/tcf-stub/`,
+the IAB's standard stub, and `pro/tcf/build/index.js`, the IAB's own `CmpApi`.
+Their build records a decision only on `cmplz_revoke`, and only for a region in
+`tcf_regions`; on a geo-IP site that region comes from a REST call the banner
+script makes. With the banner script replaced, neither happens, so their
+`CmpApi` never gets an `update()` and holds every ad tag's `getTCData` and
+`addEventListener` for good. Their build is `defer` and comes first in the
+document, so the list keeps it out rather than overwriting it, and the
+resource answers the refusal itself, adopting their stub's queue. The string
+carries their identity, read off their 7.5.6.1 and 7.6.9 builds: cmpId 332,
+cmpVersion 1, and vendor list 149 with policy 5, from the list the plugin
+ships. It also takes the site's `cmplz_tcf.publisherCountryCode` (`AA` where
+there is none) and their `isServiceSpecific` switch.
+
+**A stored acceptance is rewritten.** Their string lives in
+`localStorage.cmplz_tcf_consent`, with Google's additional-consent string in
+`cmplz_ac_string`. Their build reads it back while the policy id matches, and
+the resource keeps the policy id, so a visitor who once accepted was answered
+that acceptance under the refusal. A stored string is now replaced with the
+refusal, and the AC string is dropped, as their own save does when no vendor
+is consented. Nothing is stored where nothing was.
+
+`complianz-accept.js` answers no TCF. On a site swapped to it, let their build
+run again with
+`@@/wp-content/plugins/*/pro/tcf/build/index.js$script,domain=example.com`.
+
 ## Ziff Davis zdconsent
 
 ```
