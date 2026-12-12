@@ -565,7 +565,7 @@ describe('webtoffee, the console line and the lists', ( ) => {
     });
 
     it('is pinned at the version the package names', ( ) => {
-        assert.equal(versions.webtoffee, '1.1.6');
+        assert.equal(versions.webtoffee, '1.1.7');
     });
 
     // One rule by path: the file name is the same under both plugin slugs,
@@ -922,13 +922,15 @@ describe('webtoffee, a second copy', ( ) => {
 
     for ( const [ label, which ] of [ [ 'reject', ( ) => reject ],
         [ 'reject-unblock', ( ) => unblock ] ] ) {
-        it('stands down under ' + label + ', telling nothing twice', ( ) => {
+        it('stands down under ' + label + ', telling nothing twice', async ( ) => {
             const w = win(which(), { before: observers });
+            await settle(40);
             const events = w.__events.length;
             const watching = w.__observers;
             assert.ok(events >= 1);
             const out = lines(w);
             w.eval(which());
+            await settle(40);
             assert.equal(w.__events.length, events);
             assert.equal(w.__observers, watching, 'no second watcher');
             assert.equal(out.length, 1);
@@ -936,16 +938,119 @@ describe('webtoffee, a second copy', ( ) => {
         });
     }
 
-    it('runs where window.CLI is a page element, not this', ( ) => {
+    it('runs where window.CLI is a page element, not this', async ( ) => {
         const w = win(reject, {
             html: PAGE.replace('</body>', '<div id="CLI"></div></body>'),
         });
+        await settle(40);
         assert.equal(w.__events.length, 1);
         assert.equal(typeof w.CLI.consentRR, 'string');
     });
 
-    it('runs where window.CLI is an object of theirs', ( ) => {
+    it('runs where window.CLI is an object of theirs', async ( ) => {
         const w = win(reject, { before: ww => { ww.CLI = { settings: {} }; } });
+        await settle(40);
         assert.equal(w.__events.length, 1);
+    });
+});
+
+/******************************************************************************/
+
+// The resource inline in <head>, the page below it, as on a real page: what a
+// fixture that already has the nodes cannot tell.
+describe('webtoffee, as the page arrives', ( ) => {
+    const box = slug => '<input type="checkbox" class="cli-user-preference-checkbox"' +
+        ` data-id="checkbox-${slug}"${slug === 'necessary' ? ' checked disabled' : ''}>`;
+    const live = async ({ head = '', data = CLI_DATA, body = '', scriptlet = false, settleMs = 150 } = {}) => {
+        const { JSDOM, VirtualConsole } = await import('jsdom');
+        const config = '<script>window.Cli_Data = ' + JSON.stringify(data) + ';</script>';
+        const ours = '<script>' + reject + '</script>';
+        const html = '<!doctype html><html lang="en"><head>' + head +
+            (scriptlet ? ours + config : config + ours) +
+            '</head><body>' + body + '</body></html>';
+        const dom = new JSDOM(html, {
+            url: URL_PAGE, runScripts: 'dangerously',
+            virtualConsole: new VirtualConsole(),
+        });
+        await settle(settleMs);
+        return dom.window;
+    };
+
+    // Nothing of theirs sets an inline overflow; a page's own modal does.
+    it('leaves the page its own scroll lock', async ( ) => {
+        const w = await live({
+            body: '<script>document.body.style.overflow = "hidden";' +
+                'document.body.appendChild(document.createElement("div"));</script>',
+        });
+        assert.equal(w.document.body.style.overflow, 'hidden');
+    });
+
+    // Their reject runs disableAllCookies before it erases nn_cookie_ids; and
+    // a category named only by its checkbox is refused once that arrives.
+    it('takes an earlier accept back to no, every category included', async ( ) => {
+        const w = await live({
+            head: '<script>document.cookie = "cookielawinfo-checkbox-analytics=yes; path=/";' +
+                'document.cookie = "cookielawinfo-checkbox-advertisement=yes; path=/";</script>',
+            data: Object.assign({}, CLI_DATA, {
+                nn_cookie_ids: [ '_ga' ],
+                non_necessary_cookies: { analytics: [ '_ga' ] },
+            }),
+            body: '<div id="cookie-law-info-bar">' + box('necessary') +
+                box('analytics') + box('advertisement') + '</div>',
+        });
+        const held = cookies(w);
+        assert.equal(held.get('cookielawinfo-checkbox-analytics'), 'no');
+        assert.equal(held.get('cookielawinfo-checkbox-advertisement'), 'no');
+        assert.equal(held.get('cookielawinfo-checkbox-necessary'), 'yes');
+        assert.deepEqual(decode(w), {
+            ver: '1', analytics: 'false', necessary: 'true', advertisement: 'false',
+        });
+        assert.match(held.get('cli_user_preference'), /checkbox-advertisement-no/);
+        assert.deepEqual(Object.assign({}, w.CLI.consent),
+            { analytics: false, necessary: true, advertisement: false });
+    });
+
+    // Theirs fires it from a click, after the page's listeners exist.
+    it('tells the listeners the page adds below it', async ( ) => {
+        const w = await live({
+            body: '<script>window.heard = [];' +
+                'document.addEventListener("cli_consent_update", function(e) { heard.push(e.detail.status); });' +
+                'document.addEventListener("DOMContentLoaded", function() {' +
+                ' document.addEventListener("cli_consent_update", function(e) { heard.push("ready:" + e.detail.status); }); });' +
+                '</script>',
+        });
+        assert.deepEqual(Array.from(w.heard), [ 'reject', 'ready:reject' ]);
+    });
+
+    // A +js() install runs before the Cli_Data the page prints, and waits.
+    it('waits for their Cli_Data as a scriptlet', async ( ) => {
+        const w = await live({
+            scriptlet: true,
+            head: '<script>document.cookie = "_ga=GA1.1; path=/";</script>',
+            data: Object.assign({}, CLI_DATA, {
+                consentVersion: '3',
+                nn_cookie_ids: [ '_ga' ],
+                non_necessary_cookies: { analytics: [ '_ga' ], advertisement: [] },
+            }),
+        });
+        const held = cookies(w);
+        assert.equal(held.has('_ga'), false, 'erased');
+        assert.deepEqual(decode(w), {
+            ver: '3', analytics: 'false', advertisement: 'false', necessary: 'true',
+        });
+    });
+
+    // Their CLI.set(args): args.settings, parsed where it is a string.
+    it('takes settings as their CLI.set does', async ( ) => {
+        const w = await live();
+        // Their CLI.consent is an object of category to boolean, not a
+        // function - with no checkbox on the page as well.
+        assert.equal(typeof w.CLI.consent, 'object');
+        assert.equal(w.CLI.consent.necessary, true);
+        assert.equal(w.CLI.consent.analytics, false);
+        w.CLI.set({ settings: '{"notify_div_id":"#cookie-law-info-bar"}' });
+        assert.equal(w.CLI.settings.notify_div_id, '#cookie-law-info-bar');
+        w.CLI.set({ settings: { showagain_tab: false } });
+        assert.deepEqual(Object.assign({}, w.CLI.settings), { showagain_tab: false });
     });
 });

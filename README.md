@@ -4154,7 +4154,23 @@ Printed by PHP, like the legacy plugin's 1.x markup, so replacing the file
 leaves all of it on screen. Taken out, not hidden: `#cookie-law-info-bar`,
 `#cookie-law-info-again`, `#cliSettingsPopup`, `.cli-modal-backdrop` and
 `.cli-settings-overlay`, plus the `cli-barmodal-open` class their modal puts on
-the body.
+the body. Not the body's inline `overflow`, which nothing of theirs sets: until
+webtoffee 1.1.7 every pass cleared it, for the life of the page, and a page's
+own modal that had locked scrolling with it scrolled behind itself.
+
+**Their reject first unticks every box** (1.1.7). Their button runs
+`disableAllCookies` - each non-necessary `cookielawinfo-checkbox-<slug>` set to
+`no` - and only then erases `nn_cookie_ids`. Current sites do not list those
+cookies there, so a visitor's earlier accept left them at `yes` until 1.1.7;
+they are `no` now, unless the site lists them to be erased. A category with no
+cookie filed under it is in no list `Cli_Data` carries - only its checkbox
+names it, and that arrives with their banner, below this - so it is refused
+when the checkbox arrives, and `cli_user_preference` and the record are
+written again with it.
+
+**As a scriptlet it waits for their `Cli_Data`** (1.1.7), which the page prints
+inline above their script: run ahead of it, `+js()` erased nothing, recorded
+only necessary, and stood the informed redirect copy down beside it.
 
 ### Their event goes to the document
 
@@ -4168,7 +4184,10 @@ from its buttons and `ConsentAction` only, so a returning visitor's page is told
 nothing. Here it goes out only where no decision was stored before this ran -
 their own test, `!CLI_Cookie.read(CLI_ACCEPT_COOKIE_NAME)`, so an empty value
 is none either - and their `AfterConsent`, called by the page, still fires it.
-Until webtoffee 1.1.5 it went out on every page.
+Until webtoffee 1.1.5 it went out on every page. A choice comes after the
+page's listeners exist, so it goes out on the turn after `DOMContentLoaded` -
+heard by a listener a body script or a ready handler adds; until 1.1.7 it went
+out at document_start, before any of them.
 
 Once per page: a second copy - their tag printed twice, or a redirect and a
 `+js()` both - finds `CLI.consentRR` from the first, says `kept=` and does

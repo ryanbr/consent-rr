@@ -92,8 +92,20 @@
 */
 
 // @include ../../shared/lib/deferred.js
+// @include ../../shared/lib/present.js
 
+// Their Cli_Data is printed inline just above their script, so a $redirect=
+// install finds it there; a +js() one runs at document_start, ahead of it,
+// and waits for the page to assign it - a refusal decided without it erases
+// nothing, records only necessary, and stands a later, informed copy down.
 function consentRRWebToffee(mode) {
+    'use strict';
+    consentRRWhenPresent(window, { globals: [ 'Cli_Data' ] }, ( ) => {
+        consentRRWebToffeeInstall(mode);
+    });
+}
+
+function consentRRWebToffeeInstall(mode) {
     'use strict';
 
     const w = window;
@@ -354,6 +366,7 @@ function consentRRWebToffee(mode) {
     };
 
     const known = categories();
+    const knownSlugs = new Set(known.map(entry => entry.slug));
 
     // Their CCPA settings, read as theirs reads them. ccpaEnabled is printed
     // as "1" or "", hence Boolean. ccpaType "ccpa" is their US-only mode,
@@ -388,6 +401,24 @@ function consentRRWebToffee(mode) {
             toErase.add(name);
         }
     }
+    // Their reject button runs disableAllCookies first - every
+    // non-necessary category's checkbox cookie set to no - and only then
+    // erases nn_cookie_ids. So a category cookie a visitor's earlier accept
+    // left at yes ends at no, unless the site lists it to be erased.
+    const refuseCategory = entry => {
+        if ( entry.necessary ) {
+            if ( cookieExists(entry.cookie) ) { return; }
+            if ( setCookie(entry.cookie, 'yes', EXPIRE_DAYS) ) { written += 1; }
+            return;
+        }
+        if ( toErase.has(entry.cookie) && keptCookies.has(entry.cookie) === false ) {
+            return;
+        }
+        if ( setCookie(entry.cookie, 'no', EXPIRE_DAYS) ) { written += 1; }
+    };
+    for ( const entry of known ) {
+        if ( entry.necessary === false ) { refuseCategory(entry); }
+    }
     for ( const name of toErase ) {
         if ( keptCookies.has(name) ) { continue; }
         eraseCookie(name);
@@ -413,9 +444,7 @@ function consentRRWebToffee(mode) {
     // measured against their own file, where that cookie is what is left
     // after their reject button erases the others.
     for ( const entry of known ) {
-        if ( entry.necessary === false ) { continue; }
-        if ( cookieExists(entry.cookie) ) { continue; }
-        if ( setCookie(entry.cookie, 'yes', EXPIRE_DAYS) ) { written += 1; }
+        if ( entry.necessary ) { refuseCategory(entry); }
     }
 
     // Their generate_user_preference_cookie: the accept cookie's own value
@@ -431,12 +460,15 @@ function consentRRWebToffee(mode) {
         if ( parts.length === 0 ) { return ''; }
         return String(field('current_lang', 'en')) + '-' + parts.join('-');
     };
-    const preferenceValue = preference();
-    if ( preferenceValue !== '' ) {
+    let preferenceValue = '';
+    const writePreference = ( ) => {
+        preferenceValue = preference();
+        if ( preferenceValue === '' ) { return; }
         if ( setCookie('cli_user_preference', preferenceValue, EXPIRE_DAYS) ) {
             written += 1;
         }
-    }
+    };
+    writePreference();
 
     // Their generateConsent: base64 of JSON, carrying their consentVersion
     // and every category as the string true or false. An existing record is
@@ -473,17 +505,52 @@ function consentRRWebToffee(mode) {
         }
         return held;
     };
-    const record = consentRecord();
-    try {
-        if ( setCookie(
-            PREFERENCE_COOKIE,
-            w.btoa(JSON.stringify(record)),
-            EXPIRE_DAYS
-        ) ) {
-            written += 1;
+    let record = {};
+    const writeRecord = ( ) => {
+        record = consentRecord();
+        try {
+            if ( setCookie(
+                PREFERENCE_COOKIE,
+                w.btoa(JSON.stringify(record)),
+                EXPIRE_DAYS
+            ) ) {
+                written += 1;
+            }
+        } catch ( ex ) {
         }
-    } catch ( ex ) {
-    }
+    };
+    writeRecord();
+
+    // Their generateConsent reads the categories off their checkboxes, and a
+    // category with no cookie filed under it is in no list Cli_Data carries -
+    // its checkbox is the only place it is named, and that arrives with
+    // their banner, below this. So the refusal is taken again for any
+    // category a checkbox names that was not known: its cookie at no, and
+    // the preference and the record written again with it.
+    const catchUp = added => {
+        let boxes = [];
+        try {
+            boxes = consentRRDeferredFind(doc, added, '.cli-user-preference-checkbox');
+        } catch ( ex ) {
+            return;
+        }
+        if ( boxes.length === 0 ) { return; }
+        let gained = false;
+        for ( const entry of categories() ) {
+            if ( knownSlugs.has(entry.slug) ) { continue; }
+            knownSlugs.add(entry.slug);
+            known.push(entry);
+            refuseCategory(entry);
+            gained = true;
+        }
+        if ( gained === false ) { return; }
+        writePreference();
+        writeRecord();
+        if ( api !== null ) {
+            api.allowedCategories = allowed();
+            api.consent = consentFlags();
+        }
+    };
 
     /**************************************************************************/
 
@@ -496,6 +563,19 @@ function consentRRWebToffee(mode) {
     //
     // at the document rather than the window, and carrying the categories
     // split into accepted and rejected.
+    const allowed = ( ) => known
+        .filter(entry => entry.necessary || unblockAll)
+        .map(entry => entry.slug);
+    // Their CLI.consent: an object of category to boolean, off their
+    // checkboxes - not a function.
+    const consentFlags = ( ) => {
+        const out = {};
+        for ( const entry of known ) { out[entry.slug] = entry.necessary || unblockAll; }
+        return out;
+    };
+    // Filled in below; the deferred passes start before it exists.
+    let api = null;
+
     let told = 0;
     const afterConsent = status => {
         const accepted = [];
@@ -541,8 +621,9 @@ function consentRRWebToffee(mode) {
         try {
             doc.documentElement.classList.remove('wt-cli-hide-bar');
             if ( doc.body !== null ) {
+                // Their scroll lock is this class; nothing of theirs sets an
+                // inline overflow, so the page's own is left alone.
                 doc.body.classList.remove('cli-barmodal-open');
-                doc.body.style.removeProperty('overflow');
             }
         } catch ( ex ) {
         }
@@ -707,6 +788,7 @@ function consentRRWebToffee(mode) {
     // without waiting, so while a chain waits, every pass is one.
     let enabledBefore;
     const pass = added => {
+        catchUp(added);
         sweep(added);
         countParked(added);
         let enabled = enabledBefore;
@@ -729,17 +811,27 @@ function consentRRWebToffee(mode) {
     // their buttons and ConsentAction only - a choice, never a load - so it
     // goes out where this refusal is the first decision, and a returning
     // visitor's page, which theirs tells nothing, is told nothing here.
-    if ( decidedBefore === false ) {
-        afterConsent('reject');
+    //
+    // A choice comes after the page's own listeners exist, and this runs at
+    // document_start, before any of them: so it goes out on the turn after
+    // DOMContentLoaded, behind every listener a body script or a ready
+    // handler adds.
+    const tells = decidedBefore === false ? 1 : 0;
+    if ( tells !== 0 ) {
+        const tell = ( ) => {
+            setTimeout(( ) => { afterConsent('reject'); }, 0);
+        };
+        if ( doc.readyState === 'loading' ) {
+            doc.addEventListener('DOMContentLoaded', tell, { once: true });
+        } else {
+            tell();
+        }
     }
 
     /**************************************************************************/
 
     // Their api, by their own method names. The reads answer the refusal; the
     // writes are their banner's own buttons, and there is no banner.
-    const allowed = ( ) => known
-        .filter(entry => entry.necessary || unblockAll)
-        .map(entry => entry.slug);
 
     const cookieApi = {
         set: setCookie,
@@ -762,13 +854,13 @@ function consentRRWebToffee(mode) {
         },
     };
 
-    const api = {
+    api = {
         // What a second copy looks for, to stand down.
         consentRR: NAME + ' ' + VERSION,
         // Their own settings object, which a page reads off CLI.
         settings: {},
         allowedCategories: allowed(),
-        consent: ( ) => Object.assign({}, record),
+        consent: consentFlags(),
         // Their buttons. Nothing moves: there is no banner to answer, and a
         // page cannot argue a refusal up.
         accept_close: ( ) => false,
@@ -806,9 +898,14 @@ function consentRRWebToffee(mode) {
         success: ( ) => {},
         AfterConsent: status => { afterConsent(status); },
         ConsentAction: ( ) => {},
-        set: given => {
-            if ( given !== null && typeof given === 'object' ) {
-                Object.assign(api.settings, given);
+        // Their set(args): args.settings, parsed where it is a string.
+        set: args => {
+            if ( args === null || typeof args !== 'object' ) { return; }
+            try {
+                api.settings = typeof args.settings !== 'object'
+                    ? JSON.parse(args.settings)
+                    : args.settings;
+            } catch ( ex ) {
             }
         },
         // Their own hash helper, verbatim, as in the legacy file.
@@ -869,7 +966,7 @@ function consentRRWebToffee(mode) {
             ' removed=' + removed +
             ' parked=' + parked +
             ' freed=' + freed +
-            ' told=' + told +
+            ' told=' + tells +
             (ccpaOn ? ' ccpa=opted-out' : '') +
             ' banner=none logged=none'
         );

@@ -23,8 +23,11 @@
     file, so the bar, the show-again tab, their settings popup and its overlay
     are taken out - a script that would have hidden them is no longer there.
 
-    Their CLI and CLI_Cookie go back, method for method, because a page and a
-    theme both call them. Nothing is posted to their logging endpoint.
+    Their CLI and CLI_Cookie go back - CLI_Cookie whole, CLI with the
+    members their banner and a theme use, consent and set in their own
+    shapes - because a page and a theme both call them. Not every member of
+    theirs is there, nor their cliBlocker. Nothing is posted to their
+    logging endpoint.
 
     The scripts their blocker parked stay parked, which is the whole point of
     their blocker. Use webtoffee-reject-unblock.js on a site that withholds
