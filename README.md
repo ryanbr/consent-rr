@@ -4757,6 +4757,16 @@ campaigns that have appeared by then make it unified, with the version, the
 `_sp_.gdpr` methods, the US layer and the callback shape that go with it
 (1.1.2).
 
+With `isSPA`, their legacy wrapper puts nothing up until the page calls
+`_sp_.executeMessaging`, and sets `_sp_.version` only when that pass starts.
+contentpass, which drives Sourcepoint this way (inside-digital.de), reads a
+version that is already there as "Sourcepoint already running" and never
+makes the call, so the page's `onConsentReady` would never fire. Ours
+therefore sets the legacy version at the same point theirs does: at install
+without `isSPA`, at the pass with it (1.1.3). The custom-vendor answer also
+carries `consentedAll: false`, which both their builds include and
+contentpass reads.
+
 **No legitimate interest is kept**, unlike the InMobi resource. That one could
 read a real refusal of theirs off a sampled `euconsent-v2` and keep what it
 kept; Sourcepoint's refusal string is minted by their consent service - the

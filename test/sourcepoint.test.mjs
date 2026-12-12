@@ -187,6 +187,7 @@ describe('sourcepoint-reject, on a GDPR property', ( ) => {
             JSON.parse(JSON.stringify(consents.value.consentedPurposes)), []
         );
         assert.equal(consents.value.newUser, false);
+        assert.equal(consents.value.consentedAll, false);
         // Their own fetch failure path for the mapping is (null, false), and
         // the three that go to their service never answer before the
         // caller's next line - in every build from 4.0.0 to 4.42.0.
@@ -437,6 +438,8 @@ describe('sourcepoint-reject, the IAB layer', ( ) => {
         const custom = tcf(w, 'getCustomVendorConsents');
         assert.equal(custom.success, true);
         assert.deepEqual(JSON.parse(JSON.stringify(custom.value.consentedVendors)), []);
+        // contentpass reads this one: Boolean(consentedAll).
+        assert.equal(custom.value.consentedAll, false);
         // Off a fetch in theirs: not before the caller's next line.
         const later = {};
         for ( const command of [ 'postCustomConsent', 'postRejectAll', 'getVendorPurposeMapping' ] ) {
@@ -1007,10 +1010,27 @@ describe('Sourcepoint, their legacy wrapper', ( ) => {
         const { calls, events } = recorder();
         const w = (await booted({ config: legacyConfig({ events, isSPA: true }) })).window;
         assert.deepEqual(calls, []);
+        // Theirs sets it at the top of the pass, and contentpass - which
+        // drives an SPA config - reads one set before as "already running"
+        // and never calls executeMessaging.
+        assert.equal(w._sp_.version, undefined);
         w._sp_.executeMessaging();
+        assert.equal(w._sp_.version, '2.19.0');
         assert.deepEqual(calls.map(call => call[0]), [
             'onSPPMObjectReady', 'onMessageReceiveData', 'onConsentReady',
         ]);
+    });
+
+    it('carries the version from the start without isSPA', async ( ) => {
+        const dom = boot({ config: legacyConfig() });
+        assert.equal(dom.window._sp_.version, '2.19.0');
+        await settle(5);
+        assert.equal(dom.window._sp_.version, '2.19.0');
+    });
+
+    it('carries the unified version from the start with isSPA', async ( ) => {
+        const dom = boot({ config: { isSPA: true } });
+        assert.equal(dom.window._sp_.version, '4.42.0');
     });
 
     // A scriptlet installs the moment the config has anything in it; a page

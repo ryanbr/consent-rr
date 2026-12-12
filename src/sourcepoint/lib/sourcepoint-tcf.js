@@ -313,7 +313,10 @@ function consentRRSourcepointTcf(config, priorTcString) {
     });
 
     // The answer their own getCustomVendorConsents hands back off a stored
-    // record, which for a refusal is nothing consented and no grants.
+    // record, which for a refusal is nothing consented and no grants - and
+    // consentedAll false, which both their builds add ("consentedAll:
+    // !(!c || true !== c.consentedAll)") and contentpass reads to decide
+    // whether everything was accepted.
     const customVendorConsents = ( ) => ({
         consentedPurposes: [],
         consentedVendors: [],
@@ -321,6 +324,7 @@ function consentRRSourcepointTcf(config, priorTcString) {
         dateCreated: new Date(midnight).toISOString(),
         grants: {},
         newUser: false,
+        consentedAll: false,
     });
 
     /**************************************************************************/

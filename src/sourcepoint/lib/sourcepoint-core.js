@@ -92,9 +92,10 @@ function consentRRSourcepoint(installTcf, installUs) {
     const VERSION = '@@VERSION@@';
 
     // The build of the file this stands in for, as its own BUILD_INFORMATION
-    // and its publicPath both carry it. A page reads _sp_.version for their
-    // metrics payload; it is not a gate anywhere, so claiming it is a
-    // description of what was replaced rather than a version of this.
+    // and its publicPath both carry it, as a description of what was
+    // replaced rather than a version of this. It is read as a gate, though:
+    // contentpass takes one already set to mean Sourcepoint is running, so
+    // for legacy it goes up only where theirs puts it - see install().
     const SCRIPT_VERSION = '4.42.0';
     // Their legacy GDPR wrapper, still served at the root path,
     // cdn.privacy-mgmt.com/wrapperMessagingWithoutDetection.js - one file,
@@ -388,7 +389,9 @@ function consentRRSourcepoint(installTcf, installUs) {
         // Their getCustomVendorConsentFromMemory shape, answered off a
         // refusal: nothing consented, no grants. newUser is false because a
         // decision does exist - theirs reads a stored consentStatus to say
-        // the same thing.
+        // the same thing. consentedAll is false for the same reason; both
+        // their builds add it ("!(!c || true !== c.consentedAll)"), and
+        // contentpass reads it to decide whether everything was accepted.
         const consents = ( ) => ({
             consentedPurposes: [],
             consentedVendors: [],
@@ -396,6 +399,7 @@ function consentRRSourcepoint(installTcf, installUs) {
             dateCreated: new Date().toISOString(),
             grants: {},
             newUser: false,
+            consentedAll: false,
         });
         const answer = (fn, value, ok) => {
             try {
@@ -509,7 +513,7 @@ function consentRRSourcepoint(installTcf, installUs) {
                 clearStoredConsent();
             },
             requestUUID: uuid(),
-            version: legacy ? LEGACY_VERSION : SCRIPT_VERSION,
+            version: SCRIPT_VERSION,
             writeCookie: value => {
                 try {
                     doc.cookie = value;
@@ -531,6 +535,19 @@ function consentRRSourcepoint(installTcf, installUs) {
             usnat: {},
         };
         surface.destroyMessaging = surface.destroyMessages;
+        // Unified hangs its version on _sp_ as it loads. The legacy wrapper
+        // sets it at the start of its message pass, which with isSPA waits
+        // for the page to call executeMessaging - and contentpass, which
+        // drives it that way, reads a version already there as "Sourcepoint
+        // already running" and never makes the call. So for legacy it is set
+        // where theirs sets it: at once without isSPA, at the pass with it.
+        if ( legacy ) {
+            if ( config.isSPA === true ) {
+                delete surface.version;
+            } else {
+                surface.version = LEGACY_VERSION;
+            }
+        }
 
         for ( const key of Object.keys(surface) ) {
             try {
@@ -608,6 +625,10 @@ function consentRRSourcepoint(installTcf, installUs) {
         // onInteractionComplete and no sp: events at the window, which it
         // does not have.
         const legacyMessaging = ( ) => {
+            try {
+                sp.version = LEGACY_VERSION;
+            } catch ( ex ) {
+            }
             executeEventCallback('onSPPMObjectReady');
             executeEventCallback('onMessageReceiveData', [ { messageId: 0 } ]);
             executeEventCallback('onConsentReady', [
