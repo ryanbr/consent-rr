@@ -640,6 +640,31 @@ describe('usercentrics-reject', ( ) => {
         }
     );
 
+    // Their v2 getSettingsCore answers the settings core, and code written
+    // for v2 reads it at once: the Usercentrics Unity SDK's WebGL bridge does
+    // getSettingsCore()["id"], ["isTcfEnabled"] and ["isCcpaEnabled"], and a
+    // throw there stalled a game's load at 16% (play.junesjourney.com).
+    it('answers v2\'s settings core on a v2 page and where it cannot tell', ( ) => {
+        for ( const [ label, w ] of [
+            [ 'v2 page', asLoader({ head: TAG_V2 }).window ],
+            [ 'scriptlet, nothing to see yet', asScriptlet({ head: '' }).window ],
+        ] ) {
+            const core = w.UC_UI.getSettingsCore();
+            assert.equal(typeof core, 'object', label);
+            assert.equal(core.isTcfEnabled, false, label);
+            assert.equal(core.isCcpaEnabled, false, label);
+            assert.equal(typeof core.id, 'string', label);
+        }
+        const v2 = asLoader({ head: TAG_V2 }).window.UC_UI.getSettingsCore();
+        assert.equal(v2.id, 'sROYKApBP');
+        assert.equal(v2.language.selected, 'de');
+        // A TCF tenant - the stub a TCF publisher puts there - says so.
+        const tcf = asLoader({ head: TAG_V2, before: w => {
+            w.__tcfapi = function() { return []; };
+        } }).window.UC_UI.getSettingsCore();
+        assert.equal(tcf.isTcfEnabled, true);
+    });
+
     it('answers UC_UI, which is what a site and their blocker call', ( ) => {
         const w = asLoader().window;
         assert.equal(typeof w.UC_UI, 'object');

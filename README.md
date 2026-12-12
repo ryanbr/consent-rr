@@ -1737,6 +1737,17 @@ mapSettings(t, n) {                        // index.module.js, v2
 }
 ```
 
+**`UC_UI.getSettingsCore()` answers v2's settings core** (1.9.12): `id`,
+`version`, `language`, `isTcfEnabled`, `isCcpaEnabled`. Theirs answers
+`settingsV2.core` on v2, and only their v3 compatibility layer answers
+`undefined` - so only a page plainly on v3 is told `undefined` here, checked
+when asked, since a scriptlet at document_start cannot see the loader yet.
+Code written for v2 reads it at once: the Usercentrics Unity SDK's WebGL bridge
+does `getSettingsCore()["id"]`, `["isTcfEnabled"]` and `["isCcpaEnabled"]`, and
+the throw there stalled a game's load at 16% until 1.9.12. `isTcfEnabled` is
+whether the IAB layer went in; CCPA is never on, as nothing here offers its
+opt-out.
+
 The generation is read off the script the page loads the CMP from, and the
 record that generation's blocker reads is the one written - so a v2 page is not
 handed a v3 API it would not otherwise have. Where there is no such script,

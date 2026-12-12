@@ -782,6 +782,38 @@ function consentRRUsercentrics(grant) {
         loadCmpView: resolved(undefined),
     };
 
+    // Their v2 getSettingsCore answers settingsV2.core - and throws, never
+    // answers undefined, before init. Code written for v2 reads it at once:
+    // the Usercentrics Unity SDK's WebGL bridge does getSettingsCore()["id"],
+    // ["isTcfEnabled"] and ["isCcpaEnabled"], and a TypeError there stalls
+    // the game's load. Only their v3 compat layer answers undefined, so only
+    // a page plainly on v3 is told that - checked when asked, since a
+    // scriptlet at document_start cannot see the loader yet.
+    const settingsCore = ( ) => {
+        try {
+            if ( srcs().some(src => src.includes('.cmp.usercentrics.eu/ui/')) ) {
+                return undefined;
+            }
+        } catch(ex) {
+        }
+        let tcfOn = false;
+        try {
+            tcfOn = tcf !== null;
+        } catch(ex) {
+        }
+        return {
+            id: settingsId,
+            version: '',
+            language: {
+                selected: record.ui.language,
+                available: [ record.ui.language ],
+            },
+            isTcfEnabled: tcfOn,
+            isCcpaEnabled: false,
+            isEmbeddingsEnabled: true,
+        };
+    };
+
     // Their UC_UI compat layer, which is what a site's own code calls and what
     // the blocker asks when it cannot see a v3 loader tag - injected as a
     // scriptlet there is none, and its isCMPv2() branch is the one that runs.
@@ -794,8 +826,8 @@ function consentRRUsercentrics(grant) {
         getServicesBaseInfo: ( ) => serviceEntries(),
         getServicesFullInfo: ( ) => serviceEntries(),
         getSettingsLabels: ( ) => ({}),
+        getSettingsCore: settingsCore,
         // Theirs answer undefined on a v3 page, so these do too.
-        getSettingsCore: ( ) => undefined,
         getSettingsUI: ( ) => undefined,
         getTCFVendors: ( ) => undefined,
         // What the record says, rather than a fixed no: granting consents to
