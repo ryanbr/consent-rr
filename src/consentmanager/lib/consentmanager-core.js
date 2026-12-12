@@ -95,6 +95,7 @@
 // For this family's own IAB libs, which answer framed vendors: an include
 // is taken once per resource, so it comes in here for all of them.
 // @include ../../shared/lib/relay.js
+// @include consentmanager-gpp.js
 
 function consentRRConsentManager(mode, installTcf) {
     const w = window;
@@ -371,6 +372,12 @@ function consentRRConsentManager(mode, installTcf) {
     const listeners = new Set();
     let nextId = 0;
     let answered = 0;
+    // Their own listeners, the documented form: __cmp('addEventListener',
+    // [type, fn, capture]). Theirs calls fn(type, cmpmngr, subtype) for each
+    // event of that type, and so does this.
+    const typed = [];
+    // The GPP layer, once the TCF one has built the string it carries.
+    let gpp = null;
 
     // Their own callback shape: cb(callback, data, success).
     const cb = (callback, value, success) => {
@@ -392,6 +399,26 @@ function consentRRConsentManager(mode, installTcf) {
         if ( name === 'ping' ) {
             const answer = ping(version === undefined ? 2 : version);
             return cb(callback, answer, answer !== false);
+        }
+        // Their routing: version 2 is a TCF listener, a three-item array is
+        // one of their own, anything else their default callback.
+        if ( name === 'addEventListener' && version !== 2 &&
+            Array.isArray(parameter) && parameter.length === 3 ) {
+            if ( typeof parameter[1] === 'function' ) {
+                typed.push({ type: String(parameter[0]), fn: parameter[1] });
+            }
+            return cb(callback, true, true);
+        }
+        if ( name === 'removeEventListener' && version !== 2 &&
+            Array.isArray(parameter) && parameter.length === 3 ) {
+            const at = typed.findIndex(entry =>
+                entry.type === String(parameter[0]) && entry.fn === parameter[1]);
+            if ( at !== -1 ) { typed.splice(at, 1); }
+            return cb(callback, at !== -1, true);
+        }
+        if ( name.startsWith('gpp.') && gpp !== null ) {
+            answered += 1;
+            return gpp.api(name.slice(4), callback, parameter);
         }
         if ( name === 'addEventListener' ) {
             nextId += 1;
@@ -507,12 +534,33 @@ function consentRRConsentManager(mode, installTcf) {
     for ( const key of Object.keys(api) ) { out[key] = api[key]; }
     w.cmpmngr = out;
 
+    // THEIR STUB'S QUEUE. Their inline code puts one stub function up as
+    // __cmp, __tcfapi and __uspapi alike, and it keeps every call it cannot
+    // answer in __cmp.a - found by that global name. So it has to be taken
+    // before __cmp is replaced: after, the stub's own __cmp.a = __cmp.a || []
+    // lands on the replacement and hands back an empty list, and the calls a
+    // page made before this arrived - a vendor's getTCData, a listener - were
+    // never answered. Answered below, once everything is up, as their
+    // takeoverStub answers them.
+    let parked = [];
+    try {
+        const stub = w.__cmp;
+        if ( (typeof stub === 'function' || typeof stub === 'object') &&
+            stub !== null && Array.isArray(stub.a) ) {
+            parked = stub.a.splice(0);
+        }
+    } catch ( ex ) {
+    }
+
     // Their own wiring: a thin delegate, so a page that reassigns
     // cmpmngr.api still reaches what it put there.
     try {
         w.__cmp = (command, parameter, callback, version) =>
             w.cmpmngr.api.__cmp(command, parameter, callback, version);
         w.__cmp.consentRR = VERSION;
+        // Their older name for it, which theirs always puts up beside it.
+        w.__cmapi = (command, parameter, callback, version) =>
+            w.cmpmngr.api.__cmp(command, parameter, callback, version);
     } catch ( ex ) {
     }
 
@@ -533,9 +581,139 @@ function consentRRConsentManager(mode, installTcf) {
 
     /**************************************************************************/
 
-    const tcf = typeof installTcf === 'function'
-        ? (installTcf().install() ? 'refused' : 'theirs')
+    const tcfLayer = typeof installTcf === 'function' ? installTcf() : null;
+    const tcf = tcfLayer !== null
+        ? (tcfLayer.install() ? 'refused' : 'theirs')
         : 'absent';
+    let gppState = 'absent';
+    if ( tcfLayer !== null ) {
+        gpp = consentRRConsentManagerGpp(tcfLayer);
+        gppState = gpp.install();
+    }
+
+    // The stub's calls, split as their takeoverStub splits them: a version of
+    // 2 in second place is an IAB call, (command, version, callback,
+    // parameter); anything else is theirs, (command, parameter, callback).
+    for ( const call of parked ) {
+        if ( Array.isArray(call) === false ) { continue; }
+        try {
+            if ( call[1] === 2 ) {
+                if ( tcf === 'refused' ) {
+                    w.__tcfapi(call[0], call[1], call[2], call[3]);
+                }
+                continue;
+            }
+            cmp(call[0], call[1], call[2], call[3]);
+        } catch ( ex ) {
+        }
+    }
+
+    // GOOGLE CONSENT MODE, as their bundle sends it: their initGtag - the
+    // data layer, a gtag where the page has none, their developer id - then
+    // the default, denied, with their own wait_for_update, a default_consent
+    // event, and for a visitor with a stored choice the update. Theirs sends
+    // it only where the tenant switched it on, which lives in the file being
+    // replaced and cannot be asked, so it goes in on every page: a refusal
+    // restricts, and a page with no Google tags reads none of it. Their own
+    // switches are honoured: cmp_consentmode_disabled, cmp_datalayername,
+    // cmp_consentmode_timeout, and cmp_nogam for the update.
+    const DENIED = {
+        ad_storage: 'denied', ad_user_data: 'denied',
+        ad_personalization: 'denied', analytics_storage: 'denied',
+    };
+    let consentMode = 'off';
+    if ( w.cmp_consentmode_disabled !== true ) {
+        try {
+            const layerName = typeof w.cmp_datalayername === 'string' &&
+                w.cmp_datalayername !== ''
+                ? w.cmp_datalayername
+                : 'dataLayer';
+            if ( (layerName in w) === false ) { w[layerName] = []; }
+            const layer = w[layerName];
+            // Theirs looks the layer up on every call, so a page that
+            // replaces it later is still where the calls go.
+            if ( typeof w.gtag !== 'function' ) {
+                w.gtag = function() {
+                    const current = w[layerName];
+                    if ( current && typeof current.push === 'function' ) {
+                        current.push(arguments);
+                    }
+                };
+            }
+            w.gtag('set', 'developer_id.dMzk4MW', true);
+            const wait = typeof w.cmp_consentmode_timeout === 'number'
+                ? w.cmp_consentmode_timeout
+                : 500;
+            w.gtag('consent', 'default',
+                Object.assign({ wait_for_update: wait }, DENIED));
+            if ( typeof layer.push === 'function' ) {
+                layer.push({ event: 'default_consent' });
+            }
+            if ( w.cmp_nogam !== true ) {
+                w.gtag('consent', 'update', Object.assign({}, DENIED));
+            }
+            consentMode = 'denied';
+        } catch ( ex ) {
+        }
+    }
+
+    // Their cmp_gtag, a gtag that holds calls in cmp_dataLayer until a choice
+    // is stored and passes them to the data layer after. A choice is stored
+    // here from the start, so it passes them on, as theirs then does.
+    try {
+        if ( Array.isArray(w.cmp_dataLayer) === false ) { w.cmp_dataLayer = []; }
+        w.cmp_gtag = function() {
+            const name = typeof w.cmp_datalayername === 'string' &&
+                w.cmp_datalayername !== ''
+                ? w.cmp_datalayername
+                : 'dataLayer';
+            if ( (name in w) === false ) { w[name] = []; }
+            w[name].push(arguments);
+        };
+    } catch ( ex ) {
+    }
+
+    // Microsoft UET and Clarity, the refusals theirs sends per tenant
+    // setting - which, again, cannot be asked. UET as their own: a uetq made
+    // where there is none, and the update denied. Clarity only where it is
+    // already a function, which is the only case theirs calls it. An element
+    // with the id uetq is a named property of the window, and pushing to that
+    // throws.
+    const signals = [];
+    try {
+        w.uetq = w.uetq || [];
+        w.uetq.push('consent', 'update', { ad_storage: 'denied' });
+        signals.push('uet');
+    } catch ( ex ) {
+    }
+    try {
+        if ( typeof w.clarity === 'function' ) {
+            w.clarity('consent', false);
+            signals.push('clarity');
+        }
+    } catch ( ex ) {
+    }
+    // The two theirs reaches through queues of the tool's own, which it makes
+    // where they are missing, so they hold whichever loads first: HubSpot
+    // told doNotTrack - at load theirs sends only that; revokeCookieConsent is
+    // for a choice changed on the page - and etracker its cookies off.
+    // Matomo and Piwik PRO are not told: both read _paq, theirs sends each
+    // only the command the tenant's own tool knows, and Matomo throws on one
+    // it does not, part-way through the page's own queue.
+    try {
+        w._hsq = w._hsq || [];
+        w._hsq.push([ 'doNotTrack' ]);
+        signals.push('hubspot');
+    } catch ( ex ) {
+    }
+    try {
+        w._etrackerOnReady = w._etrackerOnReady || [];
+        w._etrackerOnReady.push(function() {
+            w._etracker.disableCookies(w.location.hostname);
+        });
+        signals.push('etracker');
+    } catch ( ex ) {
+    }
 
     // Only where there is something to free: the plain refusal frees nothing
     // by design, so it does not want an observer watching the page for it.
@@ -656,11 +834,38 @@ function consentRRConsentManager(mode, installTcf) {
         }
     }
 
-    // Their own, at the window, with the shape their dispatcher builds.
-    const data = cmpData();
-    for ( const type of [ 'cmpready', 'consent' ] ) {
-        fireWindow('cmpEvent', { type: type, subtype: '', data: data });
-        fireWindow('cmpEvent_' + type, { type: type, subtype: '', data: data });
+    // THEIR EVENTS, in their order for a visitor with a stored choice: init,
+    // then consent with the subtype consent-loaded. Each goes to the
+    // listeners of that type, fn(type, cmpmngr, subtype), then out at the
+    // window as cmpEvent and cmpEvent_<type> carrying getCMPData. Theirs fires
+    // them when their bundle has loaded, which is after the page has set up
+    // its listeners; this can run at document_start, before any page script,
+    // so they wait for the document and a task more.
+    const fireType = (type, subtype) => {
+        for ( const entry of typed.slice() ) {
+            if ( entry.type !== type ) { continue; }
+            try {
+                entry.fn(type, w.cmpmngr, subtype);
+            } catch ( ex ) {
+            }
+        }
+        const data = cmpData();
+        fireWindow('cmpEvent', { type: type, subtype: subtype, data: data });
+        fireWindow('cmpEvent_' + type, { type: type, subtype: subtype, data: data });
+    };
+    const announce = ( ) => {
+        fireType('init', '');
+        fireType('consent', 'consent-loaded');
+    };
+    try {
+        if ( doc.readyState === 'loading' ) {
+            doc.addEventListener('DOMContentLoaded', ( ) => {
+                w.setTimeout(announce, 0);
+            }, { once: true });
+        } else {
+            w.setTimeout(announce, 0);
+        }
+    } catch ( ex ) {
     }
 
     // Said once, at the end, so it reports what actually went in.
@@ -670,12 +875,15 @@ function consentRRConsentManager(mode, installTcf) {
             ' purposes=none vendors=none' +
             ' api=__cmp+__uspapi' +
             ' tcf=' + tcf +
+            ' gpp=' + gppState +
+            ' gcm=' + consentMode +
+            ' signals=' + (signals.length !== 0 ? signals.join('+') : 'none') +
             ' freed=' + revived +
             ' events=' + events +
             // waiting: there was no API to tell yet, and a second line says
             // so when there is.
             ' told=' + (delivered ? told : 'waiting') +
-            ' banner=none crossdomain=none tracking=none'
+            ' banner=none crossdomain=none'
         );
     }
 }

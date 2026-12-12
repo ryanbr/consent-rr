@@ -16,6 +16,7 @@
 
 import { strict as assert } from 'node:assert';
 import { TCString } from '@iabtcf/core';
+import { GppModel } from '@iabgpp/cmpapi';
 import { before, describe, it } from 'node:test';
 import { JSDOM, VirtualConsole } from 'jsdom';
 import {
@@ -59,7 +60,7 @@ const boot = (which, options = {}) => runDom(
         w.__win = [];
         w.__doc = [];
         for ( const name of [
-            'cmpEvent', 'cmpEvent_cmpready', 'cmpEvent_consent',
+            'cmpEvent', 'cmpEvent_init', 'cmpEvent_consent', 'cmpEvent_cmpready',
         ] ) {
             w.addEventListener(name, event => {
                 w.__win.push({ name, detail: event.detail });
@@ -301,23 +302,41 @@ describe('consentmanager-reject', ( ) => {
         assert.equal(w.cmpmngr.getRegulation(), 1);
     });
 
-    it('fires their events at the window, not the document', ( ) => {
+    it('fires their events at the window, not the document', async ( ) => {
         // Theirs dispatches cmpEvent and cmpEvent_<type> at the window. A
         // document dispatch would reach no page listener at all.
         const w = boot(reject);
+        await settle();
         const names = w.__win.map(entry => entry.name);
-        assert.ok(names.includes('cmpEvent'), names.join(','));
-        assert.ok(names.includes('cmpEvent_cmpready'), names.join(','));
-        assert.ok(names.includes('cmpEvent_consent'), names.join(','));
+        // Their order for a stored choice: init, then consent. Their bundle
+        // has no cmpready.
+        assert.deepEqual(names, [
+            'cmpEvent', 'cmpEvent_init', 'cmpEvent', 'cmpEvent_consent',
+        ]);
         assert.deepEqual(
             w.__doc.filter(name => name.startsWith('document:')), []);
     });
 
-    it('carries their detail shape on the event', ( ) => {
+    it('fires them after the page, not in the same turn', async ( ) => {
+        // A scriptlet runs before any page script: a listener the page adds
+        // after it has to still hear them.
         const w = boot(reject);
+        assert.deepEqual(w.__win, []);
+        const late = [];
+        w.addEventListener('cmpEvent_consent', ( ) => { late.push('consent'); });
+        await settle();
+        assert.deepEqual(late, [ 'consent' ]);
+    });
+
+    it('carries their detail shape on the event', async ( ) => {
+        const w = boot(reject);
+        await settle();
         const entry = w.__win.find(item => item.name === 'cmpEvent');
         assert.equal(typeof entry.detail, 'object');
-        assert.equal(entry.detail.type, 'cmpready');
+        assert.equal(entry.detail.type, 'init');
+        assert.equal(entry.detail.subtype, '');
+        const consent = w.__win.find(item => item.name === 'cmpEvent_consent');
+        assert.equal(consent.detail.subtype, 'consent-loaded');
         // Their own getCMPData payload rides along, so it is checked by the
         // fields theirs has.
         assert.equal(entry.detail.data.cmpDataObject, true);
@@ -401,10 +420,13 @@ describe('consentmanager-reject', ( ) => {
         }
     });
 
-    it('stands down on a second evaluation', ( ) => {
+    it('stands down on a second evaluation', async ( ) => {
         const w = boot(reject);
+        await settle();
         const events = w.__win.length;
+        assert.ok(events > 0);
         w.eval(reject);
+        await settle();
         assert.equal(w.__win.length, events);
     });
 
@@ -420,9 +442,253 @@ describe('consentmanager-reject', ( ) => {
         assert.ok(out[0].startsWith(
             '[consent-rr] consentmanager-reject ' + versions.consentmanager));
         assert.ok(out[0].includes(' purposes=none vendors=none'), out[0]);
-        assert.ok(out[0].includes(' tcf=refused freed=0'), out[0]);
-        assert.ok(out[0].endsWith(
-            ' banner=none crossdomain=none tracking=none'));
+        assert.ok(out[0].includes(
+            ' tcf=refused gpp=absent gcm=denied signals=uet+hubspot+etracker freed=0'), out[0]);
+        assert.ok(out[0].endsWith(' banner=none crossdomain=none'), out[0]);
+    });
+});
+
+/******************************************************************************/
+
+// Their inline code as fcn.de serves it, from cmp_addFrame to the end: the stub one
+// function put up as __cmp, __tcfapi and __uspapi, keeping its calls in
+// __cmp.a; the GPP stub, keeping calls in __gpp.q and listeners in __gpp.e;
+// and the message handler that calls each API by name. Their locator frames
+// are added by it too. The part before, which requests cmp.php and the
+// bundle, is left out: the resource is run after it instead.
+const THEIR_STUB = "window.cmp_addFrame=function(b){if(!window.frames[b]){if(document.body){var a=document.createElement(\"iframe\");a.style.cssText=\"display:none\";if(\"cmp_cdn\" in window&&\"cmp_ultrablocking\" in window&&window.cmp_ultrablocking>0){a.src=\"//\"+window.cmp_cdn+\"/delivery/empty.html\"}a.name=b;a.setAttribute(\"title\",\"Intentionally hidden, please ignore\");a.setAttribute(\"role\",\"none\");a.setAttribute(\"tabindex\",\"-1\");document.body.appendChild(a)}else{window.setTimeout(window.cmp_addFrame,10,b)}}};window.cmp_rc=function(h){var b=document.cookie;var f=\"\";var d=0;while(b!=\"\"&&d<100){d++;while(b.substr(0,1)==\" \"){b=b.substr(1,b.length)}var g=b.substring(0,b.indexOf(\"=\"));if(b.indexOf(\";\")!=-1){var c=b.substring(b.indexOf(\"=\")+1,b.indexOf(\";\"))}else{var c=b.substr(b.indexOf(\"=\")+1,b.length)}if(h==g){f=c}var e=b.indexOf(\";\")+1;if(e==0){e=b.length}b=b.substring(e,b.length)}return(f)};window.cmp_stub=function(){var a=arguments;__cmp.a=__cmp.a||[];if(!a.length){return __cmp.a}else{if(a[0]===\"ping\"){if(a[1]===2){a[2]({gdprApplies:gdprAppliesGlobally,cmpLoaded:false,cmpStatus:\"stub\",displayStatus:\"hidden\",apiVersion:\"2.2\",cmpId:31},true)}else{a[2](false,true)}}else{if(a[0]===\"getUSPData\"){a[2]({version:1,uspString:window.cmp_rc(\"\")},true)}else{if(a[0]===\"getTCData\"){__cmp.a.push([].slice.apply(a))}else{if(a[0]===\"addEventListener\"||a[0]===\"removeEventListener\"){__cmp.a.push([].slice.apply(a))}else{if(a.length==4&&a[3]===false){a[2]({},false)}else{__cmp.a.push([].slice.apply(a))}}}}}}};window.cmp_gpp_ping=function(){return{gppVersion:\"1.0\",cmpStatus:\"stub\",cmpDisplayStatus:\"hidden\",supportedAPIs:[\"tcfca\",\"usnat\",\"usca\",\"usva\",\"usco\",\"usut\",\"usct\"],cmpId:31}};window.cmp_gppstub=function(){var a=arguments;__gpp.q=__gpp.q||[];if(!a.length){return __gpp.q}var g=a[0];var f=a.length>1?a[1]:null;var e=a.length>2?a[2]:null;if(g===\"ping\"){return window.cmp_gpp_ping()}else{if(g===\"addEventListener\"){__gpp.e=__gpp.e||[];if(!(\"lastId\" in __gpp)){__gpp.lastId=0}__gpp.lastId++;var c=__gpp.lastId;__gpp.e.push({id:c,callback:f});return{eventName:\"listenerRegistered\",listenerId:c,data:true,pingData:window.cmp_gpp_ping()}}else{if(g===\"removeEventListener\"){var h=false;__gpp.e=__gpp.e||[];for(var d=0;d<__gpp.e.length;d++){if(__gpp.e[d].id==e){__gpp.e[d].splice(d,1);h=true;break}}return{eventName:\"listenerRemoved\",listenerId:e,data:h,pingData:window.cmp_gpp_ping()}}else{if(g===\"getGPPData\"){return{sectionId:3,gppVersion:1,sectionList:[],applicableSections:[0],gppString:\"\",pingData:window.cmp_gpp_ping()}}else{if(g===\"hasSection\"||g===\"getSection\"||g===\"getField\"){return null}else{__gpp.q.push([].slice.apply(a))}}}}}};window.cmp_msghandler=function(d){var a=typeof d.data===\"string\";try{var c=a?JSON.parse(d.data):d.data}catch(f){var c=null}if(typeof(c)===\"object\"&&c!==null&&\"__cmpCall\" in c){var b=c.__cmpCall;window.__cmp(b.command,b.parameter,function(h,g){var e={__cmpReturn:{returnValue:h,success:g,callId:b.callId}};d.source.postMessage(a?JSON.stringify(e):e,\"*\")})}if(typeof(c)===\"object\"&&c!==null&&\"__uspapiCall\" in c){var b=c.__uspapiCall;window.__uspapi(b.command,b.version,function(h,g){var e={__uspapiReturn:{returnValue:h,success:g,callId:b.callId}};d.source.postMessage(a?JSON.stringify(e):e,\"*\")})}if(typeof(c)===\"object\"&&c!==null&&\"__tcfapiCall\" in c){var b=c.__tcfapiCall;window.__tcfapi(b.command,b.version,function(h,g){var e={__tcfapiReturn:{returnValue:h,success:g,callId:b.callId}};d.source.postMessage(a?JSON.stringify(e):e,\"*\")},b.parameter)}if(typeof(c)===\"object\"&&c!==null&&\"__gppCall\" in c){var b=c.__gppCall;window.__gpp(b.command,function(h,g){var e={__gppReturn:{returnValue:h,success:g,callId:b.callId}};d.source.postMessage(a?JSON.stringify(e):e,\"*\")},\"parameter\" in b?b.parameter:null,\"version\" in b?b.version:1)}};window.cmp_setStub=function(a){if(!(a in window)||(typeof(window[a])!==\"function\"&&typeof(window[a])!==\"object\"&&(typeof(window[a])===\"undefined\"||window[a]!==null))){window[a]=window.cmp_stub;window[a].msgHandler=window.cmp_msghandler;window.addEventListener(\"message\",window.cmp_msghandler,false)}};window.cmp_setGppStub=function(a){if(!(a in window)||(typeof(window[a])!==\"function\"&&typeof(window[a])!==\"object\"&&(typeof(window[a])===\"undefined\"||window[a]!==null))){window[a]=window.cmp_gppstub;window[a].msgHandler=window.cmp_msghandler;window.addEventListener(\"message\",window.cmp_msghandler,false)}};window.cmp_addFrame(\"__cmpLocator\");if(!(\"cmp_disableusp\" in window)||!window.cmp_disableusp){window.cmp_addFrame(\"__uspapiLocator\")}if(!(\"cmp_disabletcf\" in window)||!window.cmp_disabletcf){window.cmp_addFrame(\"__tcfapiLocator\")}if(!(\"cmp_disablegpp\" in window)||!window.cmp_disablegpp){window.cmp_addFrame(\"__gppLocator\")}window.cmp_setStub(\"__cmp\");if(!(\"cmp_disabletcf\" in window)||!window.cmp_disabletcf){window.cmp_setStub(\"__tcfapi\")}if(!(\"cmp_disableusp\" in window)||!window.cmp_disableusp){window.cmp_setStub(\"__uspapi\")}if(!(\"cmp_disablegpp\" in window)||!window.cmp_disablegpp){window.cmp_setGppStub(\"__gpp\")};";
+
+// A page that has their stub up, then made these calls before the resource
+// arrived - the order on a real page, where cmp.php comes in async.
+const stubbed = (which, early = '', before = undefined) => {
+    const w = new JSDOM(
+        '<!doctype html><html lang="en"><head></head><body></body></html>',
+        { url: URL, runScripts: 'outside-only', virtualConsole: new VirtualConsole() }
+    ).window;
+    w.console.info = ( ) => {};
+    w.eval('window.gdprAppliesGlobally = true;' + THEIR_STUB);
+    w.got = {};
+    if ( early !== '' ) { w.eval(early); }
+    if ( typeof before === 'function' ) { before(w); }
+    w.eval(which);
+    return w;
+};
+
+describe('consentmanager, beside their inline stub', ( ) => {
+    it('answers what a page queued in their stub before it arrived', ( ) => {
+        const w = stubbed(reject,
+            '__tcfapi("getTCData", 2, function(d, ok) { got.tcf = [ d.cmpId, d.purpose.consents[1], ok ]; });' +
+            '__cmp("consentStatus", null, function(d, ok) { got.cmp = [ d.regulationKey, ok ]; });' +
+            'got.queued = __cmp.a.length;');
+        assert.equal(w.got.queued, 2, 'both really waited in their queue');
+        assert.deepEqual([ ...w.got.tcf ], [ 31, false, true ]);
+        assert.deepEqual([ ...w.got.cmp ], [ 'GDPR', true ]);
+    });
+
+    it('calls their own listeners, queued or added later, in their form', async ( ) => {
+        const w = stubbed(reject,
+            'got.heard = [];' +
+            '__cmp("addEventListener", [ "consent", function(type, mngr, sub) {' +
+            ' got.heard.push("queued:" + type + "/" + sub + "/" + (mngr === window.cmpmngr)); }, false ], null);');
+        w.eval('__cmp("addEventListener", [ "init", function(type) { got.heard.push("later:" + type); }, false ], null);' +
+            'var gone = function() { got.heard.push("removed"); };' +
+            '__cmp("addEventListener", [ "consent", gone, false ], null);' +
+            '__cmp("removeEventListener", [ "consent", gone, false ], null);');
+        await settle();
+        assert.deepEqual([ ...w.got.heard ], [
+            'later:init', 'queued:consent/consent-loaded/true',
+        ]);
+    });
+
+    it('takes over their GPP stub, keeping its listeners and their ids', ( ) => {
+        const w = stubbed(reject,
+            'got.events = [];' +
+            'got.id = __gpp("addEventListener", function(e) {' +
+            ' got.events.push(e.eventName + "=" + e.data + "@" + e.listenerId); }).listenerId;' +
+            '__gpp("hasSection", function() {}, "tcfeuv2");' +
+            'got.stubPing = __gpp("ping").cmpStatus;');
+        assert.equal(w.got.stubPing, 'stub');
+        assert.equal(w.__gpp.consentRR, true);
+        assert.deepEqual([ ...w.got.events ], [
+            'cmpStatus=loaded@' + w.got.id, 'signalStatus=ready@' + w.got.id,
+        ]);
+        let ping;
+        w.__gpp('ping', value => { ping = value; });
+        assert.equal(ping.cmpStatus, 'loaded');
+        assert.equal(ping.signalStatus, 'ready');
+        assert.equal(ping.cmpId, 31);
+        assert.deepEqual([ ...ping.applicableSections ], [ 2 ]);
+        // A listener added now gets an id past the stub's.
+        let added;
+        w.__gpp('addEventListener', value => { added = value; });
+        assert.equal(added.eventName, 'listenerRegistered');
+        assert.ok(added.listenerId > w.got.id);
+    });
+
+    it('answers a GPP call the stub queued, and obeys no setter', ( ) => {
+        // Their stub answers ping and the section reads itself, by return
+        // value, and queues the rest - their setMspa* setters among them.
+        const w = stubbed(reject,
+            '__gpp("setMspaCoveredTransaction", function(v, ok) { got.set = [ v, ok ]; }, true);' +
+            'got.queued = __gpp.q.length;');
+        assert.equal(w.got.queued, 1);
+        assert.deepEqual([ ...w.got.set ], [ false, true ]);
+    });
+
+    it('carries a GPP string that decodes to the refusal, section 2 alone', ( ) => {
+        const w = stubbed(reject);
+        let ping;
+        w.__gpp('ping', value => { ping = value; });
+        const model = new GppModel();
+        model.decode(ping.gppString);
+        assert.deepEqual(model.getSectionIds(), [ 2 ]);
+        const reference = JSON.parse(JSON.stringify(model.getSection('tcfeuv2')));
+        let mine;
+        w.__gpp('getSection', value => { mine = value; }, 'tcfeuv2');
+        assert.deepEqual(JSON.parse(JSON.stringify(mine)), reference);
+        assert.equal(reference.CmpId, 31);
+        assert.deepEqual(reference.PurposeConsents, new Array(24).fill(false));
+        assert.deepEqual(reference.VendorConsents, []);
+        // And the same string the TCF layer hands out.
+        assert.equal(ping.gppString.split('~')[1], tcData(w).tcString);
+        let field;
+        w.__gpp('getField', value => { field = value; }, 'tcfeuv2.CmpId');
+        assert.equal(field, 31);
+    });
+
+    it('answers a framed vendor through their own message handler, once', async ( ) => {
+        const w = stubbed(reject);
+        const replies = [];
+        const frame = { postMessage: message => { replies.push(message); } };
+        w.dispatchEvent(new w.MessageEvent('message', {
+            data: { __gppCall: { command: 'ping', callId: 7 } },
+            source: frame,
+        }));
+        await settle();
+        assert.equal(replies.length, 1);
+        assert.equal(replies[0].__gppReturn.callId, 7);
+        assert.equal(replies[0].__gppReturn.returnValue.signalStatus, 'ready');
+    });
+
+    it('takes over the IAB\'s own GPP stub too, queue and listeners', ( ) => {
+        // The IAB stub's shape: __gpp.queue and __gpp.events, no lastId.
+        const w = boot(reject, { before: w_ => {
+            w_.__heard = [];
+            const stub = function() {};
+            stub.queue = [ [ 'setMspaOptOutOptionMode', (v, ok) => { w_.__heard.push('queued:' + v + '/' + ok); }, true ] ];
+            stub.events = [ { id: 5, callback: e => { w_.__heard.push(e.eventName + '@' + e.listenerId); } } ];
+            w_.__gpp = stub;
+        } });
+        assert.deepEqual([ ...w.__heard ], [
+            'cmpStatus@5', 'signalStatus@5', 'queued:false/true',
+        ]);
+        let added;
+        w.__gpp('addEventListener', value => { added = value; });
+        assert.ok(added.listenerId > 5, String(added.listenerId));
+    });
+
+    it('puts up no __gpp where the page had none, as theirs puts up none', ( ) => {
+        const w = boot(reject);
+        assert.equal(typeof w.__gpp, 'undefined');
+        // Their own __cmp form still reaches it.
+        const [ ping ] = ask(w, 'gpp.ping');
+        assert.equal(ping.gppVersion, '1.1');
+        assert.equal(ping.signalStatus, 'ready');
+    });
+});
+
+describe('consentmanager, consent mode and the Microsoft signals', ( ) => {
+    // Through JSON: the page's objects are another realm's.
+    const plain = value => JSON.parse(JSON.stringify(value));
+    const layer = (w, name = 'dataLayer') => plain(Array.from(w[name]).map(entry =>
+        entry && typeof entry.length === 'number' && typeof entry !== 'string'
+            ? Array.from(entry)
+            : entry));
+
+    it('sends their consent-mode default and update, denied', ( ) => {
+        const w = boot(reject);
+        const entries = layer(w);
+        assert.deepEqual(entries[0], [ 'set', 'developer_id.dMzk4MW', true ]);
+        assert.deepEqual(entries[1], [ 'consent', 'default', {
+            wait_for_update: 500, ad_storage: 'denied', ad_user_data: 'denied',
+            ad_personalization: 'denied', analytics_storage: 'denied',
+        } ]);
+        assert.deepEqual(entries[2], { event: 'default_consent' });
+        assert.deepEqual(entries[3], [ 'consent', 'update', {
+            ad_storage: 'denied', ad_user_data: 'denied',
+            ad_personalization: 'denied', analytics_storage: 'denied',
+        } ]);
+    });
+
+    it('goes through the page\'s own gtag and data layer name', ( ) => {
+        const w = boot(reject, { before: w_ => {
+            w_.cmp_datalayername = 'myLayer';
+            w_.cmp_consentmode_timeout = 900;
+            w_.__calls = [];
+            w_.gtag = (...args) => { w_.__calls.push(args); };
+        } });
+        assert.equal(w.dataLayer, undefined);
+        assert.deepEqual(layer(w, 'myLayer'), [ { event: 'default_consent' } ]);
+        assert.equal(w.__calls[1][2].wait_for_update, 900);
+        assert.equal(w.__calls.length, 3);
+        // Their cmp_gtag follows the same name.
+        w.cmp_gtag('event', 'page_view');
+        assert.deepEqual(layer(w, 'myLayer')[1], [ 'event', 'page_view' ]);
+        assert.equal(w.dataLayer, undefined);
+    });
+
+    it('keeps its gtag writing to the layer a page put up later', ( ) => {
+        const w = boot(reject);
+        w.dataLayer = [];
+        w.gtag('event', 'later');
+        assert.deepEqual(layer(w), [ [ 'event', 'later' ] ]);
+    });
+
+    it('sends none where the page switched it off, and no update for cmp_nogam', ( ) => {
+        const off = boot(reject, { before: w_ => { w_.cmp_consentmode_disabled = true; } });
+        assert.equal(off.dataLayer, undefined);
+        const noGam = boot(reject, { before: w_ => { w_.cmp_nogam = true; } });
+        assert.equal(layer(noGam).filter(e => Array.isArray(e) && e[1] === 'update').length, 0);
+        assert.equal(layer(noGam).filter(e => Array.isArray(e) && e[1] === 'default').length, 1);
+    });
+
+    it('tells HubSpot and etracker through their own queues', ( ) => {
+        const w = boot(reject, { before: w_ => {
+            // A queue the page made first is kept, and added to.
+            w_._hsq = [ [ 'setPath', '/' ] ];
+        } });
+        assert.deepEqual(plain(w._hsq), [ [ 'setPath', '/' ], [ 'doNotTrack' ] ]);
+        assert.equal(w._hsp, undefined, 'no revoke at load, as theirs');
+        // etracker runs the queue once it is ready.
+        assert.equal(w._etrackerOnReady.length, 1);
+        const off = [];
+        w._etracker = { disableCookies: host => { off.push(host); } };
+        w._etrackerOnReady[0]();
+        assert.deepEqual(off, [ 'www.fasthosts.co.uk' ]);
+        assert.equal(w._paq, undefined, 'Matomo and Piwik PRO are not told');
+    });
+
+    it('puts up their __cmapi and cmp_gtag', ( ) => {
+        const w = boot(reject);
+        assert.equal(ask(w, 'getCMPData')[0].cmpDataObject, true);
+        let answer;
+        w.__cmapi('getCMPData', null, value => { answer = value; });
+        assert.equal(answer.cmpDataObject, true);
+        const before = w.dataLayer.length;
+        w.cmp_gtag('event', 'page_view');
+        assert.deepEqual(plain(Array.from(w.dataLayer[before])), [ 'event', 'page_view' ]);
+        assert.deepEqual(plain(w.cmp_dataLayer), []);
+    });
+
+    it('tells UET the refusal, and Clarity only where it is already up', ( ) => {
+        const w = boot(reject);
+        assert.deepEqual(plain(w.uetq), [ 'consent', 'update', { ad_storage: 'denied' } ]);
+        assert.equal(w.clarity, undefined);
+        const told = boot(reject, { before: w_ => {
+            w_.__clarity = [];
+            w_.clarity = (...args) => { w_.__clarity.push(args); };
+        } });
+        assert.deepEqual(plain(told.__clarity), [ [ 'consent', false ] ]);
     });
 });
 

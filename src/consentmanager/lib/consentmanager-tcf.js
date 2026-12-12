@@ -363,8 +363,43 @@ function consentRRConsentManagerTcf() {
         return true;
     };
 
+    // The same refusal as @iabgpp/cmpapi parses a tcfeuv2 section, for the
+    // GPP layer: nothing consented, no legitimate interest, no vendor.
+    const none = count => new Array(count).fill(false);
+    const section = {
+        Version: 2,
+        Created: new Date(midnight).toISOString(),
+        LastUpdated: new Date(midnight).toISOString(),
+        CmpId: CMP_ID,
+        CmpVersion: CMP_VERSION,
+        ConsentScreen: 0,
+        ConsentLanguage: consentLanguage,
+        VendorListVersion: VENDOR_LIST_VERSION,
+        PolicyVersion: POLICY_VERSION,
+        IsServiceSpecific: true,
+        UseNonStandardStacks: false,
+        SpecialFeatureOptins: none(12),
+        PurposeConsents: none(24),
+        PurposeLegitimateInterests: none(24),
+        PurposeOneTreatment: false,
+        PublisherCountryCode: PUBLISHER_CC,
+        VendorConsents: [],
+        VendorLegitimateInterests: [],
+        PublisherRestrictions: [],
+        PublisherPurposesSegmentType: 3,
+        PublisherConsents: none(24),
+        PublisherLegitimateInterests: none(24),
+        NumCustomPurposes: 0,
+        PublisherCustomConsents: [],
+        PublisherCustomLegitimateInterests: [],
+        VendorsDisclosedSegmentType: 1,
+        VendorsDisclosed: [],
+        VendorsAllowedSegmentType: 2,
+        VendorsAllowed: [],
+    };
+
     return {
-        tcString, cmpId: CMP_ID, publisherCC: PUBLISHER_CC, install,
+        tcString, section, cmpId: CMP_ID, publisherCC: PUBLISHER_CC, install,
         written: ( ) => wrote,
     };
 }

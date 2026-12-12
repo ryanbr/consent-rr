@@ -1,6 +1,6 @@
 ! Title: consent-rr - consentmanager.net
 ! Description: Replaces consentmanager.net's bootstrap and per-tenant delivery
-!              with their own refusal, and answers the four APIs they put up.
+!              with their own refusal, and answers the APIs they put up.
 ! Expires: 7 days
 ! Homepage: https://github.com/ryanbr/consent-rr
 !

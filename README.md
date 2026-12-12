@@ -3379,15 +3379,71 @@ element with `data-cmp-src`, the type from `data-cmp-type`, the display from
 by inserting a copy marked `data-cmp-ab="1"` rather than retyping it, which is
 what theirs does.
 
+**Their events, in their order** (1.2.0). For a visitor with a stored choice
+their bundle fires `init`, then `consent` with the subtype `consent-loaded` -
+it has no `cmpready`, which this fired until 1.2.0. Each goes to the
+listeners a page added their documented way,
+`__cmp('addEventListener', ['consent', fn, false])`, as `fn(type, cmpmngr,
+subtype)`, and out at the window as `cmpEvent` and `cmpEvent_<type>`. They
+wait for the document and a task more: theirs fires them once their bundle
+has loaded, after the page has set up, and a scriptlet runs before any page
+script.
+
+**Their stub's queue** (1.2.0). Their inline code - the kind fcn.de pastes
+into its page - puts one stub function up as `__cmp`, `__tcfapi` and
+`__uspapi`, and keeps every call it cannot answer in `__cmp.a`, found by that
+global name. Up to 1.1.5 `__cmp` was replaced first, so the stub then handed
+back an empty list, and a vendor's `getTCData` or a page's listener queued
+before this arrived was never answered. The queue is now taken first and
+answered as their `takeoverStub` answers it: a `2` in second place is an IAB
+call, anything else theirs. `__uspapi` is left to their stub, as their bundle
+leaves it, answering from their own cookie.
+
+**GPP** (1.2.0). The same inline code puts up a GPP stub, and their bundle
+takes it over - answers its queue, keeps its listeners under their ids - and
+only then sets `__gpp`, only where a stub was there. So does this, and it
+takes the IAB's own stub the same way (`queue` and `events` in place of their
+`q` and `e`), so a page that pasted that one loses nothing queued in it. Until then
+the stub said `cmpStatus: "stub"` for good. It answers as their `gpp_ping`
+does for a stored choice - loaded, hidden, `signalStatus` ready, section 2
+applicable - with `DBABMA~` and the TC string as the GPP string, which the
+tests decode with `@iabgpp/cmpapi`. Their `setMspa*` setters are answered,
+not obeyed. A framed vendor reaches it through their stub's own message
+handler, which calls `__gpp` by name.
+
+**Google consent mode, UET and Clarity** (1.2.0). Their bundle sends the
+consent-mode default - denied, with their `wait_for_update` of 500 - a
+`default_consent` event, and for a stored choice the update, through a `gtag`
+it defines where the page has none, with their developer id; it tells
+Microsoft UET with an update, and Clarity where it is already up. Theirs does
+each only where the tenant switched it on, which lives in the file being
+replaced and cannot be asked - so this sends them on every page. They are
+refusals: they restrict, and a page with none of those tags reads none of it.
+Their own switches are honoured - `cmp_consentmode_disabled`,
+`cmp_datalayername`, `cmp_consentmode_timeout`, and `cmp_nogam` for the
+update.
+
+HubSpot and etracker are told too, through queues of their own that theirs
+makes where they are missing, so the order they load in does not matter:
+`_hsq` gets `doNotTrack` - at load theirs sends only that - and
+`_etrackerOnReady` a call that turns etracker's cookies off. **Matomo and
+Piwik PRO are not:** both read `_paq`, theirs sends each only the command the
+tenant's own tool knows, and Matomo throws on one it does not, part-way
+through the page's own queue. Their `__cmapi`, the older name for `__cmp`, and
+their `cmp_gtag` - a `gtag` that passes calls to the data layer once a choice
+is stored - are put up as theirs puts them up.
+
 **Not done, deliberately:**
 
 - **no banner**, and their own markup is left as the page wrote it.
 - **no cross-domain sharing.** Their `writeStore` posts
   `cmpcd:set:<key>=<value>` into a `__cmpcdframe` iframe, which is how a choice
   is shared between a customer's domains through their server.
-- **no tracking.** Theirs calls Microsoft Clarity, Microsoft UET and Xandr, and
-  pushes a data layer event, when a decision is made. The methods keep their
-  shape and send nothing.
+- **no tool that has to be loaded first.** Theirs also tells Xandr, Piano,
+  Shopify, Salesforce, Ecwid, AWIN, Giosg and Adobe - each only when its own
+  object is already on the page, which at document_start it almost never is -
+  and writes Amazon's `amzn_consent` by rules that need the tenant's country
+  data. Their `send*Tracking` methods keep their shape and send nothing.
 - **no cookie purge.** Theirs deletes the cookies of non-consented vendors from
   a per-tenant list in the replaced file. uBlock Origin blocks the requests
   that would set them.
