@@ -3447,6 +3447,14 @@ is stored - are put up as theirs puts them up.
 - **no cookie purge.** Theirs deletes the cookies of non-consented vendors from
   a per-tenant list in the replaced file. uBlock Origin blocks the requests
   that would set them.
+- **unblock frees only what the site parked.** Their `cookieblock.min.js`, where
+  a site loads it, parks tags of its own as the page loads - scripts and
+  iframes from domains in its vendor list - as copies marked `data-cmp-ab="1"`.
+  Their bundle frees those too, by `data-cmp-done`; the unblock variant skips
+  anything marked `data-cmp-ab`, so they stay parked. What it parks is mostly
+  trackers, and under the plain refusal that is welcome. Freeing them would
+  make the variant let more go, so it waits for a site where their blocker
+  holds back something a visitor wants - a video, a map.
 
 ## Cookiez
 

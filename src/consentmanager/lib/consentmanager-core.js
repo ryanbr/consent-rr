@@ -272,7 +272,10 @@ function consentRRConsentManager(mode, installTcf) {
     //                                where it is absent or text/plain
     //   data-cmp-hide-display        the display to put back
     //   data-cmp-onload              an onload to reattach
-    //   data-cmp-ab="1"              what theirs marks a freed copy with
+    //   data-cmp-ab="1"              "leave this alone" to their blocker:
+    //                                on a freed copy, and on every copy
+    //                                cookieblock.min.js parks itself
+    //   data-cmp-done                what their bundle frees by; not read
     //
     // A script gets a COPY inserted before it, which is what theirs does: a
     // type alone does not run a script already in the document.
@@ -295,8 +298,10 @@ function consentRRConsentManager(mode, installTcf) {
         }
         for ( const node of nodes ) {
             // The copy carries the class over, so it matches the selector
-            // too - which is what their own data-cmp-ab marker is for, and
-            // why it is read here before anything else.
+            // too, and data-cmp-ab keeps it from being freed again. That
+            // skips what cookieblock.min.js parked as well, which marks its
+            // copies the same way: theirs frees those, by data-cmp-done, and
+            // this does not - see "Not done" in the README.
             if ( node.hasAttribute('data-cmp-ab') ) { continue; }
             if ( seen.has(node) ) { continue; }
             seen.add(node);
