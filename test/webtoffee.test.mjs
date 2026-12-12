@@ -583,7 +583,7 @@ describe('webtoffee, the console line and the lists', ( ) => {
     });
 
     it('is pinned at the version the package names', ( ) => {
-        assert.equal(versions.webtoffee, '1.1.11');
+        assert.equal(versions.webtoffee, '1.1.12');
     });
 
     // One rule by path: the file name is the same under both plugin slugs,
@@ -778,8 +778,10 @@ describe('webtoffee, CCPA', ( ) => {
     const page = body => '<!doctype html><html lang="en"><head>' +
         '<script src="' + SRC + '"></script></head><body>' + BAR + body +
         '</body></html>';
-    const body = tag('ad', '') +
-        tag('sale', ' data-cli-block-if-ccpa-optout="true"') +
+    // The sale tag first: a released script holds the queue until it loads,
+    // which nothing here does, so a tag behind it would prove nothing.
+    const body = tag('sale', ' data-cli-block-if-ccpa-optout="true"') +
+        tag('ad', '') +
         '<iframe id="emb" data-cli-class="cli-blocker-script"' +
         ' data-cli-script-type="advertisement" data-cli-block="true"' +
         ' data-cli-src="https://c.example/e"></iframe>';
@@ -810,10 +812,67 @@ describe('webtoffee, CCPA', ( ) => {
         assert.equal(cookies(w).get('viewed_cookie_policy'), 'no');
     });
 
+    // Free 2.x lifts its blocker in US-only mode only with CCPA on and the
+    // bar off; otherwise an opted-out visitor keeps every tag parked.
+    it('in US-only mode with their bar on, or CCPA off, keeps the refusal', async ( ) => {
+        for ( const data of [
+            { ccpaEnabled: '1', ccpaType: 'ccpa', ccpaBarEnabled: '1' },
+            { ccpaType: 'ccpa' },
+        ] ) {
+            const w = win(reject, { html: page(body), data });
+            await settle(80);
+            assert.deepEqual(live(w), [], JSON.stringify(data));
+            assert.equal(w.document.getElementById('emb').getAttribute('src'), null);
+        }
+    });
+
+    it('keeps do-not-sell tags parked under reject-unblock too', async ( ) => {
+        const on = win(unblock, { html: page(body),
+            data: { ccpaEnabled: '1', ccpaType: 'ccpa_gdpr' } });
+        const off = win(unblock, { html: page(body) });
+        await settle(80);
+        assert.deepEqual(live(on), [ 'https://c.example/ad.js' ]);
+        assert.equal(on.document.getElementById('sale').type, 'text/plain');
+        assert.deepEqual(live(off), [ 'https://c.example/sale.js' ],
+            'without CCPA the attribute means nothing to theirs');
+    });
+
+    // Their cookie-law-info-ccpa.js, at a click on the opt-out link: the
+    // prompt, then a backdrop of their overlay classes, both on body.
+    it('leaves their CCPA confirmation its backdrop', async ( ) => {
+        const w = win(reject, { data: { ccpaEnabled: '1', ccpaType: 'ccpa_gdpr' } });
+        await settle(40);
+        const d = w.document;
+        const open = ( ) => {
+            const prompt = d.createElement('div');
+            prompt.id = 'cLiCcpaOptoutPrompt';
+            const x = d.createElement('div');
+            x.className = 'cli-modal-backdrop cli-fade cli-settings-overlay cli-show';
+            d.body.appendChild(prompt);
+            d.body.appendChild(x);
+            return [ prompt, x ];
+        };
+        const [ prompt, x ] = open();
+        await settle(150);
+        assert.equal(x.isConnected, true);
+        // Their confirm: removeChild throws where the backdrop is gone.
+        d.body.removeChild(prompt);
+        d.body.removeChild(x);
+        // A backdrop of their banner's, with no prompt open, still goes.
+        const stray = d.createElement('div');
+        stray.className = 'cli-modal-backdrop';
+        d.body.appendChild(stray);
+        await settle(150);
+        assert.equal(stray.isConnected, false);
+    });
+
+    // Under unblock, where the refusal parks nothing else: their premium
+    // reads the attribute on ccpaType alone.
     it('keeps do-not-sell tags parked even off the CCPA switch', async ( ) => {
-        const w = win(reject, { html: page(body), data: { ccpaType: 'ccpa' } });
+        const w = win(unblock, { html: page(body), data: { ccpaType: 'ccpa' } });
         await settle(80);
         assert.equal(w.document.getElementById('sale').type, 'text/plain');
+        assert.deepEqual(live(w), [ 'https://c.example/ad.js' ]);
     });
 
     it('in their combined mode, keeps the GDPR refusal', async ( ) => {

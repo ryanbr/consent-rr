@@ -144,8 +144,8 @@ the same fixture as its sibling.
 | `cookieconsent-reject-unblock` | 27.2 KB | `CookieConsent`, `_ccRun` |
 | `cookieconsent-accept` | 27.2 KB | `CookieConsent`, `_ccRun` |
 | `cookielawinfo-reject` | 9.2 KB | `cli_show_cookiebar`, `l1hs` |
-| `webtoffee-reject` | 29.9 KB | `CLI_ACCEPT_COOKIE_NAME`, `CLI_PREFERNCE_COOKIE`, `CLI_ACCEPT_COOKIE_EXPIRE`, `CLI_COOKIEBAR_AS_POPUP`, `CLI`, `CLI_Cookie` +1 more |
-| `webtoffee-reject-unblock` | 30.0 KB | `CLI_ACCEPT_COOKIE_NAME`, `CLI_PREFERNCE_COOKIE`, `CLI_ACCEPT_COOKIE_EXPIRE`, `CLI_COOKIEBAR_AS_POPUP`, `CLI`, `CLI_Cookie` +1 more |
+| `webtoffee-reject` | 30.2 KB | `CLI_ACCEPT_COOKIE_NAME`, `CLI_PREFERNCE_COOKIE`, `CLI_ACCEPT_COOKIE_EXPIRE`, `CLI_COOKIEBAR_AS_POPUP`, `CLI`, `CLI_Cookie` +1 more |
+| `webtoffee-reject-unblock` | 30.2 KB | `CLI_ACCEPT_COOKIE_NAME`, `CLI_PREFERNCE_COOKIE`, `CLI_ACCEPT_COOKIE_EXPIRE`, `CLI_COOKIEBAR_AS_POPUP`, `CLI`, `CLI_Cookie` +1 more |
 | `webtoffee-wcc-reject` | 21.8 KB | `webtoffee`, `getWccConsent`, `revisitWccConsent` |
 | `webtoffee-wcc-reject-unblock` | 21.9 KB | `webtoffee`, `getWccConsent`, `revisitWccConsent` |
 | `cookiez-reject` | 12.4 KB | - |
@@ -289,10 +289,10 @@ uBlock Origin does the blocking.
 [consent-rr] cookieconsent-reject-unblock 1.0.2 store=cookie name=cc_cookie accepted=necessary type=necessary surface=all parked=1 freed=1 cleared=0 told=2 banner=none
 [consent-rr] cookieconsent-accept 1.0.2 store=cookie name=cc_cookie accepted=necessary,analytics type=all surface=all parked=1 freed=1 cleared=0 told=2 banner=none
 [consent-rr] cookielawinfo-reject 1.0.4 cookie=viewed_cookie_policy=no stored=yes was=absent removed=2 banner=none blocked=none sent=none
-[consent-rr] webtoffee-reject 1.1.11 cookie=viewed_cookie_policy=no written=4 erased=0 categories=necessary,analytics surface=necessary removed=3 parked=1 freed=0 told=1 banner=none logged=none
-[consent-rr] webtoffee-reject-unblock 1.1.11 cookie=viewed_cookie_policy=no written=4 erased=0 categories=necessary,analytics surface=all removed=3 parked=1 freed=0 told=1 banner=none logged=none
-[consent-rr] webtoffee-wcc-reject 1.1.11 law=gdpr categories=necessary config=page cookie=written path=/ consentid=none erased=0 events=2 gpc=unset banner=none log=none
-[consent-rr] webtoffee-wcc-reject-unblock 1.1.11 law=gdpr categories=necessary+analytics+advertisement config=page cookie=written path=/ consentid=none erased=0 events=2 gpc=unset banner=none log=none
+[consent-rr] webtoffee-reject 1.1.12 cookie=viewed_cookie_policy=no written=4 erased=0 categories=necessary,analytics surface=necessary removed=3 parked=1 freed=0 told=1 banner=none logged=none
+[consent-rr] webtoffee-reject-unblock 1.1.12 cookie=viewed_cookie_policy=no written=4 erased=0 categories=necessary,analytics surface=all removed=3 parked=1 freed=0 told=1 banner=none logged=none
+[consent-rr] webtoffee-wcc-reject 1.1.12 law=gdpr categories=necessary config=page cookie=written path=/ consentid=none erased=0 events=2 gpc=unset banner=none log=none
+[consent-rr] webtoffee-wcc-reject-unblock 1.1.12 law=gdpr categories=necessary+analytics+advertisement config=page cookie=written path=/ consentid=none erased=0 events=2 gpc=unset banner=none log=none
 [consent-rr] cookiez-reject 1.1.5 categories=necessary cookie=written hash=theirs consentid=none told=1 freed=0 gpc=unset banner=none log=none
 [consent-rr] cookiez-reject-unblock 1.1.5 categories=necessary cookie=written hash=theirs consentid=none told=1 freed=1 gpc=unset banner=none log=none
 [consent-rr] cookieyes-reject 1.3.9 categories=necessary cookie=written consentid=none freed=0 events=2 tags=2 tcf=refused euconsent=none gpc=unset banner=none log=none

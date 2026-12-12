@@ -4243,7 +4243,7 @@ them parked: a script whose `data-cli-script-type` is one of
 `Cli_Data.strictlyEnabled` and whose tag says `data-cli-block="false"` runs
 whatever was decided. `webtoffee-reject` releases those too, and nothing else -
 iframes and images stay parked, as theirs keep them. `webtoffee-reject-unblock`
-releases everything.
+releases everything but the "do not sell" tags below.
 
 A released script is typed `text/javascript`, as theirs is:
 `data-cli-script-type` is the category, not a MIME type. It runs from its own
@@ -4295,11 +4295,22 @@ Their blocker follows it, and so does this:
 
 - A tag marked `data-cli-block-if-ccpa-optout="true"` stays parked - the
   "do not sell" tags - even a strictly necessary script that would otherwise
-  run.
-- In their US-only mode, `ccpaType: "ccpa"`, everything else runs, scripts and
-  embeds alike, whatever the accept cookie says: theirs lets a tag through on
-  that setting alone. The stored records still say no.
+  run, and under `reject-unblock` too (1.1.12): they are the sale and sharing
+  tags, not the embeds unblock is for, and the record says opted out.
+- In their US-only mode, `ccpaType: "ccpa"`, with CCPA on and their CCPA bar
+  off, everything else runs, scripts and embeds alike, whatever the accept
+  cookie says: their blocker is lifted there. The stored records still say no.
+- With their CCPA bar on, or CCPA off, the GDPR refusal above holds instead
+  (1.1.12): free 2.x keeps its blocker there, and for an opted-out visitor
+  keeps every tag parked. Premium 2.5.3 lets a tag through on `ccpaType`
+  alone; the stricter of the two is taken, since a resource cannot tell
+  them apart. Until 1.1.12 analytics ran there that free keeps parked.
 - In their combined mode, `ccpa_gdpr`, the GDPR refusal above holds.
+- Their own "Do Not Sell" confirmation is left alone (1.1.12). It opens with a
+  backdrop of the same classes as their banner's overlay, which the sweep
+  used to delete; their confirm and cancel then threw removing it, and left
+  the page unable to scroll. The overlays are not swept while
+  `#cLiCcpaOptoutPrompt` is open.
 
 Whether CCPA applies to the visitor is a geo-IP lookup theirs makes; none is
 made here, so the opt-out is assumed to apply, the stricter reading.

@@ -176,7 +176,8 @@ function consentRRWebToffeeInstall(mode) {
         return value === undefined ? fallback : value;
     };
 
-    // Their own UI, every piece of it.
+    // Their own UI, every piece of it. The class selectors are their
+    // overlays, which the sweep leaves to their CCPA confirmation.
     const UI = [
         '#cookie-law-info-bar',
         '#cookie-law-info-again',
@@ -374,6 +375,11 @@ function consentRRWebToffeeInstall(mode) {
     // the opt-out below is written whether or not the browser sends it.
     const ccpaOn = Boolean(field('ccpaEnabled', false));
     const ccpaOnly = field('ccpaType', '') === 'ccpa';
+    // Their US-only mode lifts their blocker only with CCPA on and their
+    // CCPA bar off (free 2.x checkPluginStatus); with the bar on, an
+    // opted-out visitor keeps every tag parked.
+    const ccpaOpen = ccpaOn && ccpaOnly &&
+        Boolean(field('ccpaBarEnabled', false)) === false;
 
     /**************************************************************************/
 
@@ -616,8 +622,13 @@ function consentRRWebToffeeInstall(mode) {
 
     // Their banner is printed into the page, so it is taken out rather than
     // left for a script that is no longer there to hide.
+    // Not their overlays while their CCPA confirmation is open: their
+    // cookie-law-info-ccpa.js appends a backdrop of those classes beside
+    // #cLiCcpaOptoutPrompt and removes both itself, and throws if it is gone.
     const sweep = added => {
+        const prompt = doc.getElementById('cLiCcpaOptoutPrompt') !== null;
         for ( const selector of UI ) {
+            if ( prompt && selector.charAt(0) === '.' ) { continue; }
             let nodes = [];
             try {
                 nodes = consentRRDeferredFind(doc, added, selector);
@@ -690,18 +701,20 @@ function consentRRWebToffeeInstall(mode) {
     //
     // Their CCPA rules come first. A tag marked
     // data-cli-block-if-ccpa-optout="true" stays parked for a visitor who
-    // opted out, whatever else holds - and this one has. In their US-only
-    // "ccpa" mode everything else runs, tag or element, whatever the accept
-    // cookie says: their insertScript and renderSrcElement both let a tag
-    // through on Cli_Data.ccpaType === 'ccpa' alone.
+    // opted out, whatever else holds - and this one has, under
+    // reject-unblock too: those are the sale and sharing tags, and the
+    // record says opted out. In their US-only mode with their blocker
+    // lifted (ccpaOpen) everything else runs, tag or element, whatever the
+    // accept cookie says. Premium lets a tag through on ccpaType alone;
+    // free 2.x keeps its blocker with the bar on or CCPA off, and the
+    // stricter of the two is taken.
     const mayRelease = node => {
-        if ( unblockAll ) { return true; }
         if ( (ccpaOn || ccpaOnly) &&
             node.getAttribute('data-cli-block-if-ccpa-optout') === 'true' )
         {
             return false;
         }
-        if ( ccpaOnly ) { return true; }
+        if ( unblockAll || ccpaOpen ) { return true; }
         if ( String(node.tagName || '').toUpperCase() !== 'SCRIPT' ) {
             return false;
         }
