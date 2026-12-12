@@ -17,9 +17,10 @@
         data-cli-src, data-cli-script-type, data-cli-label,
         data-cli-placeholder, data-cli-element-position
 
-    The copy carries only the attributes their own insertScript allows
-    through, takes its type from data-cli-script-type and its src from
-    data-cli-src, and its id from data-cli-id. Released at ready, one after
+    The copy carries the tag's own attributes, minus their data-cli-*
+    markers, is typed text/javascript - data-cli-script-type is their
+    category, not a type - runs from the tag's own src, or data-cli-src where
+    that is all it has, and takes its id from data-cli-id. Released at ready, one after
     another in document order, each waiting for the one before to load, as
     their seq() does. An iframe or an image of theirs goes back to its own
     src in place, as their renderSrcElement does it. The page hears an

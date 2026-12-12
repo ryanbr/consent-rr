@@ -4211,15 +4211,21 @@ tag carries. Read off their 2.6.6 file.
 **When and in what order** (1.1.8), as their `renderScripts` and `seq()` do it,
 from their jQuery ready handler:
 
-- Nothing is released while the page is still being parsed. Until 1.1.8 a
-  parked script could run before a later, unparked library it needs - jQuery
-  moved to the footer - which theirs, releasing at ready, never does.
+- Nothing is released before their ready: the turn after `DOMContentLoaded`,
+  so after `defer` scripts and after the page's own `DOMContentLoaded`
+  listeners (1.1.9; 1.1.8 went when `readyState` left `loading`, which is
+  before both). Until 1.1.8 a parked script could run before a later,
+  unparked library it needs - jQuery moved to the footer, or deferred -
+  which theirs, releasing at ready, never does. A copy installed after
+  `DOMContentLoaded` releases at `load`.
 - Scripts go one after another in document order, each waiting for the one
   before it to load or fail - so `initMap` runs after the Maps library above
   it. One queue for the life of the page: a tag that arrives later joins it
   behind the rest, and one that never loads holds those behind it, as in
-  theirs. Until 1.1.8 a later pass went past a slow script, and anything over
-  about 90ms let the script below it run first. Iframes and images do not
+  theirs. A tag the page has taken out of the document is passed over
+  rather than waited on, since it never loads (1.1.9). Until 1.1.8 a later
+  pass went past a slow script, and anything over about 90ms let the script
+  below it run first. Iframes and images do not
   wait, as theirs do not.
 - A tag's `data-cli-id` becomes the copy's id, ahead of an id of its own, as
   their `insertScript` sets it - a loader that finds its own tag by id, as
@@ -4342,7 +4348,16 @@ counts only if its `cookie_path` is this site's, or it has none and the site's
 path is `/`. A multisite visitor who refused on the main site has a record at
 `/`; on a subsite at `/blog/` theirs treats that as a first visit and fires
 `wcc_consent_update` and the `wcc_cookie_consent_update` push - until 1.1.6
-this fired neither there.
+this fired neither there. Nothing else is taken from such a record either: its
+`consentid` - another site's consent-log id on the same domain - is not
+carried into this site's record (1.1.9).
+
+**Shared consent clears the folder's record** (1.1.9). With
+`_enableConsentSharing` on, theirs and this write `wt_consent` at `/`. An
+accept stored at the site's own folder from before sharing was turned on is
+still there, comes first in `document.cookie` on that folder's pages, and is
+the record their GCM file reads - so it granted. That one is expired at the
+folder, every domain scope, and the refusal at `/` is the only record left.
 
 **Their category cookies are erased**, as their init does on every load for
 each category not at yes: each `cookieID` the site filed under a refused

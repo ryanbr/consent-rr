@@ -583,7 +583,7 @@ describe('webtoffee, the console line and the lists', ( ) => {
     });
 
     it('is pinned at the version the package names', ( ) => {
-        assert.equal(versions.webtoffee, '1.1.8');
+        assert.equal(versions.webtoffee, '1.1.9');
     });
 
     // One rule by path: the file name is the same under both plugin slugs,
@@ -1123,6 +1123,48 @@ describe('webtoffee-reject-unblock, as their release runs', ( ) => {
         assert.deepEqual(Array.from(w.order), [ 'after' ]);
     });
 
+    // A tag whose container the page took away never loads; the ones
+    // behind it are not held for the life of the page.
+    it('goes on past a tag the page took out of the document', async ( ) => {
+        const w = await served({
+            body: parkedTag('src="https://s.example/a.js"') +
+                '<div id="wrap">' + parkedTag('src="https://s.example/b.js"') + '</div>' +
+                parkedTag('', 'window.order.push("C");') +
+                '<script>document.addEventListener("DOMContentLoaded", function() {' +
+                ' setTimeout(function() { document.getElementById("wrap").remove(); }, 20); });</script>',
+            wait: 700,
+        });
+        assert.deepEqual(Array.from(w.order), [ 'a.js', 'C' ]);
+    });
+
+    // Iframes and images go at once, as their renderSrcElement does - not
+    // behind a script still loading.
+    it('does not hold an iframe behind a script still loading', async ( ) => {
+        const w = await served({
+            body: parkedTag('src="https://s.example/a.js"') +
+                '<script>document.addEventListener("DOMContentLoaded", function() {' +
+                ' setTimeout(function() { document.body.insertAdjacentHTML("beforeend",' +
+                ' \'<iframe id="fr" data-cli-class="cli-blocker-script" data-cli-script-type="analytics"' +
+                ' data-cli-block="true" data-cli-src="https://s.example/f"></iframe>\'); }, 10); });</script>',
+            wait: 130,
+        });
+        assert.deepEqual(Array.from(w.order), [], 'a.js still loading');
+        assert.equal(w.document.getElementById('fr').getAttribute('src'), 'https://s.example/f');
+    });
+
+    // Their ready runs after the page's own DOMContentLoaded listeners.
+    it('runs a parked script after the page\'s own DOMContentLoaded listeners', async ( ) => {
+        const w = await served({
+            body: '<script>document.addEventListener("DOMContentLoaded", function() {' +
+                ' window.order.push("page DCL"); });</script>' +
+                parkedTag('', 'window.order.push("parked");') +
+                '<script async src="https://s.example/slow.js"></script>',
+            wait: 400,
+        });
+        // At their ready - not held until load, which slow.js holds back.
+        assert.deepEqual(Array.from(w.order), [ 'page DCL', 'parked', 'slow.js' ]);
+    });
+
     // Their release is at ready, after every script of the page's own.
     it('waits for the page to be parsed before it runs one', async ( ) => {
         const w = await served({
@@ -1140,6 +1182,11 @@ describe('webtoffee-reject-unblock, as their release runs', ( ) => {
         const not = await served({ body: page });
         assert.equal(asked.ready, 2);
         assert.equal(not.ready, 1);
+        // Their scriptsDone runs only where a parked script was found.
+        const none = await served({ data: Object.assign({}, CLI_DATA, { triggerDomRefresh: '1' }),
+            body: '<script>window.ready = 0; document.addEventListener("DOMContentLoaded",' +
+                ' function() { window.ready += 1; });</script>' });
+        assert.equal(none.ready, 1, 'no parked script, no second one');
     });
 
     // Their insertScript: the copy takes the tag's data-cli-id as its id.

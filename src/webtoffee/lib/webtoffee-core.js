@@ -785,13 +785,18 @@ function consentRRWebToffeeInstall(mode) {
             const node = queue.shift();
             queued.delete(node);
             if ( seen.has(node) || mayRelease(node) === false ) { continue; }
+            // Out of the document - the page took its container away - a
+            // copy put beside it is never fetched and never says it loaded,
+            // and would hold every tag behind it for the life of the page.
+            // Left unseen, so a pass finds it again if it comes back.
+            if ( node.isConnected === false ) { continue; }
             seen.add(node);
             let copy = null;
             try {
                 copy = releaseScript(node);
             } catch ( ex ) {
             }
-            if ( copy === null ) { continue; }
+            if ( copy === null || copy.isConnected === false ) { continue; }
             holding = copy;
             copy.onload = copy.onerror = ( ) => {
                 if ( holding !== copy ) { return; }
@@ -806,9 +811,30 @@ function consentRRWebToffeeInstall(mode) {
     // script of the page's own has run - not while the parser is still on
     // the way to a library a parked script needs. The pass at
     // DOMContentLoaded is over the whole page.
+    //
+    // Their ready is after DOMContentLoaded - not when readyState turns
+    // interactive, which comes before defer scripts run - and after the
+    // page's own DOMContentLoaded listeners, which were added after this
+    // one: so on the turn after it. A copy that came after it waits for load.
+    let domReady = doc.readyState === 'complete';
     let readyDone = false;
+    if ( domReady === false ) {
+        const ready = ( ) => {
+            if ( domReady ) { return; }
+            domReady = true;
+            release(undefined);
+        };
+        try {
+            doc.addEventListener('DOMContentLoaded', ( ) => {
+                setTimeout(ready, 0);
+            }, { once: true });
+            w.addEventListener('load', ready, { once: true });
+        } catch ( ex ) {
+            domReady = true;
+        }
+    }
     const release = added => {
-        if ( doc.readyState === 'loading' ) { return 0; }
+        if ( domReady === false ) { return 0; }
         let nodes = [];
         try {
             nodes = consentRRDeferredFind(doc, added,

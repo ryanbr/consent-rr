@@ -262,8 +262,11 @@ function consentRRWpLite(product, mode) {
         // WebToffee's path: / where consent is shared, otherwise the site's
         // own folder when the page is under it - their _cookiePath. Read for
         // truth, as theirs is: WordPress prints a top-level true as "1".
-        let path = '/';
-        if ( cky === false && !conf._enableConsentSharing ) {
+        // Their _cookiePath is the folder whether consent is shared or not;
+        // shared, they write at / instead, and the folder is where a record
+        // from before sharing was turned on still sits.
+        let folder = '/';
+        if ( cky === false ) {
             try {
                 if ( conf._publicURL ) {
                     const pub = new URL(String(conf._publicURL), w.location.href)
@@ -272,12 +275,13 @@ function consentRRWpLite(product, mode) {
                         pub !== '' && pub !== '/' &&
                         String(w.location.pathname).indexOf(pub) === 0
                     ) {
-                        path = pub + '/';
+                        folder = pub + '/';
                     }
                 }
             } catch ( ex ) {
             }
         }
+        const path = cky === false && !conf._enableConsentSharing ? folder : '/';
 
         const https = String(w.location.protocol) === 'https:';
         const secure = cky === false && Boolean(conf._ssl) && https;
@@ -285,10 +289,23 @@ function consentRRWpLite(product, mode) {
         /**********************************************************************/
 
         const stored = parse(readCookie(P.cookie));
+        // WebToffee only reads a record kept for this site's own path -
+        // their isCorrectPath: any record where consent is shared, else one
+        // whose cookie_path is theirs, else a pathless one where theirs is /.
+        // A multisite visitor who decided on the main site has a record at /
+        // that a subsite at /blog/ treats as no decision, and fires for.
+        let pathRight = true;
+        if ( cky === false && !conf._enableConsentSharing ) {
+            const kept = stored.cookie_path;
+            pathRight = typeof kept === 'string' && kept !== ''
+                ? kept === path
+                : path === '/';
+        }
         // Theirs mints one on a first choice. One made here would be an id
         // of this repo's making in a site's consent log, so one already
-        // stored is kept and nothing new is made.
-        const consentId = typeof stored.consentid === 'string'
+        // stored is kept and nothing new is made - from a record theirs
+        // would read, not another site's on the same domain.
+        const consentId = pathRight && typeof stored.consentid === 'string'
             ? stored.consentid
             : '';
         // CookieYes's plugin fires its update at load only from
@@ -299,18 +316,8 @@ function consentRRWpLite(product, mode) {
         // consent_time shows the banner and fires it again -
         //   if (!action || preview || renew_date && renew_date > consent_time)
         // where their consent_time is null for a record without one.
-        let decidedBefore = typeof stored.action === 'string' && stored.action !== '';
-        // And WebToffee only reads a record kept for this site's own path -
-        // their isCorrectPath: any record where consent is shared, else one
-        // whose cookie_path is theirs, else a pathless one where theirs is /.
-        // A multisite visitor who decided on the main site has a record at /
-        // that a subsite at /blog/ treats as no decision, and fires for.
-        if ( cky === false && decidedBefore && !conf._enableConsentSharing ) {
-            const kept = stored.cookie_path;
-            decidedBefore = typeof kept === 'string' && kept !== ''
-                ? kept === path
-                : path === '/';
-        }
+        let decidedBefore = pathRight &&
+            typeof stored.action === 'string' && stored.action !== '';
         if ( cky === false && decidedBefore ) {
             const renew = conf._renewConsent;
             const time = Number(stored.consent_time);
@@ -369,6 +376,19 @@ function consentRRWpLite(product, mode) {
                     '; SameSite=Strict' +
                     (secure ? '; secure' : '');
             } catch ( ex ) {
+            }
+        }
+        // Shared, the refusal is at /, and an older record at the folder -
+        // an accept from before sharing was turned on - comes first in
+        // document.cookie there and is the one their GCM reads. It goes.
+        if ( path !== folder ) {
+            for ( const domain of scopes() ) {
+                try {
+                    doc.cookie = P.cookie + '=; expires=Thu, 01 Jan 1970 00:00:01 GMT' +
+                        '; path=' + folder +
+                        (domain !== '' ? '; domain=' + domain : '');
+                } catch ( ex ) {
+                }
             }
         }
         // What the browser kept, not what was attempted.

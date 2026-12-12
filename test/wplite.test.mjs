@@ -526,6 +526,44 @@ describe('webtoffee-wcc: WebToffee Cookie Consent 3.x', ( ) => {
         assert.deepEqual(told(root), { update: 0, pushed: 0, visible: 1 }, 'none, site at /');
     });
 
+    // Theirs takes nothing from a record kept for another path, its id
+    // included: another site's consent-log id is not carried into this one.
+    it('keeps a stored consent id only from a record of this site', async ( ) => {
+        const idOf = w => {
+            const own = String(w.document.cookie).split('; ')
+                .find(pair => pair.startsWith('wt_consent=') && pair.includes('cookie_path:/blog/'));
+            return /consentid:([^,]*)/.exec(own)[1];
+        };
+        const main = boot('webtoffee-wcc-reject.js', {
+            config: CFG, before: storedWcc('yes', Date.now() - 1000, '/'),
+        }).window;
+        const own = boot('webtoffee-wcc-reject.js', {
+            config: CFG, before: storedWcc('yes', Date.now() - 1000, '/blog/'),
+        }).window;
+        await settle(20);
+        assert.equal(idOf(main), '', 'not the main site\'s');
+        assert.equal(main.getWccConsent().consentID, '');
+        assert.equal(idOf(own), 'abc');
+    });
+
+    // Shared, theirs writes at / - and an accept from before sharing was on,
+    // still at the site's folder, comes first in document.cookie there, which
+    // is the one their GCM reads. It is expired.
+    it('clears a record left at the folder when consent is shared', async ( ) => {
+        const w = boot('webtoffee-wcc-reject.js', {
+            config: config('_wccConfig', WCC, c => { c._enableConsentSharing = '1'; }),
+            before: w_ => {
+                w_.document.cookie = 'wt_consent=consent:yes,action:yes,necessary:yes,analytics:yes,' +
+                    'others:yes,cookie_path:/blog/; path=/blog/';
+            },
+        }).window;
+        await settle(20);
+        const first = String(w.document.cookie).split('; ')
+            .find(pair => pair.startsWith('wt_consent='));
+        assert.match(first, /analytics:no/);
+        assert.doesNotMatch(String(w.document.cookie), /analytics:yes/);
+    });
+
     it('tells a visitor whose decision the site renewed, as theirs does', async ( ) => {
         const renewed = config('_wccConfig', WCC, c => { c._renewConsent = Date.now(); });
         const old = boot('webtoffee-wcc-reject.js', {
