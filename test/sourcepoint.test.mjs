@@ -938,6 +938,92 @@ describe('sourcepoint-reject, how it is installed', ( ) => {
 
 /******************************************************************************/
 
+// Their legacy GDPR wrapper, 2.19.0-dev, still served at the root path: a
+// config with no campaign in it, callbacks called with no campaign first.
+describe('Sourcepoint, their legacy wrapper', ( ) => {
+    const legacyConfig = extra => Object.assign({ gdpr: undefined }, extra);
+
+    it('answers a legacy config with the TCF refusal', async ( ) => {
+        let said;
+        const w = (await booted({
+            config: legacyConfig(),
+            before: w_ => { said = lines(w_); },
+        })).window;
+        assert.ok(said[0].includes(' campaigns=legacy tcf=refused '), said[0]);
+        assert.equal(w._sp_.version, '2.19.0');
+        const { value: data, success: ok } = tcf(w, 'getTCData');
+        assert.equal(ok, true);
+        assert.equal(data.cmpId, 6);
+        assert.equal(data.tcString, cookies(w).get('euconsent-v2'));
+        assert.deepEqual(Object.values(data.purpose.consents).filter(Boolean), []);
+    });
+
+    it('fires their legacy events, in their order and their shape', async ( ) => {
+        const { calls, events } = recorder();
+        const windowEvents = [];
+        const w = (await booted({
+            config: legacyConfig({ events }),
+            before: w_ => {
+                for ( const name of [ 'sp:onBeforeShowMessages', 'sp:onAfterShowMessages' ] ) {
+                    w_.addEventListener(name, ( ) => { windowEvents.push(name); });
+                }
+            },
+        })).window;
+        assert.deepEqual(calls.map(call => call[0]), [
+            'onSPPMObjectReady', 'onMessageReceiveData', 'onConsentReady',
+        ]);
+        // No campaign in front: their dispatcher is fn.apply(null, args).
+        assert.deepEqual(calls[0].slice(1), []);
+        assert.deepEqual(JSON.parse(JSON.stringify(calls[1].slice(1))), [ { messageId: 0 } ]);
+        const ready = calls[2];
+        assert.equal(ready[1], null);
+        assert.equal(ready[2], cookies(w).get('euconsent-v2'));
+        assert.deepEqual(JSON.parse(JSON.stringify(ready[3])), { consentedToAll: false });
+        assert.ok('addtlConsent' in ready[3]);
+        assert.deepEqual(windowEvents, [], 'theirs dispatches none at the window');
+    });
+
+    it('hands a listener added through _sp_queue the same shape', async ( ) => {
+        const got = [];
+        await booted({
+            config: legacyConfig(),
+            queue: ( ) => [ sp => {
+                sp.addEventListener('onConsentReady', (...args) => { got.push(args.length); });
+            } ],
+        });
+        assert.deepEqual(got, [ 3 ]);
+    });
+
+    it('hangs their two methods on _sp_ itself, as theirs does', async ( ) => {
+        const w = (await booted({ config: legacyConfig() })).window;
+        assert.equal(w._sp_.gdpr, undefined);
+        assert.ok(w._sp_.loadPrivacyManagerModal(12345) instanceof w.Promise);
+        assert.ok(cookies(w).has('euconsent-v2'));
+        await w._sp_.deleteConsentCookies();
+        assert.equal(cookies(w).has('euconsent-v2'), false);
+    });
+
+    it('runs the pass when an SPA asks for it', async ( ) => {
+        const { calls, events } = recorder();
+        const w = (await booted({ config: legacyConfig({ events, isSPA: true }) })).window;
+        assert.deepEqual(calls, []);
+        w._sp_.executeMessaging();
+        assert.deepEqual(calls.map(call => call[0]), [
+            'onSPPMObjectReady', 'onMessageReceiveData', 'onConsentReady',
+        ]);
+    });
+
+    it('keeps a unified page unified', async ( ) => {
+        const { calls, events } = recorder();
+        const w = (await booted({ config: { events } })).window;
+        assert.equal(w._sp_.version, '4.42.0');
+        assert.equal(typeof w._sp_.gdpr, 'object');
+        assert.equal(calls.find(call => call[0] === 'onConsentReady')[1], 'gdpr');
+    });
+});
+
+/******************************************************************************/
+
 // The IAB's GPP stub (@iabgpp/stub 3.2.0), in the parts their CmpApi reads:
 // __gpp() hands back the queue and __gpp('events') the listeners it
 // registered itself, ping answers itself, and the rest is queued.
@@ -1167,6 +1253,26 @@ describe('Sourcepoint, the US layer', ( ) => {
         assert.deepEqual(got.queued, [ 1, 1 ]);
         assert.deepEqual(got.gpp, [ 1, true ]);
         assert.deepEqual(got.usp, [ '1YYN', true ]);
+    });
+
+    it('takes a USP stub the page put up after its config', async ( ) => {
+        // As a scriptlet runs: this installs the moment the config is there,
+        // and the stub comes after it - so it is not there yet.
+        let said;
+        const dom = boot({
+            config: { ccpa: {} },
+            before: w_ => { said = lines(w_); },
+        });
+        const w = dom.window;
+        assert.equal(w.__uspapi, undefined, 'nothing put up without a stub');
+        uspStub(w);
+        let got;
+        w.__uspapi('getUSPData', 1, value => { got = value.uspString; });
+        assert.equal(got, undefined, 'queued by the stub');
+        await settle(5);
+        assert.equal(got, '1YYN');
+        assert.equal(w.__uspapi.consentRR, true);
+        assert.ok(said[0].includes(' us=usp '), said[0]);
     });
 
     it('answers __uspapi as their chunks do', async ( ) => {

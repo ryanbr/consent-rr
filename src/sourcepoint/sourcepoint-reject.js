@@ -7,7 +7,9 @@
     Home: https://github.com/ryanbr/consent-rr
 
     Stands in for Sourcepoint's unified wrapper,
-    cdn.privacy-mgmt.com/unified/wrapperMessagingWithoutDetection.js.
+    cdn.privacy-mgmt.com/unified/wrapperMessagingWithoutDetection.js, and for
+    their legacy GDPR wrapper at the root path, which a config with no
+    campaign in it is taken for.
 
     One file carries the whole CMP: their campaign modules are webpack chunks
     that only this file asks for, so with it replaced there is no message

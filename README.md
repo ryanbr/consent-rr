@@ -4572,7 +4572,9 @@ first and this runs once.
 filename because the same file is served from their preprod endpoint, from a
 versioned `/unified/<version>/` path when a page asks for one with
 `_sp_version`, and from a first-party host where a tenant points their own CDN
-at it.
+at it. The same name at the root, `cdn.privacy-mgmt.com/wrapperMessagingWithoutDetection.js`,
+is a different file - their legacy wrapper - and the rule takes that too; see
+below.
 
 **One file is the whole CMP.** It is a webpack bundle whose campaign modules
 are chunks it fetches itself, off its own publicPath:
@@ -4698,7 +4700,12 @@ said until 1.1.0: their chunks build it in the page, `getUspString(1, status,
 applies, signedLspa)` for ccpa and `"1" + (sellStatus ? "YNN" : "YYN")` for
 usnat. Theirs never puts up a `__uspapi` of its own - it hangs a hook on the
 one the page's stub put up and takes that stub's queue, `__uspapi.a` - so
-neither does this, and where the page has no stub it puts up none.
+neither does this, and where the page has no stub it puts up none. Theirs
+takes the stub over when its campaign has run; a scriptlet installs this the
+moment the config appears, which on a page that puts its stub after its
+config is before the stub exists - so it looks again at its message pass, the
+point theirs would have, and every call the stub queued meanwhile is
+answered.
 `getCustomVendorRejects` answers `(null, false)`, their failure path when
 their service is not there, and `postRejectAll` `(null, true)`.
 
@@ -4719,6 +4726,32 @@ get here: sale, sharing and targeted advertising opted out. Its commands
 answer as their library's do, down to `(null, false)` for what it does not
 know. `onConsentReady` is handed `1YYN` for ccpa and the GPP string for a
 usnat chunk with `__gpp`, as theirs is.
+
+**Their legacy wrapper** (1.1.1). The root path still serves their pre-unified
+GDPR wrapper, build `2.19.0-dev`: one file, `__tcfapi` built into it, and a
+config with no campaigns in it - account, property, events. Until 1.1.1 such
+a config read here as no campaigns at all, so a page on it got the `_sp_`
+surface and nothing else: no `__tcfapi`, no refusal, no `onConsentReady`.
+A config with no campaign is now taken for the legacy wrapper - the unified
+one does nothing without a campaign, so nothing unified is lost - and
+answered as it answers with nothing to show:
+
+- `__tcfapi` refusing as cmpId 6, cmpVersion 1, service-specific - theirs is
+  `new CmpApi(cmpId || 6, 1, true, customCommands)` - with the same five
+  custom commands as the unified `gdpr-tcf` chunk;
+- `onSPPMObjectReady`, `onMessageReceiveData [{messageId: 0}]` and
+  `onConsentReady [uuid, euconsent, {addtlConsent, consentedToAll}]`, and
+  nothing else: no `onSPReady`, no `onInteractionComplete`, no `sp:` events;
+- called **with no campaign in front**, because their legacy dispatcher is
+  `fn.apply(null, args)` - the unified shape would put every argument one out;
+- `deleteConsentCookies` and `loadPrivacyManagerModal` on `_sp_` itself, where
+  unified hangs them on `_sp_.gdpr`, and `_sp_.version` `2.19.0`.
+
+No live site was found on it when this was written: giga.de and
+spieletipps.de, which the big lists still hold an exception for at that path,
+have moved to the unified wrapper. A config split across two script tags,
+account first and campaigns in a later one, would be read as legacy by a
+scriptlet that ran in between; a redirect always sees it whole.
 
 **No legitimate interest is kept**, unlike the InMobi resource. That one could
 read a real refusal of theirs off a sampled `euconsent-v2` and keep what it

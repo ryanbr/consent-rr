@@ -308,28 +308,39 @@ function consentRRSourcepointUs(config, gpc) {
                 for ( const [ name, data ] of EVENTS ) { tell(name, data); }
             }
         }
-        if ( wantsUsp && typeof w.__uspapi === 'function' ) {
-            let queued = [];
-            try {
-                if ( Array.isArray(w.__uspapi.a) ) { queued = w.__uspapi.a.slice(); }
-            } catch ( ex ) {
-            }
-            try {
-                w.__uspapi = usp;
-            } catch ( ex ) {
-            }
-            if ( w.__uspapi === usp ) {
-                put.push('usp');
-                for ( const call of queued ) {
-                    if ( Array.isArray(call) ) { usp(call[0], call[1], call[2]); }
-                }
-            }
-        }
+        if ( takeUsp() ) { put.push('usp'); }
         return put;
+    };
+
+    // The page's USP stub, its queue and its place. Theirs does this when
+    // its campaign has run, so a stub the page puts up after its config is
+    // there by then - while a scriptlet installs this the moment the config
+    // is, which can be before. So the core asks again at the message pass,
+    // the point theirs would have; a stub taken already is left alone.
+    const takeUsp = ( ) => {
+        if ( wantsUsp === false ) { return false; }
+        if ( typeof w.__uspapi !== 'function' || w.__uspapi === usp ) {
+            return false;
+        }
+        let queued = [];
+        try {
+            if ( Array.isArray(w.__uspapi.a) ) { queued = w.__uspapi.a.slice(); }
+        } catch ( ex ) {
+        }
+        try {
+            w.__uspapi = usp;
+        } catch ( ex ) {
+        }
+        if ( w.__uspapi !== usp ) { return false; }
+        for ( const call of queued ) {
+            if ( Array.isArray(call) ) { usp(call[0], call[1], call[2]); }
+        }
+        return true;
     };
 
     return {
         install,
+        takeUsp,
         gppString: wantsGpp ? gppString : null,
         uspString: USP_STRING,
     };

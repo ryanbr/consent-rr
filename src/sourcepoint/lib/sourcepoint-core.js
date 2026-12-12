@@ -96,6 +96,11 @@ function consentRRSourcepoint(installTcf, installUs) {
     // metrics payload; it is not a gate anywhere, so claiming it is a
     // description of what was replaced rather than a version of this.
     const SCRIPT_VERSION = '4.42.0';
+    // Their legacy GDPR wrapper, still served at the root path,
+    // cdn.privacy-mgmt.com/wrapperMessagingWithoutDetection.js - one file,
+    // __tcfapi in it, and no campaigns in its config. Build 2.19.0-dev,
+    // which sets _sp_.version to 2.19.0.
+    const LEGACY_VERSION = '2.19.0';
     // Their own default baseEndpoint, from the constants module that also
     // holds the cmp id: a = ccpa-pm.sp-prod.net, c = preprod-cdn, d = this.
     const DEFAULT_ORIGIN = 'https://cdn.privacy-mgmt.com';
@@ -271,6 +276,9 @@ function consentRRSourcepoint(installTcf, installUs) {
     // whatever the caller passed. Theirs logs a callback that throws; this
     // stays quiet, because a page's own exception on somebody else's console
     // line is noise rather than evidence.
+    // Their legacy wrapper's dispatcher is fn.apply(null, args): no campaign
+    // in front, because it has one. Set once the config says which it is.
+    let legacy = false;
     const executeEventCallback = (name, args, category) => {
         const held = listeners.get(name);
         if ( held === undefined ) { return; }
@@ -278,7 +286,11 @@ function consentRRSourcepoint(installTcf, installUs) {
         for ( const fn of held.slice() ) {
             if ( typeof fn !== 'function' ) { continue; }
             try {
-                fn.call(null, category, ...passed);
+                if ( legacy ) {
+                    fn.apply(null, passed);
+                } else {
+                    fn.call(null, category, ...passed);
+                }
                 fired += 1;
             } catch ( ex ) {
             }
@@ -450,6 +462,10 @@ function consentRRSourcepoint(installTcf, installUs) {
             config[name] !== null;
         const present = CAMPAIGNS.filter(name =>
             isSet(name) && (name !== 'ccpa' || isSet('usnat') === false));
+        // No campaign at all is their legacy wrapper's config: the unified
+        // one does nothing without a campaign, the legacy one knows none and
+        // is GDPR and TCF throughout.
+        legacy = present.length === 0;
 
         const surface = {
             addEventListener: addListener,
@@ -492,7 +508,7 @@ function consentRRSourcepoint(installTcf, installUs) {
                 clearStoredConsent();
             },
             requestUUID: uuid(),
-            version: SCRIPT_VERSION,
+            version: legacy ? LEGACY_VERSION : SCRIPT_VERSION,
             writeCookie: value => {
                 try {
                     doc.cookie = value;
@@ -533,8 +549,8 @@ function consentRRSourcepoint(installTcf, installUs) {
         // has not turned it off, which is their own test: includeTcfApi
         // false loads the plain gdpr chunk, anything else loads gdpr-tcf.
         const gdpr = config.gdpr;
-        const wantsTcf = typeof gdpr === 'object' && gdpr !== null &&
-            gdpr.includeTcfApi !== false;
+        const wantsTcf = legacy || (typeof gdpr === 'object' && gdpr !== null &&
+            gdpr.includeTcfApi !== false);
         let tcString = null;
         if ( wantsTcf && typeof installTcf === 'function' ) {
             // In its own try: the rest of this - their surface, their
@@ -571,16 +587,49 @@ function consentRRSourcepoint(installTcf, installUs) {
             cookiesWritten += 1;
         }
 
-        sp.gdpr = typeof gdpr === 'object' && gdpr !== null
-            ? gdprApi(tcString)
-            : {};
+        if ( legacy ) {
+            // Theirs hangs these two on _sp_ itself; there is no _sp_.gdpr.
+            const api = gdprApi(tcString);
+            sp.deleteConsentCookies = api.deleteConsentCookies;
+            sp.loadPrivacyManagerModal = api.loadPrivacyManagerModal;
+        } else {
+            sp.gdpr = typeof gdpr === 'object' && gdpr !== null
+                ? gdprApi(tcString)
+                : {};
+        }
 
         sp.consentRR = { name: NAME, version: VERSION };
 
         drainQueue();
 
+        // Their legacy wrapper's order with nothing to show: the object
+        // ready, then no message and the consent - no onSPReady, no
+        // onInteractionComplete and no sp: events at the window, which it
+        // does not have.
+        const legacyMessaging = ( ) => {
+            executeEventCallback('onSPPMObjectReady');
+            executeEventCallback('onMessageReceiveData', [ { messageId: 0 } ]);
+            executeEventCallback('onConsentReady', [
+                null,
+                tcString,
+                { addtlConsent: undefined, consentedToAll: false },
+            ]);
+        };
+
         // Their order, with no message to show.
         const messaging = ( ) => {
+            if ( legacy ) {
+                legacyMessaging();
+                return;
+            }
+            // A USP stub the page put up after its config, taken now - see
+            // takeUsp in sourcepoint-us.js.
+            try {
+                if ( us !== null && us.takeUsp() ) {
+                    usState = usState === 'none' ? 'usp' : usState + '+usp';
+                }
+            } catch ( ex ) {
+            }
             executeEventCallback('onSPPMObjectReady');
             executeEventCallback('onSPReady');
             // Theirs normalises this as "void 0 === S || S", so an absent
@@ -653,7 +702,7 @@ function consentRRSourcepoint(installTcf, installUs) {
             if ( typeof console.info !== 'function' ) { return; }
             console.info(
             '[consent-rr] ' + NAME + ' ' + VERSION +
-            ' campaigns=' + (present.length !== 0 ? present.join(',') : 'none') +
+            ' campaigns=' + (legacy ? 'legacy' : present.join(',')) +
             ' tcf=' + tcfState +
             ' us=' + usState +
             ' written=' + cookiesWritten +

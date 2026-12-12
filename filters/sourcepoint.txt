@@ -1,7 +1,8 @@
 ! Title: consent-rr - Sourcepoint
-! Description: Replaces Sourcepoint's unified wrapper with a stored refusal:
-!              no message iframe, their _sp_ surface and event callbacks
-!              answering, and __tcfapi refusing as cmpId 6.
+! Description: Replaces Sourcepoint's unified wrapper, and their legacy one
+!              at the root path, with a stored refusal: no message iframe,
+!              their _sp_ surface and event callbacks answering, and __tcfapi
+!              refusing as cmpId 6.
 ! Expires: 7 days
 ! Homepage: https://github.com/ryanbr/consent-rr
 !
