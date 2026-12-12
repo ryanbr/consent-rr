@@ -3121,7 +3121,7 @@ Six categories - `necessary`, `functional`, `analytics`, `performance`,
 `action` whether the visitor answered. The refusal written here is `necessary`
 yes and the other five no, `consent:no`, `action:yes`, so nothing re-prompts.
 
-**The `consentid` is not minted.** Theirs is 22 random characters from
+**The `consentid` is not minted.** Theirs is 32 random characters from
 `_ckyRandomString`; an id invented here would be an id this repo created and
 then handed to a page's analytics. One already in the cookie is kept, and
 otherwise it stays empty - which `getCkyConsent()` reports as `""`.
@@ -3288,11 +3288,28 @@ document, which is why their own un-parking inserts one too.
 
 **Scripts only, and that is not an omission.** An iframe is never parked in the
 markup: their blocker handles one at runtime by inserting a sized
-`video-placeholder` div after it - with the YouTube thumbnail where the `src` is
-a YouTube URL - and leaves the iframe's own `src` in place. Neither `data-src`
-nor any `data-cky-src` appears anywhere in their files. With their script
-replaced that blocker never runs, so an iframe is simply an iframe and uBlock
-Origin decides what it may fetch; there is nothing moved aside to put back.
+`video-placeholder` div - with the YouTube thumbnail where the `src` is a
+YouTube URL - and takes the iframe out, keeping it in `_backupNodes`. Neither
+`data-src` nor any `data-cky-src` appears anywhere in their files. With their
+script replaced that blocker never runs, so an iframe is simply an iframe and
+uBlock Origin decides what it may fetch; there is nothing moved aside to put
+back.
+
+**An untyped tag of theirs is left alone** (1.3.8). A `data-cookieyes` script
+with no `type` ran when the parser met it - nothing of theirs was there to take
+it out - so `reject-unblock` frees only the `text/plain` and
+`javascript/blocked` ones. Until 1.3.8 it copied an untyped one in again, which
+ran it twice.
+
+**Behind a `script.js` of theirs that got through** (1.3.8). This also answers
+for their `banner.js`, so it can run after their own `script.js` - another
+list's exception, a first-party proxy. Their blocker's `document.createElement`
+calls `_ckyCreateElementBackup` on their object each time; that stays the real
+`createElement`. Until 1.3.8 it was a no-op there, and every `createElement` on
+the page threw.
+
+**`getTCData` says `enableAdvertiserConsentMode: true`** (1.3.8), which their
+IAB build adds to that command and no other.
 
 **The record is written in every scope a stored yes could be in.** Theirs goes
 out with `domain=_ckyStore._rootDomain`, which is per-tenant configuration
@@ -4333,6 +4350,13 @@ Where the two differ, each is written as theirs writes it:
 | consent under a CCPA opt-out | `yes` | `no` |
 | expiry | `_expiry` | `consentExpiry` of the law |
 | event | `cookieyes_consent_update` `{accepted, rejected}` | `wcc_consent_update` `{status, categories, currentLaw}`, and `wcc_cookie_consent_update` pushed to `dataLayer` |
+
+**Their inline style goes** (1.3.8 / 1.1.10). Their PHP prints
+`<style id="cky-style-inline">[data-cky-tag]{visibility:hidden;}</style>` -
+`wcc-style-inline` for WebToffee - for the moment before their script runs,
+and their render removes it on every load. It is removed at their init time
+here too; left, the video-player and Maps placeholders, which say what is held
+and offer the choice again, stayed blank.
 
 **The refusal is their own GDPR reject**: `isNecessary` yes, every other
 category no, action yes. Under CCPA WebToffee's own reject writes the

@@ -146,6 +146,7 @@ describe('cookieyes-wp: their WordPress plugin', ( ) => {
         for ( const cookie of jar ) {
             assert.equal(cookie.path, '/');
             assert.equal(cookie.secure, false);
+            assert.equal(cookie.sameSite, 'strict');
             const days = (cookie.expires.getTime() - Date.now()) / 86400000;
             assert.ok(days > 179 && days <= 180, String(days));
         }
@@ -241,6 +242,7 @@ describe('cookieyes-wp: their WordPress plugin', ( ) => {
         const update = w.__events.filter(e => e.type === 'cookieyes_consent_update');
         assert.equal(update.length, 1);
         assert.equal(update[0].target, 'document');
+        assert.equal(update[0].bubbles, false, 'theirs does not bubble');
         assert.deepEqual(update[0].detail, {
             accepted: [ 'necessary' ],
             rejected: [ 'functional', 'analytics', 'marketing' ],
@@ -297,15 +299,34 @@ describe('cookieyes-wp: their WordPress plugin', ( ) => {
         const w = dom.window;
         assert.equal(w.__seen.length, 0);
         assert.ok(cookies(w).has('cookieyes-consent'));
+        // A head tag's cookie, set after this ran and before their init:
+        // theirs erases at init, so this does again then.
+        w.document.cookie = '_ga=GA1.1; path=/';
         delete w.document.readyState;
         w.document.dispatchEvent(new w.Event('DOMContentLoaded'));
         assert.equal(w.__seen.length, 1);
+        assert.equal(cookies(w).has('_ga'), false);
     });
 
     it('stands their 3.6 down: window.cookieyes._ckyStore is the page\'s config', ( ) => {
         const w = boot('cookieyes-wp-reject.js', { config: CFG }).window;
         assert.equal(w.cookieyes._ckyStore, w._ckyConfig);
         assert.equal(w.cookieyes.consentRR.name, 'cookieyes-wp-reject');
+    });
+
+    // Their render takes their inline style out on every load.
+    it('takes out the style that hides their placeholders, as theirs does', async ( ) => {
+        for ( const [ name, cfg, id ] of [
+            [ 'cookieyes-wp-reject.js', CFG, 'cky-style-inline' ],
+            [ 'webtoffee-wcc-reject.js', config('_wccConfig', WCC), 'wcc-style-inline' ],
+        ] ) {
+            const w = boot(name, { config: cfg, html: '<!doctype html><html><head></head><body>' +
+                '<style id="' + id + '">[data-cky-tag]{visibility:hidden;}</style></body></html>' }).window;
+            await settle(20);
+            assert.equal(w.document.getElementById(id), null, name);
+            assert.equal(typeof w[name.startsWith('cookieyes') ? 'revisitCkyConsent' : 'revisitWccConsent'],
+                'function', 'their placeholders call it');
+        }
     });
 
     it('will not let the page set a category, consent or action', ( ) => {

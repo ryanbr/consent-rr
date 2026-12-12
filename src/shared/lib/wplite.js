@@ -65,7 +65,8 @@
     that folder, where no tag's cookie is; / is done as well.
 
     GOOGLE CONSENT MODE IS THEIR SEPARATE gcm.min.js, and it stays: it reads
-    the record. WebToffee's also listens for _wccBannerVisible, which theirs
+    the record. CookieYes prints it only for a site connected to their web
+    app; a lite site has none. WebToffee's also listens for _wccBannerVisible, which theirs
     fires on every load - and a bannerVisibility of FALSE there means the
     visitor was outside the banner's regions, so it grants every category.
     It is fired here with true, so it reads the record and denies; without
@@ -112,6 +113,7 @@ function consentRRWpLite(product, mode) {
         ns: 'cookieyes',
         prefix: '_cky',
         cookie: 'cookieyes-consent',
+        style: 'cky-style-inline',
         update: 'cookieyes_consent_update',
         getter: 'getCkyConsent',
         revisit: 'revisitCkyConsent',
@@ -127,6 +129,7 @@ function consentRRWpLite(product, mode) {
         ns: 'webtoffee',
         prefix: '_wcc',
         cookie: 'wt_consent',
+        style: 'wcc-style-inline',
         update: 'wcc_consent_update',
         getter: 'getWccConsent',
         revisit: 'revisitWccConsent',
@@ -546,6 +549,15 @@ function consentRRWpLite(product, mode) {
         // where the document is past loading.
         const ready = ( ) => {
             erase();
+            // Their PHP prints [data-cky-tag]{visibility:hidden} for the
+            // moment before their script runs, and their render takes it out
+            // on every load. Left, their video-player and Maps placeholders -
+            // which say what is held and offer the choice again - stay blank.
+            try {
+                const style = doc.getElementById(P.style);
+                if ( style !== null && style.nodeName === 'STYLE' ) { style.remove(); }
+            } catch ( ex ) {
+            }
             const split = { accepted: accepted.slice(), rejected: rejected.slice() };
             if ( cky ) {
                 if ( decidedBefore === false ) { fire(doc, P.update, split); }

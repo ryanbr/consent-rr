@@ -133,7 +133,7 @@
     whether the visitor answered. Their own reject-all leaves necessary yes
     and the rest no, with consent no and action yes.
 
-    THE consentid IS NOT MINTED HERE. Theirs is 22 random characters base64'd
+    THE consentid IS NOT MINTED HERE. Theirs is 32 random characters base64'd
     by _ckyRandomString, and an id this repo invented would be an id of its
     own making in a page's analytics. One already in the cookie is kept, and
     otherwise it is empty - which getCkyConsent reports as "", the same as
@@ -304,7 +304,7 @@ function consentRRCookieYes(mode, installTcf) {
     // path writes that). It decides whether a load tells the page a choice.
     const decidedBefore = typeof store.action === 'string' && store.action !== '';
 
-    // Theirs mints 22 random characters here. An id invented by this repo
+    // Theirs mints 32 random characters here. An id invented by this repo
     // would be an id of its own making, so one already stored is kept and
     // nothing new is made.
     const consentId = typeof store.consentid === 'string'
@@ -459,8 +459,8 @@ function consentRRCookieYes(mode, installTcf) {
     //
     // SCRIPTS ONLY, and that is not an omission. An iframe is never parked in
     // the markup: their blocker handles one at runtime by inserting a sized
-    // video-placeholder div after it - with the YouTube thumbnail where the
-    // src is a YouTube url - and it leaves the iframe's own src in place.
+    // video-placeholder div - with the YouTube thumbnail where the src is a
+    // YouTube url - and takes the iframe out, keeping it in _backupNodes.
     // Neither data-src nor any data-cky-src appears anywhere in their files.
     // With their script replaced that blocker never runs, so an iframe is
     // simply an iframe and uBlock Origin decides what it may fetch; there is
@@ -487,7 +487,9 @@ function consentRRCookieYes(mode, installTcf) {
             try {
                 const type = String(node.getAttribute('type') || '')
                     .toLowerCase();
-                if ( DEAD.includes(type) === false && type !== '' ) { continue; }
+                // Untyped, it ran when the parser met it - nothing of theirs
+                // took it out - and a copy would run it a second time.
+                if ( DEAD.includes(type) === false ) { continue; }
                 const copy = doc.createElement('script');
                 for ( const attribute of Array.from(node.attributes) ) {
                     if ( attribute.name === 'type' ) { continue; }
@@ -604,11 +606,19 @@ function consentRRCookieYes(mode, installTcf) {
         _ckyStartsWith: (text, start) => String(text)
             .slice(0, String(start).length) === String(start),
         _ckyConsentStore: consentMap,
-        // Theirs makes 22 random characters. Nothing here needs one, and one
+        // Theirs makes 32 random characters. Nothing here needs one, and one
         // made here would be an id of this repo's making.
         _ckyRandomString: noopstrfn,
         _ckySetPlaceHolder: noopfn,
-        _ckyCreateElementBackup: noopfn,
+        // Their blocker's document.createElement calls this, looked up on
+        // their object each time. Where their script.js ran before this one -
+        // this also stands in for banner.js - it holds the real
+        // createElement; a noop there made every createElement on the page
+        // throw. Kept, or else the one the page has.
+        _ckyCreateElementBackup: standing !== null &&
+            typeof standing._ckyCreateElementBackup === 'function'
+            ? standing._ckyCreateElementBackup
+            : doc.createElement,
         _ckyEncodeACString: noopstrfn,
         _ckyDecodeACString: noopstrfn,
         // Their reporting. Theirs posts to log.cookieyes.com/api/v1/log.

@@ -234,7 +234,11 @@ function consentRRCookieYesTcf() {
                 return;
             }
             if ( command === 'getTCData' ) {
-                callback(tcData(), true);
+                // Their IAB build wraps getTCData to add this - Google's
+                // advertiser consent mode reads it - and only getTCData.
+                const data = tcData();
+                data.enableAdvertiserConsentMode = true;
+                callback(data, true);
                 return;
             }
             if ( command === 'addEventListener' ) {

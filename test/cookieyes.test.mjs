@@ -400,11 +400,70 @@ describe('cookieyes-reject', ( ) => {
         assert.equal(w.getCkyConsent().isUserActionCompleted, true);
     });
 
-    it('stands down on a second evaluation', ( ) => {
+    // Its events go out a task later, so the count is after they would.
+    it('stands down on a second evaluation', async ( ) => {
         const w = boot(reject);
+        await settle(20);
         const events = w.__events.length;
         w.eval(reject);
+        await settle(20);
         assert.equal(w.__events.length, events);
+    });
+
+    // This also stands in for their banner.js, behind a script.js of theirs
+    // that got through: its createElement calls their backup, looked up on
+    // their object each time.
+    it('leaves createElement working behind their own script.js', ( ) => {
+        const w = boot(reject, { before: ww => {
+            const real = ww.document.createElement;
+            ww.cookieyes = { _ckyCreateElementBackup: real };
+            ww.document.createElement = function(...args) {
+                const made = ww.cookieyes._ckyCreateElementBackup.call(ww.document, ...args);
+                return made.nodeName ? made : made;
+            };
+        } });
+        assert.equal(w.document.createElement('div').nodeName, 'DIV');
+    });
+
+    // A page's own IAB stub keeps calls until a CMP comes; theirs answers them.
+    it('answers the calls a stub parked before it came', ( ) => {
+        const w = boot(reject, { before: ww => {
+            const queue = [];
+            ww.__answered = [];
+            ww.__tcfapi = (...args) => {
+                if ( args.length === 0 ) { return queue; }
+                queue.push(args);
+            };
+            ww.__tcfapi('getTCData', 2, (data, ok) => { ww.__answered.push(ok); });
+        } });
+        assert.deepEqual(Array.from(w.__answered), [ true ]);
+    });
+
+    // Their IAB build adds this to getTCData, and to nothing else.
+    it('says advertiser consent mode in getTCData, as theirs does', ( ) => {
+        const w = boot(reject);
+        let data = null;
+        let listened = null;
+        w.__tcfapi('getTCData', 2, value => { data = value; });
+        w.__tcfapi('addEventListener', 2, value => { listened = value; });
+        assert.equal(data.enableAdvertiserConsentMode, true);
+        assert.equal(listened.enableAdvertiserConsentMode, undefined);
+    });
+
+    // An untyped tag of theirs ran when the parser met it.
+    it('does not run a tag of theirs a second time', async ( ) => {
+        const w = boot(unblock, { html: '<!doctype html><html><head></head><body>' +
+            '<script data-cookieyes="cookieyes-analytics">window.runs = (window.runs || 0) + 1;</script>' +
+            '<script type="text/plain" data-cookieyes="cookieyes-analytics">window.parked = 1;</script>' +
+            '</body></html>' });
+        await settle(150);
+        const tags = Array.from(w.document.querySelectorAll('script[data-cookieyes]'));
+        const ran = tags.filter(el => el.textContent.includes('window.runs'));
+        assert.deepEqual(ran.map(el => el.getAttribute('type')), [ null ],
+            'the untyped one left as it was, not copied in again');
+        const parked = tags.filter(el => el.textContent.includes('window.parked'));
+        assert.deepEqual(parked.map(el => el.type), [ 'text/javascript' ],
+            'a parked one is still freed');
     });
 
     it('installs anyway on a page that removed the console', ( ) => {
