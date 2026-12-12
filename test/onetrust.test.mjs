@@ -321,6 +321,34 @@ describe('reject', ( ) => {
         assert.equal(called, 1);
     });
 
+    // Tealium's OneTrust integration (onetrust-2.2.0), reduced to what it
+    // reads: the groups in the last OneTrust data-layer event, matched
+    // against GetDomainData().Groups by OptanonGroupId.
+    it('answers Tealium\'s OneTrust integration', ( ) => {
+        const groups = code => {
+            const win = run(code);
+            const layer = win.dataLayer;
+            let active = '';
+            for ( let i = layer.length - 1; i >= 0; i-- ) {
+                if ( [ 'OneTrustGroupsUpdated', 'OneTrustLoaded' ].includes(layer[i].event) ) {
+                    active = layer[i].OnetrustActiveGroups;
+                    break;
+                }
+            }
+            const ids = active.split(',').filter(id => id !== '');
+            return Array.from(win.OneTrust.GetDomainData().Groups)
+                .filter(group => ids.includes(group.OptanonGroupId))
+                .map(group => group.OptanonGroupId);
+        };
+        assert.deepEqual(groups(reject), [ 'C0001' ]);
+        const all = groups(accept);
+        for ( const id of [ 'C0001', 'C0002', 'C0004', 'V2STACK42' ] ) {
+            assert.ok(all.includes(id), id);
+        }
+        // reject-unblock tells the page every group, GTM included.
+        assert.deepEqual(groups(unblock), all);
+    });
+
     it('describes the categories as inactive in GetDomainData()', ( ) => {
         const data = run(reject).OneTrust.GetDomainData();
         assert.equal(data.ShowAlertNotice, false);

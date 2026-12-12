@@ -545,8 +545,12 @@ function consentRROneTrust(mode, installTcf, installGpp, named) {
         return {
             ShowAlertNotice: false,
             IsIabEnabled: false,
+            // OptanonGroupId as well: their domain data carries both, the
+            // same id, and their SDK finds a parent group by it - as does
+            // Tealium's OneTrust integration, a consented group by it.
             Groups: Array.from(groupIds).map(id => ({
                 CustomGroupId: id,
+                OptanonGroupId: id,
                 GroupId: id,
                 GroupName: id,
                 Parent: '',

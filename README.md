@@ -504,6 +504,14 @@ reproduced.
   setting on the stub tag is honoured as their stub honours it:
   `data-dLayer-name` (or the same name as a query parameter on its `src`)
   picks the array, and `data-dLayer-ignore` turns the pushes off.
+- `GetDomainData().Groups`, one entry per group with its `Status`, carrying
+  both `CustomGroupId` and `OptanonGroupId`, the same id, as their domain data
+  does. Tealium's OneTrust consent integration (`onetrust-2.2.0`) matches the
+  groups in the data layer's `OnetrustActiveGroups` against `OptanonGroupId`;
+  until onetrust 1.6.2 and zdconsent 1.0.12 it was missing, so Tealium found no
+  consented group at all - under accept no Tealium tag fired, and under reject
+  not even those gated on `C0001`. Under `reject-unblock` Tealium now sees
+  every group, as GTM already did, since the page is told every category.
 - `InsertScript()` and `InsertHtml()` gated per category the way
   `canInsertForGroup()` is, so a strictly-necessary insert still goes in while
   everything else is refused, and `options.ignoreGroupCheck` still overrides.
