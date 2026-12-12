@@ -101,6 +101,7 @@
 
 // @include present.js
 // @include wpconsent.js
+// @include wpgmza.js
 
 function consentRRWpLite(product, mode) {
     const w = window;
@@ -569,7 +570,13 @@ function consentRRWpLite(product, mode) {
             }
             const split = { accepted: accepted.slice(), rejected: rejected.slice() };
             if ( cky ) {
-                if ( decidedBefore === false ) { fire(doc, P.update, split); }
+                if ( decidedBefore === false ) {
+                    const update = ( ) => { fire(doc, P.update, split); };
+                    // Their WP Go Maps module clears its cookie on this
+                    // event, after setting it off the getter's yes: kept
+                    // under unblock.
+                    if ( reviveAll ) { consentRRWpgmzaKept(w, update); } else { update(); }
+                }
             } else {
                 // Theirs fires these from a choice or its initial state, never
                 // for a decision already stored.

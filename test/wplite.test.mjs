@@ -354,6 +354,57 @@ describe('cookieyes-wp: their WordPress plugin', ( ) => {
         assert.deepEqual(update.detail.accepted, [ 'necessary' ]);
     });
 
+    // Their WP Go Maps module (frontend/js/wp-google-maps.js, 3.6.0),
+    // reduced to its cookie: set off getCkyConsent - with a reload where
+    // WP Go Maps left the Maps API out server-side, stubbed here - and
+    // cleared by a cookieyes_consent_update not accepting the category.
+    // Under unblock the event cleared what the getter set, so the reload
+    // came back without the API and the map stayed blank.
+    it('keeps WP Go Maps\' consent cookie under unblock', async ( ) => {
+        const MAPS = '(function() { var name = "wpgmza-api-consent-given";' +
+            ' function set(given) { document.cookie = name + "=" + (given ? "true" : "") +' +
+            '  "; expires=" + new Date(given ? Date.now() + 864e5 : 0).toUTCString() + "; path=/"; }' +
+            ' document.addEventListener("cookieyes_consent_update", function(e) {' +
+            '  if (e.detail.accepted.indexOf("functional") === -1) set(false); });' +
+            ' if (window.getCkyConsent().categories.functional === true) {' +
+            '  set(true); window.reloaded = 1; } else { set(false); } })();';
+        const run = async (name, head, body) => {
+            const dom = new JSDOM('<!doctype html><html><head>' + head +
+                '<script>window.told = []; document.addEventListener(' +
+                '"cookieyes_consent_update", function(e) {' +
+                ' window.told.push(e.detail.accepted.join(",")); });</script>' +
+                '<script>' + res.get(name) + '</script></head><body>' + body +
+                '</body></html>',
+                { url: 'https://www.example.com/', runScripts: 'dangerously',
+                  virtualConsole: new VirtualConsole() });
+            await settle(30);
+            return dom.window;
+        };
+        for ( const [ name, head ] of [
+            [ 'cookieyes-wp-reject-unblock.js', '<script>' + CFG + '</script>' ],
+            [ 'cookieyes-reject-unblock.js', '' ],
+        ] ) {
+            let w = await run(name, head, '<script>' + MAPS + '</script>');
+            assert.equal(w.reloaded, 1, name);
+            assert.equal(cookies(w).get('wpgmza-api-consent-given'), 'true', name);
+            // The WordPress build's event still carries the refusal, for
+            // their Google consent mode; the hosted one's says yes.
+            if ( name === 'cookieyes-wp-reject-unblock.js' ) {
+                assert.deepEqual(Array.from(w.told), [ 'necessary' ], name);
+            }
+            // Nothing is written where their module did not set it.
+            w = await run(name, head, '');
+            assert.equal(cookies(w).has('wpgmza-api-consent-given'), false, name);
+        }
+        for ( const [ name, head ] of [
+            [ 'cookieyes-wp-reject.js', '<script>' + CFG + '</script>' ],
+            [ 'cookieyes-reject.js', '' ],
+        ] ) {
+            const w = await run(name, head, '<script>' + MAPS + '</script>');
+            assert.equal(cookies(w).has('wpgmza-api-consent-given'), false, name);
+        }
+    });
+
     // Their wca.js passes getCkyConsent to the WP Consent API, whose
     // wp_set_consent stores wp_consent_<category> for the server and tells
     // wp_listen_for_consent_change listeners. Under unblock the getter says

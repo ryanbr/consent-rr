@@ -4464,6 +4464,18 @@ and WP Go Maps modules hold their scripts as `type="text/plain"` and free them
 on `getCkyConsent` - but WebToffee's GCM turns a `wcc_consent_update` into a
 Google consent update, so an event saying yes would be a consent signal sent on.
 
+**WP Go Maps' consent cookie is kept under `reject-unblock`** (cookieyes 1.3.10).
+CookieYes's module for it sets `wpgmza-api-consent-given=true` off the getter's
+yes and, where WP Go Maps left the Maps API out on the server, reloads so the
+server sends it; it clears the cookie on a `cookieyes_consent_update` that does
+not accept the maps category. On a first visit the refusal event cleared what
+the getter had set, so the reload could come back without the API and their
+once-per-page guard left the map blank. The event still carries the refusal,
+for their Google consent mode, and the cookie is put back straight after it, as
+their module writes it - only where it was set before the event and the event
+cleared it. The hosted `cookieyes-reject-unblock`'s event already says yes, so
+it never cleared it.
+
 **WebToffee's events are for a decision, not for every load.** Their
 `_wccSendConsentEvent` - `wcc_consent_update` and the `wcc_cookie_consent_update`
 push - runs from `_wccSetInitialState` and a choice, and their
