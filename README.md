@@ -4781,6 +4781,30 @@ as theirs branches on `config.isSPA ? ...` (1.1.4). The custom-vendor answer als
 carries `consentedAll: false`, which both their builds include and
 contentpass reads.
 
+**Their standalone `ccpa.js`** (1.2.0). Older than either wrapper and still
+served at `ccpa.sp-prod.net/ccpa.js` and `cdn.privacy-mgmt.com/ccpa.js`, it is
+configured through `window._sp_ccpa` rather than `_sp_` and does nothing
+without it. The same resource answers it, each half only on a page with its
+own global. As theirs: `_sp_ccpa.version` `1.1.0` (their own package version -
+the `2.6.10` in the file is core-js's), `requestUUID`, the two listener
+methods and `delete_consent_cookies` at once; then, where theirs gets past two
+calls to their service, the privacy-manager loaders (resolving, opening
+nothing), the events of the branch the config picks - none by default,
+`onMessageReceiveData [{msg_id: 0}]` and `onConsentReady [consentUUID,
+euconsent]` with `getDnsMsgMms`, `onSPPMObjectReady` alone with
+`alwaysDisplayDns` - the page's `__uspapi` stub taken and its queue answered
+`1YYN`, and last `_sp_ccpa_queue` drained. `getcustomvendorrejects` answers
+`(null, false)`, their own failure path: an empty list of rejected vendors
+would read as nothing rejected. No live page has been seen loading it.
+
+Two things about `__uspapi` came out of that work and apply to every
+campaign. A stub's queued calls are replayed whatever array-like the stub
+pushed - its `arguments` object as well as a copied array - as theirs replays
+them with `apply(null, entry)`; until 1.2.0 only real arrays were, and an
+early `getUSPData` from a stub that pushes `arguments` went unanswered. And
+one half of the file leaves an `__uspapi` the other half put up alone, rather
+than taking it as a page's stub.
+
 **No legitimate interest is kept**, unlike the InMobi resource. That one could
 read a real refusal of theirs off a sampled `euconsent-v2` and keep what it
 kept; Sourcepoint's refusal string is minted by their consent service - the
@@ -4836,10 +4860,9 @@ document arrives - and an `_sp_` with nothing in it is not a deployment.
 - **`wrapperMessagingWithDetection.js`.** Not served: at both the root and
   `/unified/` it answers 403, as their CDN does for any file it does not have
   (checked December 2026), so there is nothing to stand in for.
-- **Their standalone `ccpa.js`** (2.6.10, still served at
-  `cdn.privacy-mgmt.com/ccpa.js` and `ccpa.sp-prod.net/ccpa.js`). It predates
-  the wrappers: configured through `window._sp_ccpa`, it answers `__uspapi`
-  from its own cookies. No page is known to load it, so it is not matched.
+- **Their standalone `ccpa.js` on a first-party host.** It is matched at
+  `ccpa.sp-prod.net` and `cdn.privacy-mgmt.com` only: `ccpa.js` is too common
+  a name to match anywhere, the way the wrapper is.
 - **`gdprApplies`.** Their cookie says whether the regulation applies to this
   visitor, which is not an answer a visitor gave. Neither written nor cleared.
 - **Their Google consent mode.** `_sp_.updateGoogleConsentMode` takes a

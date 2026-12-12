@@ -322,6 +322,13 @@ function consentRRSourcepointUs(config, gpc) {
         if ( typeof w.__uspapi !== 'function' || w.__uspapi === usp ) {
             return false;
         }
+        // One of ours already - the other half of this file, answering
+        // _sp_ccpa where this answers _sp_, or the other way round. Same
+        // answers; taking it again would only replace it.
+        try {
+            if ( w.__uspapi.consentRR === true ) { return false; }
+        } catch ( ex ) {
+        }
         let queued = [];
         try {
             if ( Array.isArray(w.__uspapi.a) ) { queued = w.__uspapi.a.slice(); }
@@ -332,8 +339,13 @@ function consentRRSourcepointUs(config, gpc) {
         } catch ( ex ) {
         }
         if ( w.__uspapi !== usp ) { return false; }
+        // Theirs replays with __uspapi.apply(null, entry), so an entry is any
+        // array-like: a stub that pushes its arguments object is answered
+        // too, not only one that pushes [].slice.apply(arguments).
         for ( const call of queued ) {
-            if ( Array.isArray(call) ) { usp(call[0], call[1], call[2]); }
+            if ( call !== null && typeof call === 'object' && typeof call.length === 'number' ) {
+                usp(call[0], call[1], call[2]);
+            }
         }
         return true;
     };

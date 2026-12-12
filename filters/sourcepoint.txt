@@ -1,8 +1,9 @@
 ! Title: consent-rr - Sourcepoint
-! Description: Replaces Sourcepoint's unified wrapper, and their legacy one
-!              at the root path, with a stored refusal: no message iframe,
-!              their _sp_ surface and event callbacks answering, and __tcfapi
-!              refusing as cmpId 6.
+! Description: Replaces Sourcepoint's unified wrapper, their legacy one at
+!              the root path, and their standalone ccpa.js, with a stored
+!              refusal: no message iframe, their _sp_ and _sp_ccpa surfaces
+!              and event callbacks answering, __tcfapi refusing as cmpId 6
+!              and __uspapi as 1YYN.
 ! Expires: 7 days
 ! Homepage: https://github.com/ryanbr/consent-rr
 !
@@ -30,6 +31,19 @@
 ! a first-party host where a tenant points their own CDN at it.
 ! -----------------------------------------------------------------------------
 /wrapperMessagingWithoutDetection.js$script,important,redirect=sourcepoint-reject.js
+
+! -----------------------------------------------------------------------------
+! THEIR STANDALONE CCPA SCRIPT. Older than either wrapper and still served:
+! configured through window._sp_ccpa rather than _sp_, with a queue of its own,
+! and __uspapi taken over from the page's stub. The same resource answers it -
+! its _sp_ccpa half does nothing on a page with only _sp_, and the other way
+! round.
+!
+! By host, unlike the wrapper: "ccpa.js" is a common enough name that a
+! filename rule would replace other sites' scripts with this.
+! -----------------------------------------------------------------------------
+||ccpa.sp-prod.net/ccpa.js$script,important,redirect=sourcepoint-reject.js
+||cdn.privacy-mgmt.com/ccpa.js$script,important,redirect=sourcepoint-reject.js
 
 ! -----------------------------------------------------------------------------
 ! WHY important. Blocking this file is what the lists already do in places, and

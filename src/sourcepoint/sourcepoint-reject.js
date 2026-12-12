@@ -9,7 +9,10 @@
     Stands in for Sourcepoint's unified wrapper,
     cdn.privacy-mgmt.com/unified/wrapperMessagingWithoutDetection.js, and for
     their legacy GDPR wrapper at the root path, which a config with no
-    campaign in it is taken for.
+    campaign in it is taken for - and for their standalone CCPA script,
+    ccpa.sp-prod.net/ccpa.js, which is configured through _sp_ccpa instead
+    and answered by lib/sourcepoint-ccpa.js. Either half does nothing on a
+    page with only the other's global.
 
     One file carries the whole CMP: their campaign modules are webpack chunks
     that only this file asks for, so with it replaced there is no message
@@ -39,5 +42,7 @@
     // @include lib/sourcepoint-tcf.js
     // @include lib/sourcepoint-us.js
     // @include lib/sourcepoint-core.js
+    // @include lib/sourcepoint-ccpa.js
     consentRRSourcepoint(consentRRSourcepointTcf, consentRRSourcepointUs);
+    consentRRSourcepointCcpa(consentRRSourcepointUs);
 })();

@@ -217,6 +217,18 @@
       "setup": "window._sp_queue = []; window._sp_ = { config: { accountId: 1, baseEndpoint: 'https://cdn.privacy-mgmt.com', gdpr: {} } };"
     },
     {
+      "family": "sourcepoint",
+      "rule": "||ccpa.sp-prod.net/ccpa.js$script,important,redirect=sourcepoint-reject.js",
+      "url": "https://ccpa.sp-prod.net/ccpa.js",
+      "setup": "window.__uspapi = function() { (window.__uspapi.a = window.__uspapi.a || []).push(arguments); }; window._sp_ccpa = { config: { accountId: 1 } };"
+    },
+    {
+      "family": "sourcepoint",
+      "rule": "||cdn.privacy-mgmt.com/ccpa.js$script,important,redirect=sourcepoint-reject.js",
+      "url": "https://cdn.privacy-mgmt.com/ccpa.js",
+      "setup": "window.__uspapi = function() { (window.__uspapi.a = window.__uspapi.a || []).push(arguments); }; window._sp_ccpa = { config: { accountId: 1 } };"
+    },
+    {
       "family": "tarteaucitron",
       "rule": "||tarteaucitron.io/load.js$script,redirect=tarteaucitron-reject.js",
       "url": "https://cdntag.tarteaucitron.io/load.js"

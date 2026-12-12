@@ -1475,3 +1475,199 @@ describe('the Sourcepoint list', ( ) => {
         assert.match(filtersText, /THE REFUSAL IS euconsent-v2/);
     });
 });
+
+/******************************************************************************/
+
+// Their standalone CCPA script, ccpa.sp-prod.net/ccpa.js: window._sp_ccpa,
+// its own queue, events by the branch the config picks, and the page's USP
+// stub taken. See lib/sourcepoint-ccpa.js.
+describe('sourcepoint: standalone ccpa.js', ( ) => {
+    const ccpaBoot = (config = {}, extra = undefined) => boot({
+        noConfig: true,
+        before: w_ => {
+            w_._sp_ccpa = { config: Object.assign({ accountId: 1 }, config) };
+            if ( extra !== undefined ) { extra(w_); }
+        },
+    });
+
+    it('puts up their surface at once, and nothing of _sp_', ( ) => {
+        const w = ccpaBoot().window;
+        const sp = w._sp_ccpa;
+        assert.equal(sp.version, '1.1.0');
+        assert.match(sp.requestUUID, /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/);
+        assert.ok(sp.delete_consent_cookies() instanceof w.Promise);
+        assert.equal(sp.loadPrivacyManagerModal, undefined, 'not before their service answers');
+        assert.equal(w._sp_, undefined);
+    });
+
+    it('fires nothing by default, then drains the queue', async ( ) => {
+        const { calls, events } = recorder();
+        const got = [];
+        let said;
+        const w = ccpaBoot({ events }, w_ => {
+            said = lines(w_);
+            w_._sp_ccpa_queue = [ sp => { got.push(sp === w_._sp_ccpa); } ];
+        }).window;
+        assert.deepEqual(got, [], 'drained at the pass, as theirs drains it last');
+        await settle(5);
+        assert.deepEqual(calls, []);
+        assert.deepEqual(got, [ true ]);
+        assert.equal(w._sp_ccpa.processedQueue.length, 1);
+        w._sp_ccpa_queue.push(sp => { got.push(sp === w._sp_ccpa); });
+        assert.deepEqual(got, [ true, true ], 'push calls at once after');
+        assert.ok(w._sp_ccpa.loadPrivacyManagerModal(1) instanceof w.Promise);
+        assert.ok(w._sp_ccpa.loadPrivacyManager(1) instanceof w.Promise);
+        assert.ok(said.some(l => l.includes(' ccpa.js us=none events=0 queued=1')), said.join('|'));
+    });
+
+    it('with getDnsMsgMms, their no-message pair', async ( ) => {
+        const { calls, events } = recorder();
+        ccpaBoot({ events, getDnsMsgMms: true });
+        await settle(5);
+        assert.deepEqual(JSON.parse(JSON.stringify(calls)), [
+            [ 'onMessageReceiveData', { msg_id: 0 } ],
+            [ 'onConsentReady', null, 'BOS22d1OS22d1AGABAENBfAAAAAgmAAA' ],
+        ]);
+    });
+
+    it('passes their cookies as they stand', async ( ) => {
+        const { calls, events } = recorder();
+        ccpaBoot({ events, getDnsMsgMms: true }, w_ => {
+            w_.document.cookie = 'consentUUID=abc';
+            w_.document.cookie = 'euconsent=XYZ';
+        });
+        await settle(5);
+        assert.deepEqual(calls[1], [ 'onConsentReady', 'abc', 'XYZ' ]);
+    });
+
+    it('with alwaysDisplayDns, onSPPMObjectReady only', async ( ) => {
+        const { calls, events } = recorder();
+        ccpaBoot({ events, alwaysDisplayDns: true, getDnsMsgMms: true });
+        await settle(5);
+        assert.deepEqual(calls, [ [ 'onSPPMObjectReady' ] ]);
+    });
+
+    it('hears a listener added after install; remove drops the event', async ( ) => {
+        const w = ccpaBoot({ getDnsMsgMms: true }).window;
+        const heard = [];
+        w._sp_ccpa.addEventListener('onConsentReady', ( ) => { heard.push('a'); });
+        w._sp_ccpa.addEventListener('onMessageReceiveData', ( ) => { heard.push('b'); });
+        w._sp_ccpa.removeEventListener('onMessageReceiveData', ( ) => {});
+        await settle(5);
+        assert.deepEqual(heard, [ 'a' ]);
+    });
+
+    it('takes the USP stub and answers its queue with the refusal', async ( ) => {
+        let stub;
+        let said;
+        const w = ccpaBoot({}, w_ => { said = lines(w_); stub = uspStub(w_); }).window;
+        let early;
+        stub('getUSPData', 1, (value, ok) => { early = { value, ok }; });
+        assert.equal(w.__uspapi, stub, 'left alone until the pass');
+        await settle(5);
+        assert.equal(early.ok, true);
+        assert.equal(early.value.uspString, '1YYN');
+        let rejects;
+        w.__uspapi('getCustomVendorRejects', 1, (value, ok) => { rejects = [ value, ok ]; });
+        await settle(1);
+        assert.deepEqual(rejects, [ null, false ]);
+        assert.ok(said.some(l => l.includes(' ccpa.js us=usp ')), said.join('|'));
+    });
+
+    // A stub that queues its arguments object, which theirs replays with
+    // apply(null, entry) as readily as an array.
+    it('answers a queued arguments object', async ( ) => {
+        let early;
+        ccpaBoot({}, w_ => {
+            w_.__uspapi = function() {
+                (w_.__uspapi.a = w_.__uspapi.a || []).push(arguments);
+            };
+            w_.__uspapi('getUSPData', 1, (value, ok) => { early = [ value.uspString, ok ]; });
+        });
+        await settle(5);
+        assert.deepEqual(early, [ '1YYN', true ]);
+    });
+
+    it('replays past an entry that is not a call', async ( ) => {
+        let early;
+        ccpaBoot({}, w_ => {
+            const stub = uspStub(w_);
+            stub.a.push(null);
+            stub('getUSPData', 1, (value, ok) => { early = [ value.uspString, ok ]; });
+        });
+        await settle(5);
+        assert.deepEqual(early, [ '1YYN', true ]);
+    });
+
+    // Both halves on one page: the first to the stub takes it, and the other
+    // leaves an __uspapi of ours alone rather than replacing it.
+    it('takes the USP stub once with both halves on the page', async ( ) => {
+        let said;
+        const w = boot({
+            config: { ccpa: {} },
+            before: w_ => {
+                said = lines(w_);
+                uspStub(w_);
+                w_._sp_ccpa = { config: { accountId: 1 } };
+            },
+        }).window;
+        const first = w.__uspapi;
+        await settle(5);
+        assert.equal(w.__uspapi.consentRR, true);
+        assert.equal(w.__uspapi, first, 'not replaced by the other half');
+        assert.ok(said.some(l => l.includes(' ccpa.js us=none ')), said.join('|'));
+    });
+
+    it('puts up no __uspapi without a stub, as theirs cannot', async ( ) => {
+        const w = ccpaBoot().window;
+        await settle(5);
+        assert.equal(w.__uspapi, undefined);
+    });
+
+    it('runs beside the GDPR wrapper, each on its own global', async ( ) => {
+        let said;
+        const w = boot({
+            config: { gdpr: undefined },
+            before: w_ => {
+                said = lines(w_);
+                w_._sp_ccpa = { config: { accountId: 1 } };
+            },
+        }).window;
+        await settle(5);
+        assert.ok(said.some(l => l.includes(' campaigns=legacy ')), said.join('|'));
+        assert.ok(said.some(l => l.includes(' ccpa.js ')), said.join('|'));
+        assert.equal(w._sp_ccpa.version, '1.1.0');
+        assert.equal(w._sp_.version, '2.19.0');
+    });
+
+    it('leaves _sp_ccpa alone where only _sp_ is', async ( ) => {
+        let said;
+        const w = (await booted({ before: w_ => { said = lines(w_); } })).window;
+        assert.equal(w._sp_ccpa, undefined);
+        assert.ok(said.every(l => l.includes(' ccpa.js ') === false), said.join('|'));
+    });
+
+    // An element's id is a property of the window: a page with
+    // id="_sp_ccpa" on a node has a _sp_ccpa that is that node.
+    it('hangs nothing on an element named _sp_ccpa', async ( ) => {
+        let said;
+        const w = boot({
+            noConfig: true,
+            html: '<!doctype html><html><head></head><body><div id="_sp_ccpa"></div></body></html>',
+            before: w_ => { said = lines(w_); },
+        }).window;
+        await settle(5);
+        assert.equal(w._sp_ccpa.nodeName, 'DIV');
+        assert.equal(w._sp_ccpa.version, undefined);
+        assert.equal(w._sp_ccpa.consentRR, undefined);
+        assert.ok(said.every(l => l.includes(' ccpa.js ') === false), said.join('|'));
+    });
+
+    it('stands down for a second copy', async ( ) => {
+        const { calls, events } = recorder();
+        const dom = ccpaBoot({ events, getDnsMsgMms: true });
+        dom.window.eval(reject);
+        await settle(5);
+        assert.equal(calls.filter(call => call[0] === 'onConsentReady').length, 1);
+    });
+});
