@@ -1013,6 +1013,41 @@ describe('Sourcepoint, their legacy wrapper', ( ) => {
         ]);
     });
 
+    // A scriptlet installs the moment the config has anything in it; a page
+    // that adds its campaigns in a later script tag is read again at the pass.
+    it('turns unified when campaigns arrive after the install', async ( ) => {
+        const { calls, events } = recorder();
+        let said;
+        const dom = boot({
+            config: legacyConfig({ events }),
+            before: w_ => { said = lines(w_); },
+        });
+        const w = dom.window;
+        assert.equal(w._sp_.version, '2.19.0', 'legacy at install');
+        w._sp_.config.gdpr = {};
+        await settle(5);
+        assert.ok(said[0].includes(' campaigns=gdpr '), said[0]);
+        assert.equal(w._sp_.version, '4.42.0');
+        assert.equal(typeof w._sp_.gdpr.postRejectAll, 'function');
+        const ready = calls.find(call => call[0] === 'onConsentReady');
+        assert.equal(ready[1], 'gdpr');
+        assert.ok(calls.some(call => call[0] === 'onSPReady'));
+    });
+
+    it('puts up the US layer for US campaigns that arrive late', async ( ) => {
+        let said;
+        const dom = boot({
+            config: legacyConfig(),
+            before: w_ => { said = lines(w_); uspStub(w_); },
+        });
+        const w = dom.window;
+        w._sp_.config.usnat = { includeUspApi: true };
+        await settle(5);
+        assert.equal(w.__gpp.consentRR, true);
+        assert.equal(w.__uspapi.consentRR, true);
+        assert.ok(said[0].includes(' campaigns=usnat ') && said[0].includes(' us=gpp+usp '), said[0]);
+    });
+
     it('keeps a unified page unified', async ( ) => {
         const { calls, events } = recorder();
         const w = (await booted({ config: { events } })).window;

@@ -460,8 +460,9 @@ function consentRRSourcepoint(installTcf, installUs) {
         // runs, and is answered, as one campaign and not two.
         const isSet = name => typeof config[name] === 'object' &&
             config[name] !== null;
-        const present = CAMPAIGNS.filter(name =>
+        const campaignsNow = ( ) => CAMPAIGNS.filter(name =>
             isSet(name) && (name !== 'ccpa' || isSet('usnat') === false));
+        let present = campaignsNow();
         // No campaign at all is their legacy wrapper's config: the unified
         // one does nothing without a campaign, the legacy one knows none and
         // is GDPR and TCF throughout.
@@ -616,8 +617,39 @@ function consentRRSourcepoint(installTcf, installUs) {
             ]);
         };
 
+        // Taken for legacy at install, a config can still turn out unified: a
+        // scriptlet installs the moment the config has anything in it, and a
+        // page that writes its account in one script tag and its campaigns
+        // in a later one is between the two then. By the message pass it is
+        // whole - the point their own wrapper reads it at - so the choice is
+        // made again there, and only one way: a campaign that has appeared
+        // makes it unified, with what unified would have put up.
+        const settle = ( ) => {
+            if ( legacy === false ) { return; }
+            const now = campaignsNow();
+            if ( now.length === 0 ) { return; }
+            legacy = false;
+            present = now;
+            try {
+                sp.version = SCRIPT_VERSION;
+                sp.gdpr = isSet('gdpr') ? gdprApi(tcString) : {};
+            } catch ( ex ) {
+            }
+            if ( us === null && typeof installUs === 'function' ) {
+                try {
+                    us = installUs(config, gpcSignal());
+                    if ( us !== null ) {
+                        const put = us.install();
+                        usState = put.length !== 0 ? put.join('+') : 'none';
+                    }
+                } catch ( ex ) {
+                }
+            }
+        };
+
         // Their order, with no message to show.
         const messaging = ( ) => {
+            settle();
             if ( legacy ) {
                 legacyMessaging();
                 return;

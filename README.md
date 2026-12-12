@@ -4750,8 +4750,12 @@ answered as it answers with nothing to show:
 No live site was found on it when this was written: giga.de and
 spieletipps.de, which the big lists still hold an exception for at that path,
 have moved to the unified wrapper. A config split across two script tags,
-account first and campaigns in a later one, would be read as legacy by a
-scriptlet that ran in between; a redirect always sees it whole.
+account first and campaigns in a later one, is read as legacy by a scriptlet
+that runs in between - a redirect always sees it whole - so the choice is
+made again at the message pass, where their own wrapper reads the config:
+campaigns that have appeared by then make it unified, with the version, the
+`_sp_.gdpr` methods, the US layer and the callback shape that go with it
+(1.1.2).
 
 **No legitimate interest is kept**, unlike the InMobi resource. That one could
 read a real refusal of theirs off a sampled `euconsent-v2` and keep what it
