@@ -229,6 +229,18 @@ function consentRRSourcepointTcf(config, priorTcString) {
         return toString();
     };
 
+    // Segment type 1, the vendors disclosed to the visitor, which TCF 2.3
+    // makes mandatory: a string without one can be read as invalid. There
+    // was no dialog, so not one vendor was disclosed - max vendor id zero,
+    // as in the core's two vendor fields - and a vendor not disclosed has no
+    // legal basis here at all, legitimate interest included.
+    const encodeDisclosed = ( ) => {
+        const { push, pushNoVendors, toString } = bitWriter();
+        push(1, 3);
+        pushNoVendors();
+        return toString();
+    };
+
     // Segment type 3, the publisher's own purposes, which a real string
     // carries beside the core.
     const encodePublisher = ( ) => {
@@ -240,7 +252,9 @@ function consentRRSourcepointTcf(config, priorTcString) {
         return toString();
     };
 
-    const tcString = encodeCore() + '.' + encodePublisher();
+    // In the order the IAB's own encoder writes them: core, disclosed
+    // vendors, publisher.
+    const tcString = encodeCore() + '.' + encodeDisclosed() + '.' + encodePublisher();
 
     /**************************************************************************/
 
@@ -273,17 +287,18 @@ function consentRRSourcepointTcf(config, priorTcString) {
             // Google vendor either, so it is here and empty rather than
             // missing from a payload theirs always carries it in.
             addtlConsent: '',
-            outOfBand: {
-                allowedVendors: {},
-                disclosedVendors: {},
-            },
+            // No outOfBand: their CmpApi adds it only where isServiceSpecific
+            // is false, and this string is service-specific.
             purpose: {
                 consents: purposeFlags,
                 legitimateInterests: allFalse(PURPOSE_COUNT),
             },
+            // disclosedVendors is TCF 2.3's, read off the segment above - which
+            // their CmpApi fills in whenever GDPR applies.
             vendor: {
                 consents: {},
                 legitimateInterests: {},
+                disclosedVendors: {},
             },
             specialFeatureOptins: allFalse(SPECIAL_FEATURE_COUNT),
             publisher: {
@@ -376,9 +391,9 @@ function consentRRSourcepointTcf(config, priorTcString) {
             callSafely(callback, listeners.delete(Number(parameter)), undefined);
             break;
         // Their euconsentWithDisclosedVendors answers with the stored string
-        // of that name. A refusal discloses no vendor - there was no dialog
-        // to disclose one in - so the string it answers with is the core one,
-        // without a disclosed-vendors segment.
+        // of that name. The string here already carries the disclosed-vendors
+        // segment - empty, as there was no dialog to disclose a vendor in -
+        // so it is the same one.
         case 'euconsentWithDisclosedVendors':
             callSafely(callback, tcString, true);
             break;

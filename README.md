@@ -4709,6 +4709,16 @@ microtask later, never before the caller's next line. `postRejectAll` answers
 `(null, true)`, no payload, as theirs does once it is stored; until 1.0.5 it
 answered the consents object, which no build of theirs ever has.
 
+**The string carries a disclosed-vendors segment** (1.2.2): core, disclosed
+vendors, publisher - the order of the IAB's encoder, and of their bundle's
+`ID_TO_KEY`. TCF 2.3 makes that segment mandatory, and a vendor may read a
+string without one as invalid. It is empty, as no dialog disclosed a vendor,
+so a vendor has no basis here at all, legitimate interest included. TCData
+carries `vendor.disclosedVendors` to match, as their `CmpApi` sets it
+whenever GDPR applies, and no longer carries `outOfBand`, which theirs adds
+only to a string that is not service-specific. `euconsentWithDisclosedVendors`
+answers that same string.
+
 **The US APIs** (1.1.0). Their wrapper picks one US chunk per page, from the
 config, and each puts up a different pair:
 

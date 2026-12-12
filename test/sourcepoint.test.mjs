@@ -365,6 +365,19 @@ describe('sourcepoint-reject, the IAB layer', ( ) => {
             assert.deepEqual(
                 Object.keys(data.vendor.legitimateInterests), []
             );
+            // TCF 2.3: the disclosed-vendors segment is mandatory, and an
+            // empty one says no vendor was disclosed - in the IAB encoder's
+            // order, core first and the publisher segment last.
+            assert.deepEqual(data.tcString.split('.').map(part => part[0]),
+                [ data.tcString[0], 'I', 'Y' ]);
+            assert.equal(decoded.vendorsDisclosed.size, 0);
+            assert.deepEqual(Object.keys(data.vendor.disclosedVendors), []);
+            // Their CmpApi adds outOfBand only where the string is not
+            // service-specific.
+            assert.equal('outOfBand' in data, false);
+            let disclosed;
+            w.__tcfapi('euconsentWithDisclosedVendors', 2, value => { disclosed = value; });
+            assert.equal(disclosed, data.tcString);
         }
     );
 

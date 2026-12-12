@@ -30,7 +30,7 @@
     "webtoffee": "1.1.5",
     "zdconsent": "1.0.10",
     "chcookieconsent": "1.2.1",
-    "sourcepoint": "1.2.1"
+    "sourcepoint": "1.2.2"
   },
   "description": "Cookie-consent resource replacements for uBlock Origin",
   "files": [
