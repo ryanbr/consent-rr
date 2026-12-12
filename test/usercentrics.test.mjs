@@ -671,6 +671,38 @@ describe('usercentrics-reject', ( ) => {
         assert.equal(page.UC_UI.getSettingsCore(), page.UC_UI.getSettingsCore());
     });
 
+    // Tealium's Usercentrics v2 consent integration (usercentrics-1.1.0, as
+    // their docs publish it), reduced to what it reads: its lookup key threw
+    // on getSettingsCore() before 1.9.12. Reject: the key, and no group.
+    // Accept: a record's named services as groups, and none on a first visit.
+    it('answers Tealium\'s Usercentrics v2 integration', ( ) => {
+        const TEALIUM = '(function() { var t = window.tealiumCmpIntegration = {};' +
+            ' t.key = function() { return window.UC_UI && typeof window.UC_UI.getSettingsCore' +
+            ' === "function" && window.UC_UI.getSettingsCore().id; };' +
+            ' t.decision = function() { return window.UC_UI.getServicesBaseInfo(); };' +
+            ' t.wellFormed = function(d) { return Array.isArray(d) && !!d[0] &&' +
+            ' typeof d[0].name === "string" && d[0].name.length > 0; };' +
+            ' t.groups = function(d) { var out = []; d.forEach(function(s) {' +
+            ' if (s.consent && s.consent.status === true) out.push(s.name); }); return out; }; })();';
+        const RECORD = { controllerId: 'c1', id: 'sROYKApBP', language: 'de', version: '1',
+            services: [ { id: 'HkocEodjb7', name: 'Google Analytics', status: false, version: '1' } ] };
+        const ask = (which, stored) => {
+            const w = runDom(which, URL, page(TAG_V2), ww => {
+                if ( stored ) { ww.localStorage.setItem('uc_settings', JSON.stringify(stored)); }
+            }).window;
+            w.eval(TEALIUM);
+            const t = w.tealiumCmpIntegration;
+            const d = t.decision();
+            return { key: t.key(), wellFormed: t.wellFormed(d), groups: Array.from(t.groups(d)) };
+        };
+        assert.deepEqual(ask(reject, RECORD),
+            { key: 'sROYKApBP', wellFormed: true, groups: [] });
+        assert.deepEqual(ask(accept, RECORD),
+            { key: 'sROYKApBP', wellFormed: true, groups: [ 'Google Analytics' ] });
+        assert.deepEqual(ask(accept, null),
+            { key: 'sROYKApBP', wellFormed: false, groups: [] }, 'the gap: a first visit');
+    });
+
     // A scriptlet runs before the loader tag is parsed; a v3 page is told
     // undefined once its tag is there, as their v3 compat layer answers.
     it('tells a v3 page undefined once its loader tag arrives', ( ) => {

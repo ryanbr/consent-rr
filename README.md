@@ -1962,6 +1962,19 @@ it.
   that is the only place they appear. A first visit writes an empty map, so a
   site driving a preference centre off `getServicesBaseInfo()` sees an empty
   list rather than a list of refusals. Nothing is granted either way.
+  **Tealium is the common case of it.** Their Usercentrics v2 consent
+  integration (`usercentrics-1.1.0`, in Tealium's docs) decides off that list
+  and the settings id: `getSettingsCore().id` as its lookup key, and a service
+  as a consented Tealium group by its `name`. Under `-reject` that is the
+  refusal it should be - no groups, so no consent-gated tag fires; and a
+  page naming only a ruleset reports an empty id, which Tealium takes as a
+  mismatched vendor id and blocks every tag. Under **`-accept`** a returning
+  visitor whose record names the services gets them all as consented groups,
+  but a first visit gets an empty list, which Tealium calls not well-formed
+  and treats as an opt-out: no Tealium tag fires on a page `-accept` was meant
+  to open. Closing it needs the site's services from their settings API, a
+  request this never makes. Until 1.9.12 the lookup key threw instead -
+  `getSettingsCore()` answered `undefined` on a v2 page.
 - **No `ucString`.** That is their cross-domain record, lz-string-compressed,
   and it is what carries a decision to a sibling domain. It is not written:
   nothing on the page reads it once the CMP is replaced, and the sibling domain
