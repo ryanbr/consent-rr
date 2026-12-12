@@ -92,8 +92,15 @@
 ! so a US campaign is answered in their US shape - a page reading
 ! info.gpcEnabled gets it, read the way their own wrapper reads it, and one
 ! reading consentedToAll does not get a field their ccpa path never carries.
-! The US string is null: theirs is minted by their consent service, and
-! __uspapi and __gpp are not answered here.
+! The US string is theirs where their chunk builds it in the page - 1YYN
+! for ccpa, the GPP string for a usnat chunk with __gpp - and null where it
+! is their service's, for globalcmp and plain usnat. With usnat set, ccpa is
+! dropped, as their loader drops it.
+!
+! THE US APIS are put up where their US chunk would put them up: __gpp, as
+! the IAB library their chunks embed (cmpId 6), with their own usnat refusal,
+! BVQVAAAAAgA, and the MSPA and GPC fields their ccpa-gpp chunk sets; and
+! __uspapi answering 1YYN, only over the stub a page put up, as theirs.
 !
 ! THEIR CALLBACK SIGNATURE PUTS THE CAMPAIGN FIRST, which is worth knowing if
 ! you read their docs instead of their dispatcher: executeEventCallback calls
@@ -141,12 +148,10 @@
 !                                      visitor gave. Neither written nor
 !                                      cleared.
 !
-!   __gpp and __uspapi                 a CCPA, usnat or globalcmp property
-!                                      gets the _sp_ surface and no US
-!                                      signal: those live in three more
-!                                      chunks, and their refusal strings are
-!                                      minted by their consent service rather
-!                                      than being derivable from the page.
+!   their US state sections            __gpp carries the national section;
+!                                      their usnat chunks take a state one
+!                                      from their service, chosen by where
+!                                      the visitor is.
 !
 !   their Google consent mode          _sp_.updateGoogleConsentMode takes a
 !                                      callback and nothing is pushed to a

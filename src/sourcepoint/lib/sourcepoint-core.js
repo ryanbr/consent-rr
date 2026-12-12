@@ -83,7 +83,7 @@
 // @include ../../shared/lib/present.js
 // @include ../../shared/lib/deferred.js
 
-function consentRRSourcepoint(installTcf) {
+function consentRRSourcepoint(installTcf, installUs) {
     'use strict';
 
     const w = window;
@@ -115,6 +115,7 @@ function consentRRSourcepoint(installTcf) {
     let fired = 0;
     let drained = 0;
     let tcfState = 'off';
+    let usState = 'off';
 
     /**************************************************************************/
 
@@ -442,10 +443,13 @@ function consentRRSourcepoint(installTcf) {
             ? config.events
             : {};
         const origin = asString(config.wrapperAPIOrigin, DEFAULT_ORIGIN);
-        const present = CAMPAIGNS.filter(name => {
-            const campaign = config[name];
-            return typeof campaign === 'object' && campaign !== null;
-        });
+        // Theirs drops ccpa where usnat is set - "usnat module enabled in
+        // config, ccpa module will be disabled and config ignored" - so it
+        // runs, and is answered, as one campaign and not two.
+        const isSet = name => typeof config[name] === 'object' &&
+            config[name] !== null;
+        const present = CAMPAIGNS.filter(name =>
+            isSet(name) && (name !== 'ccpa' || isSet('usnat') === false));
 
         const surface = {
             addEventListener: addListener,
@@ -547,6 +551,20 @@ function consentRRSourcepoint(installTcf) {
             }
         }
 
+        // __gpp and __uspapi, where their US chunk would put them up - see
+        // sourcepoint-us.js. In a try of its own, as the IAB layer is.
+        let us = null;
+        if ( typeof installUs === 'function' ) {
+            try {
+                us = installUs(config, gpcSignal());
+                if ( us !== null ) {
+                    const put = us.install();
+                    usState = put.length !== 0 ? put.join('+') : 'none';
+                }
+            } catch ( ex ) {
+            }
+        }
+
         clearStoredConsent();
         if ( typeof tcString === 'string' && tcString !== '' ) {
             writeCookie('euconsent-v2', tcString, CONSENT_DAYS);
@@ -598,9 +616,20 @@ function consentRRSourcepoint(installTcf) {
                 }
                 // uuid is null rather than minted: theirs is the id their
                 // consent service answered with, and there is no call to
-                // make. The string is the refusal for a gdpr property and
-                // null for the US ones, whose strings their service mints
-                // and whose APIs this does not answer - see the gaps.
+                // make. The string is what each of their chunks passes:
+                //   gdpr        the TC string
+                //   ccpa        getUspString's, 1YYN for a refusal
+                //   usnat       the GPP string where its chunk has __gpp;
+                //               without, their service's - null here
+                //   globalcmp   their service's - null here
+                let string = null;
+                if ( name === 'gdpr' ) {
+                    string = tcString;
+                } else if ( name === 'ccpa' && us !== null ) {
+                    string = us.uspString;
+                } else if ( name === 'usnat' && us !== null ) {
+                    string = us.gppString;
+                }
                 const info = name === 'gdpr'
                     ? {
                         addtlConsent: undefined,
@@ -610,7 +639,7 @@ function consentRRSourcepoint(installTcf) {
                     : { applies: true, gpcEnabled: gpcSignal() };
                 executeEventCallback('onConsentReady', [
                     null,
-                    name === 'gdpr' ? tcString : null,
+                    string,
                     info,
                 ], name);
             }
@@ -626,6 +655,7 @@ function consentRRSourcepoint(installTcf) {
             '[consent-rr] ' + NAME + ' ' + VERSION +
             ' campaigns=' + (present.length !== 0 ? present.join(',') : 'none') +
             ' tcf=' + tcfState +
+            ' us=' + usState +
             ' written=' + cookiesWritten +
             ' cleared=' + cleared +
             ' events=' + fired +

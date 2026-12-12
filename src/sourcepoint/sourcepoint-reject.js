@@ -17,8 +17,9 @@
     What the page gets instead is the state their own script reaches on a
     property with nothing to show: the _sp_ surface, the _sp_queue handed over
     the way theirs hands it over, the event callbacks a page registered
-    through _sp_.config.events fired in their own order, and __tcfapi
-    answering a refusal as cmpId 6.
+    through _sp_.config.events fired in their own order, __tcfapi answering a
+    refusal as cmpId 6, and for a US campaign __gpp and __uspapi answering
+    one, where their own US chunk would put them up.
 
     The refusal is written to euconsent-v2 and nowhere else of theirs: the
     rest of their consent state is minted by their consent service, and a
@@ -34,6 +35,7 @@
 (function() {
     'use strict';
     // @include lib/sourcepoint-tcf.js
+    // @include lib/sourcepoint-us.js
     // @include lib/sourcepoint-core.js
-    consentRRSourcepoint(consentRRSourcepointTcf);
+    consentRRSourcepoint(consentRRSourcepointTcf, consentRRSourcepointUs);
 })();

@@ -19,6 +19,7 @@
 import { strict as assert } from 'node:assert';
 import { before, describe, it } from 'node:test';
 import { TCString } from '@iabtcf/core';
+import { GppModel } from '@iabgpp/cmpapi';
 import { JSDOM, VirtualConsole, requestInterceptor } from 'jsdom';
 import {
     cookies, cookiesInJar, filtersText, loadResources, runDom, settle,
@@ -850,11 +851,11 @@ describe('sourcepoint-reject, how it is installed', ( ) => {
         async ( ) => {
             const { calls, events } = recorder();
             const w = (await booted({
-                config: { events, ccpa: {}, usnat: {} },
+                config: { events, ccpa: {}, globalcmp: {} },
             })).window;
             const ready = calls.filter(call => call[0] === 'onConsentReady');
             assert.deepEqual(ready.map(call => call[1]),
-                [ 'ccpa', 'gdpr', 'usnat' ]);
+                [ 'ccpa', 'gdpr', 'globalcmp' ]);
             for ( const call of ready ) {
                 const info = JSON.parse(JSON.stringify(call[4]));
                 if ( call[1] === 'gdpr' ) {
@@ -868,10 +869,12 @@ describe('sourcepoint-reject, how it is installed', ( ) => {
                 assert.deepEqual(Object.keys(info).sort(),
                     [ 'applies', 'gpcEnabled' ]);
                 assert.equal(info.gpcEnabled, false);
-                // No US string: theirs is minted by their consent service,
-                // and __uspapi and __gpp are not answered here.
-                assert.equal(call[3], null);
+                // ccpa's is getUspString's, built in the page; globalcmp's is
+                // their service's, and not invented.
+                assert.equal(call[3], call[1] === 'ccpa' ? '1YYN' : null);
             }
+            // ccpa without includeGppApi loads their ccpa chunk: no __gpp,
+            // and no __uspapi where the page put up no stub for it.
             assert.equal(w.__uspapi, undefined);
             assert.equal(w.__gpp, undefined);
         }
@@ -914,10 +917,312 @@ describe('sourcepoint-reject, how it is installed', ( ) => {
     it('names the campaigns the property has, and only those', async ( ) => {
         let said;
         await booted({
-            config: { usnat: {}, ccpa: {} },
+            config: { ccpa: {}, preferences: {} },
             before: w_ => { said = lines(w_); },
         });
-        assert.ok(said[0].includes(' campaigns=ccpa,gdpr,usnat'), said[0]);
+        assert.ok(said[0].includes(' campaigns=ccpa,gdpr,preferences'), said[0]);
+    });
+
+    it('drops ccpa where usnat is set, as their loader does', async ( ) => {
+        const { calls, events } = recorder();
+        let said;
+        await booted({
+            config: { events, usnat: {}, ccpa: {} },
+            before: w_ => { said = lines(w_); },
+        });
+        assert.ok(said[0].includes(' campaigns=gdpr,usnat'), said[0]);
+        assert.deepEqual(calls.filter(call => call[0] === 'onConsentReady')
+            .map(call => call[1]), [ 'gdpr', 'usnat' ]);
+    });
+});
+
+/******************************************************************************/
+
+// The IAB's GPP stub (@iabgpp/stub 3.2.0), in the parts their CmpApi reads:
+// __gpp() hands back the queue and __gpp('events') the listeners it
+// registered itself, ping answers itself, and the rest is queued.
+const gppStub = w_ => {
+    const stub = function(...args) {
+        if ( args.length === 0 ) { return stub.queue; }
+        if ( args.length === 1 && args[0] === 'events' ) { return stub.events; }
+        if ( args[0] === 'ping' ) {
+            args[1]({ gppVersion: '1.1', cmpStatus: 'stub' }, true);
+            return;
+        }
+        if ( args[0] === 'addEventListener' ) {
+            stub.lastId = (stub.lastId || 0) + 1;
+            stub.events.push({ id: stub.lastId, callback: args[1], parameter: args[2] });
+            args[1]({ eventName: 'listenerRegistered', listenerId: stub.lastId,
+                data: true, pingData: { signalStatus: 'not ready' } }, true);
+            return;
+        }
+        stub.queue.push(args);
+    };
+    stub.queue = [];
+    stub.events = [];
+    w_.__gpp = stub;
+    return stub;
+};
+
+// The IAB's USP stub: every call queued on __uspapi.a, which is where their
+// chunks read it from.
+const uspStub = w_ => {
+    const stub = function(...args) {
+        if ( args.length === 0 ) { return stub.a; }
+        stub.a.push(args);
+    };
+    stub.a = [];
+    w_.__uspapi = stub;
+    return stub;
+};
+
+const gppCall = (w, command, parameter) => {
+    let out;
+    w.__gpp(command, (value, success) => {
+        out = [ JSON.parse(JSON.stringify(value)), success ];
+    }, parameter);
+    return out;
+};
+
+// Their refusal, BVQVAAAAAgA, with the fields their ccpa-gpp chunk then sets,
+// encoded by the IAB's own library - not by the code under test.
+const theirString = (mspa, gpc) => {
+    const model = new GppModel();
+    model.decode('DBABLA~BVQVAAAAAgA');
+    if ( mspa !== null ) {
+        model.setFieldValue('usnat', 'MspaCoveredTransaction', mspa[0]);
+        model.setFieldValue('usnat', 'MspaOptOutOptionMode', mspa[1]);
+        model.setFieldValue('usnat', 'MspaServiceProviderMode', mspa[2]);
+    }
+    model.setFieldValue('usnat', 'GpcSegmentIncluded', true);
+    model.setFieldValue('usnat', 'Gpc', gpc);
+    return model.encode();
+};
+
+describe('Sourcepoint, the US layer', ( ) => {
+    // Their wrapper's chunk choice, and what each chunk puts up, with both
+    // of their stubs on the page.
+    const cases = [
+        [ 'usnat', { usnat: {} }, true, false ],
+        [ 'usnat, includeUspApi', { usnat: { includeUspApi: true } }, true, true ],
+        [ 'usnat, includeGppApi false', { usnat: { includeGppApi: false, includeUspApi: true } }, false, false ],
+        [ 'ccpa', { ccpa: {} }, false, true ],
+        [ 'ccpa, includeGppApi', { ccpa: { includeGppApi: {} } }, true, true ],
+        [ 'globalcmp', { globalcmp: {} }, false, false ],
+        [ 'gdpr alone', {}, false, false ],
+    ];
+    for ( const [ label, config, wantsGpp, wantsUsp ] of cases ) {
+        it('puts up what their chunk puts up: ' + label, async ( ) => {
+            const w = (await booted({
+                config,
+                before: w_ => { gppStub(w_); uspStub(w_); },
+            })).window;
+            assert.equal(w.__gpp.consentRR === true, wantsGpp, '__gpp');
+            assert.equal(w.__uspapi.consentRR === true, wantsUsp, '__uspapi');
+        });
+    }
+
+    it('puts up __gpp with no stub, and __uspapi only over one', async ( ) => {
+        let said;
+        const w = (await booted({
+            config: { usnat: { includeUspApi: true } },
+            before: w_ => { said = lines(w_); },
+        })).window;
+        assert.equal(w.__gpp.consentRR, true);
+        assert.equal(w.__uspapi, undefined);
+        assert.ok(said[0].includes(' us=gpp '), said[0]);
+    });
+
+    it('answers ping as their CmpApi does once a choice is stored', async ( ) => {
+        const w = (await booted({ config: { usnat: {}, gdpr: undefined } })).window;
+        const [ ping, ok ] = gppCall(w, 'ping');
+        assert.equal(ok, true);
+        assert.equal(ping.cmpId, 6);
+        assert.equal(ping.cmpStatus, 'loaded');
+        assert.equal(ping.cmpDisplayStatus, 'hidden');
+        assert.equal(ping.signalStatus, 'ready');
+        assert.deepEqual(ping.supportedAPIs, [ '7:usnat' ]);
+        assert.deepEqual(ping.sectionList, [ 7 ]);
+        assert.deepEqual(ping.applicableSections, [ 7 ]);
+        assert.equal(ping.gppString, theirString(null, false));
+        const model = new GppModel();
+        model.decode(ping.gppString);
+        assert.deepEqual(ping.parsedSections,
+            JSON.parse(JSON.stringify(model.toObject())));
+        assert.equal(ping.parsedSections.usnat.SaleOptOut, 1);
+        assert.equal(ping.parsedSections.usnat.SharingOptOut, 1);
+        assert.equal(ping.parsedSections.usnat.TargetedAdvertisingOptOut, 1);
+    });
+
+    it('carries the GPC signal in the section', async ( ) => {
+        const w = (await booted({
+            config: { usnat: {} },
+            before: w_ => {
+                Object.defineProperty(w_.navigator, 'globalPrivacyControl', {
+                    value: true, configurable: true,
+                });
+            },
+        })).window;
+        assert.equal(gppCall(w, 'ping')[0].gppString, theirString(null, true));
+        assert.deepEqual(gppCall(w, 'getField', 'usnat.Gpc'), [ true, true ]);
+    });
+
+    // [ the page's includeGppApi, the three fields their chunk ends with ]
+    const mspaCases = [
+        [ {}, null ],
+        [ { MspaCoveredTransaction: 'na' }, [ 2, 0, 0 ] ],
+        [ { MspaCoveredTransaction: 'yes' }, [ 2, 0, 0 ] ],
+        [ { MspaCoveredTransaction: 'yes', MspaOptOutOptionMode: 'yes' }, [ 1, 1, 2 ] ],
+        // Their branches compare 'yes' exactly and their mapping lower-cases,
+        // so 'YES' passes every branch by and is still read as yes.
+        [ { MspaCoveredTransaction: 'YES', MspaServiceProviderMode: 'yes' }, [ 1, 0, 1 ] ],
+        [ { MspaCoveredTransaction: 'yes', MspaServiceProviderMode: 'yes' }, [ 1, 2, 1 ] ],
+        [ { MspaOptOutOptionMode: 'yes' }, [ 2, 1, 0 ] ],
+        [ { MspaCoveredTransaction: 'no', MspaOptOutOptionMode: 'yes' }, [ 2, 0, 0 ] ],
+    ];
+    for ( const [ setting, mspa ] of mspaCases ) {
+        it('sets ccpa-gpp\'s MSPA fields as theirs does: ' + JSON.stringify(setting),
+            async ( ) => {
+                const copy = JSON.parse(JSON.stringify(setting));
+                const w = (await booted({
+                    config: { ccpa: { includeGppApi: setting } },
+                })).window;
+                assert.equal(gppCall(w, 'ping')[0].gppString, theirString(mspa, false));
+                assert.deepEqual(setting, copy,
+                    'the page\'s own config is left as it was');
+            });
+    }
+
+    it('answers each command as their library does', async ( ) => {
+        const w = (await booted({ config: { usnat: {} } })).window;
+        const model = new GppModel();
+        model.decode(theirString(null, false));
+        assert.deepEqual(gppCall(w, 'hasSection', 'usnat'), [ true, true ]);
+        assert.deepEqual(gppCall(w, 'hasSection', 'tcfeuv2'), [ false, true ]);
+        assert.deepEqual(gppCall(w, 'hasSection'), [ null, false ]);
+        assert.deepEqual(gppCall(w, 'getSection', 'usnat'),
+            [ JSON.parse(JSON.stringify(model.getSection('usnat'))), true ]);
+        assert.deepEqual(gppCall(w, 'getSection', 'uspv1'), [ null, false ]);
+        assert.deepEqual(gppCall(w, 'getField', 'usnat.SaleOptOut'), [ 1, true ]);
+        assert.deepEqual(gppCall(w, 'getField', 'usnat.Nothing'), [ null, false ]);
+        assert.deepEqual(gppCall(w, 'getField', 'usnat'), [ null, false ]);
+        assert.deepEqual(gppCall(w, 'getField', 'usnat.SaleOptOut.x'), [ null, false ]);
+        assert.deepEqual(gppCall(w, 'getGPPData'), [ null, false ]);
+        assert.deepEqual(gppCall(w, 'Ping'), [ null, false ], 'case counts');
+        const [ first ] = gppCall(w, 'addEventListener');
+        const [ second ] = gppCall(w, 'addEventListener');
+        assert.equal(first.eventName, 'listenerRegistered');
+        assert.equal(first.listenerId, 1000, 'their library counts from 1000');
+        assert.equal(second.listenerId, first.listenerId + 1);
+        assert.equal(second.pingData.signalStatus, 'ready');
+        const [ removed, ok ] = gppCall(w, 'removeEventListener', first.listenerId);
+        assert.equal(removed.eventName, 'listenerRemoved');
+        assert.equal(removed.data, true);
+        assert.equal(ok, true);
+        assert.equal(gppCall(w, 'removeEventListener', first.listenerId)[0].data, false);
+    });
+
+    for ( const [ label, config, order ] of [
+        [ 'usnat', { usnat: {} }, [ 'sectionChange', 'cmpDisplayStatus' ] ],
+        [ 'ccpa', { ccpa: { includeGppApi: {} } }, [ 'cmpDisplayStatus', 'sectionChange' ] ],
+    ] ) {
+        it('keeps the stub\'s listeners and tells them, as theirs: ' + label,
+            async ( ) => {
+                const heard = [];
+                const w = (await booted({
+                    config,
+                    before: w_ => {
+                        gppStub(w_);
+                        w_.__gpp('addEventListener', e => {
+                            heard.push([ e.eventName, e.data, e.listenerId ]);
+                        });
+                    },
+                })).window;
+                assert.deepEqual(heard.map(e => e[0]), [
+                    'listenerRegistered', 'cmpStatus', ...order, 'signalStatus',
+                ]);
+                assert.deepEqual(heard.map(e => e[2]), [ 1, 1, 1, 1, 1 ]);
+                const data = Object.fromEntries(heard.map(e => [ e[0], e[1] ]));
+                assert.equal(data.cmpStatus, 'loaded');
+                assert.equal(data.sectionChange, 'usnat');
+                assert.equal(data.cmpDisplayStatus, 'hidden');
+                assert.equal(data.signalStatus, 'ready');
+                // Still theirs to remove, under the stub's id.
+                assert.equal(gppCall(w, 'removeEventListener', 1)[0].data, true);
+            });
+    }
+
+    it('answers the calls their stubs queued', async ( ) => {
+        const got = {};
+        await booted({
+            config: { ccpa: { includeGppApi: {} } },
+            before: w_ => {
+                gppStub(w_);
+                uspStub(w_);
+                w_.__gpp('getField', (v, ok) => { got.gpp = [ v, ok ]; }, 'usnat.SaleOptOut');
+                w_.__uspapi('getUSPData', 1, (v, ok) => { got.usp = [ v.uspString, ok ]; });
+                got.queued = [ w_.__gpp().length, w_.__uspapi().length ];
+            },
+        });
+        assert.deepEqual(got.queued, [ 1, 1 ]);
+        assert.deepEqual(got.gpp, [ 1, true ]);
+        assert.deepEqual(got.usp, [ '1YYN', true ]);
+    });
+
+    it('answers __uspapi as their chunks do', async ( ) => {
+        const w = (await booted({
+            config: { ccpa: {} },
+            before: w_ => { uspStub(w_); },
+        })).window;
+        let data;
+        let ok;
+        w.__uspapi('GETUSPDATA', 1, (value, success) => { data = value; ok = success; });
+        assert.equal(ok, true);
+        assert.equal(data.version, 1);
+        assert.equal(data.uspString, '1YYN');
+        assert.equal(data.newUser, false);
+        assert.equal(data.gpcEnabled, false);
+        assert.ok(!Number.isNaN(Date.parse(data.dateCreated)));
+        // The version is the caller's, handed back, as theirs hands it back.
+        w.__uspapi('getUSPData', 2, value => { data = value; });
+        assert.equal(data.version, 2);
+        let unknown = 'not called';
+        w.__uspapi('nothing', 1, ( ) => { unknown = 'called'; });
+        assert.equal(unknown, 'not called');
+        const later = [];
+        w.__uspapi('postRejectAll', 1, (v, s) => { later.push([ 'post', v, s ]); });
+        w.__uspapi('getCustomVendorRejects', 1, (v, s) => { later.push([ 'rejects', v, s ]); });
+        assert.deepEqual(later, [], 'both wait on their service in theirs');
+        await settle(1);
+        assert.deepEqual(later, [ [ 'post', null, true ], [ 'rejects', null, false ] ]);
+    });
+
+    it('hands their onConsentReady the strings their chunks hand it', async ( ) => {
+        const { calls, events } = recorder();
+        const w = (await booted({ config: { events, usnat: {} } })).window;
+        const ready = calls.filter(call => call[0] === 'onConsentReady' && call[1] === 'usnat');
+        assert.equal(ready.length, 1);
+        assert.equal(ready[0][3], gppCall(w, 'ping')[0].gppString);
+        const plain = recorder();
+        await booted({ config: { events: plain.events, usnat: { includeGppApi: false } } });
+        const none = plain.calls.filter(call => call[0] === 'onConsentReady' && call[1] === 'usnat');
+        assert.equal(none[0][3], null, 'their plain usnat chunk\'s string is their service\'s');
+    });
+
+    it('stands down on a second evaluation', async ( ) => {
+        let said;
+        const w = (await booted({
+            config: { usnat: { includeUspApi: true } },
+            before: w_ => { uspStub(w_); said = lines(w_); },
+        })).window;
+        const gpp = w.__gpp;
+        const usp = w.__uspapi;
+        w.eval(reject);
+        await settle(5);
+        assert.equal(w.__gpp, gpp);
+        assert.equal(w.__uspapi, usp);
+        assert.ok(said[0].includes(' us=gpp+usp '), said[0]);
+        assert.equal(said.length, 1);
     });
 });
 

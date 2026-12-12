@@ -4677,6 +4677,49 @@ microtask later, never before the caller's next line. `postRejectAll` answers
 `(null, true)`, no payload, as theirs does once it is stored; until 1.0.5 it
 answered the consents object, which no build of theirs ever has.
 
+**The US APIs** (1.1.0). Their wrapper picks one US chunk per page, from the
+config, and each puts up a different pair:
+
+| config | their chunk | puts up |
+| --- | --- | --- |
+| `usnat` with `includeGppApi: false` | `usnat` | neither |
+| `usnat` with `includeUspApi: true` | `usnat-uspapi` | `__gpp`, `__uspapi` |
+| `usnat`, otherwise | `usnat-gpp` | `__gpp` |
+| `ccpa` with `includeGppApi` set | `ccpa-gpp` | `__gpp`, `__uspapi` |
+| `ccpa`, otherwise | `ccpa` | `__uspapi` |
+| `globalcmp` | `globalcmp` | neither |
+
+This puts up the same, and answers each with a refusal. With `usnat` set
+their loader drops `ccpa` - "ccpa module will be disabled and config ignored" -
+and so does this now; until 1.1.0 both were answered.
+
+`__uspapi` answers `1YYN`, which is not minted by their service, as this list
+said until 1.1.0: their chunks build it in the page, `getUspString(1, status,
+applies, signedLspa)` for ccpa and `"1" + (sellStatus ? "YNN" : "YYN")` for
+usnat. Theirs never puts up a `__uspapi` of its own - it hangs a hook on the
+one the page's stub put up and takes that stub's queue, `__uspapi.a` - so
+neither does this, and where the page has no stub it puts up none.
+`getCustomVendorRejects` answers `(null, false)`, their failure path when
+their service is not there, and `postRejectAll` `(null, true)`.
+
+`__gpp` is the IAB's own library in their chunks, `new CmpApi(6, 1)`: it keeps
+the listeners the stub registered, under their ids, takes the stub's queue,
+and sets `__gpp` whether or not a stub was there. Each of those listeners is
+then told `cmpStatus` loaded and, as for a stored choice, `sectionChange`,
+`cmpDisplayStatus` hidden and `signalStatus` ready, in their chunk's order -
+so a vendor that registered early and waits for ready is not left waiting.
+New listener ids start at 1000, as theirs do. Its section
+is usnat, 7. Their `ccpa-gpp` builds it in the page from a constant -
+`BVQVAAAAAgA` for a refusal - then sets the three MSPA fields from the page's
+own `includeGppApi` and a GPC segment from the browser's signal, and this does
+exactly that; the tests encode the expected string with `@iabgpp/cmpapi` from
+their constant, not with the code under test. Their `usnat` chunks take the
+string from their service instead, so the same refusal of theirs is what they
+get here: sale, sharing and targeted advertising opted out. Its commands
+answer as their library's do, down to `(null, false)` for what it does not
+know. `onConsentReady` is handed `1YYN` for ccpa and the GPP string for a
+usnat chunk with `__gpp`, as theirs is.
+
 **No legitimate interest is kept**, unlike the InMobi resource. That one could
 read a real refusal of theirs off a sampled `euconsent-v2` and keep what it
 kept; Sourcepoint's refusal string is minted by their consent service - the
@@ -4722,10 +4765,13 @@ document arrives - and an `_sp_` with nothing in it is not a deployment.
 
 ### Deliberate gaps
 
-- **`__gpp` and `__uspapi`.** A CCPA, usnat or globalcmp property gets the
-  `_sp_` surface and no US signal: those live in three more chunks, and their
-  refusal payloads are minted by their consent service rather than being
-  derivable from the page.
+- **Their US state sections.** `__gpp` carries the national section only.
+  Their `usnat` chunks take theirs from their consent service, which picks a
+  state section (California, Virginia and the rest) by where the visitor is -
+  nothing the page can know.
+- **A `globalcmp` or plain `usnat` string.** Their chunks for those hand
+  `onConsentReady` a string from their service, and put up no US API to ask;
+  it is `null` here.
 - **`wrapperMessagingWithDetection.js`.** Their adblock-detection wrapper is a
   different file and was not measured, so it keeps whatever handles it today.
 - **`gdprApplies`.** Their cookie says whether the regulation applies to this
