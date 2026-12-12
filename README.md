@@ -4283,9 +4283,20 @@ Where the two differ, each is written as theirs writes it:
 | event | `cookieyes_consent_update` `{accepted, rejected}` | `wcc_consent_update` `{status, categories, currentLaw}`, and `wcc_cookie_consent_update` pushed to `dataLayer` |
 
 **The refusal is their own GDPR reject**: `isNecessary` yes, every other
-category no, action yes. Under CCPA WebToffee's own reject writes the same;
-CookieYes's CCPA banner has no reject, and its opt-out leaves a category that
-sells nothing at yes - here it is no, the stricter of the two.
+category no, action yes. Under CCPA WebToffee's own reject writes the
+categories so too, but `consent` yes unless the opt-out box is ticked (no
+until 1.1.6 said "the same"); nothing of theirs reads that token under CCPA,
+and here it is no, the stricter value. CookieYes's CCPA banner has no reject,
+and its opt-out leaves a category that sells nothing at yes - here it is no,
+the stricter of the two.
+
+**A record kept for another path is not a decision here** (1.1.6), as their
+`isCorrectPath` has it: where consent is not shared, a stored `wt_consent`
+counts only if its `cookie_path` is this site's, or it has none and the site's
+path is `/`. A multisite visitor who refused on the main site has a record at
+`/`; on a subsite at `/blog/` theirs treats that as a first visit and fires
+`wcc_consent_update` and the `wcc_cookie_consent_update` push - until 1.1.6
+this fired neither there.
 
 **Their category cookies are erased**, as their init does on every load for
 each category not at yes: each `cookieID` the site filed under a refused

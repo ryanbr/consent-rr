@@ -51,9 +51,11 @@
 
     THE REFUSAL is their own GDPR reject on every category: isNecessary yes,
     everything else no, action yes. Under CCPA WebToffee's own reject writes
-    exactly that too; CookieYes's CCPA banner has no reject, and its opt-out
-    leaves a category that sells nothing at yes - here it is no, the stricter
-    of the two, and it reads as refused under either law.
+    the categories so too, but consent yes unless the opt-out box is ticked -
+    a token nothing of theirs reads under CCPA, so it is no here, the stricter
+    value. CookieYes's CCPA banner has no reject, and its opt-out leaves a
+    category that sells nothing at yes - here it is no, the stricter of the
+    two, and it reads as refused under either law.
 
     THEIR CATEGORY COOKIES ARE ERASED, as their init does on every load for
     each category not at yes: each cookieID in a refused category, at the
@@ -298,6 +300,17 @@ function consentRRWpLite(product, mode) {
         //   if (!action || preview || renew_date && renew_date > consent_time)
         // where their consent_time is null for a record without one.
         let decidedBefore = typeof stored.action === 'string' && stored.action !== '';
+        // And WebToffee only reads a record kept for this site's own path -
+        // their isCorrectPath: any record where consent is shared, else one
+        // whose cookie_path is theirs, else a pathless one where theirs is /.
+        // A multisite visitor who decided on the main site has a record at /
+        // that a subsite at /blog/ treats as no decision, and fires for.
+        if ( cky === false && decidedBefore && !conf._enableConsentSharing ) {
+            const kept = stored.cookie_path;
+            decidedBefore = typeof kept === 'string' && kept !== ''
+                ? kept === path
+                : path === '/';
+        }
         if ( cky === false && decidedBefore ) {
             const renew = conf._renewConsent;
             const time = Number(stored.consent_time);

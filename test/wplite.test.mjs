@@ -476,11 +476,13 @@ describe('webtoffee-wcc: WebToffee Cookie Consent 3.x', ( ) => {
 
     // Theirs fires these from _wccSetInitialState and a choice only: where no
     // action is stored, or the site renewed consent after the stored time.
-    const storedWcc = (action, time) => w_ => {
+    // As theirs keeps it on this site: cookie_path /blog/, at /blog/.
+    const storedWcc = (action, time, at = '/blog/') => w_ => {
         w_.eval('window.dataLayer = [];');
         w_.document.cookie = 'wt_consent=consentid:abc,consent:no,action:' + action +
+            (at === null ? '' : ',cookie_path:' + at) +
             (time === undefined ? '' : ',consent_time:' + time) +
-            ',necessary:yes,analytics:no,others:no; path=/';
+            ',necessary:yes,analytics:no,others:no; path=' + (at || '/');
     };
     const told = w => ({
         update: w.__events.filter(e => e.type === 'wcc_consent_update').length,
@@ -496,6 +498,32 @@ describe('webtoffee-wcc: WebToffee Cookie Consent 3.x', ( ) => {
             await settle(20);
             assert.deepEqual(told(w), { update: 0, pushed: 0, visible: 1 }, action);
         }
+    });
+
+    // Their isCorrectPath: where consent is not shared, a record counts only
+    // if it was kept for this site's own path, or has none and that path is
+    // /. A multisite visitor who decided on the main site, at /, is on a
+    // first visit as far as a subsite at /blog/ is concerned.
+    it('takes a record kept for another path as no decision, as theirs does', async ( ) => {
+        const main = boot('webtoffee-wcc-reject.js', {
+            config: CFG, before: storedWcc('yes', Date.now() - 1000, '/'),
+        }).window;
+        const pathless = boot('webtoffee-wcc-reject.js', {
+            config: CFG, before: storedWcc('yes', Date.now() - 1000, null),
+        }).window;
+        const shared = boot('webtoffee-wcc-reject.js', {
+            config: config('_wccConfig', WCC, c => { c._enableConsentSharing = '1'; }),
+            before: storedWcc('yes', Date.now() - 1000, '/blog/'),
+        }).window;
+        const root = boot('webtoffee-wcc-reject.js', {
+            config: config('_wccConfig', WCC, c => { c._publicURL = 'https://www.example.com'; }),
+            before: storedWcc('yes', Date.now() - 1000, null),
+        }).window;
+        await settle(20);
+        assert.deepEqual(told(main), { update: 1, pushed: 2, visible: 1 }, 'kept for /');
+        assert.deepEqual(told(pathless), { update: 1, pushed: 2, visible: 1 }, 'none, site at /blog/');
+        assert.deepEqual(told(shared), { update: 0, pushed: 0, visible: 1 }, 'shared: any');
+        assert.deepEqual(told(root), { update: 0, pushed: 0, visible: 1 }, 'none, site at /');
     });
 
     it('tells a visitor whose decision the site renewed, as theirs does', async ( ) => {
