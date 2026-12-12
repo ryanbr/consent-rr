@@ -385,6 +385,19 @@ function consentRRSourcepoint(installTcf, installUs) {
     // share. Argument orders are theirs: the callback comes first in
     // getCustomVendorConsents and postCustomConsent, because their wrapper
     // passes it on as n.c(callback_second) - see module 203.
+    const answer = (fn, value, ok) => {
+        try {
+            if ( typeof fn === 'function' ) { fn(value, ok); }
+        } catch ( ex ) {
+        }
+    };
+    // Theirs answers the three that go to their service off a fetch, so
+    // never before the caller's next line; the one read from memory it
+    // answers at once. A microtask is the least that keeps that order.
+    const answerLater = (fn, value, ok) => {
+        Promise.resolve().then(( ) => { answer(fn, value, ok); });
+    };
+
     const gdprApi = tcString => {
         // Their getCustomVendorConsentFromMemory shape, answered off a
         // refusal: nothing consented, no grants. newUser is false because a
@@ -401,18 +414,6 @@ function consentRRSourcepoint(installTcf, installUs) {
             newUser: false,
             consentedAll: false,
         });
-        const answer = (fn, value, ok) => {
-            try {
-                if ( typeof fn === 'function' ) { fn(value, ok); }
-            } catch ( ex ) {
-            }
-        };
-        // Theirs answers the three that go to their service off a fetch, so
-        // never before the caller's next line; the one read from memory it
-        // answers at once. A microtask is the least that keeps that order.
-        const answerLater = (fn, value, ok) => {
-            Promise.resolve().then(( ) => { answer(fn, value, ok); });
-        };
         return {
             deleteConsentCookies: ( ) => {
                 for ( const key of [ 'consentUUID', 'euconsent-v2' ] ) {
@@ -449,6 +450,36 @@ function consentRRSourcepoint(installTcf, installUs) {
                 answerLater(fn, null, false);
             },
         };
+    };
+
+    // What their US chunks hang on _sp_.ccpa, _sp_.usnat and _sp_.globalcmp
+    // once the campaign is answered. usnat and globalcmp share one module:
+    // getUserConsents reads their stored userConsents at once - "{categories:
+    // []}" where there is none - and postRejectAll calls back (null, true)
+    // once its POST is back. Here the consents are a refusal, nothing in
+    // either list, so a page that looks a vendor up in vendors finds nothing
+    // granted rather than throwing on a list that is not there. ccpa's chunk
+    // has the loaders only. Theirs open their privacy manager, an iframe
+    // served by what was replaced; these resolve and open nothing, as the
+    // gdpr ones do.
+    const US_APIS = [ 'ccpa', 'globalcmp', 'usnat' ];
+    const usApi = name => {
+        const api = {
+            loadPrivacyManager: ( ) => Promise.resolve(),
+            loadPrivacyManagerModal: ( ) => Promise.resolve(),
+        };
+        if ( name === 'ccpa' ) {
+            api.loadPrivacyManagerOtt = ( ) => Promise.resolve();
+            api.loadNativeOtt = ( ) => Promise.resolve();
+            return api;
+        }
+        api.getUserConsents = fn => {
+            answer(fn, { categories: [], vendors: [] }, true);
+        };
+        api.postRejectAll = fn => {
+            answerLater(fn, null, true);
+        };
+        return api;
     };
 
     /**************************************************************************/
@@ -534,6 +565,9 @@ function consentRRSourcepoint(installTcf, installUs) {
             preferences: {},
             usnat: {},
         };
+        for ( const name of US_APIS ) {
+            if ( present.includes(name) ) { surface[name] = usApi(name); }
+        }
         surface.destroyMessaging = surface.destroyMessages;
         // Any truthy isSPA, as both their wrappers branch on it:
         // "window._sp_.config.isSPA ? executeMessaging = ... : ...".
@@ -657,6 +691,9 @@ function consentRRSourcepoint(installTcf, installUs) {
             try {
                 sp.version = SCRIPT_VERSION;
                 sp.gdpr = isSet('gdpr') ? gdprApi(tcString) : {};
+                for ( const name of US_APIS ) {
+                    if ( present.includes(name) ) { sp[name] = usApi(name); }
+                }
             } catch ( ex ) {
             }
             if ( us === null && typeof installUs === 'function' ) {

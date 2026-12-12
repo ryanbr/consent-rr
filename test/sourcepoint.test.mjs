@@ -937,6 +937,42 @@ describe('sourcepoint-reject, how it is installed', ( ) => {
         assert.deepEqual(calls.filter(call => call[0] === 'onConsentReady')
             .map(call => call[1]), [ 'gdpr', 'usnat' ]);
     });
+
+    // Their usnat and globalcmp chunks share one module for these; ccpa's
+    // has the loaders only. ibaset.com reads vendors off getUserConsents in
+    // its onConsentReady, and opens the manager from its footer.
+    it('answers their US campaign APIs with the refusal', async ( ) => {
+        const w = (await booted({ config: { globalcmp: {} } })).window;
+        const api = w._sp_.globalcmp;
+        let got;
+        api.getUserConsents((value, ok) => { got = { value, ok }; });
+        assert.equal(got.ok, true, 'at once, as theirs reads memory');
+        assert.deepEqual(JSON.parse(JSON.stringify(got.value)),
+            { categories: [], vendors: [] });
+        assert.equal(got.value.vendors.find(v => v._id === 'x'), undefined);
+        let posted;
+        api.postRejectAll((value, ok) => { posted = { value, ok }; });
+        assert.equal(posted, undefined, 'after the caller, as theirs posts');
+        await settle(1);
+        assert.deepEqual(posted, { value: null, ok: true });
+        for ( const key of [ 'loadPrivacyManager', 'loadPrivacyManagerModal' ] ) {
+            assert.ok(api[key](1349353) instanceof w.Promise, key);
+        }
+        assert.deepEqual(Object.keys(w._sp_.usnat), []);
+        assert.deepEqual(Object.keys(w._sp_.ccpa), []);
+    });
+
+    it('puts up only the APIs of the campaigns that run', async ( ) => {
+        let w = (await booted({ config: { usnat: {}, ccpa: {} } })).window;
+        assert.equal(typeof w._sp_.usnat.getUserConsents, 'function');
+        assert.deepEqual(Object.keys(w._sp_.ccpa), [], 'dropped for usnat');
+        w = (await booted({ config: { ccpa: {} } })).window;
+        assert.deepEqual(Object.keys(w._sp_.ccpa).sort(), [
+            'loadNativeOtt', 'loadPrivacyManager', 'loadPrivacyManagerModal',
+            'loadPrivacyManagerOtt',
+        ]);
+        assert.deepEqual(Object.keys(w._sp_.globalcmp), []);
+    });
 });
 
 /******************************************************************************/
@@ -1068,6 +1104,14 @@ describe('Sourcepoint, their legacy wrapper', ( ) => {
         const ready = calls.find(call => call[0] === 'onConsentReady');
         assert.equal(ready[1], 'gdpr');
         assert.ok(calls.some(call => call[0] === 'onSPReady'));
+    });
+
+    it('puts up the campaign APIs of campaigns that arrive late', async ( ) => {
+        const dom = boot({ config: legacyConfig() });
+        const w = dom.window;
+        w._sp_.config.globalcmp = {};
+        await settle(5);
+        assert.equal(typeof w._sp_.globalcmp.getUserConsents, 'function');
     });
 
     it('puts up the US layer for US campaigns that arrive late', async ( ) => {

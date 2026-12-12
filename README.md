@@ -4695,6 +4695,19 @@ This puts up the same, and answers each with a refusal. With `usnat` set
 their loader drops `ccpa` - "ccpa module will be disabled and config ignored" -
 and so does this now; until 1.1.0 both were answered.
 
+Each chunk also fills its campaign's object on `_sp_` (1.1.5; until then they
+were left empty, so a page calling one threw). `_sp_.usnat` and
+`_sp_.globalcmp` get `getUserConsents`, answered at once with a refusal -
+`{categories: [], vendors: []}`, so a page looking a vendor up in `vendors`
+finds nothing granted - and `postRejectAll`, answered `(null, true)` a
+microtask later, as theirs does once its POST is back. `_sp_.ccpa` gets the
+loaders only, as theirs does. The privacy-manager loaders,
+`loadPrivacyManager` and `loadPrivacyManagerModal` (and the two `Ott` ones on
+`ccpa`), resolve and open nothing. Only campaigns the page runs get them:
+`_sp_.ccpa` stays empty where `usnat` drops it. ibaset.com's `globalcmp`
+property reads `getUserConsents` to decide on HubSpot and opens the manager
+from its footer.
+
 `__uspapi` answers `1YYN`, which is not minted by their service, as this list
 said until 1.1.0: their chunks build it in the page, `getUspString(1, status,
 applies, signedLspa)` for ccpa and `"1" + (sellStatus ? "YNN" : "YYN")` for
