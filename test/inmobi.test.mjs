@@ -14,6 +14,7 @@ import {
     cookies, cookiesInJar, filtersText, loadResources, runDom, versions,
 } from './helpers.mjs';
 import { freesListener } from './helpers.mjs';
+import { assertDisclosure } from './helpers.mjs';
 
 const URL = 'https://www.fantacalcio.it/serie-a/';
 
@@ -78,6 +79,8 @@ const boot = (options = {}) => {
 const tcData = w => {
     let data;
     w.__tcfapi('getTCData', 2, value => { data = value; });
+    // TCF 2.3, on whatever branch the test is on.
+    assertDisclosure(data);
     return data;
 };
 

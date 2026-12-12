@@ -13,6 +13,7 @@ import vm from 'node:vm';
 import { JSDOM, VirtualConsole, requestInterceptor } from 'jsdom';
 import { filtersText, loadResources, runDom, versions } from './helpers.mjs';
 import { freesListener } from './helpers.mjs';
+import { assertDisclosure } from './helpers.mjs';
 
 const URL = 'https://www.example.fr/';
 
@@ -58,6 +59,8 @@ const lines = w => {
 const tcData = w => {
     let data;
     w.__tcfapi('getTCData', 2, d => { data = d; });
+    // TCF 2.3, on whatever branch the test is on.
+    assertDisclosure(data);
     return data;
 };
 

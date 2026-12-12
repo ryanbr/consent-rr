@@ -14,6 +14,7 @@ import {
     cookies, cookiesInJar, filtersText, loadResources, runDom, settle, versions,
 } from './helpers.mjs';
 import { freesListener } from './helpers.mjs';
+import { assertDisclosure } from './helpers.mjs';
 
 const URL = 'https://www.realtruck.com/';
 
@@ -812,6 +813,7 @@ describe('ketch-reject, their TCF stub', ( ) => {
         });
         assert.equal(w.got.length, 1);
         assert.equal(w.got[0].cmpId, 340);
+        assert.equal(assertDisclosure(w.got[0]), 0);
         assert.equal(Object.values(w.got[0].purpose.consents).includes(true), false);
         const tc = cached(w, '_ketch_tcf_tcdata_v1_');
         assert.notEqual(tc.tcString, 'accepted');

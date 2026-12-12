@@ -191,6 +191,18 @@ function consentRRUsercentricsTcf(language, previous) {
         return toString();
     };
 
+    // Segment type 1, the vendors disclosed to the visitor, which TCF 2.3
+    // makes mandatory: a string without one can be read as invalid. Empty,
+    // as this grants no vendor anything - and a vendor not disclosed has no
+    // basis at all, legitimate interest included.
+    const encodeDisclosedSegment = ( ) => {
+        const { push, toString } = bitWriter();
+        push(1, 3);                     // segment type
+        push(0, 16);                    // max vendor id: none disclosed
+        push(0, 1);                     // bit field, of width zero
+        return toString();
+    };
+
     // Segment type 3, which a real string carries alongside the core: the same
     // answer again, for the publisher's own purposes.
     const encodePublisherSegment = ( ) => {
@@ -202,7 +214,9 @@ function consentRRUsercentricsTcf(language, previous) {
         return toString();
     };
 
-    const tcString = encodeCoreString() + '.' + encodePublisherSegment();
+    // In the order the IAB's own encoder writes them: core, disclosed
+    // vendors, publisher.
+    const tcString = encodeCoreString() + '.' + encodeDisclosedSegment() + '.' + encodePublisherSegment();
 
     const flags = count => {
         const out = {};
@@ -276,6 +290,8 @@ function consentRRUsercentricsTcf(language, previous) {
         vendor: {
             consents: {},
             legitimateInterests: {},
+            // TCF 2.3's, read off the disclosed-vendors segment.
+            disclosedVendors: {},
         },
         specialFeatureOptins: flags(12),
         publisher: {

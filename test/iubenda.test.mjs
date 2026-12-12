@@ -20,6 +20,7 @@ import {
     versions, watchObservers,
 } from './helpers.mjs';
 import { freesListener } from './helpers.mjs';
+import { assertDisclosure } from './helpers.mjs';
 
 const URL_PAGE = 'https://example.it/pagina';
 const LOADER = 'https://cdn.iubenda.com/cs/iubenda_cs.js';
@@ -500,6 +501,7 @@ describe('iubenda, the IAB layer', ( ) => {
         assert.equal(seen.ping.gvlVersion, 188);
         w.__tcfapi('getTCData', 2, data => { seen.data = data; });
         assert.equal(seen.data.addtlConsent, '2~~dv');
+        assert.equal(assertDisclosure(seen.data), 0, 'nothing granted, nothing disclosed');
         assert.equal(seen.data.eventStatus, 'tcloaded');
         let listenerId;
         w.__tcfapi('addEventListener', 2, data => { listenerId = data.listenerId; });
@@ -762,6 +764,7 @@ describe('iubenda-accept', ( ) => {
         let data;
         w.__tcfapi('getTCData', 2, value => { data = value; });
         assert.equal(data.addtlConsent, undefined);
+        assert.ok(assertDisclosure(data) >= 1679, 'every vendor granted is disclosed');
     });
 
     it('frees what their blocker parked, as their accept does', async ( ) => {
@@ -1064,7 +1067,7 @@ describe('iubenda, the console line and the lists', ( ) => {
     });
 
     it('is pinned at the version the package names', ( ) => {
-        assert.equal(versions.iubenda, '1.0.8');
+        assert.equal(versions.iubenda, '1.0.9');
     });
 
     it('names their loader and both of their cores', ( ) => {

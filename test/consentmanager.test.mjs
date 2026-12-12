@@ -23,6 +23,7 @@ import {
     cookies, filtersText, loadResources, runDom, settle, versions,
 } from './helpers.mjs';
 import { freesListener } from './helpers.mjs';
+import { assertDisclosure } from './helpers.mjs';
 
 const URL = 'https://www.fasthosts.co.uk/article';
 const BOOT = 'https://cdn.consentmanager.net/delivery/js/semiautomatic.min.js';
@@ -95,6 +96,8 @@ const ask = (w, command, parameter) => {
 const tcData = w => {
     let data = null;
     w.__tcfapi('getTCData', 2, value => { data = value; });
+    // TCF 2.3, on whatever branch the test is on.
+    assertDisclosure(data);
     return data;
 };
 const lines = w => {

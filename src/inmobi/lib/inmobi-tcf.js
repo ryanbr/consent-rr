@@ -125,6 +125,10 @@ function consentRRInMobiTcf(coreConfig, priorTcString, grantAll) {
     };
     const keepLegitimateInterest =
         config.legitimateInterestOptIn !== false && gpcSignal() === false;
+    // Every vendor the string grants anything - consent, or legitimate
+    // interest - has to be disclosed for that to count; an acceptance under
+    // Global Privacy Control grants consent with legitimate interest gone.
+    const discloseVendors = grantAll === true || keepLegitimateInterest;
 
     const purposesLi = keepLegitimateInterest
         ? idsFrom(
@@ -255,6 +259,23 @@ function consentRRInMobiTcf(coreConfig, priorTcString, grantAll) {
         return toString();
     };
 
+    // Segment type 1, the vendors disclosed to the visitor, which TCF 2.3
+    // makes mandatory: a string without one can be read as invalid, and a
+    // vendor not disclosed has no basis at all, legitimate interest
+    // included. So it discloses exactly the range the core grants anything
+    // to, and nothing where the core grants no vendor anything.
+    const encodeDisclosedSegment = ( ) => {
+        const { push, pushVendorRange, toString } = bitWriter();
+        push(1, 3);                     // segment type
+        if ( discloseVendors ) {
+            pushVendorRange();
+        } else {
+            push(0, 16);
+            push(0, 1);
+        }
+        return toString();
+    };
+
     // Segment type 3, which a real string carries alongside the core: the same
     // answer again, for the publisher's own purposes.
     const encodePublisherSegment = ( ) => {
@@ -266,7 +287,9 @@ function consentRRInMobiTcf(coreConfig, priorTcString, grantAll) {
         return toString();
     };
 
-    const tcString = encodeCoreString() + '.' + encodePublisherSegment();
+    // In the order the IAB's own encoder writes them: core, disclosed
+    // vendors, publisher.
+    const tcString = encodeCoreString() + '.' + encodeDisclosedSegment() + '.' + encodePublisherSegment();
 
     const flags = (ids, count) => {
         const out = {};
@@ -334,6 +357,8 @@ function consentRRInMobiTcf(coreConfig, priorTcString, grantAll) {
             vendor: {
                 consents: vendorConsentFlags,
                 legitimateInterests: vendorLegitimateInterests,
+                // TCF 2.3's, read off the disclosed-vendors segment.
+                disclosedVendors: discloseVendors ? range(VENDOR_MAX) : {},
             },
             specialFeatureOptins: specialFeatureFlags,
             publisher: {
@@ -395,11 +420,12 @@ function consentRRInMobiTcf(coreConfig, priorTcString, grantAll) {
         NumCustomPurposes: 0,
         PublisherCustomConsents: [],
         PublisherCustomLegitimateInterests: [],
-        // The two optional vendor segments are not written, and the reference
-        // implementation reports them empty when a string leaves them out.
-        // Disclosing the list would mean inventing 1015 vendor ids.
+        // The disclosed-vendors segment discloses the range anything is
+        // granted to - not their 1015 named ids, which cannot be derived.
+        // The allowed-vendors one is not written, and the reference
+        // implementation reports it empty when a string leaves it out.
         VendorsDisclosedSegmentType: 1,
-        VendorsDisclosed: [],
+        VendorsDisclosed: discloseVendors ? idList(VENDOR_MAX) : [],
         VendorsAllowedSegmentType: 2,
         VendorsAllowed: [],
     };

@@ -17,6 +17,7 @@ import {
     run, runDom, settle, versions, withVendorListVersion,
 } from './helpers.mjs';
 import { freesListener } from './helpers.mjs';
+import { assertDisclosure } from './helpers.mjs';
 
 let accept;
 let reject;
@@ -776,6 +777,8 @@ describe('tcf', ( ) => {
     const getTCData = win => {
         let data;
         win.__tcfapi('getTCData', 2, d => { data = d; });
+        // TCF 2.3, on whatever branch the test is on.
+        assertDisclosure(data);
         return data;
     };
 
@@ -893,9 +896,10 @@ describe('tcf', ( ) => {
         assert.equal(decoded.vendorLegitimateInterests.has(1650), true);
         assert.equal(decoded.vendorLegitimateInterests.has(2001), false);
         assert.deepEqual(decoded.publisherRestrictions.getRestrictions(), []);
-        // The publisher segment a real string carries beside the core, saying
-        // the same thing again for the publisher's own purposes.
-        assert.equal(getTCData(win).tcString.split('.').length, 2);
+        // The disclosed-vendors segment TCF 2.3 requires, then the publisher
+        // segment a real string carries beside the core, saying the same
+        // thing again for the publisher's own purposes.
+        assert.deepEqual(getTCData(win).tcString.split('.').map(part => part[0]).slice(1), [ 'I', 'Y' ]);
         assert.deepEqual(on(decoded.publisherConsents), []);
         assert.deepEqual(on(decoded.publisherLegitimateInterests), []);
     });

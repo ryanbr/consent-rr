@@ -11,6 +11,7 @@ import { before, describe, it } from 'node:test';
 import { TCString } from '@iabtcf/core';
 import { cookies, filtersText, loadResources, runDom, versions } from './helpers.mjs';
 import { freesListener } from './helpers.mjs';
+import { assertDisclosure } from './helpers.mjs';
 
 const URL = 'https://www.example.it/';
 
@@ -56,6 +57,8 @@ const lines = w => {
 const tcData = w => {
     let data;
     w.__tcfapi('getTCData', 2, d => { data = d; });
+    // TCF 2.3, on whatever branch the test is on.
+    assertDisclosure(data);
     return data;
 };
 

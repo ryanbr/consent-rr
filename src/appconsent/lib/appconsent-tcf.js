@@ -208,6 +208,23 @@ function consentRRAppConsentTcf(grantAll, previousString, language) {
         return toString();
     };
 
+    // Segment type 1, the vendors disclosed to the visitor, which TCF 2.3
+    // makes mandatory: a string without one can be read as invalid, and a
+    // vendor not disclosed has no basis at all, legitimate interest
+    // included. So it discloses exactly the range the core grants anything
+    // to, and nothing where the core grants no vendor anything.
+    const encodeDisclosedSegment = ( ) => {
+        const { push, pushVendorRange, toString } = bitWriter();
+        push(1, 3);                     // segment type
+        if ( granted ) {
+            pushVendorRange();
+        } else {
+            push(0, 16);
+            push(0, 1);
+        }
+        return toString();
+    };
+
     const encodePublisherSegment = ( ) => {
         const { push, pushFlags, toString } = bitWriter();
         push(3, 3);
@@ -217,7 +234,9 @@ function consentRRAppConsentTcf(grantAll, previousString, language) {
         return toString();
     };
 
-    const tcString = encodeCoreString() + '.' + encodePublisherSegment();
+    // In the order the IAB's own encoder writes them: core, disclosed
+    // vendors, publisher.
+    const tcString = encodeCoreString() + '.' + encodeDisclosedSegment() + '.' + encodePublisherSegment();
 
     const flags = (list, count) => {
         const out = {};
@@ -254,6 +273,8 @@ function consentRRAppConsentTcf(grantAll, previousString, language) {
         vendor: {
             consents: everyVendor(),
             legitimateInterests: everyVendor(),
+            // TCF 2.3's, read off the disclosed-vendors segment.
+            disclosedVendors: everyVendor(),
         },
         specialFeatureOptins: flags(specialFeatureIds, 12),
         publisher: {

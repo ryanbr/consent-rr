@@ -13,6 +13,7 @@ import { TCString } from '@iabtcf/core';
 import {
     cookies, cookiesInJar, filtersText, loadResources, runDom, settle, versions,
 } from './helpers.mjs';
+import { assertDisclosure } from './helpers.mjs';
 
 const URL = 'https://www.example.co.uk/about';
 const PAGE = '<html lang="en"><head></head><body>' +
@@ -539,6 +540,7 @@ describe('civic-reject', ( ) => {
         let data;
         w.__tcfapi('getTCData', 2, value => { data = value; });
         const decoded = TCString.decode(data.tcString);
+        assert.equal(assertDisclosure(data), 0);
         const anyOn = model => {
             let found = false;
             model.forEach(value => { if ( value ) { found = true; } });

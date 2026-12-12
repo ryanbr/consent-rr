@@ -12,6 +12,7 @@ import { GppModel } from '@iabgpp/cmpapi';
 import { TCString } from '@iabtcf/core';
 import { filtersText, loadResources, runDom, settle, versions } from './helpers.mjs';
 import { freesListener } from './helpers.mjs';
+import { assertDisclosure } from './helpers.mjs';
 import { JSDOM, VirtualConsole, requestInterceptor } from 'jsdom';
 
 const URL = 'https://example.de/';
@@ -906,6 +907,8 @@ describe('usercentrics-reject, the IAB layer', ( ) => {
     const tcData = w => {
         let data;
         w.__tcfapi('getTCData', 2, d => { data = d; });
+        // TCF 2.3, on whatever branch the test is on.
+        assertDisclosure(data);
         return data;
     };
 
@@ -938,6 +941,7 @@ describe('usercentrics-reject, the IAB layer', ( ) => {
         assert.deepEqual(plain(data.vendor.consents), {});
         // Decoded by the IAB's own library, not by this test's reading of it.
         const decoded = TCString.decode(data.tcString);
+        assert.equal(assertDisclosure(data), 0);
         assert.equal(decoded.cmpId, 5);          // their own fallback
         assert.equal(decoded.cmpVersion, 3);
         assert.equal(decoded.policyVersion, 5);  // hard-coded in their model

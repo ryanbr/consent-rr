@@ -164,6 +164,18 @@ function consentRRPubTechTcf(language, previousString) {
         return toString();
     };
 
+    // Segment type 1, the vendors disclosed to the visitor, which TCF 2.3
+    // makes mandatory: a string without one can be read as invalid. Empty,
+    // as this grants no vendor anything - and a vendor not disclosed has no
+    // basis at all, legitimate interest included.
+    const encodeDisclosedSegment = ( ) => {
+        const { push, toString } = bitWriter();
+        push(1, 3);                     // segment type
+        push(0, 16);                    // max vendor id: none disclosed
+        push(0, 1);                     // bit field, of width zero
+        return toString();
+    };
+
     const encodePublisherSegment = ( ) => {
         const { push, pushFlags, toString } = bitWriter();
         push(3, 3);                     // segment type
@@ -173,7 +185,9 @@ function consentRRPubTechTcf(language, previousString) {
         return toString();
     };
 
-    const tcString = encodeCoreString() + '.' + encodePublisherSegment();
+    // In the order the IAB's own encoder writes them: core, disclosed
+    // vendors, publisher.
+    const tcString = encodeCoreString() + '.' + encodeDisclosedSegment() + '.' + encodePublisherSegment();
 
     const flags = count => {
         const out = {};
@@ -195,7 +209,7 @@ function consentRRPubTechTcf(language, previousString) {
         purposeOneTreatment: false,
         outOfBand: { allowedVendors: {}, disclosedVendors: {} },
         purpose: { consents: flags(11), legitimateInterests: flags(11) },
-        vendor: { consents: {}, legitimateInterests: {} },
+        vendor: { consents: {}, legitimateInterests: {}, disclosedVendors: {} },
         specialFeatureOptins: flags(12),
         publisher: {
             consents: flags(24),

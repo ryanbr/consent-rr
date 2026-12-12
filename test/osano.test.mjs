@@ -14,6 +14,7 @@ import {
     cookies, cookiesInJar, filtersText, loadResources, runDom, settle, versions,
 } from './helpers.mjs';
 import { freesListener } from './helpers.mjs';
+import { assertDisclosure } from './helpers.mjs';
 
 const URL = 'https://www.lucid.co/pricing';
 const PAGE = '<html lang="en"><head></head><body><p id="content">x</p></body></html>';
@@ -59,6 +60,8 @@ const stored = (w, name = KEY) => w.localStorage.getItem(name);
 const tcData = w => {
     let data;
     w.__tcfapi('getTCData', 2, value => { data = value; });
+    // TCF 2.3, on whatever branch the test is on.
+    assertDisclosure(data);
     return data;
 };
 
@@ -119,6 +122,10 @@ describe('osano-reject', ( ) => {
         assert.equal(usp.uspString, '1-Y-');
         // The signal is an objection to legitimate interest, which a plain
         // refusal is not - their own IAB default keeps it either way.
+        // Their TCData names the disclosed set vendorsDisclosed, beside
+        // consents and legitimateInterests, not the IAB's disclosedVendors.
+        assert.deepEqual(Object.keys(tcData(w).vendor).sort(),
+            [ 'consents', 'legitimateInterests', 'vendorsDisclosed' ]);
         const decoded = TCString.decode(tcData(w).tcString);
         assert.deepEqual(idsOn(decoded.purposeLegitimateInterests), []);
         // And it reaches the GPP section too, where the opt-out is the third

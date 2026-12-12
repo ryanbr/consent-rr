@@ -582,9 +582,10 @@ reproduced.
   a refusal keeps legitimate interest for vendors but not for purposes, the
   majority shape; and no publisher restrictions are written.
   `vendorListVersion` is `178`, which every sample carried. Consent
-  language is read off the page's `lang`. The string carries the publisher
-  segment beside the core, as a real one does, and vendor ids run to 2000 - a
-  real string reached 1650.
+  language is read off the page's `lang`. The string carries the
+  disclosed-vendors segment TCF 2.3 requires and the publisher segment beside
+  the core, as a real one does, and vendor ids run to 2000 - a real string
+  reached 1650.
 - Google's Additional Consent string is written as `2~~dv`, in the
   `OTAdditionalConsentString` cookie and as `addtlConsent` in the TCF answer:
   version, then an empty consented list, then an empty disclosed one. A real
@@ -658,6 +659,39 @@ reproduced.
 - Accept mode revives advertising tags too, which is what accepting means. uBO
   still blocks the requests they make.
 
+## TCF 2.3: the disclosed-vendors segment
+
+Every resource that answers `__tcfapi` writes a TC string with the
+disclosed-vendors segment (segment type 1) straight after the core and before
+the publisher segment - the order of the IAB's own encoder. TCF 2.3 makes the
+segment mandatory, and under it a vendor counts as granted - consent or
+legitimate interest - only if it is disclosed, so a string without one can be
+read as invalid. `getTCData` carries the set too, as
+`vendor.disclosedVendors` (`vendor.vendorsDisclosed` for Osano, as theirs
+names it).
+
+What is disclosed is exactly what the string grants anything to:
+
+- **A refusal that grants no vendor anything** discloses none - CookieYes,
+  consentmanager, Funding Choices, Ketch, PubTech, Usercentrics, Civic, Osano,
+  Sourcepoint, and the reject side of AppConsent, Didomi and iubenda.
+- **Where a vendor is granted something** the same range is disclosed: the
+  accept resources, and the OneTrust and InMobi refusals, which keep vendor
+  legitimate interest as a real refusal does. Under Global Privacy Control
+  that legitimate interest goes, and so does the disclosure - except where an
+  acceptance still grants consent, which InMobi's can.
+
+Checked against each vendor's own code where it is on hand. AppConsent,
+CookieYes, Didomi, Ketch and Usercentrics ship the IAB's `@iabtcf/core`, whose
+`SegmentSequence` writes the segment for every service-specific string, empty
+or not (Didomi's own choice of segments falls back to that for a refusal).
+OneTrust sets `vendorsDisclosed` from the vendors it lists; a real InMobi
+refusal discloses 1015; consentmanager writes it when its `tcfversion` is past
+3; Osano's newer bundles write core and disclosed vendors. iubenda's bundle
+can write it but only sets it from a string it read, and nothing of PubTech,
+Funding Choices or Civic was on hand - for those the requirement alone is the
+basis, and an empty segment beside a refusal changes what no vendor may do.
+
 ## Cookie Information
 
 ```
@@ -727,8 +761,8 @@ Its refusal was measured against a real one on the same tenant, and differs in
 three places, all documented in the source: a real refusal keeps legitimate
 interest for 212 *named* vendors where this keeps it as one range (which 212 is a
 fact about the vendor list, not about the page); it carries five publisher
-restrictions and a disclosed-vendors segment listing 1015 vendors, neither of
-which can be derived. Global Privacy Control withdraws legitimate interest
+restrictions, which cannot be derived; and its disclosed-vendors segment lists
+1015 named vendors where this discloses the same range it grants anything to. Global Privacy Control withdraws legitimate interest
 altogether, as it does for OneTrust. `addtl_consent` is deliberately not written:
 with nothing consented to, `cmp2.js` deletes that cookie rather than writing one.
 `__uspapi` answers `1---`, no notice and no opt-out applicable, because where in
@@ -783,7 +817,10 @@ all**, which is where this differs from the OneTrust and InMobi resources, both
 of which grant vendors a range. Their command set is `setGdprApplies`, `ping`,
 `getTCData`, `addEventListener` and `removeEventListener` - no `getInAppTCData`,
 no `getVendorList` - and that is the set answered. The string carries the core
-segment alone, as their field sequence does, with timestamps at UTC midnight.
+segment and an empty disclosed-vendors one, as their newer builds' field
+sequences do (older ones write the core alone), with timestamps at UTC
+midnight; their TCData names that set `vendor.vendorsDisclosed`, and so does
+this.
 
 `__gpp` reports the two sections it can build, `tcfeuv2` (2) and `uspv1` (6),
 under the `DBACNYA` header; their Canadian section is left out rather than

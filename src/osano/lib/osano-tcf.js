@@ -135,7 +135,19 @@ function consentRROsanoTcf(gpc, language) {
         return toString();
     };
 
-    const tcString = encodeCoreString();
+    // Segment type 1, the vendors disclosed to the visitor, which TCF 2.3
+    // makes mandatory: a string without one can be read as invalid. Empty,
+    // as this grants no vendor anything - and a vendor not disclosed has no
+    // basis at all, legitimate interest included.
+    const encodeDisclosedSegment = ( ) => {
+        const { push, toString } = bitWriter();
+        push(1, 3);                     // segment type
+        push(0, 16);                    // max vendor id: none disclosed
+        push(0, 1);                     // bit field, of width zero
+        return toString();
+    };
+
+    const tcString = encodeCoreString() + '.' + encodeDisclosedSegment();
 
     const flags = (ids, count) => {
         const out = {};
@@ -182,6 +194,8 @@ function consentRROsanoTcf(gpc, language) {
             vendor: {
                 consents: {},
                 legitimateInterests: {},
+                // Theirs names it so, beside consents and legitimateInterests.
+                vendorsDisclosed: {},
             },
             specialFeatureOptins: flags([], 2),
             publisher: {

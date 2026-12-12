@@ -23,6 +23,7 @@ import {
     versions,
 } from './helpers.mjs';
 import { freesListener } from './helpers.mjs';
+import { assertDisclosure } from './helpers.mjs';
 
 const URL = 'https://www.fontsquirrel.com/article';
 const ID = '4719bab573bc9d124efec572';
@@ -94,6 +95,8 @@ const lines = w => {
 const tcData = w => {
     let data = null;
     w.__tcfapi('getTCData', 2, value => { data = value; });
+    // TCF 2.3, on whatever branch the test is on.
+    assertDisclosure(data);
     return data;
 };
 

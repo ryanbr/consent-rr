@@ -19,6 +19,7 @@ import { before, describe, it } from 'node:test';
 import {
     cookies, filtersText, loadResources, runDom, settle, versions,
 } from './helpers.mjs';
+import { assertDisclosure } from './helpers.mjs';
 
 const URL = 'https://mashable.com/article/x';
 const DEFAULT_SRC = 'https://cdn.ziffstatic.com/jst/zdconsent.js';
@@ -252,9 +253,13 @@ describe('zdconsent-reject', ( ) => {
     it('reports the same consent string as the TCF layer under it', ( ) => {
         const w = boot(reject);
         let fromApi = null;
-        w.__tcfapi('getTCData', 2, data => { fromApi = data.tcString; });
+        let data = null;
+        w.__tcfapi('getTCData', 2, value => { data = value; fromApi = value.tcString; });
         assert.equal(typeof fromApi, 'string');
         assert.equal(w.zdconsent.getConsentString(), fromApi);
+        // TCF 2.3: OneTrust's layer, so vendor legitimate interest is kept
+        // and the same range disclosed.
+        assert.equal(assertDisclosure(data), 2000);
     });
 
     it('announces both layers, once each', ( ) => {

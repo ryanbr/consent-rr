@@ -17,6 +17,7 @@ import {
     cookies, filtersText, loadResources, runDom, settle, versions,
 } from './helpers.mjs';
 import { freesListener } from './helpers.mjs';
+import { assertDisclosure } from './helpers.mjs';
 
 const URL = 'https://www.20minutos.es/noticia/';
 const LOADER = 'https://sdk.privacy-center.org/' +
@@ -643,6 +644,7 @@ describe('didomi, the TCF API where the page put up their stub', ( ) => {
         let data;
         w.__tcfapi('getTCData', 2, d => { data = d; });
         assert.equal(Object.keys(data.vendor.legitimateInterests).length, 0);
+        assert.equal(assertDisclosure(data), 0, 'nothing granted, nothing disclosed');
     });
 
     it('grants in the string under the accept resource', ( ) => {
@@ -655,13 +657,15 @@ describe('didomi, the TCF API where the page put up their stub', ( ) => {
         let data;
         w.__tcfapi('getTCData', 2, d => { data = d; });
         assert.equal(data.vendor.consents[755], true);
+        assert.equal(assertDisclosure(data), 2000, 'every vendor granted is disclosed');
         assert.equal(data.purpose.consents[1], true);
     });
 
     it('stores the string where theirs does, and reports it', ( ) => {
         const w = withStub(reject);
         const tc = w.didomiState.didomiIABConsent;
-        assert.match(tc, /^C[\w-]+\.[\w-]+$/);
+        // Core, disclosed vendors, publisher: the IAB encoder's order.
+        assert.match(tc, /^C[\w-]+\.I[\w-]+\.Y[\w-]+$/);
         assert.equal(cookies(w).get('euconsent-v2'), tc);
         assert.equal(w.localStorage.getItem('euconsent-v2'), tc);
         assert.equal(w.Didomi.getUserStatus().consent_string, tc);

@@ -22,6 +22,7 @@ import {
     cookies, filtersText, loadResources, runDom, settle, versions,
 } from './helpers.mjs';
 import { freesListener } from './helpers.mjs';
+import { assertDisclosure } from './helpers.mjs';
 
 const URL = 'https://news.example.co.uk/article';
 const SRC = 'https://fundingchoicesmessages.google.com/i/pub-1234567890123456?ers=1';
@@ -494,6 +495,7 @@ describe('fundingchoices-reject, the IAB layer', ( ) => {
     it('builds a string the IAB s own library reads back', ( ) => {
         const [ data ] = ask(boot(), 'getTCData');
         const decoded = TCString.decode(data.tcString);
+        assert.equal(assertDisclosure(data), 0);
         assert.equal(decoded.cmpVersion, 1);
         assert.equal(decoded.vendorListVersion, 179);
         assert.equal(decoded.policyVersion, 5);

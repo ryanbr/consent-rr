@@ -16,6 +16,8 @@ import * as path from 'node:path';
 import * as v8 from 'node:v8';
 import * as vm from 'node:vm';
 import { JSDOM, VirtualConsole } from 'jsdom';
+import { strict as assert } from 'node:assert';
+import { TCString } from '@iabtcf/core';
 
 const root = path.join(import.meta.dirname, '..');
 
@@ -202,4 +204,37 @@ export const freesListener = async register => {
         gc();
     }
     return ref.deref() === undefined;
+};
+
+// TCF 2.3: a TC string carries the disclosed-vendors segment, segment type 1,
+// straight after the core and before the publisher's, and a vendor counts as
+// granted - consent or legitimate interest - only if it is disclosed. The
+// payload's own disclosed set says the same as the segment; Osano names that
+// key vendorsDisclosed, as theirs does. Returns how many were disclosed. A
+// payload with no string - not ours, or not loaded - is left alone.
+export const assertDisclosure = data => {
+    if ( data === null || typeof data !== 'object' ) { return -1; }
+    if ( typeof data.tcString !== 'string' || data.tcString === '' ) { return -1; }
+    const B64 = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_';
+    const types = data.tcString.split('.').slice(1)
+        .map(part => B64.indexOf(part[0]) >> 3);
+    assert.deepEqual(types.slice(0, 1), [ 1 ],
+        'disclosed vendors straight after the core: ' + data.tcString);
+    assert.ok([ 1, 2 ].includes(types.length) && (types.length === 1 || types[1] === 3),
+        'then the publisher segment, if any: ' + data.tcString);
+    const decoded = TCString.decode(data.tcString);
+    const missing = [];
+    for ( const set of [ decoded.vendorConsents, decoded.vendorLegitimateInterests ] ) {
+        set.forEach((on, id) => {
+            if ( on && decoded.vendorsDisclosed.has(id) === false ) { missing.push(id); }
+        });
+    }
+    assert.equal(missing.length, 0, 'granted but not disclosed: ' + missing.slice(0, 5));
+    const vendor = data.vendor || {};
+    const answered = vendor.disclosedVendors || vendor.vendorsDisclosed;
+    assert.equal(typeof answered, 'object', 'the payload carries its disclosed set');
+    const on = Object.keys(answered).filter(id => answered[id] === true).map(Number);
+    assert.equal(on.length, decoded.vendorsDisclosed.size, 'payload and segment agree');
+    for ( const id of on ) { assert.ok(decoded.vendorsDisclosed.has(id), 'disclosed ' + id); }
+    return decoded.vendorsDisclosed.size;
 };
