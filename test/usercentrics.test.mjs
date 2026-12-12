@@ -663,6 +663,20 @@ describe('usercentrics-reject', ( ) => {
             w.__tcfapi = function() { return []; };
         } }).window.UC_UI.getSettingsCore();
         assert.equal(tcf.isTcfEnabled, true);
+        // Their core class's lists, which v2 code walks, and one object.
+        assert.ok(Array.isArray(v2.dataExchangeSettings));
+        assert.ok(Array.isArray(v2.supportedRegions));
+        assert.ok(Array.isArray(v2.showFirstLayerOnVersionChange));
+        const page = asLoader({ head: TAG_V2 }).window;
+        assert.equal(page.UC_UI.getSettingsCore(), page.UC_UI.getSettingsCore());
+    });
+
+    // A scriptlet runs before the loader tag is parsed; a v3 page is told
+    // undefined once its tag is there, as their v3 compat layer answers.
+    it('tells a v3 page undefined once its loader tag arrives', ( ) => {
+        const w = asScriptlet({ head: '' }).window;
+        w.document.head.insertAdjacentHTML('beforeend', TAG);
+        assert.equal(w.UC_UI.getSettingsCore(), undefined);
     });
 
     it('answers UC_UI, which is what a site and their blocker call', ( ) => {

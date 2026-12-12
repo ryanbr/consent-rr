@@ -1737,8 +1737,9 @@ mapSettings(t, n) {                        // index.module.js, v2
 }
 ```
 
-**`UC_UI.getSettingsCore()` answers v2's settings core** (1.9.12): `id`,
-`version`, `language`, `isTcfEnabled`, `isCcpaEnabled`. Theirs answers
+**`UC_UI.getSettingsCore()` answers v2's settings core** (1.9.12): their core
+class field for field (1.9.13) - its lists empty, so v2 code that walks one does
+not throw - and one object, as theirs is. Theirs answers
 `settingsV2.core` on v2, and only their v3 compatibility layer answers
 `undefined` - so only a page plainly on v3 is told `undefined` here, checked
 when asked, since a scriptlet at document_start cannot see the loader yet.

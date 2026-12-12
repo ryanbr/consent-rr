@@ -789,6 +789,7 @@ function consentRRUsercentrics(grant) {
     // the game's load. Only their v3 compat layer answers undefined, so only
     // a page plainly on v3 is told that - checked when asked, since a
     // scriptlet at document_start cannot see the loader yet.
+    let core = null;
     const settingsCore = ( ) => {
         try {
             if ( srcs().some(src => src.includes('.cmp.usercentrics.eu/ui/')) ) {
@@ -796,22 +797,38 @@ function consentRRUsercentrics(grant) {
             }
         } catch(ex) {
         }
+        if ( core !== null ) { return core; }
         let tcfOn = false;
         try {
             tcfOn = tcf !== null;
         } catch(ex) {
         }
-        return {
+        // Their core class, field for field, so v2 code that walks one of
+        // its lists does not throw on it either. One object, as theirs is.
+        core = {
+            acceptAllImplicitlyOutsideEU: false,
+            supportedRegions: [],
+            consentAnalytics: false,
+            consentAPIv2: false,
+            consentXDevice: false,
+            consentSharingIFrameIsActive: false,
+            dataExchangeSettings: [],
+            googleConsentMode: false,
             id: settingsId,
-            version: '',
-            language: {
-                selected: record.ui.language,
-                available: [ record.ui.language ],
-            },
-            isTcfEnabled: tcfOn,
             isCcpaEnabled: false,
             isEmbeddingsEnabled: true,
+            isTagLoggerActive: false,
+            isTcfEnabled: tcfOn,
+            language: {
+                available: [ record.ui.language ],
+                selected: record.ui.language,
+            },
+            reshowBanner: -1,
+            renewConsentsTimestamp: null,
+            showFirstLayerOnVersionChange: [],
+            version: '',
         };
+        return core;
     };
 
     // Their UC_UI compat layer, which is what a site's own code calls and what
