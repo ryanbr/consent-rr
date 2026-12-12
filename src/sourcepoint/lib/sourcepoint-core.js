@@ -535,6 +535,9 @@ function consentRRSourcepoint(installTcf, installUs) {
             usnat: {},
         };
         surface.destroyMessaging = surface.destroyMessages;
+        // Any truthy isSPA, as both their wrappers branch on it:
+        // "window._sp_.config.isSPA ? executeMessaging = ... : ...".
+        const spa = Boolean(config.isSPA);
         // Unified hangs its version on _sp_ as it loads. The legacy wrapper
         // sets it at the start of its message pass, which with isSPA waits
         // for the page to call executeMessaging - and contentpass, which
@@ -542,7 +545,7 @@ function consentRRSourcepoint(installTcf, installUs) {
         // already running" and never makes the call. So for legacy it is set
         // where theirs sets it: at once without isSPA, at the pass with it.
         if ( legacy ) {
-            if ( config.isSPA === true ) {
+            if ( spa ) {
                 delete surface.version;
             } else {
                 surface.version = LEGACY_VERSION;
@@ -778,7 +781,7 @@ function consentRRSourcepoint(installTcf, installUs) {
         // at once, that listener came too late for every event. So the pass
         // waits for the document to be parsed, which every inline script
         // after the tag has run by, or for the next task where it already is.
-        if ( config.isSPA === true ) {
+        if ( spa ) {
             sp.executeMessaging = messaging;
             report();
             return;

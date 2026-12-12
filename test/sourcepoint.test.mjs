@@ -1028,6 +1028,22 @@ describe('Sourcepoint, their legacy wrapper', ( ) => {
         assert.equal(dom.window._sp_.version, '2.19.0');
     });
 
+    // Theirs branches on "config.isSPA ? ...", so any truthy value counts.
+    it('takes any truthy isSPA as theirs does', async ( ) => {
+        for ( const isSPA of [ 1, 'true' ] ) {
+            const { calls, events } = recorder();
+            const w = (await booted({ config: legacyConfig({ events, isSPA }) })).window;
+            assert.deepEqual(calls, [], String(isSPA));
+            assert.equal(w._sp_.version, undefined, String(isSPA));
+            w._sp_.executeMessaging();
+            assert.equal(w._sp_.version, '2.19.0');
+            assert.equal(calls.length, 3, String(isSPA));
+        }
+        const { calls, events } = recorder();
+        await booted({ config: { events, gdpr: {}, isSPA: 1 } });
+        assert.deepEqual(calls, []);
+    });
+
     it('carries the unified version from the start with isSPA', async ( ) => {
         const dom = boot({ config: { isSPA: true } });
         assert.equal(dom.window._sp_.version, '4.42.0');

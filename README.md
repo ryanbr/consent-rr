@@ -4763,7 +4763,8 @@ contentpass, which drives Sourcepoint this way (inside-digital.de), reads a
 version that is already there as "Sourcepoint already running" and never
 makes the call, so the page's `onConsentReady` would never fire. Ours
 therefore sets the legacy version at the same point theirs does: at install
-without `isSPA`, at the pass with it (1.1.3). The custom-vendor answer also
+without `isSPA`, at the pass with it (1.1.3). Any truthy `isSPA` counts,
+as theirs branches on `config.isSPA ? ...` (1.1.4). The custom-vendor answer also
 carries `consentedAll: false`, which both their builds include and
 contentpass reads.
 
@@ -4819,8 +4820,13 @@ document arrives - and an `_sp_` with nothing in it is not a deployment.
 - **A `globalcmp` or plain `usnat` string.** Their chunks for those hand
   `onConsentReady` a string from their service, and put up no US API to ask;
   it is `null` here.
-- **`wrapperMessagingWithDetection.js`.** Their adblock-detection wrapper is a
-  different file and was not measured, so it keeps whatever handles it today.
+- **`wrapperMessagingWithDetection.js`.** Not served: at both the root and
+  `/unified/` it answers 403, as their CDN does for any file it does not have
+  (checked December 2026), so there is nothing to stand in for.
+- **Their standalone `ccpa.js`** (2.6.10, still served at
+  `cdn.privacy-mgmt.com/ccpa.js` and `ccpa.sp-prod.net/ccpa.js`). It predates
+  the wrappers: configured through `window._sp_ccpa`, it answers `__uspapi`
+  from its own cookies. No page is known to load it, so it is not matched.
 - **`gdprApplies`.** Their cookie says whether the regulation applies to this
   visitor, which is not an answer a visitor gave. Neither written nor cleared.
 - **Their Google consent mode.** `_sp_.updateGoogleConsentMode` takes a
