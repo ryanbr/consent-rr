@@ -134,12 +134,29 @@ const script = body => ( ) => new Response(body, {
     headers: { 'Content-Type': 'application/javascript' },
 });
 
+// Rules that ship in filters/ but are kept off the page by choice. Each
+// one has to still be in its list, or the entry goes.
+const OFF_PAGE = new Set([
+    // The hashed-build regex: kept in the list, taken off the page.
+    'tarteaucitron\t/\\/tarteaucitron\\.[0-9a-f]{6,}\\.(min\\.)?js/$script,redirect=tarteaucitron-reject.js',
+]);
+
 describe('testpage, its cases', ( ) => {
     it('has a row for every consent-rr redirect in filters/', async ( ) => {
         const wanted = await listRules();
         const have = new Set(cases.map(c => c.family + '\t' + c.rule));
-        const missing = wanted.filter(r => have.has(r.family + '\t' + r.rule) === false);
+        const missing = wanted.filter(r =>
+            have.has(r.family + '\t' + r.rule) === false &&
+            OFF_PAGE.has(r.family + '\t' + r.rule) === false);
         assert.deepEqual(missing, [], 'rules with no row on the test page');
+    });
+
+    it('keeps off the page only rules still in their list', async ( ) => {
+        const wanted = new Set((await listRules()).map(r => r.family + '\t' + r.rule));
+        const stale = [ ...OFF_PAGE ].filter(key => wanted.has(key) === false);
+        assert.deepEqual(stale, []);
+        const shown = cases.filter(c => OFF_PAGE.has(c.family + '\t' + c.rule));
+        assert.deepEqual(shown.map(c => c.rule), [], 'kept off the page, but on it');
     });
 
     it('names only rules that are in their list', async ( ) => {

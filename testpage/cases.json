@@ -244,12 +244,6 @@
       "url": "https://cdn.jsdelivr.net/npm/tarteaucitronjs@1.19.0/tarteaucitron.min.js"
     },
     {
-      "family": "tarteaucitron",
-      "rule": "/\\/tarteaucitron\\.[0-9a-f]{6,}\\.(min\\.)?js/$script,redirect=tarteaucitron-reject.js",
-      "url": "assets/tarteaucitron.3f2a1b9c.min.js",
-      "local": true
-    },
-    {
       "family": "termly",
       "rule": "||app.termly.io/resource-blocker/$script,redirect=termly-reject.js",
       "url": "https://app.termly.io/resource-blocker/9598d17a-6c78-437c-83a3-52d50ae899fd?autoBlock=off"
