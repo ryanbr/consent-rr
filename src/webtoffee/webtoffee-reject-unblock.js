@@ -19,9 +19,11 @@
 
     The copy carries only the attributes their own insertScript allows
     through, takes its type from data-cli-script-type and its src from
-    data-cli-src, and chains on load so their order holds. An iframe or an
-    image of theirs goes back to its own src in place, as their
-    renderSrcElement does it.
+    data-cli-src, and its id from data-cli-id. Released at ready, one after
+    another in document order, each waiting for the one before to load, as
+    their seq() does. An iframe or an image of theirs goes back to its own
+    src in place, as their renderSrcElement does it. The page hears an
+    acceptance - their event and its accept callback.
 
     Freeing a tag claims no consent, and uBlock Origin still blocks whatever
     it then asks for.

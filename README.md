@@ -4208,6 +4208,33 @@ A released script is typed `text/javascript`, as theirs is:
 `src`, which is where theirs looks, or from `data-cli-src` where that is all the
 tag carries. Read off their 2.6.6 file.
 
+**When and in what order** (1.1.8), as their `renderScripts` and `seq()` do it,
+from their jQuery ready handler:
+
+- Nothing is released while the page is still being parsed. Until 1.1.8 a
+  parked script could run before a later, unparked library it needs - jQuery
+  moved to the footer - which theirs, releasing at ready, never does.
+- Scripts go one after another in document order, each waiting for the one
+  before it to load or fail - so `initMap` runs after the Maps library above
+  it. One queue for the life of the page: a tag that arrives later joins it
+  behind the rest, and one that never loads holds those behind it, as in
+  theirs. Until 1.1.8 a later pass went past a slow script, and anything over
+  about 90ms let the script below it run first. Iframes and images do not
+  wait, as theirs do not.
+- A tag's `data-cli-id` becomes the copy's id, ahead of an id of its own, as
+  their `insertScript` sets it - a loader that finds its own tag by id, as
+  HubSpot's `hs-script-loader` does, finds it.
+- Where the site sets `Cli_Data.triggerDomRefresh`, `DOMContentLoaded` goes
+  out again at the end of that first sequence, their `scriptsDone`, for the
+  scripts they parked that start on it.
+
+**`reject-unblock` tells the page an acceptance** (1.1.8): `cli_consent_update`
+says `status: "accept"`, as their `ConsentAction` does for one, beside the
+categories it already listed as all accepted; and the page's
+`CookieLawInfo_Accept_Callback`, which their init calls on every load for a
+visitor who accepted, is called. The stored records still say no.
+`webtoffee-reject` does neither.
+
 ### CCPA, and Global Privacy Control
 
 Where the site has CCPA on (`Cli_Data.ccpaEnabled`), the refusal carries their

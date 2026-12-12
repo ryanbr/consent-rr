@@ -107,6 +107,23 @@ const decode = w => {
     return JSON.parse(w.atob(raw));
 };
 
+// jsdom here fetches nothing, so a released copy never loads or fails; a
+// browser always says one or the other, and their sequence - and this one -
+// goes on to the next script only then. This says it, for every copy out.
+const loadReleased = async w => {
+    for ( let round = 0; round < 10; round++ ) {
+        const copies = Array.from(w.document.querySelectorAll(
+            'script[type="text/javascript"][src]'));
+        const fresh = copies.filter(el => el.__loaded !== true);
+        if ( fresh.length === 0 ) { return; }
+        for ( const el of fresh ) {
+            el.__loaded = true;
+            el.dispatchEvent(new w.Event('load'));
+        }
+        await settle(5);
+    }
+};
+
 const lines = w => {
     const out = [];
     w.console.info = line => { out.push(String(line)); };
@@ -535,6 +552,7 @@ describe('webtoffee-reject-unblock', ( ) => {
     it('frees a tag the parser delivers after it ran', async ( ) => {
         const w = win(unblock);
         await settle(60);
+        await loadReleased(w);
         const late = w.document.createElement('script');
         late.id = 'late';
         late.setAttribute('data-cli-class', 'cli-blocker-script');
@@ -565,7 +583,7 @@ describe('webtoffee, the console line and the lists', ( ) => {
     });
 
     it('is pinned at the version the package names', ( ) => {
-        assert.equal(versions.webtoffee, '1.1.7');
+        assert.equal(versions.webtoffee, '1.1.8');
     });
 
     // One rule by path: the file name is the same under both plugin slugs,
@@ -643,6 +661,7 @@ describe('webtoffee, their blocker after a refusal', ( ) => {
             ' data-cli-src="https://n.example/f"></iframe>'
         ) });
         await settle(80);
+        await loadReleased(w);
         const doc = w.document;
         const live = Array.from(
             doc.querySelectorAll('script[type="text/javascript"]'),
@@ -1052,5 +1071,97 @@ describe('webtoffee, as the page arrives', ( ) => {
         assert.equal(w.CLI.settings.notify_div_id, '#cookie-law-info-bar');
         w.CLI.set({ settings: { showagain_tab: false } });
         assert.deepEqual(Object.assign({}, w.CLI.settings), { showagain_tab: false });
+    });
+});
+
+/******************************************************************************/
+
+// What their ready handler and seq() do, with scripts served for real and
+// slowly - the resource inline in <head>, the page below it.
+describe('webtoffee-reject-unblock, as their release runs', ( ) => {
+    const served = async ({ data = CLI_DATA, head = '', body = '', which = unblock, wait = 500 } = {}) => {
+        const { JSDOM, VirtualConsole, requestInterceptor } = await import('jsdom');
+        const html = '<!doctype html><html lang="en"><head>' + head +
+            '<script>window.Cli_Data = ' + JSON.stringify(data) + ';</script>' +
+            '<script>' + which + '</script></head><body>' + body + '</body></html>';
+        const dom = new JSDOM(html, {
+            url: URL_PAGE, runScripts: 'dangerously', resources: {
+                interceptors: [ requestInterceptor(async request => {
+                    const name = new URL(request.url).pathname.slice(1);
+                    await new Promise(resolve => setTimeout(resolve, 150));
+                    if ( name === 'missing.js' ) { return new Response('', { status: 404 }); }
+                    return new Response(
+                        'window.order.push("' + name + '"); window["lib_" + "' +
+                        name.replace(/\W/g, '_') + '"] = 1;',
+                        { headers: { 'Content-Type': 'application/javascript' } });
+                }) ],
+            },
+            virtualConsole: new VirtualConsole(),
+            beforeParse: w => { w.order = []; },
+        });
+        await settle(wait);
+        return dom.window;
+    };
+    const parkedTag = (attrs, text = '') => '<script type="text/plain" data-cli-class="cli-blocker-script"' +
+        ' data-cli-script-type="analytics" data-cli-block="true" ' + attrs + '>' + text + '</script>';
+
+    // Their seq(): the inline one after a library waits for it to load.
+    it('runs a parked script only after the one above it has loaded', async ( ) => {
+        const w = await served({
+            body: parkedTag('src="https://s.example/a.js"') +
+                parkedTag('', 'window.order.push("B sees " + typeof window.lib_a_js);'),
+        });
+        assert.deepEqual(Array.from(w.order), [ 'a.js', 'B sees number' ]);
+    });
+
+    // Their seq() goes on from a script that failed, as from one that loaded.
+    it('goes on past a parked script that fails to load', async ( ) => {
+        const w = await served({
+            body: parkedTag('src="https://s.example/missing.js"') +
+                parkedTag('', 'window.order.push("after");'),
+        });
+        assert.deepEqual(Array.from(w.order), [ 'after' ]);
+    });
+
+    // Their release is at ready, after every script of the page's own.
+    it('waits for the page to be parsed before it runs one', async ( ) => {
+        const w = await served({
+            body: parkedTag('', 'window.order.push("parked sees " + typeof window.lib_footer_js);') +
+                '<script src="https://s.example/footer.js"></script>',
+        });
+        assert.deepEqual(Array.from(w.order), [ 'footer.js', 'parked sees number' ]);
+    });
+
+    // Their scriptsDone, where the site set triggerDomRefresh.
+    it('says DOMContentLoaded again after the release, where the site asks', async ( ) => {
+        const page = '<script>window.ready = 0; document.addEventListener("DOMContentLoaded",' +
+            ' function() { window.ready += 1; });</script>' + parkedTag('src="https://s.example/a.js"');
+        const asked = await served({ data: Object.assign({}, CLI_DATA, { triggerDomRefresh: '1' }), body: page });
+        const not = await served({ body: page });
+        assert.equal(asked.ready, 2);
+        assert.equal(not.ready, 1);
+    });
+
+    // Their insertScript: the copy takes the tag's data-cli-id as its id.
+    it('gives the copy the id their markup names', async ( ) => {
+        const w = await served({
+            body: parkedTag('id="cli-1" data-cli-id="hs-script-loader" src="https://s.example/hs.js"'),
+        });
+        const copy = w.document.querySelector('script[src="https://s.example/hs.js"]');
+        assert.equal(copy.id, 'hs-script-loader');
+    });
+
+    // Their cookieLawInfoRunCallBacks and ConsentAction, for an acceptance -
+    // which is what reject-unblock tells the page; a refusal does neither.
+    it('tells the page an acceptance, and calls its accept callback', async ( ) => {
+        const page = '<script>window.called = 0; window.statuses = [];' +
+            'window.CookieLawInfo_Accept_Callback = function() { window.called += 1; };' +
+            'document.addEventListener("cli_consent_update", function(e) { statuses.push(e.detail.status); });</script>';
+        const open = await served({ body: page, wait: 200 });
+        const refused = await served({ body: page, which: reject, wait: 200 });
+        assert.equal(open.called, 1);
+        assert.deepEqual(Array.from(open.statuses), [ 'accept' ]);
+        assert.equal(refused.called, 0);
+        assert.deepEqual(Array.from(refused.statuses), [ 'reject' ]);
     });
 });

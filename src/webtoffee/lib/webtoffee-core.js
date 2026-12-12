@@ -576,6 +576,19 @@ function consentRRWebToffeeInstall(mode) {
     // Filled in below; the deferred passes start before it exists.
     let api = null;
 
+    // Their cookieLawInfoRunCallBacks, from their init on every load: the
+    // page's CookieLawInfo_Accept_Callback where the visitor accepted. Under
+    // reject-unblock the page is told everything is on, and this is the hook
+    // of theirs it runs that on; a refusal never calls it.
+    const acceptCallback = ( ) => {
+        if ( unblockAll === false ) { return; }
+        try {
+            const callback = w.CookieLawInfo_Accept_Callback;
+            if ( typeof callback === 'function' ) { callback(); }
+        } catch ( ex ) {
+        }
+    };
+
     let told = 0;
     const afterConsent = status => {
         const accepted = [];
@@ -697,10 +710,105 @@ function consentRRWebToffeeInstall(mode) {
         return type !== null && strictlyEnabled().indexOf(type) !== -1;
     };
 
-    // Chains still waiting on a script to load before they go on to the tags
-    // after it.
-    let waiting = 0;
+    // Their renderSrcElement: an iframe or an image goes back to its own src
+    // in place, at once - theirs never queues them behind a script.
+    const releaseElement = node => {
+        const src = node.getAttribute('data-cli-src');
+        if ( src !== null ) { node.setAttribute('src', src); }
+        for ( const name of ALLOWED ) { node.removeAttribute(name); }
+        freed += 1;
+    };
+
+    // Their insertScript: a fresh script carrying the tag's own attributes -
+    // its data-cli-id as its id, ahead of an id of its own - typed
+    // text/javascript, put where the tag was. Answers the copy where it has
+    // a src to wait on, null where it ran inline or could not go in.
+    const releaseScript = node => {
+        const parent = node.parentNode;
+        if ( parent === null ) { return null; }
+        // Theirs runs a parked script from its own src, and only an iframe
+        // or an image from data-cli-src; either is taken here.
+        const own = node.getAttribute('src');
+        const src = own !== null && own !== '' ? own : node.getAttribute('data-cli-src');
+        const copy = doc.createElement('script');
+        const cliId = node.getAttribute('data-cli-id');
+        if ( cliId !== null && cliId !== '' ) { copy.id = cliId; }
+        for ( const attribute of Array.from(node.attributes) ) {
+            const name = attribute.name;
+            if ( name === 'type' || name === 'src' ) { continue; }
+            if ( name === 'id' && copy.id !== '' ) { continue; }
+            if ( name.startsWith('data-cli-') ) { continue; }
+            copy.setAttribute(name, attribute.value);
+        }
+        // data-cli-script-type is their category - "analytics",
+        // "necessary" - not a MIME type: theirs checks it against
+        // CLI.allowedCategories and then sets the copy's type to
+        // text/javascript. A copy typed "analytics" never runs.
+        copy.type = 'text/javascript';
+        if ( node.async ) { copy.async = node.async; }
+        if ( node.defer ) { copy.defer = node.defer; }
+        const chained = src !== null && src !== '';
+        if ( chained ) { copy.src = src; } else { copy.textContent = node.textContent; }
+        parent.insertBefore(copy, node);
+        parent.removeChild(node);
+        freed += 1;
+        return chained ? copy : null;
+    };
+
+    // Their renderScripts and seq(): every parked script in document order,
+    // each one waiting for the one before it to load or fail, so a library
+    // runs before the inline script that uses it. One queue for the life of
+    // the page: a tag a later pass finds joins it behind the rest, and none
+    // goes ahead of a script still loading - which, never loading, holds the
+    // ones behind it as theirs does. Iframes and images do not wait.
+    const queue = [];
+    const queued = new WeakSet();
+    let holding = null;
+    // Their scriptsDone, at the end of the sequence their ready handler
+    // started, wherever it found a parked script at all: with
+    // Cli_Data.triggerDomRefresh set, a DOMContentLoaded again, for the
+    // scripts they parked that start on it.
+    let refreshDue = false;
+    const settled = ( ) => {
+        if ( refreshDue === false ) { return; }
+        refreshDue = false;
+        if ( Boolean(field('triggerDomRefresh', false)) !== true ) { return; }
+        try {
+            const event = doc.createEvent('Event');
+            event.initEvent('DOMContentLoaded', true, true);
+            doc.dispatchEvent(event);
+        } catch ( ex ) {
+        }
+    };
+    const pump = ( ) => {
+        while ( holding === null && queue.length !== 0 ) {
+            const node = queue.shift();
+            queued.delete(node);
+            if ( seen.has(node) || mayRelease(node) === false ) { continue; }
+            seen.add(node);
+            let copy = null;
+            try {
+                copy = releaseScript(node);
+            } catch ( ex ) {
+            }
+            if ( copy === null ) { continue; }
+            holding = copy;
+            copy.onload = copy.onerror = ( ) => {
+                if ( holding !== copy ) { return; }
+                holding = null;
+                pump();
+            };
+        }
+        if ( holding === null ) { settled(); }
+    };
+
+    // Their own release runs from their jQuery ready handler, after every
+    // script of the page's own has run - not while the parser is still on
+    // the way to a library a parked script needs. The pass at
+    // DOMContentLoaded is over the whole page.
+    let readyDone = false;
     const release = added => {
+        if ( doc.readyState === 'loading' ) { return 0; }
         let nodes = [];
         try {
             nodes = consentRRDeferredFind(doc, added,
@@ -709,83 +817,36 @@ function consentRRWebToffeeInstall(mode) {
         } catch ( ex ) {
             return 0;
         }
-        let freedHere = 0;
-        const run = index => {
-            if ( index >= nodes.length ) { return; }
-            const node = nodes[index];
-            if ( seen.has(node) ) { run(index + 1); return; }
-            if ( mayRelease(node) === false ) { run(index + 1); return; }
-            seen.add(node);
-            let chained = false;
-            try {
-                const tag = String(node.tagName || '').toUpperCase();
-                const src = node.getAttribute('data-cli-src');
-                if ( tag !== 'SCRIPT' ) {
-                    // Their renderSrcElement: an iframe or an image goes back
-                    // to its own src in place.
-                    if ( src !== null ) { node.setAttribute('src', src); }
-                    for ( const name of ALLOWED ) {
-                        node.removeAttribute(name);
-                    }
-                    freed += 1;
-                    freedHere += 1;
-                    run(index + 1);
-                    return;
+        const before = freed;
+        let scripts = 0;
+        for ( const node of nodes ) {
+            if ( seen.has(node) ) { continue; }
+            if ( String(node.tagName || '').toUpperCase() !== 'SCRIPT' ) {
+                if ( mayRelease(node) === false ) { continue; }
+                seen.add(node);
+                try {
+                    releaseElement(node);
+                } catch ( ex ) {
                 }
-                // Theirs runs a parked script from its own src, and only an
-                // iframe or an image from data-cli-src; either is taken here.
-                const own = node.getAttribute('src');
-                const scriptSrc = own !== null && own !== '' ? own : src;
-                const copy = doc.createElement('script');
-                for ( const attribute of Array.from(node.attributes) ) {
-                    const name = attribute.name;
-                    if ( name === 'type' || name === 'src' ) { continue; }
-                    if ( ALLOWED.indexOf(name) !== -1 ) { continue; }
-                    if ( name.startsWith('data-cli-') ) { continue; }
-                    copy.setAttribute(name, attribute.value);
-                }
-                // data-cli-script-type is their category - "analytics",
-                // "necessary" - not a MIME type: theirs checks it against
-                // CLI.allowedCategories and then sets the copy's type to
-                // text/javascript. A copy typed "analytics" never runs.
-                copy.type = 'text/javascript';
-                if ( node.async ) { copy.async = node.async; }
-                if ( node.defer ) { copy.defer = node.defer; }
-                if ( scriptSrc !== null && scriptSrc !== '' ) {
-                    copy.src = scriptSrc;
-                    chained = true;
-                } else {
-                    copy.textContent = node.textContent;
-                }
-                if ( chained ) {
-                    copy.onload = copy.onerror = ( ) => {
-                        waiting -= 1;
-                        run(index + 1);
-                    };
-                }
-                const parent = node.parentNode;
-                if ( parent === null ) { chained = false; } else {
-                    parent.insertBefore(copy, node);
-                    parent.removeChild(node);
-                    freed += 1;
-                    freedHere += 1;
-                    if ( chained ) { waiting += 1; }
-                }
-            } catch ( ex ) {
-                chained = false;
+                continue;
             }
-            if ( chained === false ) { run(index + 1); }
-        };
-        run(0);
-        return freedHere;
+            scripts += 1;
+            if ( queued.has(node) ) { continue; }
+            queued.add(node);
+            queue.push(node);
+        }
+        if ( readyDone === false ) {
+            readyDone = true;
+            refreshDue = scripts !== 0;
+            acceptCallback();
+        }
+        pump();
+        return freed - before;
     };
 
-    // A pass after load looks only at what was added, though two kinds of
-    // tag already on the page still want looking at. One release() turned
-    // down is not remembered, and their list of categories that are always on
-    // can change under it. And the tags after a script still loading wait on
-    // that script; a pass over the page is what has always gone on to them
-    // without waiting, so while a chain waits, every pass is one.
+    // A pass after load looks only at what was added - except where their
+    // list of categories that are always on changed under a tag already on
+    // the page that it turned down.
     let enabledBefore;
     const pass = added => {
         catchUp(added);
@@ -798,7 +859,7 @@ function consentRRWebToffeeInstall(mode) {
         }
         const changed = enabledBefore !== undefined && enabled !== enabledBefore;
         enabledBefore = enabled;
-        return release(changed || waiting > 0 ? undefined : added);
+        return release(changed ? undefined : added);
     };
 
     // Their markup and their parked tags are below this script, so the pass
@@ -819,7 +880,9 @@ function consentRRWebToffeeInstall(mode) {
     const tells = decidedBefore === false ? 1 : 0;
     if ( tells !== 0 ) {
         const tell = ( ) => {
-            setTimeout(( ) => { afterConsent('reject'); }, 0);
+            // Their ConsentAction says which choice it was, and reject-unblock
+            // tells the page every category is on - an acceptance's word.
+            setTimeout(( ) => { afterConsent(unblockAll ? 'accept' : 'reject'); }, 0);
         };
         if ( doc.readyState === 'loading' ) {
             doc.addEventListener('DOMContentLoaded', tell, { once: true });
