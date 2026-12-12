@@ -21,6 +21,7 @@
 
 import { strict as assert } from 'node:assert';
 import { before, describe, it } from 'node:test';
+import { JSDOM, VirtualConsole } from 'jsdom';
 import {
     cookies, cookiesInJar, filtersText, loadResources, runDom, settle,
     versions,
@@ -351,6 +352,115 @@ describe('cookieyes-wp: their WordPress plugin', ( ) => {
         // The event is the record, not the answer.
         const update = w.__events.find(e => e.type === 'cookieyes_consent_update');
         assert.deepEqual(update.detail.accepted, [ 'necessary' ]);
+    });
+
+    // Their wca.js passes getCkyConsent to the WP Consent API, whose
+    // wp_set_consent stores wp_consent_<category> for the server and tells
+    // wp_listen_for_consent_change listeners. Under unblock the getter says
+    // every category is on; what is stored and sent is still the refusal.
+    // Their two files, reduced, run as the page's own scripts below this.
+    it('tells the WP Consent API deny under unblock, as under reject', async ( ) => {
+        const API = 'window.wp_fallback_consent_type = "optin";' +
+            'function wp_set_consent(c, v) { if (v !== "allow" && v !== "deny") return;' +
+            ' document.cookie = "wp_consent_" + c + "=" + v + "; path=/";' +
+            ' window.heard.push(c + "=" + v); }';
+        const WCA = '(function() { var map = { functional: "preferences",' +
+            ' analytics: ["statistics", "statistics-anonymous"], performance: "functional",' +
+            ' advertisement: "marketing" };' +
+            ' document.addEventListener("DOMContentLoaded", function() {' +
+            '  var d = window.getCkyConsent();' +
+            '  Object.keys(map).forEach(function(k) { [].concat(map[k]).forEach(function(c) {' +
+            '   wp_set_consent(c, d.categories[k] ? "allow" : "deny"); }); });' +
+            '  wp_set_consent("custom-category", "allow"); }); })();';
+        for ( const [ name, head ] of [
+            [ 'cookieyes-wp-reject-unblock.js', '<script>' + CFG + '</script>' ],
+            [ 'cookieyes-reject-unblock.js', '' ],
+        ] ) {
+            const dom = new JSDOM('<!doctype html><html><head>' + head +
+                '<script>window.heard = [];</script><script>' + res.get(name) + '</script>' +
+                '</head><body><script>' + API + '</script><script>' + WCA + '</script></body></html>',
+                { url: 'https://www.example.com/', runScripts: 'dangerously',
+                  virtualConsole: new VirtualConsole() });
+            await settle(30);
+            const w = dom.window;
+            assert.equal(w.getCkyConsent().categories.functional, true,
+                name + ': the page is still told yes');
+            assert.deepEqual(Array.from(w.heard), [
+                'preferences=deny', 'statistics=deny', 'statistics-anonymous=deny',
+                'functional=deny', 'marketing=deny', 'custom-category=allow',
+            ], name);
+            assert.equal(cookies(w).get('wp_consent_marketing'), 'deny', name);
+        }
+        // Their wca.js loaded late calls it as it runs, before any ready
+        // event: their file's first assignment is what is in time for that.
+        // And a build of theirs not starting with it, called at ready.
+        const runNow = '(function() { var map = { functional: "preferences",' +
+            ' analytics: ["statistics", "statistics-anonymous"], performance: "functional",' +
+            ' advertisement: "marketing" }; var d = window.getCkyConsent();' +
+            ' Object.keys(map).forEach(function(k) { [].concat(map[k]).forEach(function(c) {' +
+            '  wp_set_consent(c, d.categories[k] ? "allow" : "deny"); }); });' +
+            ' wp_set_consent("custom-category", "allow"); })();';
+        for ( const [ label, api, wca ] of [
+            [ 'called as it runs', API, runNow ],
+            [ 'no first assignment', API.replace('window.wp_fallback_consent_type = "optin";', ''), WCA ],
+        ] ) {
+            const dom = new JSDOM('<!doctype html><html><head><script>' + CFG + '</script>' +
+                '<script>window.heard = [];</script><script>' +
+                res.get('cookieyes-wp-reject-unblock.js') + '</script>' +
+                '</head><body><script>' + api + '</script><script>' + wca + '</script></body></html>',
+                { url: 'https://www.example.com/', runScripts: 'dangerously',
+                  virtualConsole: new VirtualConsole() });
+            await settle(30);
+            assert.equal(dom.window.heard.filter(e => e.endsWith('=allow')).length, 1,
+                label + ': ' + Array.from(dom.window.heard).join(' '));
+        }
+        const page = (head, body) => new JSDOM('<!doctype html><html><head>' +
+            '<script>' + CFG + '</script><script>window.heard = [];</script>' + head +
+            '</head><body>' + body + '</body></html>',
+            { url: 'https://www.example.com/', runScripts: 'dangerously',
+              virtualConsole: new VirtualConsole() }).window;
+        const tag = text => '<script>' + text + '</script>';
+        const WP = tag(res.get('cookieyes-wp-reject-unblock.js'));
+        const allows = w => w.heard.filter(e => e.endsWith('=allow')).length;
+        // An optimiser's try/catch around their debug build: the declaration
+        // is a block function, assigned after their first assignment.
+        let w = page(WP, tag('try {' + API + '} catch (e) {}') + tag(runNow));
+        await settle(30);
+        assert.equal(allows(w), 1, 'try/catch: ' + Array.from(w.heard).join(' '));
+        // Another resource of this repo hooked their first assignment first.
+        w = page(tag('(function() { var held; Object.defineProperty(window,' +
+            ' "wp_fallback_consent_type", { configurable: true, get: function() { return held; },' +
+            ' set: function(v) { held = v; } }); })();') + WP, tag(API) + tag(runNow));
+        await settle(30);
+        assert.equal(allows(w), 1, 'hooked first: ' + Array.from(w.heard).join(' '));
+        // Their bridge's ready listener was there before this was, and their
+        // file has no first assignment to catch.
+        w = page('', tag(WCA) + WP +
+            tag(API.replace('window.wp_fallback_consent_type = "optin";', '')));
+        await settle(30);
+        assert.equal(allows(w), 1, 'their listener first: ' + Array.from(w.heard).join(' '));
+    });
+
+    // The hosted script injected once their two files have run: the bridge
+    // answers its update through the function already there.
+    it('tells the WP Consent API deny where it arrives after their files', async ( ) => {
+        const API = 'window.wp_fallback_consent_type = "optin";' +
+            'function wp_set_consent(c, v) { window.heard.push(c + "=" + v); }';
+        const WCA = 'document.addEventListener("cookieyes_consent_update", function() {' +
+            ' var d = window.getCkyConsent(); wp_set_consent("marketing",' +
+            ' d.categories.advertisement ? "allow" : "deny"); });';
+        const dom = new JSDOM('<!doctype html><html><head><script>window.heard = [];</script>' +
+            '</head><body><script>' + API + '</script><script>' + WCA + '</script></body></html>',
+            { url: 'https://www.example.com/', runScripts: 'dangerously',
+              virtualConsole: new VirtualConsole() });
+        const w = dom.window;
+        await settle(20);
+        const late = w.document.createElement('script');
+        late.textContent = res.get('cookieyes-reject-unblock.js');
+        w.document.body.append(late);
+        await settle(50);
+        assert.equal(w.getCkyConsent().categories.advertisement, true);
+        assert.deepEqual(Array.from(w.heard), [ 'marketing=deny' ]);
     });
 
     it('frees their video-player module through getCkyConsent, under unblock only', ( ) => {

@@ -49,9 +49,9 @@ Control**, **Cookiebot**, **Securiti**, **Transcend**, **Usercentrics**,
 | `tarteaucitron-reject.js` | tarteaucitron, hosted or self-hosted: their own refusal in their own cookie, one `!service=false` entry each, and the per-service events their Google, Bing and Clarity glue listens for - so the refusal reaches consent mode and not just the cookie. No banner, no reload, and their `pro()` beacon not sent. |
 | `tarteaucitron-reject-unblock.js` | tarteaucitron, consenting to **video and social** and refusing the rest - their own service types make the cut. A consented embed is started by their own launcher, so the video actually appears; ads, analytics and the rest stay refused. |
 | `cookieyes-reject.js` | CookieYes: their own reject-all in their `cookieyes-consent` record - necessary yes, the other five no - the two events they fire at the document once it has parsed, Google consent mode and Microsoft UET told denied as theirs tell them, and the IAB layer their file only stubs answered as a refusal. Their `consentid` is kept, never minted, and their page-view beacon is not sent. |
-| `cookieyes-reject-unblock.js` | CookieYes, for a site that withholds something until a category is on: the same stored refusal, while the page's own scripts are told every category is on and the tags their plugin parked are let go - only the ones they parked. |
+| `cookieyes-reject-unblock.js` | CookieYes, for a site that withholds something until a category is on: the same stored refusal, while the page's own scripts are told every category is on and the tags their plugin parked are let go - only the ones they parked. The WP Consent API, where a site connected to their web app prints their `wca.js`, is still told deny. |
 | `cookieyes-wp-reject.js` | CookieYes's WordPress plugin (cookie-law-info 3.x), which serves the same engine out of the plugin with the site's configuration printed into the page: the site's own categories refused in their `cookieyes-consent` record, the cookies the site files under each refused category erased as theirs does, and their event at the document. Their GCM, WP Consent API, video-player and Maps modules stay and are told no. |
-| `cookieyes-wp-reject-unblock.js` | The same stored refusal, while `getCkyConsent` tells the page every category is on - which is what their own video-player and Maps modules free their held scripts on. |
+| `cookieyes-wp-reject-unblock.js` | The same stored refusal, while `getCkyConsent` tells the page every category is on - which is what their own video-player and Maps modules free their held scripts on. The WP Consent API is still told deny. |
 | `consentmanager-reject.js` | consentmanager.net: their `__cmp` answering a refusal across all eighteen commands, the IAB layer refused as cmpId 31 with `euconsent-v2` written, and their events fired where they fire them - `cmpEvent` at the window, their WordPress bridge at the document. One rule drops better than half a megabyte of delivery. |
 | `consentmanager-reject-unblock.js` | consentmanager.net, for a site that withholds something until a purpose is on: the same stored and sent refusal, while the tags their blocker parked are let go by their own `data-cmp-src` contract. |
 | `cookiez-reject.js` | Cookiez (WordPress): their own refusal in their own record - necessary true, the other four false - carrying the `cookiesHash` their gate checks, without which the record is thrown away and the banner returns. Their WordPress Consent API and Google consent mode bridges go with it; nothing is posted to their REST route. |
@@ -4362,6 +4362,23 @@ Where the two differ, each is written as theirs writes it:
 | consent under a CCPA opt-out | `yes` | `no` |
 | expiry | `_expiry` | `consentExpiry` of the law |
 | event | `cookieyes_consent_update` `{accepted, rejected}` | `wcc_consent_update` `{status, categories, currentLaw}`, and `wcc_cookie_consent_update` pushed to `dataLayer` |
+
+**The WP Consent API is told deny under `reject-unblock` too** (1.3.9). Their
+`wca.js` passes `getCkyConsent()` to `wp_set_consent`, which stores
+`wp_consent_<category>` - the cookie the server's `wp_has_consent()` reads -
+and tells every `wp_listen_for_consent_change` listener. Under unblock the
+getter says every category is on, so until 1.3.9 a refusal was stored and sent
+as `allow` for marketing, statistics and the rest. `wp_set_consent` is now
+wrapped so `allow` becomes `deny` for their five categories, the state
+`reject` leaves; the getter still says yes, which is what their video-player
+and Maps modules free their held scripts on. Their file declares the function
+at the top level, which replaces anything put on `window` beforehand, so it is
+wrapped once their file has run - on its first assignment, or at
+`DOMContentLoaded` - in time for `wca.js`, which calls it from events or as it
+runs. An optimiser's try/catch around their debug build makes the declaration
+an assignment, which an accessor on `wp_set_consent` wraps as it lands; a hook
+another resource here already put on that first assignment is chained. The same goes for `cookieyes-reject-unblock` on a WordPress site
+connected to their web app, which prints `wca.js` too.
 
 **Their inline style goes** (1.3.8 / 1.1.10). Their PHP prints
 `<style id="cky-style-inline">[data-cky-tag]{visibility:hidden;}</style>` -

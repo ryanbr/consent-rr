@@ -100,6 +100,7 @@
 */
 
 // @include present.js
+// @include wpconsent.js
 
 function consentRRWpLite(product, mode) {
     const w = window;
@@ -189,6 +190,14 @@ function consentRRWpLite(product, mode) {
     const start = (found, value) => {
         const standing = isObj(w[P.ns]) ? w[P.ns] : null;
         if ( standing !== null && standing.consentRR !== undefined ) { return; }
+        // Their wca.js passes getCkyConsent to the WP Consent API, where an
+        // unblock's every-category-on would be stored and sent as consent.
+        if ( cky && reviveAll ) {
+            try {
+                consentRRWpConsentGuard(w);
+            } catch ( ex ) {
+            }
+        }
 
         let cfg = isObj(value) ? value : null;
         if ( cfg === null ) {

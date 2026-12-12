@@ -231,6 +231,7 @@
 // For this family's own IAB libs, which answer framed vendors: an include
 // is taken once per resource, so it comes in here for all of them.
 // @include ../../shared/lib/relay.js
+// @include ../../shared/lib/wpconsent.js
 
 function consentRRCookieYes(mode, installTcf) {
     const w = window;
@@ -266,6 +267,16 @@ function consentRRCookieYes(mode, installTcf) {
         ? w.cookieyes
         : null;
     if ( standing !== null && standing.consentRR !== undefined ) { return; }
+
+    // A WordPress site connected to their web app prints their wca.js too,
+    // which passes getCkyConsent to the WP Consent API - where this mode's
+    // every-category-on would be stored and sent as consent.
+    if ( reviveAll ) {
+        try {
+            consentRRWpConsentGuard(w);
+        } catch ( ex ) {
+        }
+    }
 
     /**************************************************************************/
 
