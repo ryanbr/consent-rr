@@ -57,8 +57,10 @@ function consentRRSourcepointUs(config, gpc) {
     const B64 = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_';
 
     const isObject = value => typeof value === 'object' && value !== null;
-    const usnat = isObject(config.usnat) ? config.usnat : null;
-    const ccpa = usnat === null && isObject(config.ccpa) ? config.ccpa : null;
+    // Any truthy value, as their loader tests "_ && ..." - a usnat: true
+    // reads its options off a boolean, which has none.
+    const usnat = config.usnat ? config.usnat : null;
+    const ccpa = usnat === null && config.ccpa ? config.ccpa : null;
     if ( usnat === null && ccpa === null ) { return null; }
 
     // Their wrapper's choice of chunk, test for test.

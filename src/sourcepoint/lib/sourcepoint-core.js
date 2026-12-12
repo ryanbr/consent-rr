@@ -158,9 +158,9 @@ function consentRRSourcepoint(installTcf, installUs) {
 
     // Their setCookies: the host, and then again on the registrable domain,
     // with .co.uk, .com.br, .com.au, .co.nz, .co.jp and .com.hk taking three
-    // labels instead of two. Theirs writes no path, which scopes a cookie
-    // written on /article to that directory; this adds path=/ so a refusal
-    // holds for the whole site, which is the one deliberate difference.
+    // labels instead of two, each with Path=/ - their setCookiesAction, which
+    // also adds "Secure=true; SameSite=None" on https. That last is not
+    // copied: it would send the refusal cookie on cross-site requests too.
     const domainsFor = host => {
         const out = [];
         try {
@@ -493,8 +493,15 @@ function consentRRSourcepoint(installTcf, installUs) {
         // Theirs drops ccpa where usnat is set - "usnat module enabled in
         // config, ccpa module will be disabled and config ignored" - so it
         // runs, and is answered, as one campaign and not two.
-        const isSet = name => typeof config[name] === 'object' &&
-            config[name] !== null;
+        // Truthy, not object: theirs tests each key with "O && ..." and loads
+        // the chunk for a gdpr: true as readily as for gdpr: {}.
+        const isSet = name => {
+            try {
+                return Boolean(config[name]);
+            } catch ( ex ) {
+            }
+            return false;
+        };
         const campaignsNow = ( ) => CAMPAIGNS.filter(name =>
             isSet(name) && (name !== 'ccpa' || isSet('usnat') === false));
         let present = campaignsNow();
@@ -604,8 +611,7 @@ function consentRRSourcepoint(installTcf, installUs) {
         // has not turned it off, which is their own test: includeTcfApi
         // false loads the plain gdpr chunk, anything else loads gdpr-tcf.
         const gdpr = config.gdpr;
-        const wantsTcf = legacy || (typeof gdpr === 'object' && gdpr !== null &&
-            gdpr.includeTcfApi !== false);
+        const wantsTcf = legacy || (Boolean(gdpr) && gdpr.includeTcfApi !== false);
         let tcString = null;
         if ( wantsTcf && typeof installTcf === 'function' ) {
             // In its own try: the rest of this - their surface, their
@@ -623,9 +629,15 @@ function consentRRSourcepoint(installTcf, installUs) {
         }
 
         // __gpp and __uspapi, where their US chunk would put them up - see
-        // sourcepoint-us.js. In a try of its own, as the IAB layer is.
+        // sourcepoint-us.js - and when: their chunk runs behind the campaign
+        // fetch, so a page's IAB GPP stub after its config has put up its
+        // locator frame and message handler by then. Up at the install, a
+        // scriptlet's __gpp stops that stub installing at all, and a framed
+        // vendor has nobody to ask. So it goes up at the pass. In a try of
+        // its own, as the IAB layer is.
         let us = null;
-        if ( typeof installUs === 'function' ) {
+        const putUs = ( ) => {
+            if ( us !== null || typeof installUs !== 'function' ) { return; }
             try {
                 us = installUs(config, gpcSignal());
                 if ( us !== null ) {
@@ -634,7 +646,7 @@ function consentRRSourcepoint(installTcf, installUs) {
                 }
             } catch ( ex ) {
             }
-        }
+        };
 
         clearStoredConsent();
         if ( typeof tcString === 'string' && tcString !== '' ) {
@@ -648,18 +660,44 @@ function consentRRSourcepoint(installTcf, installUs) {
             sp.deleteConsentCookies = api.deleteConsentCookies;
             sp.loadPrivacyManagerModal = api.loadPrivacyManagerModal;
         } else {
-            sp.gdpr = typeof gdpr === 'object' && gdpr !== null
-                ? gdprApi(tcString)
-                : {};
+            sp.gdpr = gdpr ? gdprApi(tcString) : {};
         }
 
         sp.consentRR = { name: NAME, version: VERSION };
 
-        drainQueue();
+        // _sp_queue is drained in the pass, where theirs drains it - see
+        // messaging - so a queue the page sets up after _sp_, or one emptied
+        // by destroyMessages, is still handed over.
+
+        // Both their builds read window._sp_.config.events on every pass. The
+        // unified one first drops every listener - clearEventListeners - then
+        // adds them; the legacy one adds them again on top. The first pass
+        // here only adds what the config has gained since the install, which
+        // a scriptlet can have run ahead of, and keeps what the page added on
+        // _sp_ in between: theirs would have read the config after both. On a
+        // later pass - executeMessaging again, a back-forward restore - the
+        // unified clear is theirs; the legacy one skips a function already
+        // there rather than call it twice.
+        const armEvents = clear => {
+            let current = config.events;
+            try {
+                const live = w._sp_.config;
+                if ( typeof live === 'object' && live !== null ) { current = live.events; }
+            } catch ( ex ) {
+            }
+            if ( clear ) { listeners.clear(); }
+            if ( typeof current !== 'object' || current === null ) { return; }
+            for ( const name of Object.keys(current) ) {
+                const fn = current[name];
+                const held = listeners.get(name);
+                if ( held !== undefined && held.includes(fn) ) { continue; }
+                addListener(name, fn);
+            }
+        };
 
         // Their legacy wrapper's order with nothing to show: the object
-        // ready, then no message and the consent - no onSPReady, no
-        // onInteractionComplete and no sp: events at the window, which it
+        // ready, the queue, then no message and the consent - no onSPReady,
+        // no onInteractionComplete and no sp: events at the window, which it
         // does not have.
         const legacyMessaging = ( ) => {
             try {
@@ -667,6 +705,7 @@ function consentRRSourcepoint(installTcf, installUs) {
             } catch ( ex ) {
             }
             executeEventCallback('onSPPMObjectReady');
+            drainQueue();
             executeEventCallback('onMessageReceiveData', [ { messageId: 0 } ]);
             executeEventCallback('onConsentReady', [
                 null,
@@ -696,25 +735,18 @@ function consentRRSourcepoint(installTcf, installUs) {
                 }
             } catch ( ex ) {
             }
-            if ( us === null && typeof installUs === 'function' ) {
-                try {
-                    us = installUs(config, gpcSignal());
-                    if ( us !== null ) {
-                        const put = us.install();
-                        usState = put.length !== 0 ? put.join('+') : 'none';
-                    }
-                } catch ( ex ) {
-                }
-            }
         };
 
-        // Their order, with no message to show.
-        const messaging = ( ) => {
+        // Their order, with no message to show. again: a pass after the
+        // first, or an SPA's - their m() run anew.
+        const messaging = again => {
             settle();
+            armEvents(again === true && legacy === false);
             if ( legacy ) {
                 legacyMessaging();
                 return;
             }
+            putUs();
             // A USP stub the page put up after its config, taken now - see
             // takeUsp in sourcepoint-us.js.
             try {
@@ -723,6 +755,10 @@ function consentRRSourcepoint(installTcf, installUs) {
                 }
             } catch ( ex ) {
             }
+            // Theirs drains the queue here, after the campaign fetch and just
+            // before the object is ready - on every pass, so a queue emptied
+            // by destroyMessages is handed over again.
+            drainQueue();
             executeEventCallback('onSPPMObjectReady');
             executeEventCallback('onSPReady');
             // Theirs normalises this as "void 0 === S || S", so an absent
@@ -819,18 +855,18 @@ function consentRRSourcepoint(installTcf, installUs) {
         // waits for the document to be parsed, which every inline script
         // after the tag has run by, or for the next task where it already is.
         if ( spa ) {
-            sp.executeMessaging = messaging;
+            sp.executeMessaging = ( ) => { messaging(true); };
             report();
             return;
         }
         try {
             w.addEventListener('pageshow', ev => {
-                if ( ev.persisted === true ) { messaging(); }
+                if ( ev.persisted === true ) { messaging(true); }
             });
         } catch ( ex ) {
         }
         const first = ( ) => {
-            messaging();
+            messaging(false);
             report();
         };
         try {

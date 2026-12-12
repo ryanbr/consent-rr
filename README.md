@@ -4626,9 +4626,39 @@ page registers after their tag - through `_sp_queue`, as their own snippet
 does, or on `_sp_` directly - is heard. Until 1.0.4 this ran the pass in the
 same turn as the install, and such a listener missed every event. The pass now
 waits for the document to be parsed, or for the next task where it already is;
-the queue hand-off, `_sp_.gdpr` and `__tcfapi` are still there at once, and an
-SPA's `executeMessaging` is untouched. Checked again against their wrapper at
-build 4.42.0, whose number `_sp_.version` now carries.
+`_sp_.gdpr` and `__tcfapi` are still there at once, and an SPA's
+`executeMessaging` is untouched. Checked again against their wrapper at build
+4.42.0, whose number `_sp_.version` now carries.
+
+**What their pass reads, it reads every time** (1.2.1, from an independent
+review). Their `m()` runs for the first pass, for each `executeMessaging` and
+for a back-forward restore, and each time:
+
+- reads `window._sp_.config` afresh - a replaced object included - drops every
+  listener (`clearEventListeners`) and adds `config.events` again. Here the
+  first pass only adds what the config has gained since the install, which a
+  scriptlet can have run ahead of, and keeps what the page added on `_sp_`
+  meanwhile; later passes clear and re-add as theirs. Their legacy wrapper
+  adds the events again without clearing, and so does this, minus the
+  duplicate call;
+- hands `_sp_queue` over in the pass, just before `onSPPMObjectReady` (after
+  it, in the legacy wrapper), and again after `destroyMessages` has emptied
+  it. Until 1.2.1 the hand-off was at the install, so a page whose
+  `pagehide`/`pageshow` pair called `destroyMessages` was left with a dead
+  queue, and a listener queued through `_sp_queue` was added before one put
+  on `_sp_` directly rather than after it, as in theirs;
+- treats a campaign as present when its key is truthy - `O && ...` - so
+  `gdpr: true` is a GDPR property with the TCF layer, and `usnat: 1` a US one.
+  Until 1.2.1 only an object counted, and such a config was taken for the
+  legacy wrapper, its callbacks a position out.
+
+`__gpp` and `__uspapi` go up at the pass too, where their US chunk puts them -
+behind the campaign fetch. Up at the install, a scriptlet's `__gpp` came
+before an IAB GPP stub placed after the config, which then installs nothing
+at all - no `__gppLocator` frame, no message handler - so a framed vendor had
+nobody to ask. `__tcfapi` answers version `0` as well as `2`, `undefined` and
+`null`, their accepted set, and replays a stub's queue whatever array-like it
+pushed, as `__uspapi` does.
 
 **Their campaigns do not answer alike**, which only reading each chunk says.
 With nothing to show, their own `checkForMessage` fires:
@@ -4797,6 +4827,15 @@ euconsent]` with `getDnsMsgMms`, `onSPPMObjectReady` alone with
 `(null, false)`, their own failure path: an empty list of rejected vendors
 would read as nothing rejected. No live page has been seen loading it.
 
+A scriptlet sees `_sp_ccpa` the moment it is assigned, which a page can do
+before it writes the config - `window._sp_ccpa = window._sp_ccpa || {}` and
+the config a line later. Theirs only ever runs after both, so this looks again
+on the next task, at `DOMContentLoaded` and at `load`, and installs at the
+first that finds a config (1.2.1); until then a config written that way got
+nothing. Served in the GDPR wrapper's place it finds no `_sp_ccpa` and waits
+for none, as theirs does: one set up later belongs to the `ccpa.js` the page
+loads next, whose own copy answers it.
+
 Two things about `__uspapi` came out of that work and apply to every
 campaign. A stub's queued calls are replayed whatever array-like the stub
 pushed - its `arguments` object as well as a copied array - as theirs replays
@@ -4873,9 +4912,11 @@ document arrives - and an `_sp_` with nothing in it is not a deployment.
 - **Global Privacy Control.** Their own wrapper reads it for `ccpa`,
   `globalcmp` and `usnat` properties and not for `gdpr`, and a string that
   grants nothing is already everything that signal could ask for here.
-- **`path=/` on the cookies.** Theirs writes no path at all, which would scope
-  a refusal written on `/world/article` to that directory. This is the one
-  deliberate difference from their own `setCookies`.
+- **`SameSite=None; Secure` on the cookies.** Their `setCookiesAction` writes
+  consent cookies with `Path=/`, as this does, and on https adds
+  `Secure=true; SameSite=None`, which sends them on cross-site requests as
+  well. That part is not copied. (Until 1.2.1 this list said theirs wrote no
+  path; that is only their `setCookies`, used for deletions.)
 
 ## Development
 

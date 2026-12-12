@@ -199,13 +199,36 @@ function consentRRSourcepointCcpa(installUs) {
     };
 
     // Theirs starts with "if (window._sp_ccpa)", and so does this: on a page
-    // with only _sp_, or a second copy of this, it does nothing.
-    const start = ( ) => {
+    // with only _sp_, or a second copy of this, it does nothing. Returns
+    // whether there is anything left to wait for. Installed once: install
+    // marks _sp_ccpa, and a look after that finds the mark.
+    const attempt = ( ) => {
         try {
             const sp = w._sp_ccpa;
-            if ( isObject(sp) === false || isObject(sp.config) === false ) { return; }
-            if ( sp.consentRR !== undefined ) { return; }
+            if ( isObject(sp) === false ) { return false; }
+            if ( sp.consentRR !== undefined ) { return false; }
+            if ( isObject(sp.config) === false ) { return true; }
             install(sp);
+        } catch ( ex ) {
+        }
+        return false;
+    };
+    // A scriptlet sees _sp_ccpa the moment it is assigned, which can be
+    // before its config is: "window._sp_ccpa = window._sp_ccpa || {}" and
+    // the config a line later. Theirs only ever runs after both, so this
+    // looks again where the page's own scripts have run by - the next task,
+    // DOMContentLoaded, load - and stops at the first that installs. An
+    // element with id="_sp_ccpa" never gets a config and is left alone.
+    const start = ( ) => {
+        if ( attempt() === false ) { return; }
+        try {
+            w.setTimeout(attempt, 0);
+            if ( doc.readyState === 'loading' ) {
+                doc.addEventListener('DOMContentLoaded', attempt, { once: true });
+            }
+            if ( doc.readyState !== 'complete' ) {
+                w.addEventListener('load', attempt, { once: true });
+            }
         } catch ( ex ) {
         }
     };

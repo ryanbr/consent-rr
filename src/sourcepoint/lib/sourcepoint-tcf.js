@@ -352,7 +352,8 @@ function consentRRSourcepointTcf(config, priorTcString) {
         // Nothing is parked here, so the queue is empty.
         if ( command === undefined ) { return []; }
         if ( typeof callback !== 'function' ) { return; }
-        if ( version !== undefined && version !== null && version !== 2 ) {
+        // Their accepted set, in both builds: new Set([0, 2, undefined, null]).
+        if ( version !== undefined && version !== null && version !== 2 && version !== 0 ) {
             callSafely(callback, null, false);
             return;
         }
@@ -416,8 +417,10 @@ function consentRRSourcepointTcf(config, priorTcString) {
     } catch ( ex ) {
     }
     w.__tcfapi = tcfApi;
+    // Theirs replays with __tcfapi.apply(window, toConsumableArray(entry)),
+    // so a stub that queues its arguments object is answered too.
     for ( const call of queued ) {
-        if ( Array.isArray(call) === false ) { continue; }
+        if ( call === null || typeof call !== 'object' || typeof call.length !== 'number' ) { continue; }
         try {
             tcfApi(call[0], call[1], call[2], call[3]);
         } catch ( ex ) {

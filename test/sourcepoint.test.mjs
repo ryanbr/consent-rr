@@ -213,11 +213,15 @@ describe('sourcepoint-reject, on a GDPR property', ( ) => {
             w.Promise === false || true);
     });
 
-    it('hands the queue over the way theirs does', ( ) => {
+    // At the pass, as theirs drains it: behind the campaign fetch, just
+    // before onSPPMObjectReady - not when the file runs.
+    it('hands the queue over the way theirs does', async ( ) => {
         const seen = [];
         const w = boot({
             queue: ( ) => [ sp => { seen.push(sp); } ],
         }).window;
+        assert.equal(seen.length, 0, 'not when the file runs');
+        await settle(5);
         // What was queued ran, with the _sp_ object as its argument.
         assert.equal(seen.length, 1);
         assert.equal(seen[0], w._sp_);
@@ -759,8 +763,11 @@ describe('sourcepoint-reject, how it is installed', ( ) => {
         const dom = new JSDOM(LATE(), { url: URL, runScripts: 'dangerously',
             virtualConsole: new VirtualConsole() });
         await settle(10);
+        // Direct before queued, as theirs: the push lands in a plain array
+        // that is only handed over at the pass, while addEventListener on
+        // _sp_ registers at once.
         assert.deepEqual(Array.from(dom.window.__heard), [
-            'body', 'config:gdpr', 'queued:gdpr', 'direct:gdpr', 'before',
+            'body', 'config:gdpr', 'direct:gdpr', 'queued:gdpr', 'before',
         ]);
         dom.window.close();
     });
@@ -1611,10 +1618,9 @@ describe('sourcepoint: standalone ccpa.js', ( ) => {
                 w_._sp_ccpa = { config: { accountId: 1 } };
             },
         }).window;
-        const first = w.__uspapi;
         await settle(5);
         assert.equal(w.__uspapi.consentRR, true);
-        assert.equal(w.__uspapi, first, 'not replaced by the other half');
+        assert.ok(said.some(l => l.includes(' us=usp ') && l.includes(' campaigns=')), said.join('|'));
         assert.ok(said.some(l => l.includes(' ccpa.js us=none ')), said.join('|'));
     });
 
@@ -1663,11 +1669,256 @@ describe('sourcepoint: standalone ccpa.js', ( ) => {
         assert.ok(said.every(l => l.includes(' ccpa.js ') === false), said.join('|'));
     });
 
+    // A scriptlet sees _sp_ccpa when it is assigned, which a page can do
+    // before it writes the config.
+    it('waits for a config written after _sp_ccpa', async ( ) => {
+        const { calls, events } = recorder();
+        let said;
+        const dom = boot({ noConfig: true, before: w_ => { said = lines(w_); } });
+        const w = dom.window;
+        w._sp_ccpa = w._sp_ccpa || {};
+        assert.equal(w._sp_ccpa.version, undefined, 'nothing yet');
+        w._sp_ccpa.config = { accountId: 1, getDnsMsgMms: true, events };
+        await settle(5);
+        assert.equal(w._sp_ccpa.version, '1.1.0');
+        assert.equal(calls.filter(call => call[0] === 'onConsentReady').length, 1);
+        assert.equal(said.filter(l => l.includes(' ccpa.js ')).length, 1);
+    });
+
+    // The config written by the page's own DOMContentLoaded handler, one
+    // registered before this one runs: so the look at DOMContentLoaded finds
+    // it, before load - which a load handler the page registered first sees.
+    it('looks again at DOMContentLoaded', async ( ) => {
+        const { calls, events } = recorder();
+        const dom = boot({
+            noConfig: true,
+            html: '<!doctype html><html><head></head><body></body></html>',
+        });
+        const w = dom.window;
+        assert.equal(w.document.readyState, 'loading');
+        let atLoad;
+        w.addEventListener('load', ( ) => { atLoad = w._sp_ccpa.version; });
+        w.document.addEventListener('DOMContentLoaded', ( ) => {
+            w._sp_ccpa.config = { accountId: 1, getDnsMsgMms: true, events };
+        });
+        w._sp_ccpa = {};
+        await new Promise(resolve => w.addEventListener('load', resolve));
+        await settle(5);
+        assert.equal(atLoad, '1.1.0', 'installed by DOMContentLoaded, not load');
+        assert.equal(calls.filter(call => call[0] === 'onConsentReady').length, 1);
+    });
+
+    // An async script that writes the config once the parse is over: load
+    // waits for it, so the look at load finds what DOMContentLoaded could not.
+    it('looks again at load', async ( ) => {
+        const late = requestInterceptor(request => {
+            if ( request.url.endsWith('/sp-ccpa-config.js') === false ) { return; }
+            return new Promise(resolve => setTimeout(( ) => resolve(new Response(
+                '_sp_ccpa.config = { accountId: 1 };',
+                { headers: { 'Content-Type': 'application/javascript' } }
+            )), 20));
+        });
+        const html = '<!doctype html><html><head>' +
+            '<script>' + reject + '</script>' +
+            '<script>window._sp_ccpa = {};</script>' +
+            '<script async src="https://cdn.example/sp-ccpa-config.js"></script>' +
+            '</head><body></body></html>';
+        const dom = new JSDOM(html, { url: URL, runScripts: 'dangerously',
+            resources: { interceptors: [ late ] }, virtualConsole: new VirtualConsole() });
+        const w = dom.window;
+        let atReady;
+        w.document.addEventListener('DOMContentLoaded', ( ) => {
+            w.setTimeout(( ) => { atReady = w._sp_ccpa.config; }, 0);
+        });
+        await new Promise(resolve => w.addEventListener('load', resolve));
+        await settle(5);
+        assert.equal(atReady, undefined, 'no config by DOMContentLoaded');
+        assert.equal(w._sp_ccpa.version, '1.1.0');
+        w.close();
+    });
+
+    // On a page already loaded there is no DOMContentLoaded or load to come:
+    // the next task is the look that finds a config written a line later.
+    it('looks again on the next task once the page has loaded', async ( ) => {
+        const dom = boot({ noConfig: true });
+        const w = dom.window;
+        await new Promise(resolve => w.addEventListener('load', resolve));
+        await settle(2);
+        assert.equal(w.document.readyState, 'complete');
+        w._sp_ccpa = w._sp_ccpa || {};
+        w._sp_ccpa.config = { accountId: 1 };
+        await settle(5);
+        assert.equal(w._sp_ccpa.version, '1.1.0');
+    });
+
+    // Served for the GDPR wrapper, this finds no _sp_ccpa and waits for none,
+    // as theirs does: a _sp_ccpa the page sets up later belongs to the
+    // ccpa.js it loads next, whose own copy of this answers it.
+    it('in the wrapper\'s place, waits for no _sp_ccpa', async ( ) => {
+        const serve = requestInterceptor(request => {
+            if ( request.url !== SRC ) { return; }
+            return new Response(reject, { headers: { 'Content-Type': 'application/javascript' } });
+        });
+        const html = '<!doctype html><html><head>' +
+            '<script>window._sp_ = { config: { accountId: 1 } };</script>' +
+            '<script src="' + SRC + '"></script>' +
+            '<script>window._sp_ccpa = { config: { accountId: 1 } };</script>' +
+            '</head><body></body></html>';
+        const dom = new JSDOM(html, { url: URL, runScripts: 'dangerously',
+            resources: { interceptors: [ serve ] }, virtualConsole: new VirtualConsole() });
+        await new Promise(resolve => dom.window.addEventListener('load', resolve));
+        await settle(5);
+        assert.equal(dom.window._sp_.version, '2.19.0', 'the wrapper half ran');
+        assert.equal(dom.window._sp_ccpa.version, undefined);
+        dom.window.close();
+    });
+
     it('stands down for a second copy', async ( ) => {
         const { calls, events } = recorder();
         const dom = ccpaBoot({ events, getDnsMsgMms: true });
         dom.window.eval(reject);
         await settle(5);
         assert.equal(calls.filter(call => call[0] === 'onConsentReady').length, 1);
+    });
+});
+
+/******************************************************************************/
+
+// What their pass reads afresh each time it runs, and what it accepts.
+describe('sourcepoint: as their pass reads the page', ( ) => {
+    // The IAB spec page's own stub shape: it queues its arguments object.
+    it('replays a TCF stub that queues arguments objects', async ( ) => {
+        let got;
+        boot({
+            before: w_ => {
+                const queue = [];
+                w_.__tcfapi = function() {
+                    if ( arguments.length === 0 ) { return queue; }
+                    queue.push(arguments);
+                };
+                w_.__tcfapi('getTCData', 2, (data, ok) => { got = [ data.cmpId, ok ]; });
+            },
+        });
+        await settle(5);
+        assert.deepEqual(got, [ 6, true ]);
+    });
+
+    it('answers TCF version 0, as their set [0, 2, undefined, null] does', ( ) => {
+        const w = boot().window;
+        let got;
+        w.__tcfapi('ping', 0, (data, ok) => { got = [ data.cmpId, ok ]; });
+        assert.deepEqual(got, [ 6, true ]);
+        w.__tcfapi('ping', 1, (data, ok) => { got = [ data, ok ]; });
+        assert.deepEqual(got, [ null, false ]);
+    });
+
+    // A scriptlet runs ahead of the page's later tags; theirs reads the
+    // events at the pass, after them.
+    it('hears events the config gains after the install', async ( ) => {
+        const { calls, events } = recorder();
+        const w = boot({ config: { events: {} } }).window;
+        w._sp_.config.events = events;
+        await settle(5);
+        assert.equal(calls.filter(call => call[0] === 'onConsentReady').length, 1);
+    });
+
+    it('keeps what the page added on _sp_ before the first pass', async ( ) => {
+        const w = boot().window;
+        const heard = [];
+        w._sp_.addEventListener('onConsentReady', ( ) => { heard.push('direct'); });
+        await settle(5);
+        assert.deepEqual(heard, [ 'direct' ]);
+    });
+
+    // Their m() on every executeMessaging: clearEventListeners, then the
+    // config's events read again.
+    it('reads the events again on each SPA pass, as theirs clears them', async ( ) => {
+        const w = (await booted({ config: { isSPA: true } })).window;
+        const heard = [];
+        w._sp_.config.events = { onConsentReady: ( ) => { heard.push('config'); } };
+        w._sp_.addEventListener('onConsentReady', ( ) => { heard.push('direct'); });
+        w._sp_.executeMessaging();
+        assert.deepEqual(heard, [ 'config' ], 'direct dropped, as their clear drops it');
+        w._sp_.executeMessaging();
+        assert.deepEqual(heard, [ 'config', 'config' ]);
+    });
+
+    // Their legacy pass adds the events again without clearing; one call
+    // per pass here, not one per pass so far.
+    it('calls a legacy config event once per pass', async ( ) => {
+        const { calls, events } = recorder();
+        const w = (await booted({ config: { gdpr: undefined, isSPA: true, events } })).window;
+        w._sp_.executeMessaging();
+        w._sp_.executeMessaging();
+        assert.equal(calls.filter(call => call[0] === 'onConsentReady').length, 2);
+    });
+
+    // Theirs reads window._sp_.config each pass, so a page that replaces the
+    // whole object between SPA navigations is read as it now stands.
+    it('reads a replaced _sp_.config on the next pass', async ( ) => {
+        const w = (await booted({ config: { isSPA: true } })).window;
+        const heard = [];
+        w._sp_.config = Object.assign({}, w._sp_.config, {
+            events: { onConsentReady: ( ) => { heard.push('replaced'); } },
+        });
+        w._sp_.executeMessaging();
+        assert.deepEqual(heard, [ 'replaced' ]);
+    });
+
+    // Their legacy pass adds the config's events on top and clears nothing,
+    // so what the page added on _sp_ is still called on the next one.
+    it('keeps the page\'s own listeners across legacy passes', async ( ) => {
+        const w = (await booted({ config: { gdpr: undefined, isSPA: true } })).window;
+        w._sp_.executeMessaging();
+        const heard = [];
+        w._sp_.addEventListener('onConsentReady', ( ) => { heard.push('direct'); });
+        w._sp_.executeMessaging();
+        assert.deepEqual(heard, [ 'direct' ]);
+    });
+
+    // Their destroyMessages empties _sp_queue, and the next pass hands it
+    // over again - the pagehide / pageshow pair relies on it.
+    it('hands the queue over again after destroyMessages', async ( ) => {
+        const w = (await booted({ config: { isSPA: true } })).window;
+        w._sp_.executeMessaging();
+        w._sp_.destroyMessages();
+        const ran = [];
+        w._sp_queue.push(( ) => { ran.push('early'); });
+        w._sp_.executeMessaging();
+        w._sp_queue.push(( ) => { ran.push('late'); });
+        assert.deepEqual(ran, [ 'early', 'late' ]);
+    });
+
+    // Theirs tests each campaign key for truth: "O && ...".
+    it('takes a truthy campaign that is not an object', async ( ) => {
+        const { calls, events } = recorder();
+        let said;
+        const w = (await booted({
+            config: { gdpr: true, events },
+            before: w_ => { said = lines(w_); },
+        })).window;
+        assert.ok(said[0].includes(' campaigns=gdpr tcf=refused '), said[0]);
+        assert.equal(typeof w._sp_.gdpr.loadPrivacyManagerModal, 'function');
+        assert.equal(calls.find(call => call[0] === 'onConsentReady')[1], 'gdpr');
+        const us = (await booted({ config: { gdpr: undefined, usnat: 1 } })).window;
+        assert.equal(us.__gpp.consentRR, true);
+    });
+
+    // Their US chunk runs behind the campaign fetch, so an IAB GPP stub that
+    // comes after the config has installed itself - locator frame and all -
+    // before __gpp goes up. This stub, like the IAB's, installs nothing where
+    // __gpp is already a function.
+    it('leaves room for a GPP stub that comes after the config', async ( ) => {
+        const dom = boot({ config: { gdpr: undefined, usnat: {} } });
+        const w = dom.window;
+        if ( typeof w.__gpp !== 'function' ) {
+            const frame = w.document.createElement('iframe');
+            frame.name = '__gppLocator';
+            w.document.documentElement.appendChild(frame);
+            w.__gpp = function() {};
+        }
+        await settle(5);
+        assert.equal(w.__gpp.consentRR, true);
+        assert.ok(w.document.querySelector('iframe[name="__gppLocator"]') !== null);
     });
 });
