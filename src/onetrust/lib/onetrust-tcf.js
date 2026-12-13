@@ -295,12 +295,11 @@ function consentRRTcf(grant, priorTcString) {
         cmpLoaded: true,
         cmpStatus: 'loaded',
         displayStatus: 'hidden',
-        // Their own otSDKStub.js, which is the file that installs the early
-        // __tcfapi on a OneTrust page, answers apiVersion:"2.0". Measured
-        // rather than assumed: "2.2" was this repo's own guess at the spec
-        // version, and three CMPs answer three different strings - Civic
-        // "2.2", the @iabtcf-based ones "2", OneTrust "2.0".
-        apiVersion: '2.0',
+        // Their otTCF.js, the loaded CMP this answers as, is @iabtcf-based
+        // and answers "2" (d(E,"apiVersion","2")). Their otSDKStub.js
+        // answers "2.0", but only alongside cmpStatus "stub". Measured
+        // rather than assumed: Civic answers "2.2".
+        apiVersion: '2',
         cmpVersion: CMP_VERSION,
         cmpId: CMP_ID,
         gvlVersion: VENDOR_LIST_VERSION,
@@ -325,7 +324,11 @@ function consentRRTcf(grant, priorTcString) {
     const tcfApi = (command, version, callback, parameter) => {
         relay.seen(command, version);
         if ( typeof callback !== 'function' ) { return; }
-        if ( version !== undefined && version !== null && version !== 2 ) {
+        // Theirs takes 0, 2, undefined and null, a string as its number.
+        const asNumber = typeof version === 'string' ? Number(version) : version;
+        if ( asNumber !== undefined && asNumber !== null && asNumber !== 0 &&
+            asNumber !== 2 )
+        {
             callSafely(callback, null, false);
             return;
         }
@@ -345,7 +348,8 @@ function consentRRTcf(grant, priorTcString) {
             break;
         }
         case 'removeEventListener':
-            callSafely(callback, listeners.delete(Number(parameter)), undefined);
+            // Theirs: success is whether an answer exists, which it does.
+            callSafely(callback, listeners.delete(Number(parameter)), true);
             break;
         default:
             callSafely(callback, null, false);
@@ -353,12 +357,24 @@ function consentRRTcf(grant, priorTcString) {
         }
     };
 
-    // A stub the page installed first parks its calls on __tcfapi.a, the way
-    // OneTrust's own does. Answer them once the real thing is in place.
+    // A stub the page installed first holds its calls: OneTrust's own parks
+    // them on __tcfapi.a, the IAB's @iabtcf/stub in a closure it hands back
+    // when called with nothing. Their otTCF.js takes either the same way -
+    // callQueue = window.__tcfapi() || [] - and so does this, answering them
+    // once the real thing is in place.
     const previous = w.__tcfapi;
-    const queued = typeof previous === 'function' && Array.isArray(previous.a)
-        ? previous.a.slice()
-        : [];
+    let queued = [];
+    if ( typeof previous === 'function' ) {
+        if ( Array.isArray(previous.a) ) {
+            queued = previous.a.slice();
+        } else {
+            try {
+                const held = previous();
+                if ( Array.isArray(held) ) { queued = held.slice(); }
+            } catch(ex) {
+            }
+        }
+    }
     w.__tcfapi = tcfApi;
     for ( const call of queued ) {
         if ( Array.isArray(call) === false ) { continue; }

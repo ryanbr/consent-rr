@@ -736,8 +736,18 @@ function consentRROneTrust(mode, installTcf, installGpp, named) {
     const insertHtml = (content, selector, callback, options, groupId) => {
         if ( mayInsert(groupId, options) === false ) { return; }
         const target = findTarget(selector, false);
-        if ( target === null ) { return; }
         const opts = optionSet(options);
+        // Theirs still shows, removes and calls back with no target found.
+        if ( target === null ) {
+            applyAfterInsert(opts);
+            if ( typeof callback === 'function' ) {
+                try {
+                    callback();
+                } catch(ex) {
+                }
+            }
+            return;
+        }
         if ( opts.deleteSelectorContent === true ) {
             target.textContent = '';
         }
@@ -784,6 +794,12 @@ function consentRROneTrust(mode, installTcf, installGpp, named) {
     // the callback itself, so the page can still remove it.
     const consentChangedSeen = new Set();
     let heldListeners = reviveAll === false || accept ? [] : null;
+    // reject-unblock's own look-again event, see onReady, is held back from
+    // what OptanonWrapper registers while it runs: their documented pattern
+    // is OnConsentChanged(function(){ location.reload(); }) from inside the
+    // wrapper, and hearing it on every load would reload the page forever.
+    let wrapperHeld = reviveAll && accept === false ? [] : null;
+    let inWrapper = false;
 
     const onConsentChanged = callback => {
         if ( typeof callback !== 'function' ) { return; }
@@ -792,6 +808,10 @@ function consentRROneTrust(mode, installTcf, installGpp, named) {
         consentChangedSeen.add(key);
         if ( heldListeners !== null ) {
             heldListeners.push(callback);
+            return;
+        }
+        if ( inWrapper && wrapperHeld !== null ) {
+            wrapperHeld.push(callback);
             return;
         }
         w.addEventListener('consent.onetrust', callback);
@@ -889,10 +909,12 @@ function consentRROneTrust(mode, installTcf, installGpp, named) {
         if ( wrapperDone ) { return; }
         if ( typeof w.OptanonWrapper !== 'function' ) { return; }
         wrapperDone = true;
+        inWrapper = true;
         try {
             w.OptanonWrapper();
         } catch(ex) {
         }
+        inWrapper = false;
     };
 
     const dispatchOn = (name, detail) => {
@@ -936,13 +958,23 @@ function consentRROneTrust(mode, installTcf, installGpp, named) {
         // Their stub tells the groups updated with consent.onetrust, and the
         // wrapper comes later, with the banner SDK.
         pushGroupsUpdated(active);
+        // Their banner SDK pushes the two load events again from Init, after
+        // the stub's: a page that set dataLayer = [...] after the tag still
+        // has them for GTM.
+        pushDataLayer(active);
         dispatchGroupsUpdated();
         executeOptanonWrapper();
         // reject-unblock fires it after the wrapper instead, to make the page
         // look again: a site that drew a placeholder before this ran re-checks
         // from OnConsentChanged, which is a listener on this event.
-        if ( reviveAll && accept === false ) {
+        // What the wrapper registered just now joins after it.
+        if ( wrapperHeld !== null ) {
             dispatchOn('consent.onetrust', reportedIds());
+            const held = wrapperHeld;
+            wrapperHeld = null;
+            for ( const callback of held ) {
+                w.addEventListener('consent.onetrust', callback);
+            }
         }
         if ( wrapperDone ) { return; }
         // OptanonWrapper is often declared later than the SDK tag - a deferred
@@ -958,9 +990,9 @@ function consentRROneTrust(mode, installTcf, installGpp, named) {
 
     /**************************************************************************/
 
-    // Four more where the tenant has the IAB module, which is the same
-    // condition this file installs a TCF layer under. A tenant without one
-    // does not publish them, so neither does this.
+    // Four more where the tenant has the IAB module. Every build here passes
+    // a TCF layer and installs it whatever the tenant, so these four are
+    // published wherever that layer is.
     //
     // Their two request helpers do not answer anything themselves: each calls
     // the page's own __tcfapi and hands what came back to the caller's
@@ -1029,7 +1061,15 @@ function consentRROneTrust(mode, installTcf, installGpp, named) {
         installGpp(accept);
     }
 
-    pushDataLayer(active);
+    // Where their real stub ran first it has pushed the pair already, and
+    // says so in otStubData.gtmUpdated; the pair onReady pushes is their
+    // banner SDK's. Pushing here too would make three where theirs makes two.
+    let stubPushed = false;
+    try {
+        stubPushed = w.otStubData.gtmUpdated === true;
+    } catch(ex) {
+    }
+    if ( stubPushed === false ) { pushDataLayer(active); }
 
     try {
         new MutationObserver(scanDeferred).observe(doc.documentElement || doc, {

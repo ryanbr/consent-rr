@@ -278,7 +278,9 @@ describe('reject', ( ) => {
                 };
             });
             await settle();
-            assert.deepEqual(seen, [ 'event', 'wrapper', 'dl:OneTrustGroupsUpdated' ]);
+            // Their stub's entry, then their banner SDK's Init pushes the two
+            // load events again, all before the wrapper.
+            assert.deepEqual(seen, [ 'event', 'wrapper', 'dl:OptanonLoaded' ]);
         }
     });
 
@@ -517,9 +519,36 @@ describe('page integration', ( ) => {
         await settle();
         assert.deepEqual(
             JSON.parse(JSON.stringify(win.dataLayer)).map(e => e.event),
-            [ 'OneTrustLoaded', 'OptanonLoaded', 'OneTrustGroupsUpdated' ]
+            [ 'OneTrustLoaded', 'OptanonLoaded', 'OneTrustGroupsUpdated',
+                'OneTrustLoaded', 'OptanonLoaded' ]
         );
         assert.equal(win.dataLayer[2].OnetrustActiveGroups, ',C0001,');
+    });
+
+    // Their stub pushes the pair itself where the tenant has no Consent Mode,
+    // and says so; the second pair is their banner SDK's.
+    it('leaves the first pair to their stub where it pushed one', async ( ) => {
+        const win = run(reject, fixture, w => {
+            w.dataLayer = [ { event: 'OneTrustLoaded' }, { event: 'OptanonLoaded' } ];
+            w.otStubData = { gtmUpdated: true };
+        });
+        await settle();
+        assert.deepEqual(
+            JSON.parse(JSON.stringify(win.dataLayer)).map(e => e.event),
+            [ 'OneTrustLoaded', 'OptanonLoaded', 'OneTrustGroupsUpdated',
+                'OneTrustLoaded', 'OptanonLoaded' ]
+        );
+    });
+
+    // dataLayer = [...] after the tag, as GTM's own snippet can.
+    it('pushes the load events again for a page that replaced its data layer', async ( ) => {
+        const win = run(reject);
+        win.dataLayer = [ { event: 'article' } ];
+        await settle();
+        assert.deepEqual(
+            JSON.parse(JSON.stringify(win.dataLayer)).map(e => e.event),
+            [ 'article', 'OneTrustGroupsUpdated', 'OneTrustLoaded', 'OptanonLoaded' ]
+        );
     });
 
     it('records that a choice was made where the site keeps its own key', ( ) => {
@@ -913,7 +942,7 @@ describe('tcf', ( ) => {
         win.OneTrust.getPingRequest((...args) => { seen = args; });
         assert.equal(seen.length, 1, 'one argument, as theirs keeps');
         assert.equal(seen[0].cmpId, 28);
-        assert.equal(seen[0].apiVersion, '2.0');
+        assert.equal(seen[0].apiVersion, '2');
 
         // getInAppTCData: theirs keeps the pair.
         let pair;
@@ -1076,8 +1105,9 @@ describe('tcf', ( ) => {
         assert.equal(ping.cmpLoaded, true);
         assert.equal(ping.cmpStatus, 'loaded');
         assert.equal(ping.displayStatus, 'hidden');
-        // Their own otSDKStub.js answers apiVersion:"2.0".
-        assert.equal(ping.apiVersion, '2.0');
+        // Their loaded otTCF.js answers "2"; their stub's "2.0" comes only
+        // with cmpStatus "stub".
+        assert.equal(ping.apiVersion, '2');
         assert.equal(ping.cmpId, 28);
     });
 
@@ -1090,10 +1120,40 @@ describe('tcf', ( ) => {
         const listenerId = seen[0].listenerId;
         assert.equal(typeof listenerId, 'number');
         let removed;
-        win.__tcfapi('removeEventListener', 2, ok => { removed = ok; }, listenerId);
+        let success;
+        win.__tcfapi('removeEventListener', 2, (ok, done) => { removed = ok; success = done; }, listenerId);
         assert.equal(removed, true);
-        win.__tcfapi('removeEventListener', 2, ok => { removed = ok; }, listenerId);
+        // Theirs: whether an answer exists, which it always does.
+        assert.equal(success, true);
+        win.__tcfapi('removeEventListener', 2, (ok, done) => { removed = ok; success = done; }, listenerId);
         assert.equal(removed, false);
+        assert.equal(success, true);
+    });
+
+    // Theirs takes new Set([0, 2, undefined, null]), a string as its number.
+    it('takes the versions their otTCF.js takes', ( ) => {
+        const win = run(reject);
+        const answers = [];
+        for ( const version of [ 2, '2', 0, '0', undefined, null, 1, 3, 'x' ] ) {
+            win.__tcfapi('ping', version, (data, ok) => { answers.push(ok); });
+        }
+        assert.deepEqual(answers, [ true, true, true, true, true, true, false, false, false ]);
+    });
+
+    // @iabtcf/stub keeps its queue in a closure and hands it back when
+    // called with nothing; their otTCF.js drains it with __tcfapi().
+    it('answers what a page queued on the IAB stub', ( ) => {
+        const win = run(reject, fixture, w => {
+            const queue = [];
+            w.__tcfapi = function() {
+                if ( arguments.length === 0 ) { return queue; }
+                queue.push(Array.from(arguments));
+            };
+            w.answered = [];
+            w.__tcfapi('addEventListener', 2, (d, ok) => { w.answered.push(d.eventStatus + ':' + ok); });
+            w.__tcfapi('getTCData', 2, (d, ok) => { w.answered.push(d.cmpId + ':' + ok); });
+        });
+        assert.deepEqual(Array.from(win.answered), [ 'tcloaded:true', '28:true' ]);
     });
 
     // The answer never changes, so no callback is called twice; keeping one
@@ -1487,6 +1547,26 @@ describe('reject-unblock', ( ) => {
         assert.deepEqual(fired, [ 0, 1, 0 ]);
     });
 
+    // Their documented pattern, from inside the wrapper. Hearing the
+    // look-again event on every load would reload the page forever.
+    it('keeps the look-again event from what OptanonWrapper registers', async ( ) => {
+        const fired = [];
+        for ( const code of [ reject, unblock, accept ] ) {
+            const win = run(code, fixture, w => {
+                w.reloads = 0;
+                w.OptanonWrapper = function() {
+                    w.OneTrust.OnConsentChanged(( ) => { w.reloads += 1; });
+                };
+            });
+            await settle(80);
+            fired.push(win.reloads);
+            // Still a listener, for a real change later.
+            win.dispatchEvent(new win.CustomEvent('consent.onetrust', { detail: [] }));
+            fired.push(win.reloads);
+        }
+        assert.deepEqual(fired, [ 0, 1, 0, 1, 0, 1 ]);
+    });
+
     it('lets every parked tag go, whatever its category', ( ) => {
         const doc = run(unblock, gated).document;
         for ( const id of [ 'nec', 'tgt', 'vs' ] ) {
@@ -1814,6 +1894,18 @@ describe('onetrust, as their SDK does it', ( ) => {
         assert.equal(called, 1);
     });
 
+    it('still shows, removes and calls back when the id names nothing', ( ) => {
+        const win = run(accept, page('<div id="note" style="display:none"></div><p id="gone"></p>'));
+        let called = 0;
+        win.OneTrust.InsertHtml('<b>x</b>', 'missing', ( ) => { called += 1; }, {
+            makeElementsVisible: [ 'note' ],
+            deleteElements: [ 'gone' ],
+        }, 'C0004');
+        assert.equal(called, 1);
+        assert.equal(win.document.getElementById('note').style.display, 'block');
+        assert.equal(win.document.getElementById('gone'), null);
+    });
+
     it('still refuses an id-named insert the category does not allow', ( ) => {
         const win = run(reject, page('<div id="player"></div>'));
         win.OneTrust.InsertHtml('<b>x</b>', 'player', undefined, undefined, 'C0004');
@@ -1958,14 +2050,15 @@ describe('onetrust, as their SDK does it', ( ) => {
         await settle(100);
         assert.equal(win.dataLayer, undefined);
         assert.deepEqual(Array.from(win.otLayer, e => e.event),
-            [ 'OneTrustLoaded', 'OptanonLoaded', 'OneTrustGroupsUpdated' ]);
+            [ 'OneTrustLoaded', 'OptanonLoaded', 'OneTrustGroupsUpdated',
+                'OneTrustLoaded', 'OptanonLoaded' ]);
     });
 
     it('takes the name from the stub src as well', async ( ) => {
         const win = run(reject, stubTag('?data-dLayer-name=srcLayer"'));
         await settle(100);
         assert.equal(win.dataLayer, undefined);
-        assert.equal(win.srcLayer.length, 3);
+        assert.equal(win.srcLayer.length, 5);
     });
 
     it('pushes nothing where the stub tag says to ignore it', async ( ) => {
@@ -1977,7 +2070,7 @@ describe('onetrust, as their SDK does it', ( ) => {
         }
         const kept = run(reject, stubTag('" data-dLayer-ignore="false"'));
         await settle(100);
-        assert.equal(kept.dataLayer.length, 3);
+        assert.equal(kept.dataLayer.length, 5);
     });
 
     it('tells analytics.js to stay off for a refused group', ( ) => {

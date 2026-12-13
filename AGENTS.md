@@ -475,8 +475,8 @@ disagree with the shipped SDK in several places (`InsertHTML` vs `InsertHtml`,
   audit of all eleven layers found the same thing in inmobi. Three CMPs answer
   three different strings, each measured in their own bundle:
 
-      OneTrust   "2.0"   their otSDKStub.js, the file that installs the
-                         early __tcfapi on their pages
+      OneTrust   "2"     their otTCF.js, the loaded CMP; their stub's
+                         "2.0" comes only with cmpStatus "stub"
       Civic      "2.2"   their cookieControl-9.x.min.js, which also answers
                          tcfPolicyVersion 4 while its string says 5
       @iabtcf    "2"     iubenda and inmobi both build on @iabtcf/cmpapi,

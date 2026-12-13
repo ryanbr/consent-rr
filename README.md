@@ -500,7 +500,13 @@ reproduced.
   record is stamped with their current SDK version, `202612.1.0`.
 - `dataLayer` seeded or pushed with the SDK's own `OneTrustLoaded` /
   `OptanonLoaded` events, plus the `OneTrustGroupsUpdated` entry the banner half
-  adds once consent is announced, so GTM triggers still fire. A site's own
+  adds once consent is announced, so GTM triggers still fire. The two load
+  events are pushed again after that entry, as their banner SDK's `Init` pushes
+  them after the stub's, so a page that set `dataLayer = [...]` after the tag
+  still has them (since onetrust 1.6.7). Where their real stub ran first and
+  pushed the pair itself (`otStubData.gtmUpdated`, a tenant without Consent
+  Mode), the first pair is left to it, so there are two pairs, as theirs makes,
+  not three. A site's own
   setting on the stub tag is honoured as their stub honours it:
   `data-dLayer-name` (or the same name as a query parameter on its `src`)
   picks the array, and `data-dLayer-ignore` turns the pushes off.
@@ -525,6 +531,16 @@ reproduced.
   window alive. Checked end to end on The Verge's IAB TCF tenant: their
   real stub, their domain JSON, the resource at `otBannerSdk.js`, the calls
   their stub parked replayed as `tcloaded`, one reply per framed call.
+- **The TCF layer answers as their loaded `otTCF.js` does** (since onetrust
+  1.6.7 and zdconsent 1.0.17): calls queued on the IAB's own `@iabtcf/stub`,
+  which keeps its queue in a closure and hands it back from `__tcfapi()`, are
+  drained and answered the way `otTCF.js` drains them, where before only a
+  queue on `__tcfapi.a` was and the rest never heard back; `ping` answers
+  `apiVersion: "2"`, as `otTCF.js` does (their stub's `"2.0"` comes only with
+  `cmpStatus: "stub"`); versions `0` and `"2"` are taken, as theirs takes
+  them; and `removeEventListener` calls back `(removed, true)`. `InsertHtml()`
+  with an id that names nothing still shows and removes what its options name
+  and still calls back, as theirs does, instead of leaving a page waiting.
 - `InsertScript()` and `InsertHtml()` gated per category the way
   `canInsertForGroup()` is, so a strictly-necessary insert still goes in while
   everything else is refused, and `options.ignoreGroupCheck` still overrides.
@@ -641,7 +657,12 @@ reproduced.
   theirs cannot exist yet, so a wrapper that reloads the page on a change does
   not reload it here. Such a callback is added, as itself, once the event has
   gone, so the page can still remove it. `onetrust-reject-unblock.js` fires it after the wrapper
-  instead, so a placeholder drawn before it ran is re-checked.
+  instead, so a placeholder drawn before it ran is re-checked - but not to
+  what `OptanonWrapper` itself registered through `OnConsentChanged()` as it
+  ran. That is their documented place for
+  `OnConsentChanged(function(){ location.reload(); })`, and hearing the
+  re-check on every load reloaded such a page forever until onetrust 1.6.7 and
+  zdconsent 1.0.17. Those callbacks join once it has gone, for a real change.
 - **`OTConsentApplied` for the call that matches.** Their `AllowAll()` and
   `RejectAll()` fire it at `window` when the decision changes, so once a page.
   Here `AllowAll()` under `onetrust-accept.js`, and `RejectAll()` under the
