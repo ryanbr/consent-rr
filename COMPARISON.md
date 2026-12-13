@@ -120,7 +120,7 @@ the same fixture as its sibling.
 | `onetrust-reject` | 48.8 KB | `Optanon`, `OneTrust`, `OnetrustActiveGroups`, `OptanonActiveGroups`, `__tcfapi`, `__gpp` |
 | `onetrust-accept` | 48.8 KB | `Optanon`, `OneTrust`, `OnetrustActiveGroups`, `OptanonActiveGroups`, `__tcfapi`, `__gpp` |
 | `onetrust-reject-unblock` | 48.8 KB | `Optanon`, `OneTrust`, `OnetrustActiveGroups`, `OptanonActiveGroups`, `__tcfapi`, `__gpp` |
-| `chcookieconsent-reject` | 20.1 KB | `serializeForm` |
+| `chcookieconsent-reject` | 20.7 KB | `serializeForm` |
 | `cookieinformation-reject` | 13.8 KB | `CookieInformation`, `CookieConsent`, `CookieConsentDialog`, `cicc`, `cicl`, `isCookieInformationAPIReady` +1 more |
 | `inmobi-reject` | 29.0 KB | `__gpp`, `__uspapi`, `__tcfapiui` |
 | `osano-reject` | 36.3 KB | `Osano`, `uetq`, `__uspapi`, `__tcfapi`, `__gpp` |
@@ -164,7 +164,7 @@ the same fixture as its sibling.
 | `appconsent-accept` | 18.2 KB | `__tcfapi`, `appconsent` |
 | `ketch-reject` | 35.3 KB | - |
 | `ketch-reject-unblock` | 35.3 KB | - |
-| `chcookieconsent-reject-unblock` | 20.2 KB | `serializeForm` |
+| `chcookieconsent-reject-unblock` | 20.7 KB | `serializeForm` |
 | `termly-reject` | 17.9 KB | `TERMLY_RESOURCE_BLOCKER_LOADED`, `displayPreferenceModal`, `Termly`, `wp_consent_type` |
 | `pubtech-reject` | 17.6 KB | `__tcfapi`, `__pub_tech_cmp_on_consent_queue__pre`, `__pub_tech_cmp_on_consent_queue`, `__pub_tech_cmp_consent_rr` |
 | `usercentrics-reject` | 51.0 KB | `__ucCmp`, `UC_UI` |
@@ -267,7 +267,7 @@ uBlock Origin does the blocking.
 [consent-rr] onetrust-reject 1.6.11 groups=,C0001, tcf=refused gpp=refused
 [consent-rr] onetrust-accept 1.6.11 groups=,C0001,C0002,C0003,C0004,C0005,V2STACK42, tcf=granted gpp=granted
 [consent-rr] onetrust-reject-unblock 1.6.11 groups=,C0001,C0002,C0003,C0004,C0005,V2STACK42, stored=,C0001, tcf=refused gpp=refused
-[consent-rr] chcookieconsent-reject 1.2.1 cookie=Cookie_Consent written=4 blocked=0 refused=analytics,tracking allowed=none removed=1 told=1 banner=none parked=none posted=none logged=none
+[consent-rr] chcookieconsent-reject 1.2.2 cookie=Cookie_Consent written=4 blocked=0 refused=analytics,tracking allowed=none removed=1 told=1 banner=none parked=none posted=none logged=none
 [consent-rr] cookieinformation-reject 1.0.3 approved=cookie_cat_necessary denied=cookie_cat_functional,cookie_cat_statistic,cookie_cat_marketing,cookie_cat_unclassified cookie=written
 [consent-rr] inmobi-reject 1.2.6 config=read cc=IT lang=IT tcf=refused li=kept gpp=refused usp=1--- cookie=written gppcookie=written
 [consent-rr] osano-reject 1.2.4 consent=ESSENTIAL denied=STORAGE,MARKETING,PERSONALIZATION,ANALYTICS,OPT_OUT tcf=refused li=kept gpp=refused usp=1--- consentmode=gtag uet=told cookie=written
@@ -309,7 +309,7 @@ uBlock Origin does the blocking.
 [consent-rr] appconsent-accept 1.0.11 tcf=granted cmp=2/10/default cc=FR state=absent drained=0
 [consent-rr] ketch-reject 1.4.4 purposes=2 denied record=revoked gcm=denied usprivacy=none tcf=waiting gpp=waiting queue=ready drained=0
 [consent-rr] ketch-reject 1.4.4 purposes=2 denied surface=untracked stored=denied record=revoked gcm=denied usprivacy=none tcf=waiting gpp=waiting queue=ready drained=0
-[consent-rr] chcookieconsent-reject-unblock 1.2.1 cookie=Cookie_Consent written=4 blocked=0 refused=analytics,tracking allowed=none removed=1 told=1 banner=none parked=none posted=none logged=none
+[consent-rr] chcookieconsent-reject-unblock 1.2.2 cookie=Cookie_Consent written=4 blocked=0 refused=analytics,tracking allowed=none removed=1 told=1 banner=none parked=none posted=none logged=none
 [consent-rr] termly-reject 1.3.0 consented=essential denied=advertising,analytics,performance,social_networking,unclassified dns=true gcm=denied freed=1 api=ready tcf=off wp=waiting cache=written
 [consent-rr] pubtech-reject 1.0.5 pc=0-000 tcf=refused cc=AA/default ac=empty queues=drained gtm=sent
 [consent-rr] usercentrics-reject 1.9.13 settings=sROYKApBP lang=de revoked=none gcm=denied status=pushed gpc=off cmp=v3 answered=true iab=off gpp=off data=written clarity=denied

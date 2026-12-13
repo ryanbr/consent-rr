@@ -570,13 +570,33 @@ function consentRRChCookieConsent(allowEmbeds) {
     // lifted - would be taken out by the next pass after any change to the
     // page, out from under the visitor who opened it.
     const kept = new WeakSet();
+    //
+    // And a banner that first turns up after the document is parsed is left
+    // exactly as it came: not taken out, not wired, nothing said. Their
+    // banner is rendered by their server into the page as it is first sent,
+    // so the first pass once parsing is done - at the latest the one run
+    // straight off DOMContentLoaded - has seen every one of those. One that
+    // arrives later was put there by the page's own script: their show route
+    // fetched behind a "cookie settings" link, the only place left to change
+    // an answer. Their own file wires once, at DOMContentLoaded, and never
+    // touches one that comes later, so the site that adds it wires it - and
+    // wiring it here as well would post its form twice. Nor is it answered:
+    // their event says a visitor clicked, and here a visitor only opened it.
+    const seen = new WeakSet();
+    const untouched = new WeakSet();
+    let parsedOnce = false;
     let removed = 0;
     let left = 0;
     let posted = 0;
     const sweep = ( ) => {
+        // Off the document's own live list where there is one, which a
+        // browser keeps up as the page changes: the same banners in the same
+        // order, without walking the page on every pass to find none.
         let nodes = [];
         try {
-            nodes = Array.from(doc.querySelectorAll('.ch-cookie-consent'));
+            nodes = Array.from(banners !== null
+                ? banners
+                : doc.querySelectorAll('.ch-cookie-consent'));
         } catch ( ex ) {
             return 0;
         }
@@ -587,6 +607,12 @@ function consentRRChCookieConsent(allowEmbeds) {
         let standing = 0;
         for ( const node of nodes ) {
             if ( node.parentNode === null ) { continue; }
+            if ( parsedOnce && seen.has(node) === false ) { untouched.add(node); }
+            seen.add(node);
+            if ( untouched.has(node) ) {
+                standing += 1;
+                continue;
+            }
             if ( kept.has(node) || written === 0 || outOfSight(node) ) {
                 kept.add(node);
                 standing += 1;
@@ -717,7 +743,9 @@ function consentRRChCookieConsent(allowEmbeds) {
     }
     let seenForms = -1;
     let seenBanners = -1;
+    let passes = 0;
     const pass = ( ) => {
+        passes += 1;
         const parsed = doc.readyState !== 'loading';
         if (
             parsed === false || forms === null || banners === null ||
@@ -727,7 +755,9 @@ function consentRRChCookieConsent(allowEmbeds) {
         }
         let standing = 0;
         try {
-            standing = doc.querySelectorAll('.ch-cookie-consent').length;
+            standing = banners !== null
+                ? banners.length
+                : doc.querySelectorAll('.ch-cookie-consent').length;
         } catch ( ex ) {
         }
         // Their banner is here, or the document is far enough along that it
@@ -739,6 +769,7 @@ function consentRRChCookieConsent(allowEmbeds) {
             seenForms = forms.length;
             seenBanners = banners.length;
         }
+        if ( parsed ) { parsedOnce = true; }
         return 0;
     };
 
@@ -798,6 +829,7 @@ function consentRRChCookieConsent(allowEmbeds) {
                         left: left,
                         told: told,
                         posted: posted,
+                        passes: passes,
                     };
                 },
             },

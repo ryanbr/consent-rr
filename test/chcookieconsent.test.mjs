@@ -1142,9 +1142,10 @@ describe('chcookieconsent, after load', ( ) => {
         const w = win({ html: plain });
         await settle(250);
         const calls = spy(w);
+        const before = w.chCookieConsentRR.state().passes;
         w.document.body.appendChild(w.document.createElement('span'));
         await settle(250);
-        assert.ok(calls.length !== 0, 'a pass ran');
+        assert.ok(w.chCookieConsentRR.state().passes > before, 'a pass ran');
         assert.equal(calls.filter(c => c.includes('cookie_consent[')).length, 0);
     });
 
@@ -1188,6 +1189,54 @@ describe('chcookieconsent, after load', ( ) => {
         await settle(250);
         assert.equal(cookies(w).get(CATEGORY + 'analytics'), undefined,
             'their form is here, so not their four names');
+    });
+
+    // Their show route fetched behind a "cookie settings" link: a banner of
+    // theirs that the page's own script adds once the document is parsed.
+    // Theirs never touches one that comes later, and it is the visitor's
+    // only way back to their answer.
+    const bare = '<!doctype html><html><head><script src="' + SRC +
+        '"></script></head><body><p id="content">page</p>' +
+        '<a id="settings" href="#">Cookie settings</a></body></html>';
+    const opened = async (before) => {
+        const w = win({ html: bare, before });
+        await settle(250);
+        w.document.body.insertAdjacentHTML('beforeend', saveOnly());
+        await settle(250);
+        return w;
+    };
+
+    it('leaves a banner the page adds after load', async ( ) => {
+        for ( const before of [ undefined, ww => {
+            ww.document.cookie = 'Cookie_Consent=old; path=/';
+        } ] ) {
+            const w = await opened(before);
+            const panel = w.document.querySelector('.ch-cookie-consent');
+            assert.ok(panel, 'still there');
+            assert.equal(w.chCookieConsentRR.state().removed, 0);
+            assert.equal(w.chCookieConsentRR.state().left, 1);
+            // A change after it does not take it either.
+            w.document.body.appendChild(w.document.createElement('span'));
+            await settle(250);
+            assert.ok(w.document.querySelector('.ch-cookie-consent'));
+        }
+    });
+
+    it('says nothing for it, since nobody clicked', async ( ) => {
+        const w = await opened();
+        assert.equal(w.__events.length, 0);
+        assert.equal(w.chCookieConsentRR.state().told, 0);
+    });
+
+    // The site that adds it wires it, as it has to with theirs; wiring it
+    // here as well would post its form twice.
+    it('leaves its buttons and its place to the page', async ( ) => {
+        const w = await opened();
+        const panel = w.document.querySelector('.ch-cookie-consent');
+        assert.equal(panel.style.position, '');
+        assert.equal(w.document.body.style.marginBottom, '');
+        w.document.querySelector('[name="cookie_consent[save]"]').click();
+        assert.equal(w.chCookieConsentRR.state().posted, 0);
     });
 });
 
@@ -1275,7 +1324,7 @@ describe('chcookieconsent-reject-unblock', ( ) => {
 
 describe('chcookieconsent, the list', ( ) => {
     it('is pinned at the version the package names', ( ) => {
-        assert.equal(versions.chcookieconsent, '1.2.1');
+        assert.equal(versions.chcookieconsent, '1.2.2');
     });
 
     // Every Symfony app serves the bundle's assets from the same path.

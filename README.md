@@ -4809,6 +4809,22 @@ their form kept back as a settings panel to re-open, not a banner in anyone's
 way, so a banner under an inline `display: none` is left where it is. The
 refusal is still written; only the markup is left.
 
+### A banner the page adds later is the visitor's, too
+
+Their banner is rendered by their server into the page as it is first sent,
+so the first pass once the document is parsed - at the latest the one run
+straight off `DOMContentLoaded` - has seen every one of those. A banner of theirs that
+turns up after that was put there by the page's own script: their show route
+fetched behind a "cookie settings" link, the only place left to change an
+answer. Until 1.2.2 it was taken out as soon as it arrived, and their
+`cookie-consent-form-submit-successful` went out with it, so a page that
+reloads on that event reloaded when the visitor only opened its settings.
+
+Such a banner is now left exactly as it came: not taken out, not answered,
+and not wired - their own file wires once, at `DOMContentLoaded`, and never
+touches one that comes later, so the site that adds it wires it, and wiring
+it here as well would post its form twice.
+
 ### Their year is not always a year
 
 Their `CookieHandler` asks for `P1Y` in every released version, and that is
