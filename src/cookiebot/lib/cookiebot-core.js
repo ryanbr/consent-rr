@@ -53,6 +53,8 @@
 
 */
 
+// @include ../../shared/lib/relay.js
+
 function consentRRCookiebot() {
     const w = window;
     const doc = w.document;
@@ -549,6 +551,84 @@ function consentRRCookiebot() {
 
     w.CookieConsent = cookieConsent;
     w.Cookiebot = cookieConsent;
+
+    // Their uc.js installs the IAB's US Privacy API on every page, whatever
+    // the tenant configured, and answers it from the record: marketing
+    // refused is an opt-out of sale, 1YYY. Left out, a US ad stack finds no
+    // CMP and goes ahead without one. Theirs answers 1--- only where the
+    // country is known and not on regulationRegions.ccpa, ["us-06"]; with no
+    // country it answers as applying, and so does this.
+    // A relay the page brought with it, so a framed vendor is answered once -
+    // see shared/lib/relay.js.
+    const relay = consentRRRelayWatch(w);
+    const uspApi = (command, version, callback) => {
+        relay.seen(command, version);
+        let data = null;
+        let success = true;
+        if ( version === 1 && command === 'getUSPData' ) {
+            const country = userCountry();
+            data = {
+                version: 1,
+                uspString: country === '' || country === 'us-06' ? '1YYY' : '1---',
+            };
+        } else {
+            success = false;
+        }
+        if ( typeof callback !== 'function' ) { return; }
+        try {
+            callback(data, success);
+        } catch(ex) {
+        }
+    };
+    w.__uspapi = uspApi;
+
+    // Theirs answers a framed vendor only from an https origin, and replies
+    // to that origin.
+    try {
+        w.addEventListener('message', event => {
+            const origin = event.origin;
+            if ( typeof origin !== 'string' || origin.startsWith('https') === false ) {
+                return;
+            }
+            const data = event.data && event.data.__uspapiCall;
+            if ( !data || typeof w.__uspapi !== 'function' ) { return; }
+            if ( relay.answered(data.command, data.version) ) { return; }
+            w.__uspapi(data.command, data.version, (returnValue, success) => {
+                const source = event.source;
+                if ( source === null || source === undefined ) { return; }
+                try {
+                    source.postMessage({
+                        __uspapiReturn: { returnValue, success, callId: data.callId },
+                    }, origin);
+                } catch(ex) {
+                }
+            });
+        });
+    } catch(ex) {
+    }
+
+    const addUspLocator = ( ) => {
+        try {
+            if ( w.frames.__uspapiLocator ) { return; }
+            // Theirs polls for a body every 5ms for as long as it takes; a
+            // document that has finished loading without one never gets one.
+            if ( doc.body === null ) {
+                if ( doc.readyState === 'complete' ) { return; }
+                w.setTimeout(addUspLocator, 5);
+                return;
+            }
+            const frame = doc.createElement('iframe');
+            frame.name = '__uspapiLocator';
+            frame.tabIndex = -1;
+            frame.setAttribute('role', 'presentation');
+            frame.setAttribute('aria-hidden', 'true');
+            frame.setAttribute('title', 'Blank');
+            frame.style.display = 'none';
+            doc.body.appendChild(frame);
+        } catch(ex) {
+        }
+    };
+    addUspLocator();
 
     signalConsentModes();
 

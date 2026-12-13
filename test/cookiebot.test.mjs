@@ -148,6 +148,89 @@ describe('cookiebot-reject', ( ) => {
         assert.equal(known.Cookiebot.userCountry, 'gb');
     });
 
+    // Their uc.js installs __uspapi on every page and answers it from the
+    // record: marketing refused is 1YYY. 1--- only where the country is known
+    // and not on regulationRegions.ccpa, which is ["us-06"].
+    it('answers the US Privacy API as theirs does', ( ) => {
+        const ask = (w, command, version) => {
+            let got;
+            w.__uspapi(command, version, (data, ok) => { got = [ plain(data), ok ]; });
+            return got;
+        };
+        const w = open().window;
+        assert.deepEqual(ask(w, 'getUSPData', 1), [ { version: 1, uspString: '1YYY' }, true ]);
+        assert.deepEqual(ask(w, 'getUSPData', '1'), [ null, false ], 'theirs compares strictly');
+        assert.deepEqual(ask(w, 'ping', 1), [ null, false ]);
+        const country = code => open({
+            html: PAGE.replace('data-blockingmode="auto"',
+                'data-blockingmode="auto" data-user-country="' + code + '"'),
+        }).window;
+        assert.equal(ask(country('US-06'), 'getUSPData', 1)[0].uspString, '1YYY');
+        assert.equal(ask(country('DE'), 'getUSPData', 1)[0].uspString, '1---');
+    });
+
+    it('puts up the locator frame once there is a body to hold it', async ( ) => {
+        let body;
+        const w = open({ before: ww => {
+            body = ww.document.body;
+            body.remove();
+        } }).window;
+        assert.equal(w.frames.__uspapiLocator, undefined);
+        w.document.documentElement.appendChild(body);
+        await settle(5);
+        const frames = w.document.querySelectorAll('iframe[name="__uspapiLocator"]');
+        assert.equal(frames.length, 1);
+        assert.equal(frames[0].style.display, 'none');
+        // A document that finished loading with no body is not polled on.
+        let timers = 0;
+        const bare = open({ before: ww => {
+            ww.document.body.remove();
+            const original = ww.setTimeout;
+            ww.setTimeout = (fn, ms, ...rest) => {
+                if ( ms === 5 ) { timers += 1; }
+                return original.call(ww, fn, ms, ...rest);
+            };
+        } }).window;
+        await settle(5);
+        assert.equal(bare.document.readyState, 'complete');
+        const polled = timers;
+        await settle(10);
+        assert.equal(timers, polled, 'no poll once it has loaded');
+        // One a page's own stub put up is left as the only one.
+        const stubbed = open({ html: PAGE.replace('<p id="content">',
+            '<iframe name="__uspapiLocator"></iframe><p id="content">') }).window;
+        await settle(5);
+        assert.equal(stubbed.document.querySelectorAll('iframe[name="__uspapiLocator"]').length, 1);
+    });
+
+    // Theirs answers a framed vendor only from an https origin, to that
+    // origin, and once where the page's own relay answered first.
+    it('answers a framed vendor over postMessage, once', async ( ) => {
+        const post = (w, origin) => {
+            const replies = [];
+            const source = { postMessage: (data, target) => { replies.push([ plain(data), target ]); } };
+            w.dispatchEvent(new w.MessageEvent('message', {
+                data: { __uspapiCall: { command: 'getUSPData', version: 1, callId: 'c1' } },
+                origin,
+                source,
+            }));
+            return replies;
+        };
+        const w = open().window;
+        assert.deepEqual(post(w, 'https://ads.example'), [ [
+            { __uspapiReturn: { returnValue: { version: 1, uspString: '1YYY' }, success: true, callId: 'c1' } },
+            'https://ads.example',
+        ] ]);
+        assert.deepEqual(post(w, 'http://ads.example'), []);
+        const relayed = open({ before: ww => {
+            ww.addEventListener('message', ev => {
+                const call = ev.data && ev.data.__uspapiCall;
+                if ( call ) { ww.__uspapi(call.command, call.version, ( ) => {}); }
+            });
+        } }).window;
+        assert.deepEqual(post(relayed, 'https://ads.example'), []);
+    });
+
     it('frees a tag that needs nothing and parks the rest', async ( ) => {
         const w = open().window;
         await settle(30);

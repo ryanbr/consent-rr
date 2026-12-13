@@ -1138,6 +1138,18 @@ kept; where there is none their placeholder `0` stands in, because the real one
 is a hash their server issues and nothing here can compute it. The region is
 named only where the site's tag says which it is.
 
+**The US Privacy API answers, as theirs does on every page** (since cookiebot
+1.0.3). Their `uc.js` installs `window.__uspapi`, the `__uspapiLocator`
+frame and a `postMessage` handler whatever the tenant configured, and answers
+`getUSPData` from the record: marketing refused is an opt-out of sale, `1YYY`.
+Without it a US ad stack - Prebid's USP module, say - found no CMP and went
+ahead with no opt-out at all. Theirs answers `1---` only where the visitor's
+country is known and not on their CCPA list, `["us-06"]`; the country here
+comes only off `data-user-country`, and where there is none theirs answers as
+applying, and so does this. Version `1` is compared strictly, as theirs does;
+a framed call is answered only from an `https` origin, to that origin, and
+once where the page's own relay answered first.
+
 Their events fire in their order - `CookiebotOnLoad`, then the declined half,
 then `CookiebotOnTagsExecuted`, then `CookiebotOnConsentReady` a tick later -
 each with its `CookieConsent…` twin and its `CookiebotCallback_…` global. The
