@@ -2948,3 +2948,62 @@ describe('usercentrics US Privacy', ( ) => {
         dom.window.close();
     });
 });
+
+// v2's deny-all keeps the tenant's essential services on, and its record says
+// which: still on, with that deny the newest entry in their history.
+describe('usercentrics v2, what their own deny-all kept', ( ) => {
+    const entry = (action, status) => ({ action, status, timestamp: 2, type: 'explicit' });
+    const seed = services => w_ => {
+        w_.localStorage.setItem('uc_settings', JSON.stringify({
+            controllerId: 'c', id: 'sROYKApBP', language: 'de', version: '1', services,
+        }));
+    };
+    const statuses = w => Object.fromEntries(JSON.parse(w.localStorage.getItem('uc_settings'))
+        .services.map(service => [ service.id, service.status ]));
+    const RECORD = [
+        // Kept on by their deny: essential to this tenant.
+        { id: 'pay', status: true, history: [ entry('onInitialPageLoad', true), entry('onDenyAllServices', true) ] },
+        // Refused by it.
+        { id: 'yt', status: false, history: [ entry('onDenyAllServices', false) ] },
+        // On, but by an accept: says nothing of what is essential.
+        { id: 'ga', status: true, history: [ entry('onDenyAllServices', false), entry('onAcceptAllServices', true) ] },
+        // On, with no history to read.
+        { id: 'bare', status: true },
+        // Kept by a deny, and accepted since: still one their deny kept.
+        { id: 'cdnx', status: true, history: [ entry('onDenyAllServices', true), entry('onAcceptAllServices', true) ] },
+        // Kept by a deny once, and off now: the tenant changed it.
+        { id: 'gone', status: false, history: [ entry('onDenyAllServices', true), entry('onUpdateServices', false) ] },
+    ];
+
+    it('leaves on what their deny kept, and refuses the rest', ( ) => {
+        const w = runDom(reject, URL, page(TAG_V2), seed(RECORD)).window;
+        assert.deepEqual(statuses(w), { pay: true, yt: false, ga: false, bare: false, cdnx: true, gone: false });
+        const info = Object.fromEntries(w.UC_UI.getServicesBaseInfo()
+            .map(service => [ service.id, service.consent.status ]));
+        assert.deepEqual(info, { pay: true, yt: false, ga: false, bare: false, cdnx: true, gone: false });
+    });
+
+    it('reads the same on the next visit, off its own record', ( ) => {
+        const first = runDom(reject, URL, page(TAG_V2), seed(RECORD)).window;
+        const kept = first.localStorage.getItem('uc_settings');
+        const w = runDom(reject, URL, page(TAG_V2), w_ => {
+            w_.localStorage.setItem('uc_settings', kept);
+        }).window;
+        assert.deepEqual(statuses(w), { pay: true, yt: false, ga: false, bare: false, cdnx: true, gone: false });
+    });
+
+    it('takes a deny entry that was off as no reason to keep it', ( ) => {
+        const w = runDom(reject, URL, page(TAG_V2), seed([
+            { id: 'odd', status: true, history: [ entry('onDenyAllServices', false) ] },
+        ])).window;
+        assert.deepEqual(statuses(w), { odd: false });
+    });
+
+    it('keeps it where the page is blind, on the v3 record as well', ( ) => {
+        const w = runDom(reject, URL, page(''), seed(RECORD)).window;
+        assert.deepEqual(statuses(w), { pay: true, yt: false, ga: false, bare: false, cdnx: true, gone: false });
+        const data = JSON.parse(w.localStorage.getItem('ucData'));
+        assert.equal(data.consent.services.pay.consent, true);
+        assert.equal(data.consent.services.ga.consent, false);
+    });
+});

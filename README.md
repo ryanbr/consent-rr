@@ -1839,6 +1839,29 @@ their own deny-all writes too. Both shapes are read: `ucData` for a v3 page and
 whenever it cannot see a loader tag - which is what a scriptlet injection looks
 like. No v2 record is invented where the page has none.
 
+**What their own deny-all leaves on stays on.** Their deny keeps the tenant's
+essential services consented - a captured v3 deny kept six, among them a
+payment CDN, Cloudflare, Google Fonts and the CMP itself - so refusing those
+would refuse more than the visitor's own Deny, and take checkout with it. Which
+services are essential is the tenant's own setting, which this never fetches,
+so it is read off the record:
+
+- v3: a `ucData` record their deny-all wrote, with `updatedBy:
+  "onDenyAllServices"`. What is still consented in it survived the deny.
+- v2, since usercentrics 1.9.17: a `uc_settings` service still on with an
+  `onDenyAllServices` entry, on, in its history. browser-ui 3.116.0's
+  `denyAllServices` skips `isEssential` and adds an entry to every service, so
+  that entry marks one their deny kept - an accept since does not undo it. A
+  service that is off now stays off. v2's CCPA opt-out writes the same action
+  through the same function, and reads the same. Until 1.9.17 a v2 record was read by name
+  alone, and a tenant's essential payment or map service was refused.
+- Otherwise, for a visitor who accepted, where everything is on and says
+  nothing, only the name is left: their CMP itself, Google Fonts, Cloudflare
+  and anything named a CDN.
+
+Only the status is written; the history is kept, so the next visit reads the
+same.
+
 It works in either position. Served in place of `loader.js` it runs after the
 blocker, and the write tells it. Injected as a scriptlet it runs first, and the
 blocker reads the refusal at construction instead.

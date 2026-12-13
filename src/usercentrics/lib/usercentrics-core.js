@@ -327,6 +327,27 @@ function consentRRUsercentrics(grant) {
         return false;
     };
 
+    // The same, in v2's record. Its deny-all leaves the essential services on
+    // and adds an entry to each service's history - read off browser-ui
+    // 3.116.0, whose denyAllServices skips isEssential and whose history keeps
+    // the last few entries. So a service still on with that deny in its
+    // history, on, survived it - an accept since does not undo that. This
+    // writes the status only and keeps the history, so a later visit reads
+    // the same.
+    const survivedDeny = service => {
+        try {
+            if ( service.status !== true ) { return false; }
+            const history = service.history;
+            if ( Array.isArray(history) === false || history.length === 0 ) {
+                return false;
+            }
+            return history.some(item => item !== null && typeof item === 'object' &&
+                item.action === 'onDenyAllServices' && item.status === true);
+        } catch(ex) {
+        }
+        return false;
+    };
+
     let previousRecord = null;
 
     const refuse = ( ) => {
@@ -366,7 +387,8 @@ function consentRRUsercentrics(grant) {
                     const id = service.id;
                     if ( typeof id !== 'string' || id === '' ) { continue; }
                     if ( services[id] !== undefined ) { continue; }
-                    const consent = GRANT || isEssentialName(service.name);
+                    const consent = GRANT || survivedDeny(service) ||
+                        isEssentialName(service.name);
                     services[id] = typeof service.name === 'string'
                         ? { name: service.name, consent }
                         : { consent };
@@ -518,7 +540,8 @@ function consentRRUsercentrics(grant) {
                         return service;
                     }
                     return Object.assign({}, service, {
-                        status: GRANT || isEssentialName(service.name),
+                        status: GRANT || survivedDeny(service) ||
+                            isEssentialName(service.name),
                     });
                 })
                 : [];
