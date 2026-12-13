@@ -546,7 +546,10 @@ reproduced.
   Those groups are now learnt from the tag and left out of what the page is
   told under reject-unblock; the cookie says `1YYN`. Under accept a custom one
   (`USP`) is consented like any other group, where before the cookie said
-  `1YYN` there too.
+  `1YYN` there too. A tag added after the page is ready - GTM adds it so - is
+  read the moment it goes in, before it can run (since onetrust 1.6.11 and
+  zdconsent 1.0.21); until then the scan's 100ms batch could come after it,
+  and the cookie said what it said before.
 - **The TCF layer answers as their loaded `otTCF.js` does** (since onetrust
   1.6.7 and zdconsent 1.0.17): calls queued on the IAB's own `@iabtcf/stub`,
   which keeps its queue in a closure and hands it back from `__tcfapi()`, are

@@ -535,20 +535,22 @@ function consentRROneTrust(mode, installTcf, installGpp, named) {
 
     let scanTimer;
 
+    const learnCcpaIds = node => {
+        for ( const id of node.getAttribute('ccpa-opt-out-ids').split(',') ) {
+            const trimmed = id.trim();
+            if ( trimmed === '' ) { continue; }
+            ccpaIds.add(trimmed);
+            groupIds.add(trimmed);
+        }
+    };
+
     const scan = (root = doc) => {
         const nodes = [];
         const banners = [];
         for ( const node of matching(root, bothSelector) ) {
             if ( node.matches(categorySelector) ) { nodes.push(node); }
             if ( node.matches(bannerSelector) ) { banners.push(node); }
-            if ( node.matches(ccpaSelector) ) {
-                for ( const id of node.getAttribute('ccpa-opt-out-ids').split(',') ) {
-                    const trimmed = id.trim();
-                    if ( trimmed === '' ) { continue; }
-                    ccpaIds.add(trimmed);
-                    groupIds.add(trimmed);
-                }
-            }
+            if ( node.matches(ccpaSelector) ) { learnCcpaIds(node); }
         }
         collectGroupIds(nodes);
         const active = setGlobals();
@@ -605,6 +607,18 @@ function consentRROneTrust(mode, installTcf, installGpp, named) {
             for ( const record of records ) {
                 for ( const node of record.addedNodes ) {
                     if ( node.nodeType !== 1 ) { continue; }
+                    // Their CCPA tag reads OnetrustActiveGroups as soon as it
+                    // runs, and one added after the page is ready - GTM adds
+                    // it so - can run inside the batch's 100ms. Observers are
+                    // told before an added script can run, so its groups go
+                    // in here, at once.
+                    if ( node.localName === 'script' && node.hasAttribute('ccpa-opt-out-ids') ) {
+                        try {
+                            learnCcpaIds(node);
+                            setGlobals();
+                        } catch(ex) {
+                        }
+                    }
                     if ( pendingRoots === undefined ) { pendingRoots = new Set(); }
                     pendingRoots.add(node);
                 }

@@ -1651,6 +1651,22 @@ describe('reject-unblock', ( ) => {
         assert.match(record, /USP:0/);
     });
 
+    // GTM adds their CCPA tag after the page is ready, and the tag reads
+    // OnetrustActiveGroups as soon as it runs - which can be inside the
+    // batched scan's 100ms. The observer is told first, so it goes in there.
+    it('learns a CCPA tag added late before that tag can run', async ( ) => {
+        const win = run(unblock);
+        await settle();
+        const tag = win.document.createElement('script');
+        tag.setAttribute('ccpa-opt-out-ids', 'C0004');
+        win.document.head.appendChild(tag);
+        assert.match(win.OnetrustActiveGroups, /,C0004,/, 'reported until then');
+        await Promise.resolve();
+        assert.doesNotMatch(win.OnetrustActiveGroups, /,C0004,/);
+        assert.match(win.OnetrustActiveGroups, /,C0003,/);
+        assert.equal(win.OptanonActiveGroups, win.OnetrustActiveGroups);
+    });
+
     it('lets every parked tag go, whatever its category', ( ) => {
         const doc = run(unblock, gated).document;
         for ( const id of [ 'nec', 'tgt', 'vs' ] ) {
