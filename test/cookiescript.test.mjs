@@ -54,8 +54,9 @@ const lines = w => {
     return out;
 };
 
+// Read as their converter reads it: %3B back to a semicolon, nothing else.
 const record = w => JSON.parse(
-    decodeURIComponent(cookies(w).get('CookieScriptConsent'))
+    cookies(w).get('CookieScriptConsent').replace(/%3B/g, ';')
 );
 
 const node = (w, id) => w.document.getElementById(id);
@@ -671,6 +672,99 @@ describe('cookiescript-reject', ( ) => {
         // listener on it. Dispatching at injection time instead would have
         // called the page with readyState 'loading'.
         assert.deepEqual(order, [ 'interactive', 'interactive' ]);
+    });
+
+    // Their s flag is set by however many scripts one sweep frees, and their
+    // Vt() runs once after it: several flagged scripts are one more ready
+    // event, not one each.
+    it('dispatches it once for several flagged scripts while the page parses', async ( ) => {
+        const flagged = id => '<script id="' + id + '" type="text/plain"' +
+            ' data-cookiescript="accepted" data-cookiecategory="strict"' +
+            ' data-reload="true" data-src="https://n.test/' + id + '.js"></scr' + 'ipt>';
+        // Two asks while the document is still loading: the sweep at
+        // injection frees one already in the page, and the watch frees one
+        // the parser adds after it. jsdom delivers a single batch before it
+        // leaves loading, so that is as many as it can show - and a document
+        // freed in one sweep would show none, since one sweep asks once.
+        const html = '<!doctype html><html><head></head><body>' + flagged('a') +
+            '</body></html>';
+        const dom = new JSDOM(html, { runScripts: 'outside-only', url: URL });
+        const w = dom.window;
+        let heard = 0;
+        w.document.addEventListener('DOMContentLoaded', ( ) => { heard += 1; });
+        w.eval(reject);
+        assert.equal(node(w, 'a').getAttribute('type'), 'text/javascript');
+        w.document.body.insertAdjacentHTML('beforeend', flagged('b'));
+        await Promise.resolve();
+        assert.equal(node(w, 'b').getAttribute('type'), 'text/javascript');
+        await settle(700);
+        assert.equal(heard, 2, 'the real one and one more');
+    });
+
+    it('dispatches it once for a batch of flagged scripts after load', async ( ) => {
+        const w = boot({
+            html: '<!doctype html><html><head></head><body></body></html>',
+        }).window;
+        await settle(50);
+        let heard = 0;
+        w.document.addEventListener('DOMContentLoaded', ( ) => { heard += 1; });
+        w.document.body.insertAdjacentHTML('beforeend', [ 'x', 'y', 'z' ].map(id =>
+            '<script id="' + id + '" type="text/plain" data-cookiescript="accepted"' +
+            ' data-cookiecategory="strict" data-reload="true"' +
+            ' data-src="https://n.test/' + id + '.js"></scr' + 'ipt>').join(''));
+        await settle(20);
+        assert.equal(node(w, 'z').getAttribute('type'), 'text/javascript');
+        assert.equal(heard, 1);
+        // And a later batch is a sweep of its own, as their next one is -
+        // while the watch is still up, which their last sweep, 500ms after
+        // load, bounds.
+        w.document.body.insertAdjacentHTML('beforeend',
+            '<script id="later" type="text/plain" data-cookiescript="accepted"' +
+            ' data-cookiecategory="strict" data-reload="true"' +
+            ' data-src="https://n.test/later.js"></scr' + 'ipt>');
+        await settle(20);
+        assert.equal(node(w, 'later').getAttribute('type'), 'text/javascript');
+        assert.equal(heard, 2);
+    });
+
+    // Their converter escapes the semicolon in the value and nothing else,
+    // so their record is raw JSON: a field may hold = and % as they are, and
+    // a semicolon as %3B. Read and written back that way, every field
+    // survives as their own reader sees it - and the semicolon stays inside
+    // the value rather than ending it.
+    it('reads and writes their record through their converter', ( ) => {
+        const w = boot({ before: w_ => {
+            w_.document.cookie = 'CookieScriptConsent=' +
+                '{"action":"accept","key":"k%3Bpath=/x,50%",' +
+                '"googleconsentmap":{"security_storage":"strict"}}; path=/';
+        } }).window;
+        const raw = cookies(w).get('CookieScriptConsent');
+        assert.ok(raw.includes('"k%3Bpath=/x,50%"'), raw);
+        const got = record(w);
+        assert.equal(got.action, 'reject');
+        assert.equal(got.key, 'k;path=/x,50%');
+        assert.deepEqual(got.googleconsentmap, { security_storage: 'strict' });
+        assert.equal(w.CookieScript.instance.currentState().key, 'k;path=/x,50%');
+        // Their getCookieValueForQueryArg encodes the value their reader
+        // gives back, not the raw one.
+        assert.equal(
+            w.CookieScript.instance.getCookieValueForQueryArg(),
+            'CookieScriptConsent=' + encodeURIComponent(raw.replace(/%3B/g, ';'))
+        );
+    });
+
+    // Not their shape - their reader throws on it - but read as it always
+    // was, so a visitor carrying one keeps what it says.
+    it('still reads a record url-encoded whole', ( ) => {
+        const w = boot({ before: w_ => {
+            w_.document.cookie = 'CookieScriptConsent=' + encodeURIComponent(
+                JSON.stringify({ action: 'accept', key: 'k=1' })) + '; path=/';
+        } }).window;
+        const got = record(w);
+        assert.equal(got.action, 'reject');
+        assert.equal(got.key, 'k=1');
+        assert.ok(cookies(w).get('CookieScriptConsent').startsWith('{'),
+            'written back in their shape');
     });
 
     it('takes out the banner markup a page already carries', ( ) => {

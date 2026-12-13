@@ -2608,14 +2608,31 @@ Their record is a cookie, `CookieScriptConsent`, written field by field by
 their own `a(name, value)` and read back as plain JSON. A reject-all writes:
 
 ```json
-{ "action": "reject", "categories": "[]" }
+{ "action": "reject", "categories": [], "bannershown": 1 }
 ```
 
-with `categories` a JSON string inside the record rather than an array, which
-is their shape rather than a convenience here. Their `key`, which comes back
-from their own collector, and their `consenttime`, which is configuration, are
-left exactly as they were - nothing here talks to that collector. Ninety days,
-on `window.location.host` with a leading `www.` dropped, both theirs.
+Their two refusal paths disagree on `categories`: reject-all writes the string
+`"[]"`, saving a selection with nothing ticked writes the array. Records off
+real sites carry the array, and their own reader ends up at `["strict"]` either
+way, so the array is what this writes. Their `key`, which comes back from their
+own collector, and their `consenttime`, which is configuration, are left
+exactly as they were - nothing here talks to that collector. Ninety days, on
+`window.location.host` with a leading `www.` dropped, both theirs.
+
+**The record is raw JSON, through their converter.** Their cookie code is
+js-cookie with a converter of their own, which escapes `;` as `%3B` in the
+value and undoes exactly that on the way back - nothing else is encoded. Since
+cookiescript 1.0.10 the record is read and written the same way. Before, it was
+url-decoded on read and had `=` escaped on write: a field with a stray `%` made
+the read throw, so their `key` and `googleconsentmap` were dropped, and one
+with `=` reached their code as `%3D`. A record url-encoded whole, which their
+reader cannot parse, is still read for what it carries.
+
+**Their ready event goes out again once, not once per script.** A parked script
+marked `data-reload="true"` wants `DOMContentLoaded` dispatched again once it is
+freed, and their sweep sets one flag for however many it frees and dispatches
+once after it. Until cookiescript 1.0.10 this dispatched once per flagged
+script, so three of them ran the page's own ready handlers four times.
 
 **Their parked tags stay parked, bar the category they never block.** The
 auto-blocker parks `[data-cookiescript="accepted"]` elements with the url in

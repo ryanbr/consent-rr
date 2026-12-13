@@ -46,14 +46,22 @@
                                 real record, saved from their banner without
                                 accepting, carries the bare array [] instead -
                                 which their own reader cannot parse and so
-                                falls back from. This writes the string.
+                                falls back from. This writes the array; see
+                                qt() and yt() below.
+      their cookie converter    js-cookie's, with a converter of their own:
+                                the value is written with ; as %3B and read
+                                back with %3B as ; - nothing else is encoded
+                                or decoded, so the record is raw JSON. Read
+                                any other way, a field with a % in it throws
+                                and one with = comes back changed. A record
+                                url-encoded whole, which their reader cannot
+                                parse, is still read for what it carries.
       bannershown               in that record too, set to 1 where their code
-                                put the banner up. It is left alone: they set
-                                it on the branch for a visitor who has not
-                                decided, and read it nowhere else, so with an
-                                action already recorded nothing consults it.
-                                Writing it would claim a banner was shown that
-                                never was.
+                                put the banner up. They set it on the branch
+                                for a visitor who has not decided and read it
+                                nowhere else, so with an action recorded
+                                nothing consults it; it is in every refusal
+                                record from the field, and this writes it.
       a() / Cn()                their writer puts consenttime on the record
                                 whenever action is written, from e.consentTime
                                 - a literal in the bundle, so tenant config
@@ -307,6 +315,13 @@ function consentRRCookieScript() {
         return undefined;
     };
 
+    // Their converter, both ways: only the semicolon, which would otherwise
+    // end the value, is escaped. Anything more and their reader sees a field
+    // changed; anything less and a field carried over from their record ends
+    // the value early and adds attributes of its own.
+    const fromCookie = raw => raw.replace(/%3B/g, ';');
+    const toCookie = text => text.replace(/;/g, '%3B');
+
     // Their own domain rule, which is the host with a leading www dropped.
     const cookieDomain = ( ) => {
         try {
@@ -331,7 +346,15 @@ function consentRRCookieScript() {
         try {
             const raw = readCookie(COOKIE);
             if ( typeof raw === 'string' && raw !== '' ) {
-                const parsed = JSON.parse(decodeURIComponent(raw));
+                // Their shape first. A record not in it - url-encoded whole,
+                // which their reader cannot parse - is still read the way
+                // this always read it, so whatever it carries is kept.
+                let parsed;
+                try {
+                    parsed = JSON.parse(fromCookie(raw));
+                } catch(ex) {
+                    parsed = JSON.parse(decodeURIComponent(raw));
+                }
                 if ( parsed !== null && typeof parsed === 'object' ) {
                     previous = parsed;
                 }
@@ -367,7 +390,7 @@ function consentRRCookieScript() {
 
     const store = ( ) => {
         const next = record();
-        const value = JSON.stringify(next).replace(/=/g, '%3D');
+        const value = toCookie(JSON.stringify(next));
         const domain = cookieDomain();
         const expires = new Date(Date.now() + DAYS * 86400000).toUTCString();
         const secure = w.location.protocol === 'https:' ? '; secure' : '';
@@ -591,8 +614,19 @@ function consentRRCookieScript() {
     // page marks such a script with - page scrolling being routinely one of
     // the things that listener sets up. Deferred while the document is still
     // parsing, so the real event goes first.
+    //
+    // Once per sweep, as theirs is: their s flag is set by however many
+    // scripts the sweep frees, and Vt() - jn() in a December 2026 build -
+    // runs once after it, if(s){jn()}. Several flagged
+    // scripts freed while the document parses would otherwise each queue a
+    // dispatch, and each queued one is a listener the one before it sets off -
+    // the page's own setup run once more for every one of them.
+    let readyPending = false;
     const announceReady = ( ) => {
+        if ( readyPending ) { return; }
+        readyPending = true;
         const dispatch = ( ) => {
+            readyPending = false;
             try {
                 doc.dispatchEvent(new w.Event('DOMContentLoaded', {
                     bubbles: true,
@@ -645,6 +679,9 @@ function consentRRCookieScript() {
     const watch = ( ) => {
         if ( typeof w.MutationObserver !== 'function' ) { return 'nowatch'; }
         let observer = null;
+        // One batch of added nodes is one sweep's worth: whatever it frees
+        // asks for the ready event once.
+        let askedReady = false;
         const take = element => {
             if ( allowed(element.getAttribute('data-cookiecategory')) === false ) {
                 return;
@@ -652,9 +689,10 @@ function consentRRCookieScript() {
             const asked = free(element);
             if ( asked === null ) { return; }
             observed += 1;
-            if ( asked ) { announceReady(); }
+            if ( asked ) { askedReady = true; }
         };
         const onMutation = records => {
+            askedReady = false;
             for ( const mutation of records ) {
                 for ( const node of Array.from(mutation.addedNodes) ) {
                     if ( node.nodeType !== 1 ) { continue; }
@@ -667,6 +705,7 @@ function consentRRCookieScript() {
                     }
                 }
             }
+            if ( askedReady ) { announceReady(); }
         };
         try {
             observer = new w.MutationObserver(onMutation);
@@ -835,7 +874,7 @@ function consentRRCookieScript() {
             try {
                 const value = readCookie(COOKIE);
                 if ( value ) {
-                    return COOKIE + '=' + encodeURIComponent(value);
+                    return COOKIE + '=' + encodeURIComponent(fromCookie(value));
                 }
             } catch(ex) {
             }
