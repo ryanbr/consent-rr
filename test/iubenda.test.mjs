@@ -514,6 +514,22 @@ describe('iubenda, the IAB layer', ( ) => {
         assert.equal(answered, false, 'any version but 2 is refused');
     });
 
+    // Their safe-tcf-v2.js is @iabtcf/cmpapi: new Set([0, 2, undefined, null]),
+    // a string as its number; remove calls back (removed, removed !== null).
+    it('takes the versions safe-tcf-v2.js takes, and says a removal succeeded', ( ) => {
+        const w = win(reject);
+        const answers = [];
+        for ( const version of [ 2, '2', 0, '0', undefined, null, 1, 3, 'x' ] ) {
+            w.__tcfapi('ping', version, (data, ok) => { answers.push(ok); });
+        }
+        assert.deepEqual(answers, [ true, true, true, true, true, true, false, false, false ]);
+        let listenerId;
+        w.__tcfapi('addEventListener', 2, data => { listenerId = data.listenerId; });
+        const removed = [];
+        w.__tcfapi('removeEventListener', 2, (value, ok) => { removed.push([ value, ok ]); }, listenerId);
+        assert.deepEqual(removed, [ [ true, true ] ]);
+    });
+
     // Their own cmp library sets apiVersion to the string "2" and their ping
     // hands back String(B.apiVersion) - not "2.2".
     it('answers the api version their own library answers', ( ) => {
@@ -1067,7 +1083,7 @@ describe('iubenda, the console line and the lists', ( ) => {
     });
 
     it('is pinned at the version the package names', ( ) => {
-        assert.equal(versions.iubenda, '1.0.9');
+        assert.equal(versions.iubenda, '1.0.10');
     });
 
     it('names their loader and both of their cores', ( ) => {

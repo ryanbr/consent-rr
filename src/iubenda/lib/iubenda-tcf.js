@@ -313,7 +313,12 @@ function consentRRIubendaTcf(grant, tenantVersion) {
     const tcfApi = (command, version, callback, parameter) => {
         relay.seen(command, version);
         if ( typeof callback !== 'function' ) { return; }
-        if ( version !== undefined && version !== null && version !== 2 ) {
+        // Theirs, @iabtcf/cmpapi, takes 0, 2, undefined and null, a string as
+        // its number.
+        const asNumber = typeof version === 'string' ? Number(version) : version;
+        if ( asNumber !== undefined && asNumber !== null && asNumber !== 0 &&
+            asNumber !== 2 )
+        {
             callSafely(callback, null, false);
             return;
         }
@@ -333,7 +338,8 @@ function consentRRIubendaTcf(grant, tenantVersion) {
             break;
         }
         case 'removeEventListener':
-            callSafely(callback, listeners.delete(Number(parameter)), undefined);
+            // Theirs: success is whether an answer exists, which it does.
+            callSafely(callback, listeners.delete(Number(parameter)), true);
             break;
         default:
             callSafely(callback, null, false);

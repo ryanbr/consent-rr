@@ -1816,6 +1816,22 @@ describe('sourcepoint: as their pass reads the page', ( ) => {
         assert.deepEqual(got, [ 6, true ]);
     });
 
+    // Their gdpr-tcf.js converts a string version with Number() before the set,
+    // and remove calls back (removed, removed !== null).
+    it('takes the versions gdpr-tcf.js takes, and says a removal succeeded', ( ) => {
+        const w = boot().window;
+        const answers = [];
+        for ( const version of [ 2, '2', 0, '0', undefined, null, 1, 3, 'x' ] ) {
+            w.__tcfapi('ping', version, (data, ok) => { answers.push(ok); });
+        }
+        assert.deepEqual(answers, [ true, true, true, true, true, true, false, false, false ]);
+        let listenerId;
+        w.__tcfapi('addEventListener', 2, data => { listenerId = data.listenerId; });
+        const removed = [];
+        w.__tcfapi('removeEventListener', 2, (value, ok) => { removed.push([ value, ok ]); }, listenerId);
+        assert.deepEqual(removed, [ [ true, true ] ]);
+    });
+
     it('answers TCF version 0, as their set [0, 2, undefined, null] does', ( ) => {
         const w = boot().window;
         let got;

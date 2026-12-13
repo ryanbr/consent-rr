@@ -454,7 +454,12 @@ function consentRRInMobiTcf(coreConfig, priorTcString, grantAll) {
         // finds the init call. Nothing is parked here, so the queue is empty.
         if ( command === undefined ) { return []; }
         if ( typeof callback !== 'function' ) { return; }
-        if ( version !== undefined && version !== null && version !== 2 ) {
+        // Theirs, @iabtcf/cmpapi, takes 0, 2, undefined and null, a string as
+        // its number.
+        const asNumber = typeof version === 'string' ? Number(version) : version;
+        if ( asNumber !== undefined && asNumber !== null && asNumber !== 0 &&
+            asNumber !== 2 )
+        {
             callSafely(callback, null, false);
             return;
         }
@@ -474,7 +479,8 @@ function consentRRInMobiTcf(coreConfig, priorTcString, grantAll) {
             break;
         }
         case 'removeEventListener':
-            callSafely(callback, listeners.delete(Number(parameter)), undefined);
+            // Theirs: success is whether an answer exists, which it does.
+            callSafely(callback, listeners.delete(Number(parameter)), true);
             break;
         case 'init':
             // Already initialised, by being what answers.

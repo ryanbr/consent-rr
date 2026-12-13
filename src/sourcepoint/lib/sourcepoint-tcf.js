@@ -367,8 +367,12 @@ function consentRRSourcepointTcf(config, priorTcString) {
         // Nothing is parked here, so the queue is empty.
         if ( command === undefined ) { return []; }
         if ( typeof callback !== 'function' ) { return; }
-        // Their accepted set, in both builds: new Set([0, 2, undefined, null]).
-        if ( version !== undefined && version !== null && version !== 2 && version !== 0 ) {
+        // Their accepted set, in both builds: new Set([0, 2, undefined, null]),
+        // a string taken as its number.
+        const asNumber = typeof version === 'string' ? Number(version) : version;
+        if ( asNumber !== undefined && asNumber !== null && asNumber !== 0 &&
+            asNumber !== 2 )
+        {
             callSafely(callback, null, false);
             return;
         }
@@ -388,7 +392,8 @@ function consentRRSourcepointTcf(config, priorTcString) {
             break;
         }
         case 'removeEventListener':
-            callSafely(callback, listeners.delete(Number(parameter)), undefined);
+            // Theirs: success is whether an answer exists, which it does.
+            callSafely(callback, listeners.delete(Number(parameter)), true);
             break;
         // Their euconsentWithDisclosedVendors answers with the stored string
         // of that name. The string here already carries the disclosed-vendors

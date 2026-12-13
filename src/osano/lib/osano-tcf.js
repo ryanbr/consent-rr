@@ -276,7 +276,9 @@ function consentRROsanoTcf(gpc, language) {
     const tcfApi = (command, version, callback, parameter) => {
         relay.seen(command, version);
         if ( typeof callback !== 'function' ) { return; }
-        if ( version !== undefined && version !== null && version !== 2 ) {
+        // Theirs refuses only a version given that does not read as theirs:
+        // o && parseFloat(o) !== parseFloat("2.0"), so 0 and "2" pass.
+        if ( version && parseFloat(String(version)) !== 2 ) {
             callSafely(callback, undefined, false);
             return;
         }

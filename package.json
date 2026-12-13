@@ -16,11 +16,11 @@
     "cookiez": "1.1.5",
     "didomi": "1.0.5",
     "fundingchoices": "1.1.12",
-    "inmobi": "1.2.5",
-    "iubenda": "1.0.9",
+    "inmobi": "1.2.6",
+    "iubenda": "1.0.10",
     "ketch": "1.4.4",
     "onetrust": "1.6.10",
-    "osano": "1.2.3",
+    "osano": "1.2.4",
     "pubtech": "1.0.5",
     "securiti": "1.0.2",
     "tarteaucitron": "1.2.1",
@@ -30,7 +30,7 @@
     "webtoffee": "1.1.13",
     "zdconsent": "1.0.20",
     "chcookieconsent": "1.2.1",
-    "sourcepoint": "1.2.2"
+    "sourcepoint": "1.2.3"
   },
   "description": "Cookie-consent resource replacements for uBlock Origin",
   "files": [

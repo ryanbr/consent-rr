@@ -893,7 +893,9 @@ legitimate interest for purposes 2, 7, 8, 9, 10 and 11, and **no vendors at
 all**, which is where this differs from the OneTrust and InMobi resources, both
 of which grant vendors a range. Their command set is `setGdprApplies`, `ping`,
 `getTCData`, `addEventListener` and `removeEventListener` - no `getInAppTCData`,
-no `getVendorList` - and that is the set answered. The string carries the core
+no `getVendorList` - and that is the set answered. A version is refused as
+theirs refuses it, only where one is given and does not read as 2 (so `0`,
+`"2"` and `"2.0"` are taken, since osano 1.2.4). The string carries the core
 segment and an empty disclosed-vendors one, as their newer builds' field
 sequences do (older ones write the core alone), with timestamps at UTC
 midnight; their TCData names that set `vendor.vendorsDisclosed`, and so does
@@ -5005,7 +5007,10 @@ vendor waiting on a CMP that is never coming. The layer here answers as cmpId
 IAB's published list, with cmpVersion 1, `isServiceSpecific` true, policy
 version 5, `apiVersion` the string `"2"`, publisher country `AA` and a string
 that grants nothing in any set it carries. Each of those was read out of that
-chunk. Their five custom commands answer too -
+chunk. Versions are taken as their `@iabtcf/cmpapi` takes them, `0`, `2`,
+`undefined` and `null` with a string as its number, and `removeEventListener`
+calls back `(removed, true)` (since sourcepoint 1.2.3). Their five custom
+commands answer too -
 `euconsentWithDisclosedVendors`, `getCustomVendorConsents`,
 `postCustomConsent`, `postRejectAll` and `getVendorPurposeMapping`, the last
 with `(null, false)`, which is their own failure path for it. They answer as

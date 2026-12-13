@@ -601,6 +601,17 @@ describe('osano-reject', ( ) => {
         assert.equal(await freesListener(cb => w.__tcfapi('addEventListener', 2, cb)), true);
     });
 
+    // Theirs refuses only o && parseFloat(o) !== parseFloat("2.0"): any
+    // version left out or falsy passes, and any that reads as 2.
+    it('takes the versions their bundle takes', ( ) => {
+        const w = boot().window;
+        const answers = [];
+        for ( const version of [ 2, '2', '2.0', 0, '', undefined, null, 1, 3, 'x' ] ) {
+            w.__tcfapi('ping', version, (data, ok) => { answers.push(ok !== false); });
+        }
+        assert.deepEqual(answers, [ true, true, true, true, true, true, true, false, false, false ]);
+    });
+
     it('answers the TCF commands theirs answers, and refuses the rest', ( ) => {
         const w = boot().window;
         const answers = {};

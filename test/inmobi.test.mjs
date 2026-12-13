@@ -529,6 +529,22 @@ describe('inmobi-reject', ( ) => {
         assert.equal(answers.nonsense.success, false);
     });
 
+    // Their cmp2.js is @iabtcf/cmpapi: new Set([0, 2, undefined, null]), a
+    // string as its number; remove calls back (removed, removed !== null).
+    it('takes the versions cmp2.js takes, and says a removal succeeded', ( ) => {
+        const w = boot().window;
+        const answers = [];
+        for ( const version of [ 2, '2', 0, '0', undefined, null, 1, 3, 'x' ] ) {
+            w.__tcfapi('ping', version, (data, ok) => { answers.push(ok); });
+        }
+        assert.deepEqual(answers, [ true, true, true, true, true, true, false, false, false ]);
+        let listenerId;
+        w.__tcfapi('addEventListener', 2, data => { listenerId = data.listenerId; });
+        const removed = [];
+        w.__tcfapi('removeEventListener', 2, (value, ok) => { removed.push([ value, ok ]); }, listenerId);
+        assert.deepEqual(removed, [ [ true, true ] ]);
+    });
+
     it('removes an event listener it added', ( ) => {
         const w = boot().window;
         let listenerId;

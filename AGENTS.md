@@ -490,6 +490,13 @@ disagree with the shipped SDK in several places (`InsertHTML` vs `InsertHtml`,
   than staleness. The lesson is not "re-measure everything" - it is that an
   adapted file needs its constants walked one by one against the CMP it now
   stands in for.
+  The same copy carried two behaviours nobody walked: which versions are
+  taken and what a removal calls back. @iabtcf/cmpapi - iubenda's
+  safe-tcf-v2.js, inmobi's cmp2.js, Sourcepoint's gdpr-tcf.js, OneTrust's
+  otTCF.js - takes new Set([0, 2, undefined, null]) with a string as its
+  number, and calls removeEventListener back (removed, true); Osano refuses
+  only a version that is given and does not parseFloat to 2. All five had
+  refused "2" and some refused 0 until the round after onetrust 1.6.10.
 - **Grep the family, not the file.** That audit first reported four families
   missing the stub drain. Three of them do it in the core
   (`appconsent`, `inmobi`) or through a local alias the pattern missed
