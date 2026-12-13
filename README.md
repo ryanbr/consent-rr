@@ -1741,7 +1741,7 @@ of the tenant. OneTrust's category ids have to be harvested from the page's
 own parked nodes; these do not. A tenant's own additions are read from
 `didomiConfig.app.customPurposes`, the only place they can be known from.
 
-**IAB TCF where the page put up their stub.** A tenant with IAB vendors
+**IAB TCF wherever no other CMP has it up.** A tenant with IAB vendors
 serves Didomi's snippet, which puts up the standard `__tcfapi` stub before
 their loader and queues every call into `__tcfapiBuffer`; with the loader
 replaced nothing would ever replay that queue, and every ad tag waits. So the
@@ -1758,9 +1758,16 @@ page's `__tcfapi('removeEventListener', 2, cb, id)` is parked as
 parked as named. Their SDK tells the two apart by whether the callback
 mentions `postMessage`, and so does this.
 
-Where there is no stub there is no TCF: that tenant has no IAB vendors, and
-a TC string nobody asked for would only be one more thing to be wrong. A
-`__tcfapi` that is not their stub belongs to another CMP and is left alone.
+A page with no `__tcfapi` at all is answered the same way (since didomi
+1.0.6). Until then no stub meant no TCF, on the reading that such a
+tenant has no IAB vendors - and opodo.co.uk disproved it: eDreams ODIGEO's own
+bundle injects the loader of a tenant listing 28 IAB vendors with no stub
+before it, and their SDK puts `__tcfapi` up itself. There TCF vendors found
+no CMP at all, where theirs answers a refusal, and their bundle - which takes
+an `euconsent-v2` cookie as the sign a decision exists - never told its own
+listeners about one on a return visit. A refusal where nothing asked tells a
+vendor nothing it would act on. A `__tcfapi` that is not their stub belongs
+to another CMP and is left alone.
 No `addtl_consent` either way - theirs writes one only where Google's list is
 switched on, which is in the loader this replaces.
 

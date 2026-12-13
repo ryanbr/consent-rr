@@ -73,7 +73,7 @@ describe('didomi-reject', ( ) => {
                 Object.keys(record[key]).sort(), [ 'disabled', 'enabled' ], key
             );
         }
-        assert.equal(record.version, null, 'null until didomi-tcf.js exists');
+        assert.equal(record.version, 2, 'the TCF it answers with');
     });
 
     it('consents to nothing, which is what their refusal is', ( ) => {
@@ -105,7 +105,7 @@ describe('didomi-reject', ( ) => {
         assert.ok(
             state.didomiPurposesConsentDenied.includes('measure_ad_performance')
         );
-        assert.equal(state.didomiIABConsent, '', 'no TC string invented');
+        assert.match(state.didomiIABConsent, /^C[\w-]+\./, 'the refusal, as a TC string');
     });
 
     it('pushes that state into the data layer, as theirs does', ( ) => {
@@ -189,13 +189,14 @@ describe('didomi-reject', ( ) => {
         assert.doesNotThrow(( ) => d.preferences.show());
     });
 
-    it('reports no TCF, rather than inventing a string', ( ) => {
-        const w = boot(reject);
+    it('reports no TCF where another CMP has one up', ( ) => {
+        const other = function() {};
+        const w = boot(reject, { before: w_ => { w_.__tcfapi = other; } });
         const status = w.Didomi.getUserStatus();
         assert.equal(status.consent_string, '');
         assert.equal(status.addtl_consent, '');
         assert.equal(w.Didomi.getTCFVersion(), null);
-        assert.equal(w.__tcfapi, undefined, 'no TCF API is stood up');
+        assert.equal(w.__tcfapi, other, 'theirs is left up');
     });
 
     // Their SDK and loader dispatch no DOM event; didomi-ready is a type
@@ -233,7 +234,7 @@ describe('didomi-reject', ( ) => {
         assert.ok(out[0].includes('didomi-reject ' + versions.didomi), out[0]);
         assert.ok(out[0].includes('purposes=none'), out[0]);
         assert.ok(out[0].includes('token=written'), out[0]);
-        assert.ok(out[0].includes('tcf=off'), out[0]);
+        assert.ok(out[0].includes('tcf=on'), out[0]);
     });
 });
 
@@ -273,11 +274,10 @@ describe('didomi-accept', ( ) => {
         assert.equal(w.Didomi.getUserConsentStatusForPurpose('house-ads'), true);
     });
 
-    it('still invents no TC string', ( ) => {
-        const w = boot(accept);
+    it('invents no TC string where another CMP has one up', ( ) => {
+        const w = boot(accept, { before: w_ => { w_.__tcfapi = function() {}; } });
         assert.equal(w.didomiState.didomiIABConsent, '');
         assert.equal(w.Didomi.getUserStatus().consent_string, '');
-        assert.equal(w.__tcfapi, undefined);
     });
 
     it('answers a page that drives the decision itself', ( ) => {
@@ -524,13 +524,23 @@ describe('didomi, the TCF API where the page put up their stub', ( ) => {
         },
     });
 
-    it('puts up none where the page has no stub', ( ) => {
+    // A stub is not the only way a tenant loads IAB vendors: opodo.co.uk's
+    // bundle injects the loader of a tenant listing 28 of them with no stub,
+    // and their SDK puts __tcfapi up itself.
+    it('answers where the page has no __tcfapi at all', async ( ) => {
         let out;
         const w = boot(reject, { before: w_ => { out = lines(w_); } });
-        assert.equal(w.__tcfapi, undefined);
-        assert.equal(cookies(w).get('euconsent-v2'), undefined);
-        assert.equal(w.Didomi.getTCFVersion(), null);
-        assert.ok(out[0].endsWith(' tcf=off'), out[0]);
+        let data;
+        w.__tcfapi('getTCData', 2, (d, ok) => { data = [ d, ok ]; });
+        assert.equal(data[1], true);
+        assert.equal(data[0].purpose.consents[1], false);
+        assert.equal(cookies(w).get('euconsent-v2'), data[0].tcString);
+        assert.equal(w.Didomi.getTCFVersion(), 2.2);
+        assert.ok(out[0].endsWith(' tcf=on'), out[0]);
+        await settle(5);
+        assert.equal(w.document.querySelectorAll('iframe[name="__tcfapiLocator"]').length, 1);
+        const nulled = boot(reject, { before: w_ => { w_.__tcfapi = null; } });
+        assert.equal(typeof nulled.__tcfapi, 'function', 'a null one too');
     });
 
     it('leaves a __tcfapi that is not their stub alone', ( ) => {
@@ -671,7 +681,8 @@ describe('didomi, the TCF API where the page put up their stub', ( ) => {
         assert.equal(w.Didomi.getUserStatus().consent_string, tc);
         assert.equal(w.Didomi.getTCFVersion(), 2.2);
         assert.equal(token(w).version, 2, 'their token says which TCF');
-        assert.equal(token(boot(reject)).version, null, 'and none without');
+        assert.equal(token(boot(reject, { before: w_ => { w_.__tcfapi = function() {}; } })).version, null,
+            'and none where another CMP answers');
         assert.ok(w.dataLayer.every(item => item.didomiIABConsent === tc));
     });
 
@@ -746,7 +757,7 @@ describe('filters, didomi', ( ) => {
     });
 
     it('says in the list where TCF is answered', ( ) => {
-        assert.match(filtersText, /IAB TCF: WHERE THE PAGE PUT UP THEIR STUB/);
+        assert.match(filtersText, /IAB TCF: WHEREVER NO OTHER CMP HAS IT UP/);
         assert.doesNotMatch(filtersText, /WHAT THIS DOES NOT ANSWER YET: IAB TCF/);
     });
 });

@@ -57,12 +57,13 @@
     one recording the other answer - and not on every load, where a page
     that reloads on consent.changed would reload for ever.
 
-    IAB TCF comes from didomi-tcf.js, and only where the page put up their
-    stub, which is how a tenant with IAB vendors says it has them. There the
-    TC string is stored as theirs stores it - under euconsent-v2, or the
-    config's cookies.iabCookieName, in the cookie and in localStorage - and
-    getUserStatus(), didomiState and getTCFVersion() report it. Elsewhere
-    there is none, and consent_string stays empty. No addtl_consent either
+    IAB TCF comes from didomi-tcf.js, wherever the page put up their stub or
+    has no __tcfapi at all - a stub is not the only way a tenant loads IAB
+    vendors. There the TC string is stored as theirs stores it - under
+    euconsent-v2, or the config's cookies.iabCookieName, in the cookie and in
+    localStorage - and getUserStatus(), didomiState and getTCFVersion()
+    report it. Where another CMP's __tcfapi is up there is none, and
+    consent_string stays empty. No addtl_consent either
     way: theirs writes one only for a tenant with Google's list switched on,
     which is in the loader this replaces.
 

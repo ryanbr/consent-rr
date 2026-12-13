@@ -18,7 +18,7 @@
 
     Home: https://github.com/ryanbr/consent-rr
 
-    The IAB layer for Didomi, where the page asks for one.
+    The IAB layer for Didomi, wherever no other CMP has one up.
 
     A tenant with IAB vendors gets a snippet from Didomi that puts up the
     standard stub before their loader: __tcfapi queues every call into
@@ -26,9 +26,10 @@
     framed vendors. Their SDK replaces the stub and replays the buffer.
     Replacing the loader leaves the stub in place for ever, so every ad tag
     on the page waits on a callback that never comes. That stub - a
-    __tcfapi with stub === true - is what this answers, and only that: a
-    tenant without IAB vendors has no stub and gets no TCF from here, and a
-    __tcfapi that is not their stub is another CMP's, left alone.
+    __tcfapi with stub === true - is answered, and so is a page with no
+    __tcfapi at all: a tenant can load IAB vendors without the stub, as
+    opodo.co.uk does. A __tcfapi that is not their stub is another CMP's,
+    left alone.
 
       cmpId 7, cmpVersion 1     their defaultCMPID and defaultCMPVersion,
                                 read off the SDK their loader fetches; 7 is
@@ -288,10 +289,17 @@ function consentRRDidomiTcf(grant, priorTcString) {
         },
     });
 
-    // Whether the page asked: their stub, and nothing else.
+    // Their stub, or no __tcfapi at all, is this one's to answer. A stub is
+    // not the only way a tenant with IAB vendors loads them: opodo.co.uk's
+    // own bundle injects the loader of a tenant listing 28 IAB vendors with
+    // no stub before it, and their SDK puts __tcfapi up itself. So no stub
+    // is not no TCF; a refusal where none was asked for tells a vendor
+    // nothing it would act on, and a vendor finding no CMP may go ahead as
+    // if none applied. Another __tcfapi is another CMP's.
     const pageAsked = ( ) => {
         try {
             const there = w.__tcfapi;
+            if ( there === undefined || there === null ) { return 'on'; }
             if ( typeof there !== 'function' ) { return 'off'; }
             return there.stub === true ? 'on' : 'theirs';
         } catch ( ex ) {
@@ -299,8 +307,8 @@ function consentRRDidomiTcf(grant, priorTcString) {
         return 'off';
     };
 
-    // 'on' where this answers, 'off' where the page has no stub, 'theirs'
-    // where another __tcfapi is up already.
+    // 'on' where this answers, 'theirs' where another __tcfapi is up
+    // already, 'off' where __tcfapi is something that is not a function.
     const install = ( ) => {
         const asked = pageAsked();
         if ( asked !== 'on' ) { return asked; }
@@ -379,8 +387,8 @@ function consentRRDidomiTcf(grant, priorTcString) {
             }
         }
 
-        // Their snippet adds the locator frame; this only covers a page whose
-        // snippet had no body to add it to and gave up.
+        // Their snippet adds the locator frame; this covers a page with no
+        // snippet, and one whose snippet had no body to add it to.
         const addLocatorFrame = ( ) => {
             try {
                 if ( w.frames.__tcfapiLocator !== undefined ) { return; }
@@ -400,7 +408,8 @@ function consentRRDidomiTcf(grant, priorTcString) {
         addLocatorFrame();
 
         // Their stub's own message listener stops once __tcfapi is no longer
-        // the stub, so this one is the only answer.
+        // the stub, and a page with no stub has none, so this one is the only
+        // answer.
         w.addEventListener('message', ev => {
             let payload = ev.data;
             let wasString = false;

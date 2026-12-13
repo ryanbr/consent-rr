@@ -36,7 +36,7 @@
 ||sdk.privacy-center.org/sdk/*/modern/ui-web-*.js$script,redirect=noopjs
 
 ! -----------------------------------------------------------------------------
-! IAB TCF: WHERE THE PAGE PUT UP THEIR STUB.
+! IAB TCF: WHEREVER NO OTHER CMP HAS IT UP.
 !
 ! A tenant with IAB vendors serves Didomi's snippet, which puts up the
 ! standard __tcfapi stub before their loader and queues every call into
@@ -48,9 +48,11 @@
 ! both; didomi-accept grants. cmpId 7, their own, or a tenant's own
 ! vendors.iab.cmpId where the page's didomiConfig sets one.
 !
-! Where there is no stub there is no TCF from here: that tenant has no IAB
-! vendors. A __tcfapi that is not their stub is another CMP's, and is left
-! alone - the console line says tcf=theirs. No addtl_consent: theirs writes
+! A page with no __tcfapi at all is answered too: a stub is not the only
+! way a tenant loads IAB vendors - opodo.co.uk's own bundle injects the
+! loader of a tenant listing 28 of them with none. A __tcfapi that is not
+! their stub is another CMP's, and is left alone - the console line says
+! tcf=theirs. No addtl_consent: theirs writes
 ! one only where Google's list is switched on, in the loader replaced.
 ! -----------------------------------------------------------------------------
 
