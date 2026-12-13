@@ -506,7 +506,12 @@ reproduced.
   still has them (since onetrust 1.6.7). Where their real stub ran first and
   pushed the pair itself (`otStubData.gtmUpdated`, a tenant without Consent
   Mode), the first pair is left to it, so there are two pairs, as theirs makes,
-  not three. A site's own
+  not three. On a return visit that stub also announces the stored groups -
+  `consent.onetrust`, `OneTrustGroupsUpdated`, and its data layer entry - and
+  their banner SDK does not again; under reject and accept neither does this
+  since onetrust 1.6.8 and zdconsent 1.0.18, where before GTM heard
+  `OneTrustGroupsUpdated` twice. reject-unblock still does, as it reports
+  every group where the stub reported the refusal. A site's own
   setting on the stub tag is honoured as their stub honours it:
   `data-dLayer-name` (or the same name as a query parameter on its `src`)
   picks the array, and `data-dLayer-ignore` turns the pushes off.

@@ -208,9 +208,13 @@ function consentRROneTrust(mode, installTcf, installGpp, named) {
     // compares against this, read from the cookie, to decide whether a call
     // changed anything. See answerDecision.
     let storedIntType = null;
+    // And whether it named a consented group: their stub announces those -
+    // consent.onetrust, OneTrustGroupsUpdated - only where it did.
+    let storedConsented = false;
     try {
-        storedIntType = new URLSearchParams(readCookie('OptanonConsent'))
-            .get('intType');
+        const stored = new URLSearchParams(readCookie('OptanonConsent'));
+        storedIntType = stored.get('intType');
+        storedConsented = /:1(?:,|$)/.test(stored.get('groups') || '');
     } catch(ex) {
     }
 
@@ -942,13 +946,22 @@ function consentRROneTrust(mode, installTcf, installGpp, named) {
     const onReady = ( ) => {
         writeSiteChoice();
         const active = safeScan();
+        // Where their real stub ran first and announced the stored groups
+        // itself, their banner SDK does not again (dispatchEvents, under
+        // gtmUpdatedinStub), so neither does this: GTM would hear
+        // OneTrustGroupsUpdated twice. reject-unblock still does, as it
+        // reports every group where the stub reported the refusal.
+        const stubAnnounced = stubPushed && storedConsented &&
+            (reviveAll === false || accept);
         // A return visit hears consent.onetrust once: their stub fires it as
         // it reads the stored groups, before the banner SDK - and so before
         // OptanonWrapper - has run. A listener the page added itself hears
         // it; one added through OnConsentChanged does not, which is what
         // keeps a wrapper that reloads on a change from reloading here.
         if ( heldListeners !== null ) {
-            dispatchOn('consent.onetrust', reportedIds());
+            if ( stubAnnounced === false ) {
+                dispatchOn('consent.onetrust', reportedIds());
+            }
             const held = heldListeners;
             heldListeners = null;
             for ( const callback of held ) {
@@ -957,12 +970,12 @@ function consentRROneTrust(mode, installTcf, installGpp, named) {
         }
         // Their stub tells the groups updated with consent.onetrust, and the
         // wrapper comes later, with the banner SDK.
-        pushGroupsUpdated(active);
+        if ( stubAnnounced === false ) { pushGroupsUpdated(active); }
         // Their banner SDK pushes the two load events again from Init, after
         // the stub's: a page that set dataLayer = [...] after the tag still
         // has them for GTM.
         pushDataLayer(active);
-        dispatchGroupsUpdated();
+        if ( stubAnnounced === false ) { dispatchGroupsUpdated(); }
         executeOptanonWrapper();
         // reject-unblock fires it after the wrapper instead, to make the page
         // look again: a site that drew a placeholder before this ran re-checks

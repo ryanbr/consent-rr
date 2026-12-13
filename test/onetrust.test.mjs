@@ -540,6 +540,36 @@ describe('page integration', ( ) => {
         );
     });
 
+    // A return visit through their real stub: it announced the stored groups,
+    // and their banner SDK does not again.
+    it('leaves the announcement to their stub where it made one', async ( ) => {
+        const tally = async (code, cookie) => {
+            const win = run(code, fixture, w => {
+                if ( cookie ) {
+                    w.document.cookie = 'OptanonConsent=groups=' + cookie + '&intType=2; path=/';
+                }
+                w.dataLayer = [ { event: 'OneTrustLoaded' }, { event: 'OptanonLoaded' } ];
+                w.otStubData = { gtmUpdated: true };
+                w.heard = [];
+                w.addEventListener('consent.onetrust', ( ) => w.heard.push('consent'));
+                w.addEventListener('OneTrustGroupsUpdated', ( ) => w.heard.push('groups'));
+            });
+            await settle();
+            return [
+                JSON.parse(JSON.stringify(win.dataLayer))
+                    .filter(e => e.event === 'OneTrustGroupsUpdated').length,
+                Array.from(win.heard).join(','),
+            ];
+        };
+        // Stored groups: the stub said it, so this does not.
+        assert.deepEqual(await tally(reject, 'C0001%3A1%2CC0002%3A0'), [ 0, '' ]);
+        assert.deepEqual(await tally(accept, 'C0001%3A1%2CC0002%3A1'), [ 0, '' ]);
+        // reject-unblock reports more than the stub read, so it still does.
+        assert.deepEqual(await tally(unblock, 'C0001%3A1%2CC0002%3A0'), [ 1, 'groups,consent' ]);
+        // Nothing stored: the stub said nothing, so this does.
+        assert.deepEqual(await tally(reject, ''), [ 1, 'consent,groups' ]);
+    });
+
     // dataLayer = [...] after the tag, as GTM's own snippet can.
     it('pushes the load events again for a page that replaced its data layer', async ( ) => {
         const win = run(reject);
