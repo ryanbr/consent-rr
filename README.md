@@ -512,6 +512,19 @@ reproduced.
   consented group at all - under accept no Tealium tag fired, and under reject
   not even those gated on `C0001`. Under `reject-unblock` Tealium now sees
   every group, as GTM already did, since the page is told every category.
+- **Their stub's postMessage bridge retired, as their `otTCF.js` does.**
+  Where OneTrust's real stub ran first - the resource served at
+  `otBannerSdk.js`, or the stub excepted by another list - its bridge,
+  `window.receiveOTMessage`, is still listening, and it never calls
+  `__tcfapi`: it answers a framed `ping` itself with `cmpStatus: "stub"` and
+  parks everything else on `__tcfapi.a`. Their `otTCF.js` removes that listener
+  and deletes the name when it takes over (`initializeTCF`); until onetrust
+  1.6.3 and zdconsent 1.0.13 this did not. A framed `ping` was answered twice,
+  "stub" first, and every other framed call was also parked on the resource's
+  own `__tcfapi.a`, where nothing drained it, keeping the calling frame's
+  window alive. Checked end to end on The Verge's IAB TCF tenant: their
+  real stub, their domain JSON, the resource at `otBannerSdk.js`, the calls
+  their stub parked replayed as `tcloaded`, one reply per framed call.
 - `InsertScript()` and `InsertHtml()` gated per category the way
   `canInsertForGroup()` is, so a strictly-necessary insert still goes in while
   everything else is refused, and `options.ignoreGroupCheck` still overrides.

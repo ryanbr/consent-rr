@@ -365,6 +365,22 @@ function consentRRTcf(grant, priorTcString) {
         tcfApi(call[0], call[1], call[2], call[3]);
     }
 
+    // Their stub's postMessage bridge, window.receiveOTMessage, never calls
+    // __tcfapi: it answers a framed ping itself, as a stub, and parks the rest
+    // on __tcfapi.a. Their otTCF.js retires it the moment it takes over -
+    // initializeTCF removes the listener and deletes the name - and so does
+    // this. Left in place, a framed ping is answered twice, "stub" first, and
+    // every other framed call is parked on this __tcfapi's .a, where nothing
+    // drains it, holding the caller's frame. Only met where their real stub
+    // ran: served at otBannerSdk.js, or behind a list that excepts the stub.
+    try {
+        if ( typeof w.receiveOTMessage === 'function' ) {
+            w.removeEventListener('message', w.receiveOTMessage);
+            delete w.receiveOTMessage;
+        }
+    } catch(ex) {
+    }
+
     // Vendors inside child frames locate the CMP by this frame's name and then
     // talk to it over postMessage.
     const addLocatorFrame = ( ) => {

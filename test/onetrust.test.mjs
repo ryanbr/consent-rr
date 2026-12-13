@@ -1063,6 +1063,51 @@ describe('tcf', ( ) => {
         assert.equal(JSON.parse(replies[1]).__tcfapiReturn.callId, 2);
     });
 
+    // Where their real stub ran first - the resource served at otBannerSdk.js,
+    // or the stub excepted - their bridge is still listening. It never calls
+    // __tcfapi: it answers a framed ping itself, as a stub, and parks the rest
+    // on __tcfapi.a. Their otTCF.js retires it on taking over, by name.
+    it('retires their stub\'s postMessage bridge, as their otTCF.js does', ( ) => {
+        const replies = [];
+        const source = { postMessage(response) { replies.push(response); } };
+        const win = run(reject, fixture, w => {
+            const stub = function() {};
+            stub.a = [];
+            w.__tcfapi = stub;
+            w.receiveOTMessage = ev => {
+                const call = ev.data && ev.data.__tcfapiCall;
+                if ( !call ) { return; }
+                if ( call.command === 'ping' ) {
+                    ev.source.postMessage({ __tcfapiReturn: {
+                        returnValue: { cmpStatus: 'stub', cmpLoaded: false },
+                        success: true, callId: call.callId } }, '*');
+                    return;
+                }
+                w.__tcfapi.a = w.__tcfapi.a || [];
+                w.__tcfapi.a.push([ call.command, call.version, ( ) => { }, call.parameter ]);
+            };
+            w.addEventListener('message', w.receiveOTMessage, false);
+        });
+        const event = new win.MessageEvent('message', {
+            data: { __tcfapiCall: { command: 'ping', version: 2, callId: 'f1' } },
+            origin: 'https://vendor.example',
+        });
+        Object.defineProperty(event, 'source', { value: source });
+        win.dispatchEvent(event);
+        assert.deepEqual(replies.map(r => r.__tcfapiReturn.returnValue.cmpStatus),
+            [ 'loaded' ]);
+        assert.equal(win.receiveOTMessage, undefined);
+        // Any other framed call is answered once, and nothing is parked.
+        const again = new win.MessageEvent('message', {
+            data: { __tcfapiCall: { command: 'getTCData', version: 2, callId: 'f2' } },
+            origin: 'https://vendor.example',
+        });
+        Object.defineProperty(again, 'source', { value: source });
+        win.dispatchEvent(again);
+        assert.deepEqual(replies.map(r => r.__tcfapiReturn.callId), [ 'f1', 'f2' ]);
+        assert.equal(win.__tcfapi.a, undefined);
+    });
+
     it('puts the TC string in eupubconsent-v2 and a locator frame in the page',
         ( ) => {
             const win = run(reject);
