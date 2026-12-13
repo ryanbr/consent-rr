@@ -540,6 +540,33 @@ describe('page integration', ( ) => {
         );
     });
 
+    // A tenant with Consent Mode: their stub pushes nothing, and their banner
+    // SDK pushes the pair once.
+    it('pushes the pair once where their stub ran without pushing', async ( ) => {
+        const events = async stubData => {
+            const win = run(reject, fixture, w => {
+                if ( stubData !== undefined ) { w.otStubData = stubData; }
+            });
+            await settle();
+            return JSON.parse(JSON.stringify(win.dataLayer)).map(e => e.event);
+        };
+        assert.deepEqual(await events({ gtmUpdated: undefined }),
+            [ 'OneTrustLoaded', 'OptanonLoaded', 'OneTrustGroupsUpdated' ]);
+        assert.deepEqual(await events({ gtmUpdated: false }),
+            [ 'OneTrustLoaded', 'OptanonLoaded', 'OneTrustGroupsUpdated' ]);
+        // No stub of theirs: this is the stub, and their SDK's pair follows.
+        assert.deepEqual(await events(undefined),
+            [ 'OneTrustLoaded', 'OptanonLoaded', 'OneTrustGroupsUpdated',
+                'OneTrustLoaded', 'OptanonLoaded' ]);
+        // An element with that id is window.otStubData too, and is not theirs.
+        const win = run(reject, '<!DOCTYPE html><html><head></head><body>' +
+            '<div id="otStubData"></div></body></html>');
+        await settle();
+        assert.equal(win.otStubData.tagName, 'DIV');
+        assert.equal(JSON.parse(JSON.stringify(win.dataLayer))
+            .filter(e => e.event === 'OneTrustLoaded').length, 2);
+    });
+
     // A return visit through their real stub: it announced the stored groups,
     // and their banner SDK does not again.
     it('leaves the announcement to their stub where it made one', async ( ) => {

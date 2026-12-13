@@ -506,7 +506,8 @@ reproduced.
   still has them (since onetrust 1.6.7). Where their real stub ran first and
   pushed the pair itself (`otStubData.gtmUpdated`, a tenant without Consent
   Mode), the first pair is left to it, so there are two pairs, as theirs makes,
-  not three. On a return visit that stub also announces the stored groups -
+  not three. Where it ran without pushing (a tenant with Consent Mode) theirs
+  makes one pair, and so does this: onetrust 1.6.7 and 1.6.8 pushed two there. On a return visit that stub also announces the stored groups -
   `consent.onetrust`, `OneTrustGroupsUpdated`, and its data layer entry - and
   their banner SDK does not again; under reject and accept neither does this
   since onetrust 1.6.8 and zdconsent 1.0.18, where before GTM heard

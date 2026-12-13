@@ -973,8 +973,9 @@ function consentRROneTrust(mode, installTcf, installGpp, named) {
         if ( stubAnnounced === false ) { pushGroupsUpdated(active); }
         // Their banner SDK pushes the two load events again from Init, after
         // the stub's: a page that set dataLayer = [...] after the tag still
-        // has them for GTM.
-        pushDataLayer(active);
+        // has them for GTM. Not where their stub ran without pushing: then
+        // the one pair theirs makes went in at install.
+        if ( stubRan === false || stubPushed ) { pushDataLayer(active); }
         if ( stubAnnounced === false ) { dispatchGroupsUpdated(); }
         executeOptanonWrapper();
         // reject-unblock fires it after the wrapper instead, to make the page
@@ -1077,8 +1078,14 @@ function consentRROneTrust(mode, installTcf, installGpp, named) {
     // Where their real stub ran first it has pushed the pair already, and
     // says so in otStubData.gtmUpdated; the pair onReady pushes is their
     // banner SDK's. Pushing here too would make three where theirs makes two.
+    // Where it ran and did not push - a tenant with Consent Mode, whose stub
+    // leaves the data layer alone - their banner SDK pushes the pair once,
+    // so this pushes it here and not again from onReady. The stub's object
+    // always carries the gtmUpdated key; an element with that id does not.
     let stubPushed = false;
+    let stubRan = false;
     try {
+        stubRan = Object.prototype.hasOwnProperty.call(w.otStubData, 'gtmUpdated');
         stubPushed = w.otStubData.gtmUpdated === true;
     } catch(ex) {
     }
