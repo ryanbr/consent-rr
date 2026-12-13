@@ -588,6 +588,42 @@ describe('page integration', ( ) => {
         assert.equal(typeof win.OneTrust.IsAlertBoxClosed, 'function');
     });
 
+    // Their stub settles the location once, in this order - the site's
+    // geolocationResponse, else the geolocation field kept in OptanonConsent,
+    // else a lookup - and getGeolocationData returns what it settled on.
+    // Nothing here looks anything up.
+    it('answers getGeolocationData from the site\'s own location, in their order', ( ) => {
+        const plain = (win) => JSON.parse(JSON.stringify(win.OneTrust.getGeolocationData()));
+        assert.deepEqual(plain(run(reject)), { country: '', state: '', stateName: '' });
+        const preset = run(reject, fixture, w => {
+            w.OneTrust = { geolocationResponse: {
+                countryCode: 'US', stateCode: 'GA', stateName: 'Georgia' } };
+        });
+        assert.deepEqual(plain(preset), { country: 'US', state: 'GA', stateName: 'Georgia' });
+        const stored = run(reject, fixture, w => {
+            w.document.cookie = 'OptanonConsent=groups=C0001%3A1&geolocation=CA%3BQC; path=/';
+        });
+        assert.deepEqual(plain(stored), { country: 'CA', state: 'QC', stateName: '' });
+        // Where their real stub ran first, what it settled on wins.
+        const settled = run(reject, fixture, w => {
+            w.OneTrust = { geolocationResponse: { countryCode: 'US' } };
+            w.otStubData = { userLocation: { country: 'DE', state: '', stateName: '' } };
+        });
+        assert.deepEqual(plain(settled), { country: 'DE', state: '', stateName: '' });
+        // And setGeoLocation over all of it, as theirs.
+        settled.OneTrust.setGeoLocation('FR');
+        assert.deepEqual(plain(settled), { country: 'FR', state: '', stateName: '' });
+    });
+
+    it('keeps the geolocation field their SDK stored in OptanonConsent', ( ) => {
+        const win = run(reject, fixture, w => {
+            w.document.cookie = 'OptanonConsent=groups=C0001%3A1&geolocation=CA%3BQC; path=/';
+        });
+        assert.equal(consentParams(win).get('geolocation'), 'CA;QC');
+        assert.equal(consentParams(win).get('intType'), '2');
+        assert.equal(consentParams(run(reject)).has('geolocation'), false);
+    });
+
     it('does nothing the second time it is injected', ( ) => {
         const win = run(reject);
         win.eval(reject);

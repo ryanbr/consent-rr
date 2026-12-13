@@ -301,11 +301,49 @@ function consentRROneTrust(mode, installTcf, installGpp, named) {
         // receipts. Nothing was sent anywhere, so this is only the moment the
         // decision was recorded, same as datestamp.
         params.set('crTime', String(now.getTime()));
+        // Their SDK keeps the visitor's location here, "CC;ST", and their stub
+        // reads it back on the next page rather than look it up again.
+        if ( previous.get('geolocation') ) {
+            params.set('geolocation', previous.get('geolocation'));
+        }
         // URLSearchParams escapes the parentheses in a timezone name and the
         // SDK does not, so put them back.
         writeCookie('OptanonConsent', params.toString()
             .replace(/%28/g, '(').replace(/%29/g, ')'));
         return now;
+    };
+
+    // Where the visitor is, in their stub's order, and nothing looked up here:
+    // what setGeoLocation was told; else, where their real stub ran first, the
+    // location it settled on, which is what their SDK returns; else the
+    // site's own window.OneTrust.geolocationResponse; else the geolocation
+    // field their SDK kept in OptanonConsent; else theirs before any of it.
+    let placed = null;
+    const geolocation = ( ) => {
+        if ( placed !== null ) { return placed; }
+        try {
+            const settled = w.otStubData && w.otStubData.userLocation;
+            if ( settled && typeof settled === 'object' ) { return settled; }
+        } catch(ex) {
+        }
+        try {
+            const given = w.OneTrust && w.OneTrust.geolocationResponse;
+            if ( given && typeof given === 'object' ) {
+                return {
+                    country: given.countryCode,
+                    state: given.stateCode === undefined ? '' : given.stateCode,
+                    stateName: given.stateName === undefined ? '' : given.stateName,
+                };
+            }
+        } catch(ex) {
+        }
+        const stored = new URLSearchParams(readCookie('OptanonConsent'))
+            .get('geolocation');
+        if ( stored ) {
+            const parts = stored.split(';');
+            return { country: parts[0], state: parts[1] || '', stateName: '' };
+        }
+        return { country: '', state: '', stateName: '' };
     };
 
     // How many groups the stored decision names. Their SDK writes every group
@@ -773,10 +811,16 @@ function consentRROneTrust(mode, installTcf, installGpp, named) {
         InsertHtml: insertHtml,
         // The SDK ships InsertHtml; the public docs call it InsertHTML.
         InsertHTML: insertHtml,
-        // No location is claimed: an empty answer keeps a site from branching
-        // on a region this stub made up.
-        getGeolocationData: ( ) => ({ country: '', state: '' }),
-        setGeoLocation: noopfn,
+        // The site's own location where it has one, never one made up.
+        getGeolocationData: geolocation,
+        // Theirs: country and state as given, stateName always empty.
+        setGeoLocation: (country, state) => {
+            placed = {
+                country,
+                state: state === undefined ? '' : state,
+                stateName: '',
+            };
+        },
         // The SDK's own default is true.
         useGeoLocationService: true,
         changeLanguage: noopfn,

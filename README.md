@@ -642,8 +642,17 @@ reproduced.
   not reload it here. Such a callback is added, as itself, once the event has
   gone, so the page can still remove it. `onetrust-reject-unblock.js` fires it after the wrapper
   instead, so a placeholder drawn before it ran is re-checked.
-- **No claimed location.** `getGeolocationData()` answers empty rather than
-  inventing a region for a site to branch on.
+- **The site's own location, never an invented one.** `getGeolocationData()`
+  answers as their SDK does, from what their stub settles on, in its order: the
+  site's own `window.OneTrust.geolocationResponse` (Delta and CBS News set
+  one), else the `geolocation` field their SDK keeps in `OptanonConsent`, which
+  the resource now carries over instead of dropping. Where their real stub ran
+  first (the `otBannerSdk.js` path), the location it settled on wins, and
+  `setGeoLocation()` replaces all of it, as theirs does. With none of those it
+  answers `{country: '', state: '', stateName: ''}`, their own starting value,
+  and nothing is ever looked up. Until onetrust 1.6.4 and zdconsent 1.0.14 it
+  always answered empty, so IKEA, which loads Google Analytics only for a
+  country it can name, never loaded it.
 - Cookies are scoped to the registered domain, as the SDK scopes its own -
   found by probing, since a page has no public suffix list and a cookie set on
   one is refused. A host-only copy would not replace the SDK's, it would shadow
