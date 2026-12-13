@@ -1935,7 +1935,26 @@ resource honours it, the string `"true"` exactly as theirs reads it; the
 decision still goes out as `consent_status`. The reject resource still pushes
 its update, because a denial is never weaker than whatever the page does
 itself. A scriptlet run at document_start comes before the page could set the
-flag. Since usercentrics 1.9.14.
+flag. Since usercentrics 1.9.14. The flag is v3's alone - browser-ui 3.116.0
+never reads it - so since 1.9.15 a plainly v2 page is granted as v2 grants.
+
+**v2 says two more things on every load, and since 1.9.15 they are said here.**
+Read off browser-ui 3.116.0, its data-layer pass - which runs with the stored
+decision on load, not only when one is made - does more than `consent_status`:
+
+- it dispatches `UC_SDK_EVENT`, a window event it always adds to the tenant's
+  configured names, with the same `consent_status` object as its detail. It
+  goes out with the other events, a task after the parse, wherever the page is
+  not plainly v3.
+- on an explicit decision it pushes `{ event: "<service name> EXPLICIT_DENY" }`
+  for each service refused, right after `consent_status` - unless the tag
+  carries `data-block-data-layer-push`, which stops that push and no other. A
+  first visit names no service and pushes none; under the accept resource none
+  is refused. A redirect that finds the scriptlet's `consent_status` still in
+  the layer pushes neither again.
+
+Its `developer_id.dOThhZD` - Usercentrics' own Google partner id - is left out,
+as CookieYes's is.
 
 **A third flavour is a library rather than a loader.** Their browser-sdk -
 `app.usercentrics.eu/browser-sdk/<version>/bundle.js`, 4.53.0 sampled - is UMD
@@ -2071,7 +2090,10 @@ rather than `iab=refused`.
 **Whether a tenant is TCF at all cannot be read either** - it comes back as
 `framework: "TCF2"` - so the layer goes in on evidence the page carries: a
 `uc_tcf` record from a previous visit, the `__tcfapi` stub a TCF publisher puts
-there, or a `__tcfapiLocator` frame. A tenant that is not TCF has none of them
+there, or a `__tcfapiLocator` frame - or, on v2, `data-tcf-enabled` on their
+tag. v2's loader puts the `__tcfapi` stub up itself where the tag carries that,
+so a v2 publisher has no stub of its own, and until usercentrics 1.9.15 a first
+visit there got no TCF answer at all. A tenant that is not TCF has none of them
 and gets nothing added that their own CMP would not have had. Whatever the
 page's stub had queued is answered on the way in, rather than left in a queue
 nothing will read.
@@ -2116,7 +2138,7 @@ this.gppApi = new CmpApi(this.cmpId, this.cmpVersion);
 
 GPP is a setting of its own on their side, `gppEnabled`, so it does **not**
 follow TCF: it goes in on its own evidence, a `__gpp` stub or a `__gppLocator`
-frame, and a page with the TCF stub alone gets the TCF layer only. Where there
+frame - or v2's `data-gpp-enabled` on their tag, for the same reason - and a page with the TCF stub alone gets the TCF layer only. Where there
 is GPP evidence but no TC string there is no section to carry, so their stub is
 left exactly as it was rather than replaced by one answering with an empty
 string. A queued call on their stub is answered on the way in, and the locator

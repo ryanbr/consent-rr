@@ -2051,11 +2051,13 @@ describe('usercentrics-reject, as a scriptlet and a redirect both', ( ) => {
     const LOADER_V3 = 'https://web.eu1.cmp.usercentrics.eu/ui/loader.js';
     const LOADER_V2 = 'https://app.usercentrics.eu/browser-ui/latest/loader.js';
 
-    const both = (tag, loader, { scriptlet = true, iab = false, between = '' } = {}) => new Promise(resolve => {
+    const both = (tag, loader, { scriptlet = true, iab = false, between = '', first = '' } = {}) => new Promise(resolve => {
         const out = [];
         const virtualConsole = new VirtualConsole();
         virtualConsole.on('info', line => { out.push(String(line)); });
         const dom = new JSDOM('<!doctype html><html lang="en"><head>' +
+            // The page as the visitor left it, before either run.
+            (first !== '' ? '<script>' + first + '</script>' : '') +
             // A TCF visitor from before, on a page with a GPP stub: both IAB
             // layers go in on both runs.
             (iab ? '<script>localStorage.setItem("uc_tcf", "{}");' +
@@ -2113,6 +2115,19 @@ describe('usercentrics-reject, as a scriptlet and a redirect both', ( ) => {
         await settle(20);
         assert.notEqual(w.early, w.__ucCmp, 'replaced');
         assert.equal(w.answered, true);
+    });
+
+    // v2's EXPLICIT_DENY pushes travel with consent_status, so a redirect
+    // after the scriptlet does not push them again.
+    it('pushes v2\'s EXPLICIT_DENY once, run twice', async ( ) => {
+        const { w, out } = await both(TAG_V2, LOADER_V2, {
+            first: 'localStorage.setItem("uc_settings", JSON.stringify({ services: [' +
+                ' { id: "ga", name: "Google Analytics", status: true } ] }));',
+        });
+        assert.equal(out.length, 2, 'both ran');
+        const denials = Array.from(w.dataLayer).filter(item => item &&
+            typeof item.event === 'string' && item.event.endsWith(' EXPLICIT_DENY'));
+        assert.deepEqual(plain(denials), [ { event: 'Google Analytics EXPLICIT_DENY' } ]);
     });
 
     it('is heard from the scriptlet where no redirect follows', async ( ) => {
@@ -2635,5 +2650,136 @@ describe('usercentrics v2, Microsoft UET and Clarity', ( ) => {
         await settle(20);
         assert.equal(dom.window.__heard, 1);
         dom.window.close();
+    });
+});
+
+// v2, browser-ui 3.116.0: what its loader and its data-layer pass do that
+// v3 does not.
+describe('usercentrics v2, its loader and its data-layer pass', ( ) => {
+    const V2_RECORD = w => {
+        w.localStorage.setItem('uc_settings', JSON.stringify({
+            controllerId: 'c1', id: 'sROYKApBP', language: 'de', version: '1',
+            services: [
+                { id: 'ga', name: 'Google Analytics', status: true, history: [] },
+                { id: 'cf', name: 'Cloudflare', status: true, history: [] },
+                { id: 'nn', status: true, history: [] },
+            ],
+        }));
+    };
+    const withTag = (which, head, before) => {
+        const out = [];
+        const events = [];
+        const w = runDom(which, URL, page(head), w_ => {
+            w_.console.info = line => { out.push(String(line)); };
+            for ( const name of [ 'UC_SDK_EVENT', 'UC_CONSENT' ] ) {
+                w_.addEventListener(name, ev => { events.push([ name, plain(ev.detail) ]); });
+            }
+            if ( typeof before === 'function' ) { before(w_); }
+        }).window;
+        return { w, out, events };
+    };
+    const layerOf = w => plain(Array.from(w.dataLayer || []).filter(item =>
+        item && typeof item.event === 'string'));
+
+    // Their loader puts the IAB stubs up itself where the tag asks, so a
+    // publisher has none of its own: the tag is the evidence.
+    it('answers TCF where the tag turns it on, as their loader does', ( ) => {
+        const head = TAG_V2.replace(' data-language', ' data-tcf-enabled data-language');
+        const { w, out } = withTag(reject, head);
+        assert.equal(typeof w.__tcfapi, 'function');
+        let ping;
+        w.__tcfapi('ping', 2, data => { ping = data; });
+        assert.equal(ping.cmpStatus, 'loaded');
+        assert.match(out[0], / iab=refused\/default tcf=tag /);
+        assert.notEqual(w.localStorage.getItem('uc_tcf'), null);
+    });
+
+    it('answers GPP where the tag turns both on, with v2\'s list', ( ) => {
+        const head = TAG_V2.replace(' data-language',
+            ' data-tcf-enabled data-gpp-enabled data-language');
+        const { w, out } = withTag(reject, head);
+        let ping;
+        w.__gpp('ping', data => { ping = data; });
+        assert.deepEqual(plain(ping.supportedAPIs), [ '2:tcfeuv2', '5:tcfcav1', '6:uspv1' ]);
+        assert.match(out[0], / gpp=refused gppvia=tag/);
+    });
+
+    it('adds no IAB layer where the tag asks for none', ( ) => {
+        const { w, out } = withTag(reject, TAG_V2);
+        assert.equal(w.__tcfapi, undefined);
+        assert.equal(w.__gpp, undefined);
+        assert.match(out[0], / iab=off gpp=off/);
+    });
+
+    // v2 always dispatches UC_SDK_EVENT with the consent_status object.
+    it('dispatches UC_SDK_EVENT with consent_status, on v2', async ( ) => {
+        const { w, events } = withTag(reject, TAG_V2, V2_RECORD);
+        await settle(20);
+        assert.deepEqual(events.map(([ name ]) => name), [ 'UC_SDK_EVENT' ]);
+        const status = layerOf(w).find(item => item.event === 'consent_status');
+        assert.deepEqual(events[0][1], status);
+        assert.equal(events[0][1]['Google Analytics'], false);
+    });
+
+    it('dispatches it where the generation cannot be told, and not on v3', async ( ) => {
+        const blind = withTag(reject, '');
+        const v3 = withTag(reject, TAG);
+        await settle(20);
+        assert.ok(blind.events.some(([ name ]) => name === 'UC_SDK_EVENT'));
+        assert.deepEqual(v3.events.map(([ name ]) => name), [ 'UC_CONSENT' ]);
+    });
+
+    // Theirs comes once their settings are down; a listener in a later script
+    // has to hear it.
+    it('is heard by a listener the page adds in a later script', async ( ) => {
+        const html = '<!doctype html><html><head>' + TAG_V2 +
+            '<script>' + reject.replace(/<\/script/g, '<\\/script') + '</scr' + 'ipt>' +
+            '</head><body><script>window.heard = 0;' +
+            'addEventListener("UC_SDK_EVENT", function() { window.heard++; });' +
+            '</scr' + 'ipt></body></html>';
+        const dom = new JSDOM(html, {
+            url: URL, runScripts: 'dangerously', virtualConsole: new VirtualConsole(),
+        });
+        await settle(20);
+        assert.equal(dom.window.heard, 1);
+        dom.window.close();
+    });
+
+    // And one EXPLICIT_DENY for each service refused, after consent_status -
+    // unless the tag says data-block-data-layer-push.
+    it('pushes EXPLICIT_DENY for each named service refused, on v2', ( ) => {
+        const { w } = withTag(reject, TAG_V2, V2_RECORD);
+        assert.deepEqual(layerOf(w).map(item => item.event), [
+            'consent_status', 'Google Analytics EXPLICIT_DENY',
+        ]);
+    });
+
+    it('pushes none under data-block-data-layer-push, on v3, or granting', ( ) => {
+        const blocked = withTag(reject,
+            TAG_V2.replace(' data-language', ' data-block-data-layer-push data-language'),
+            V2_RECORD);
+        assert.deepEqual(layerOf(blocked.w).map(item => item.event), [ 'consent_status' ]);
+        const v3 = withTag(reject, TAG, w_ => {
+            w_.localStorage.setItem('ucData', JSON.stringify({ consent: { services: {
+                ga: { name: 'Google Analytics', consent: true },
+            } } }));
+        });
+        assert.deepEqual(layerOf(v3.w).map(item => item.event), [ 'consent_status' ]);
+        const granted = withTag(accept, TAG_V2, V2_RECORD);
+        assert.deepEqual(layerOf(granted.w).map(item => item.event), [ 'consent_status' ]);
+    });
+
+    it('pushes none on a first visit, which names no service', ( ) => {
+        const { w } = withTag(reject, TAG_V2);
+        assert.deepEqual(layerOf(w).map(item => item.event), [ 'consent_status' ]);
+    });
+
+    // ucSkipGtagUpdates is v3's: v2 grants whatever the page set.
+    it('grants consent mode on v2 even under ucSkipGtagUpdates', ( ) => {
+        const { w, out } = withTag(accept, TAG_V2, w_ => { w_.ucSkipGtagUpdates = 'true'; });
+        const updates = Array.from(w.dataLayer).filter(item => item && item[0] === 'consent');
+        assert.equal(updates.length, 1);
+        assert.equal(updates[0][2].ad_storage, 'granted');
+        assert.match(out[0], / gcm=granted /);
     });
 });

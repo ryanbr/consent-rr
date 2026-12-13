@@ -178,6 +178,17 @@ function consentRRUsercentrics(grant) {
         return '';
     };
 
+    // A switch on their tag, which v2 reads by presence alone - "tcfEnabled"
+    // in the tag's dataset, whatever its value.
+    const flagged = name => {
+        if ( tag === null ) { return false; }
+        try {
+            return tag.hasAttribute(name);
+        } catch(ex) {
+        }
+        return false;
+    };
+
     // Their loader's own order: the tag, then the configuration a tag
     // manager template leaves on the window when there is no tag.
     const gtmConfig = name => {
@@ -578,14 +589,39 @@ function consentRRUsercentrics(grant) {
         return out;
     };
 
+    // v2's, after consent_status in the same layer, read off browser-ui
+    // 3.116.0: on an explicit decision, one { event: "<name> EXPLICIT_DENY" }
+    // for each service refused - unless the tag carries
+    // data-block-data-layer-push, the one push that switch stops. v3 has
+    // none, so it goes in where the page is not plainly v3. A first visit
+    // names no service, and pushes none.
+    const denials = details => {
+        const out = [];
+        if ( isV3 || flagged('data-block-data-layer-push') ) { return out; }
+        if ( details.consent.type !== 'EXPLICIT' ) { return out; }
+        for ( const id of Object.keys(details.services) ) {
+            const service = details.services[id];
+            if ( typeof service.name !== 'string' ) { continue; }
+            if ( service.consent.given === true ) { continue; }
+            out.push({ event: service.name + ' EXPLICIT_DENY' });
+        }
+        return out;
+    };
+
     const pushConsentStatus = ( ) => {
         const pushed = [];
         try {
             for ( const name of record.gcmStatus.dataLayerNames ) {
                 if ( Array.isArray(w[name]) === false ) { w[name] = []; }
-                const entry = consentStatusEvent(consentDetails());
+                const details = consentDetails();
+                const entry = consentStatusEvent(details);
                 w[name].push(entry);
                 pushed.push(entry);
+                // Beside consent_status, so a redirect that finds that entry
+                // still in the layer pushes neither again.
+                for ( const denial of denials(details) ) {
+                    w[name].push(denial);
+                }
             }
             return pushed;
         } catch(ex) {
@@ -622,8 +658,9 @@ function consentRRUsercentrics(grant) {
     // Their events that come with the decision - consent mode, UET and
     // Clarity, UC_CONSENT, out of v3's applyConsents or v2's own data-layer
     // pass - and UC_UI_INITIALIZED after them all go out only once their
-    // settings have come down, a network round trip after their loader runs. Served locally, this runs while the page may still be
-    // parsing, so fired here they reach no listener a later script adds. They
+    // settings have come down, a network round trip after their loader runs.
+    // Served locally, this runs while the page may still be parsing, so fired
+    // here they reach no listener a later script adds. They
     // are queued and go out a task after the document is parsed - see
     // announceLater() at the end. UC_CMP_API_READY is not among them: their
     // loader fires that one the moment it runs.
@@ -988,6 +1025,10 @@ function consentRRUsercentrics(grant) {
             if ( w.frames.__tcfapiLocator !== undefined ) { return 'locator'; }
         } catch(ex) {
         }
+        // v2's own switch: with data-tcf-enabled on their tag, their loader
+        // puts the __tcfapi stub up itself, so a publisher has none of its
+        // own - and with the loader replaced, nothing else says TCF.
+        if ( flagged('data-tcf-enabled') ) { return 'tag'; }
         return '';
     };
 
@@ -1004,6 +1045,8 @@ function consentRRUsercentrics(grant) {
             if ( w.frames.__gppLocator !== undefined ) { return 'locator'; }
         } catch(ex) {
         }
+        // And v2's data-gpp-enabled, which puts their __gpp stub up.
+        if ( flagged('data-gpp-enabled') ) { return 'tag'; }
         return '';
     };
 
@@ -1098,8 +1141,10 @@ function consentRRUsercentrics(grant) {
     // grants: a refusal's update is a denial, which is never weaker than the
     // page's own, while a grant is exactly what the page said it decides. A
     // scriptlet run at document_start comes before the page could set it.
+    // v2 never reads the flag - browser-ui 3.116.0 has no mention of it - so a
+    // plainly v2 page is granted as theirs grants it.
     const skipGtag = ( ) => {
-        if ( GRANT === false ) { return false; }
+        if ( GRANT === false || isV2 ) { return false; }
         try {
             return w.ucSkipGtagUpdates === 'true';
         } catch(ex) {
@@ -1294,6 +1339,13 @@ function consentRRUsercentrics(grant) {
         const details = consentDetails();
         announce('UC_CONSENT', details);
         if ( consentChanged ) { announce('UC_CONSENT_CHANGED', details); }
+    }
+    // v2's own window event, which it always adds to the tenant's configured
+    // names and dispatches with the consent_status object, on every load that
+    // carries a decision - read off browser-ui 3.116.0. v3 has none, so it
+    // goes out where the page is not plainly v3.
+    if ( isV3 === false ) {
+        announce('UC_SDK_EVENT', consentStatusEvent(consentDetails()));
     }
     // Last, as theirs is: the blocker marks the CMP loaded here, and for a v3
     // page re-reads the record this already wrote.
