@@ -1867,8 +1867,8 @@ when asked, since a scriptlet at document_start cannot see the loader yet.
 Code written for v2 reads it at once: the Usercentrics Unity SDK's WebGL bridge
 does `getSettingsCore()["id"]`, `["isTcfEnabled"]` and `["isCcpaEnabled"]`, and
 the throw there stalled a game's load at 16% until 1.9.12. `isTcfEnabled` is
-whether the IAB layer went in; CCPA is never on, as nothing here offers its
-opt-out.
+whether the IAB layer went in, and `isCcpaEnabled` whether US Privacy did
+(since 1.9.16; before, CCPA was never on).
 
 The generation is read off the script the page loads the CMP from, and the
 record that generation's blocker reads is the one written - so a v2 page is not
@@ -2145,6 +2145,30 @@ string. A queued call on their stub is answered on the way in, and the locator
 frame their own API creates is created here too. `getGPPData` is refused,
 because it is not a command in GPP 1.1 and the reference implementation refuses
 it.
+
+**US Privacy goes in on evidence too, since usercentrics 1.9.16.** v2 puts
+`__uspapi` up for a CCPA tenant, and v3's US controller for one still on CCPA
+rather than GPP (browser-ui 3.116.0, UsCmpController 4.37.0). Whether a tenant
+is CCPA is in settings this never fetches, so it goes in where the page shows
+it: a string in their `uc_usprivacy` from a previous visit, in their form
+`1[YN-]{3}`, a `__uspapi` stub of the page's own, or a `__uspapiLocator` frame.
+v2's loader puts no stub up, so a v2 tenant's first visit carries none of them
+and gets nothing, as before.
+
+- `getUSPData` answers `{ version: 1, uspString }`, whatever the version asked,
+  as v3's does. The string is theirs, `1` + notice + opt-out + LSPA: the
+  opt-out is `Y` under reject and `N` under accept, and the notice and LSPA are
+  kept from a stored string, or `-` with none. Any other command is refused.
+- It goes back into `uc_usprivacy`, and `uc_ccpa` as their `setCcpaString`
+  leaves it, `{ ccpaString, timestamp }` plus `isOptedOut: true` under reject.
+- A queued call on the IAB stub (`__uspapi.a`) is answered on the way in.
+- The `__uspapiLocator` frame goes up once there is a body, and framed calls
+  are answered through it as theirs are, to any origin - once, where the
+  page's stub brings its own relay, and once where this is injected twice.
+- The console says `usp=refused`, `granted` or `off`, and `uspvia=` the
+  evidence.
+
+The IAB has retired US Privacy in favour of GPP, but some vendors still ask it.
 
 ### Deliberate gaps
 

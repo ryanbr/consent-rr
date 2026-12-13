@@ -892,7 +892,7 @@ describe('usercentrics-reject', ( ) => {
             out[0],
             '[consent-rr] usercentrics-reject ' + versions.usercentrics +
             ' settings=sROYKApBP lang=de revoked=none gcm=denied status=pushed gpc=off' +
-            ' cmp=v3 answered=true iab=off gpp=off data=written clarity=denied'
+            ' cmp=v3 answered=true iab=off gpp=off usp=off data=written clarity=denied'
         );
     });
 
@@ -2781,5 +2781,170 @@ describe('usercentrics v2, its loader and its data-layer pass', ( ) => {
         assert.equal(updates.length, 1);
         assert.equal(updates[0][2].ad_storage, 'granted');
         assert.match(out[0], / gcm=granted /);
+    });
+});
+
+// US Privacy, which v2 puts up for a CCPA tenant and v3's US controller for
+// one still on CCPA - on the evidence the page carries.
+describe('usercentrics US Privacy', ( ) => {
+    const IAB_STUB = 'window.__uspapi = function() { var a = arguments;' +
+        ' __uspapi.a = __uspapi.a || []; if (a.length) { __uspapi.a.push([].slice.apply(a)); } };';
+    const run = (which, head, before) => {
+        const out = [];
+        const w = runDom(which, URL, page(head), w_ => {
+            w_.console.info = line => { out.push(String(line)); };
+            if ( typeof before === 'function' ) { before(w_); }
+        }).window;
+        return { w, out };
+    };
+    const ask = w => {
+        let got;
+        w.__uspapi('getUSPData', 1, (data, ok) => { got = [ plain(data), ok ]; });
+        return got;
+    };
+
+    it('adds none where the page says nothing of CCPA', ( ) => {
+        const { w, out } = run(reject, TAG_V2);
+        assert.equal(w.__uspapi, undefined);
+        assert.equal(w.localStorage.getItem('uc_usprivacy'), null);
+        assert.match(out[0], / usp=off /);
+        assert.equal(w.UC_UI.getSettingsCore().isCcpaEnabled, false);
+    });
+
+    it('opts out on a stored string, keeping its notice and LSPA', ( ) => {
+        const { w, out } = run(reject, TAG_V2, w_ => {
+            w_.localStorage.setItem('uc_usprivacy', '1NNY');
+        });
+        assert.deepEqual(ask(w), [ { version: 1, uspString: '1NYY' }, true ]);
+        assert.equal(w.localStorage.getItem('uc_usprivacy'), '1NYY');
+        const data = JSON.parse(w.localStorage.getItem('uc_ccpa'));
+        assert.equal(data.ccpaString, '1NYY');
+        assert.equal(data.isOptedOut, true);
+        assert.match(out[0], / usp=refused uspvia=record /);
+        assert.equal(w.UC_UI.getSettingsCore().isCcpaEnabled, true);
+    });
+
+    it('takes no evidence from a string not in their form', ( ) => {
+        const { w } = run(reject, TAG_V2, w_ => {
+            w_.localStorage.setItem('uc_usprivacy', 'nonsense');
+        });
+        assert.equal(w.__uspapi, undefined);
+    });
+
+    it('does not opt out under accept', ( ) => {
+        const { w, out } = run(accept, TAG, w_ => {
+            w_.localStorage.setItem('uc_usprivacy', '1YYN');
+        });
+        assert.deepEqual(ask(w), [ { version: 1, uspString: '1YNN' }, true ]);
+        assert.equal(JSON.parse(w.localStorage.getItem('uc_ccpa')).isOptedOut, undefined);
+        assert.match(out[0], / usp=granted uspvia=record /);
+    });
+
+    it('answers what the page\'s own stub had queued, and refuses other commands', ( ) => {
+        const got = [];
+        const { w, out } = run(reject, TAG, w_ => {
+            w_.eval(IAB_STUB);
+            w_.__uspapi('getUSPData', 1, (data, ok) => { got.push([ plain(data), ok ]); });
+        });
+        assert.deepEqual(got, [ [ { version: 1, uspString: '1-Y-' }, true ] ]);
+        let other;
+        w.__uspapi('ping', 1, (data, ok) => { other = [ data, ok ]; });
+        assert.deepEqual(other, [ null, false ]);
+        assert.match(out[0], / usp=refused uspvia=stub /);
+    });
+
+    // The IAB stub's relay hands a framed call to __uspapi itself - which is
+    // ours by then - so ours stays quiet rather than answering twice.
+    it('answers once where the page\'s stub brings a relay', ( ) => {
+        const replies = [];
+        const { w } = run(reject, TAG, w_ => {
+            w_.eval(IAB_STUB + 'addEventListener("message", function(ev) {' +
+                ' var c = ev.data && ev.data.__uspapiCall; if (!c) return;' +
+                ' __uspapi(c.command, c.version, function(r, s) {' +
+                ' ev.source.postMessage({ __uspapiReturn: { callId: c.callId, returnValue: r, success: s } }, "*"); }); });');
+        });
+        const ev = new w.MessageEvent('message', {
+            data: { __uspapiCall: { command: 'getUSPData', version: 1, callId: 'c4' } },
+        });
+        Object.defineProperty(ev, 'source', { value: { postMessage: m => { replies.push(plain(m)); } } });
+        w.dispatchEvent(ev);
+        assert.equal(replies.length, 1);
+        assert.equal(replies[0].__uspapiReturn.returnValue.uspString, '1-Y-');
+    });
+
+    it('goes in on a locator frame alone, and adds none of its own', ( ) => {
+        const { w, out } = run(reject, TAG, w_ => {
+            const frame = w_.document.createElement('iframe');
+            frame.name = '__uspapiLocator';
+            w_.document.documentElement.appendChild(frame);
+        });
+        assert.equal(typeof w.__uspapi, 'function');
+        assert.equal(w.document.querySelectorAll('iframe[name="__uspapiLocator"]').length, 1);
+        assert.match(out[0], / uspvia=locator /);
+    });
+
+    it('puts the locator up once the body arrives', async ( ) => {
+        const html = '<!doctype html><html><head>' + TAG +
+            '<script>localStorage.setItem("uc_usprivacy", "1YNN");</scr' + 'ipt>' +
+            '<script>' + reject.replace(/<\/script/g, '<\\/script') + '</scr' + 'ipt>' +
+            '</head><body><p>x</p></body></html>';
+        const dom = new JSDOM(html, { url: URL, runScripts: 'dangerously', virtualConsole: new VirtualConsole() });
+        await settle(40);
+        assert.equal(dom.window.document.querySelectorAll('iframe[name="__uspapiLocator"]').length, 1);
+        dom.window.close();
+    });
+
+    it('answers a framed vendor, once, and not a message with no source', async ( ) => {
+        const { w } = run(reject, TAG, w_ => {
+            w_.localStorage.setItem('uc_usprivacy', '1YNN');
+        });
+        // Injected again, as a scriptlet and a redirect both: no second relay.
+        w.eval(reject);
+        const replies = [];
+        const source = { postMessage: message => { replies.push(plain(message)); } };
+        w.dispatchEvent(new w.MessageEvent('message', {
+            data: { __uspapiCall: { command: 'getUSPData', version: 1, callId: 'c1' } },
+            source: null,
+        }));
+        const ev = new w.MessageEvent('message', {
+            data: { __uspapiCall: { command: 'getUSPData', version: 1, callId: 'c2' } },
+        });
+        Object.defineProperty(ev, 'source', { value: source });
+        w.dispatchEvent(ev);
+        await settle(5);
+        assert.deepEqual(replies, [ { __uspapiReturn: {
+            callId: 'c2', returnValue: { version: 1, uspString: '1YYN' }, success: true,
+        } } ]);
+    });
+
+    it('hands over from a blind run to one that sees the tag, with one listener', ( ) => {
+        const html = '<!doctype html><html><head>' +
+            '<script>localStorage.setItem("uc_usprivacy", "1YNN");</scr' + 'ipt>' +
+            '<script>' + reject.replace(/<\/script/g, '<\\/script') + '</scr' + 'ipt>' + TAG +
+            '<script>' + reject.replace(/<\/script/g, '<\\/script') + '</scr' + 'ipt>' +
+            '</head><body></body></html>';
+        const dom = new JSDOM(html, {
+            url: URL, runScripts: 'dangerously', virtualConsole: new VirtualConsole(),
+            beforeParse: w_ => {
+                const add = w_.addEventListener;
+                w_.relays = 0;
+                w_.addEventListener = function(type, fn, options) {
+                    if ( type === 'message' && !options ) { w_.relays += 1; }
+                    return add.call(this, type, fn, options);
+                };
+            },
+        });
+        const w = dom.window;
+        // The second run hands over rather than adding a relay of its own.
+        assert.equal(w.relays, 1);
+        const replies = [];
+        const ev = new w.MessageEvent('message', {
+            data: { __uspapiCall: { command: 'getUSPData', version: 1, callId: 'c3' } },
+        });
+        Object.defineProperty(ev, 'source', { value: { postMessage: m => { replies.push(m); } } });
+        w.dispatchEvent(ev);
+        assert.equal(replies.length, 1);
+        assert.equal(replies[0].__uspapiReturn.returnValue.uspString, '1YYN');
+        dom.window.close();
     });
 });

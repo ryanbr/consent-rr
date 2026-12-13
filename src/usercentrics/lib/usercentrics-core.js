@@ -893,6 +893,11 @@ function consentRRUsercentrics(grant) {
             tcfOn = tcf !== null;
         } catch(ex) {
         }
+        let uspOn = false;
+        try {
+            uspOn = usp === 'granted' || usp === 'refused';
+        } catch(ex) {
+        }
         // Their core class, field for field, so v2 code that walks one of
         // its lists does not throw on it either. One object, as theirs is.
         core = {
@@ -905,7 +910,7 @@ function consentRRUsercentrics(grant) {
             dataExchangeSettings: [],
             googleConsentMode: false,
             id: settingsId,
-            isCcpaEnabled: false,
+            isCcpaEnabled: uspOn,
             isEmbeddingsEnabled: true,
             isTagLoggerActive: false,
             isTcfEnabled: tcfOn,
@@ -1050,8 +1055,40 @@ function consentRRUsercentrics(grant) {
         return '';
     };
 
+    // US Privacy, which v2 puts up for a CCPA tenant and v3's US controller
+    // for one still on CCPA rather than GPP - read off browser-ui 3.116.0 and
+    // UsCmpController 4.37.0. Whether a tenant is CCPA is in settings this
+    // never fetches, so it goes in on evidence too: the string a previous
+    // visit stored in uc_usprivacy, a stub of the page's own, or the locator
+    // frame. v2's loader puts no stub up, so a v2 tenant's first visit has
+    // none of them, and gets nothing.
+    const USP = 'uc_usprivacy';
+    const USP_DATA = 'uc_ccpa';
+    const USP_FORM = /^1[nNyY-][nNyY-][nNyY-]$/;
+    const uspStored = ( ) => {
+        try {
+            const raw = w.localStorage.getItem(USP);
+            if ( typeof raw === 'string' && USP_FORM.test(raw) ) { return raw; }
+        } catch(ex) {
+        }
+        return '';
+    };
+    const uspWanted = ( ) => {
+        if ( uspStored() !== '' ) { return 'record'; }
+        try {
+            if ( typeof w.__uspapi === 'function' ) { return 'stub'; }
+        } catch(ex) {
+        }
+        try {
+            if ( w.frames.__uspapiLocator !== undefined ) { return 'locator'; }
+        } catch(ex) {
+        }
+        return '';
+    };
+
     const tcfEvidence = tcfWanted();
     const gppEvidence = gppWanted();
+    const uspEvidence = uspWanted();
     let tcf = null;
     if ( tcfEvidence !== '' ) {
         try {
@@ -1251,6 +1288,117 @@ function consentRRUsercentrics(grant) {
             }
         }
     }
+
+    // Their string is 1, the notice, the opt-out, the LSPA - theirs builds it
+    // as "1" + notice + (opted out ? Y : N) + (LSPA ? Y : -). The opt-out is
+    // the decision; the notice and the LSPA are the tenant's, so a stored
+    // string's are kept, and with none, - for not known.
+    const installUsp = ( ) => {
+        const previous = uspStored();
+        const uspString = '1' +
+            (previous !== '' ? previous.charAt(1) : '-') +
+            (GRANT ? 'N' : 'Y') +
+            (previous !== '' ? previous.charAt(3) : '-');
+        // Their record of it, as their setCcpaString leaves it.
+        write(USP, uspString);
+        const data = { ccpaString: uspString, timestamp: Date.now() };
+        if ( GRANT === false ) { data.isOptedOut = true; }
+        write(USP_DATA, JSON.stringify(data));
+        const relay = consentRRRelayWatch(w);
+        // getUSPData, as v3's answers it - whatever the version. Anything
+        // else is refused, as both of theirs refuse it.
+        const api = (command, version, callback) => {
+            relay.seen(command, version);
+            if ( typeof callback !== 'function' ) { return; }
+            try {
+                if ( command === 'getUSPData' ) {
+                    callback({ version: 1, uspString }, true);
+                } else {
+                    callback(null, false);
+                }
+            } catch(ex) {
+            }
+        };
+        // A run before this one hands over: the listener it added calls
+        // whatever API is current, so a second is not added.
+        let handoff = null;
+        let queued = [];
+        try {
+            const standing = w.__uspapi;
+            if ( typeof standing === 'function' ) {
+                if ( standing.consentRRHandoff !== undefined ) {
+                    handoff = standing.consentRRHandoff;
+                } else if ( Array.isArray(standing.a) ) {
+                    // The IAB stub's own queue, of [ command, version, callback ].
+                    queued = standing.a.slice();
+                }
+            }
+        } catch(ex) {
+        }
+        try {
+            w.__uspapi = api;
+        } catch(ex) {
+            return false;
+        }
+        if ( w.__uspapi !== api ) { return false; }
+        const holder = handoff !== null ? handoff : {};
+        holder.api = api;
+        holder.relay = relay;
+        api.consentRRHandoff = holder;
+        for ( const call of queued ) {
+            if ( Array.isArray(call) === false ) { continue; }
+            try {
+                api(call[0], call[1], call[2]);
+            } catch(ex) {
+            }
+        }
+        if ( handoff !== null ) { return true; }
+        // Their locator frame, which a framed vendor looks for, and their
+        // relay through it - which answers any frame, to any origin.
+        const addLocatorFrame = ( ) => {
+            try {
+                if ( w.frames.__uspapiLocator !== undefined ) { return; }
+                if ( doc.body === null ) {
+                    if ( doc.readyState === 'loading' ) {
+                        w.setTimeout(addLocatorFrame, 5);
+                    }
+                    return;
+                }
+                const frame = doc.createElement('iframe');
+                frame.style.cssText = 'display:none';
+                frame.name = '__uspapiLocator';
+                doc.body.appendChild(frame);
+            } catch(ex) {
+            }
+        };
+        addLocatorFrame();
+        try {
+            w.addEventListener('message', ev => {
+                const call = ev.data && ev.data.__uspapiCall;
+                if ( call === null || typeof call !== 'object' ) { return; }
+                const source = ev.source;
+                if ( holder.relay.answered(call.command, call.version) ) { return; }
+                holder.api(call.command, call.version, (returnValue, success) => {
+                    try {
+                        source.postMessage({
+                            __uspapiReturn: { callId: call.callId, returnValue, success },
+                        }, '*');
+                    } catch(ex) {
+                    }
+                });
+            });
+        } catch(ex) {
+        }
+        return true;
+    };
+    let usp = 'off';
+    if ( uspEvidence !== '' ) {
+        try {
+            usp = installUsp() ? (GRANT ? 'granted' : 'refused') : 'refused/noapi';
+        } catch(ex) {
+            usp = 'refused/noapi';
+        }
+    }
     define('UC_UI', ui);
 
     if ( settingsId !== '' ) {
@@ -1410,6 +1558,8 @@ function consentRRUsercentrics(grant) {
             (tcfEvidence !== '' ? ' tcf=' + tcfEvidence : '') +
             ' gpp=' + gpp +
             (gppEvidence !== '' ? ' gppvia=' + gppEvidence : '') +
+            ' usp=' + usp +
+            (uspEvidence !== '' ? ' uspvia=' + uspEvidence : '') +
             ' data=' + stored +
             (storedLegacy !== 'absent' ? ' v2=' + storedLegacy : '') +
             (autoblocker !== '' ? ' autoblocker=' + autoblocker : '') +
