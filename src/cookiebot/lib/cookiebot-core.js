@@ -51,6 +51,16 @@
     something to invent. Such a site is named on the console line instead -
     "iab=IAB" rather than "iab=off" - so it is visible rather than silent.
 
+    Nor their auto-blocking, for the same kind of reason. With
+    data-blockingmode="auto" a site leaves its tags unmarked and uc.js blocks
+    them as they are added - a MutationObserver, and the src setters wrapped -
+    against the tracking domains of the site's own configuration, which their
+    server sends and this never asks for. Their built-in fallback is seventeen
+    of the largest trackers and embed hosts: the trackers the filter lists
+    block already, and the embeds - YouTube, Dailymotion - load. So on such a
+    site Cookiebot blocks nothing, and it says "blocking=auto" on the console
+    line.
+
 */
 
 // @include ../../shared/lib/relay.js
@@ -143,8 +153,25 @@ function consentRRCookiebot() {
         'iab', 'iab1', 'iabv2', 'tcfv2.2', 'tcfv2.3', 'tcf',
     ].indexOf(framework().toLowerCase()) !== -1;
 
-    const userCountry = ( ) =>
-        setting('data-user-country', 'user_country').toLowerCase();
+    // The tag's country, else the one their own record stored: theirs takes
+    // the record's region where the tag names none -
+    //   ""===this.userCountry&&(this.userCountry=consentObject.region)
+    // - which is how a return visit knows where it is.
+    // A country in their own shape only - de, gb, us-06 - because it goes
+    // back into their cookie as written: anything else, a semicolon that
+    // their record's unescape turned up included, is no country at all.
+    const reCountry = /^[a-z]{2}(-[a-z0-9]{1,3})?$/;
+    let storedRegion = '';
+    const userCountry = ( ) => {
+        const named = setting('data-user-country', 'user_country').toLowerCase();
+        if ( reCountry.test(named) ) { return named; }
+        return reCountry.test(storedRegion) ? storedRegion : '';
+    };
+
+    // Their blocking mode, off the tag or its url, either one saying auto.
+    const blockingMode = ( ) =>
+        attribute('data-blockingmode').toLowerCase() === 'auto' ||
+        urlParam('blockingmode').toLowerCase() === 'auto' ? 'auto' : 'manual';
 
     const readCookie = name => {
         const pairs = String(doc.cookie).split(';');
@@ -181,6 +208,9 @@ function consentRRCookiebot() {
     };
 
     const previous = readRecord();
+    if ( previous !== null && typeof previous.region === 'string' ) {
+        storedRegion = previous.region.toLowerCase();
+    }
     // Their own initial stamp. The real one is a hash their server issues, and
     // nothing here can compute it, so a stamp already stored is kept and their
     // placeholder stands in otherwise.
@@ -464,12 +494,12 @@ function consentRRCookiebot() {
         frameworkLoaded: false,
         IABConsentString: '',
         GACMConsentString: '',
-        // Theirs derives these from the visitor's country, which comes with the
-        // dialog request this never makes.
+        // Their defaults until a country is known, all three applying; see
+        // updateRegulations below.
         regulations: {
             gdprApplies: true,
-            ccpaApplies: false,
-            lgpdApplies: false,
+            ccpaApplies: true,
+            lgpdApplies: true,
         },
         onload: noopfn,
         onaccept: noopfn,
@@ -496,7 +526,6 @@ function consentRRCookiebot() {
         renew: noopfn,
         withdraw: noopfn,
         submitCustomConsent: noopfn,
-        updateRegulations: noopfn,
         // Theirs loads a script and calls back. Nothing third-party is
         // fetched here, but a caller waiting on that callback is not left
         // waiting for it.
@@ -548,6 +577,32 @@ function consentRRCookiebot() {
         } catch(ex) {
         }
     }
+
+    // Their updateRegulations, against their own regulationRegions: each one
+    // applies where the country is on its list, and with no country at all,
+    // none does. Theirs calls it only once a country is known - off the tag,
+    // or off their stored record - and so does this, here and again once the
+    // tag has certainly been parsed.
+    const GDPR_REGIONS = [
+        'at', 'be', 'bg', 'cy', 'cz', 'de', 'dk', 'es', 'ee', 'fi', 'fr', 'gb',
+        'gr', 'hr', 'hu', 'ie', 'it', 'lt', 'lu', 'lv', 'mt', 'nl', 'pl', 'pt',
+        'ro', 'sk', 'si', 'se', 'li', 'no', 'is',
+    ];
+    cookieConsent.updateRegulations = function() {
+        const country = userCountry();
+        const regulations = cookieConsent.regulations;
+        regulations.gdprApplies = country !== '' && GDPR_REGIONS.indexOf(country) !== -1;
+        regulations.ccpaApplies = country === 'us-06';
+        regulations.lgpdApplies = country === 'br';
+    };
+    const settleRegulations = ( ) => {
+        if ( userCountry() === '' ) { return; }
+        try {
+            cookieConsent.updateRegulations();
+        } catch(ex) {
+        }
+    };
+    settleRegulations();
 
     w.CookieConsent = cookieConsent;
     w.Cookiebot = cookieConsent;
@@ -666,6 +721,7 @@ function consentRRCookiebot() {
     const announced = ( ) => {
         // The region comes off that tag, so the cookie is settled again here.
         if ( userCountry() !== '' ) { stored = writeCookie(); }
+        settleRegulations();
         if ( typeof console !== 'object' ) { return; }
         if ( typeof console.info !== 'function' ) { return; }
         console.info(
@@ -673,6 +729,7 @@ function consentRRCookiebot() {
             ' necessary=true' +
             ' denied=' + CATEGORIES.join(',') +
             ' iab=' + (hasFramework() ? framework() : 'off') +
+            ' blocking=' + blockingMode() +
             ' cookie=' + (stored ? 'written' : 'refused')
         );
     };

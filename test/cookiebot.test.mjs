@@ -461,6 +461,67 @@ describe('cookiebot-reject', ( ) => {
         // once the document has been parsed.
         await settle(30);
         assert.equal(theirParse(w).region, 'dk');
+        // So do their regulations.
+        assert.deepEqual(plain(w.Cookiebot.regulations),
+            { gdprApplies: true, ccpaApplies: false, lgpdApplies: false });
+    });
+
+    // Their regulationRegions: gdpr a list of countries, ccpa us-06 and lgpd
+    // br. Until a country is known all three stand at their default, true.
+    it('answers its regulations from the country, as theirs does', ( ) => {
+        const regs = code => plain(open(code === undefined ? {} : {
+            html: PAGE.replace('data-blockingmode="auto"',
+                'data-blockingmode="auto" data-user-country="' + code + '"'),
+        }).window.Cookiebot.regulations);
+        assert.deepEqual(regs(), { gdprApplies: true, ccpaApplies: true, lgpdApplies: true });
+        assert.deepEqual(regs('GB'), { gdprApplies: true, ccpaApplies: false, lgpdApplies: false });
+        assert.deepEqual(regs('US-06'), { gdprApplies: false, ccpaApplies: true, lgpdApplies: false });
+        assert.deepEqual(regs('BR'), { gdprApplies: false, ccpaApplies: false, lgpdApplies: true });
+        assert.deepEqual(regs('JP'), { gdprApplies: false, ccpaApplies: false, lgpdApplies: false });
+        // Theirs, called by a page with no country known, says none applies.
+        const w = open().window;
+        w.Cookiebot.updateRegulations();
+        assert.deepEqual(plain(w.Cookiebot.regulations),
+            { gdprApplies: false, ccpaApplies: false, lgpdApplies: false });
+    });
+
+    // A return visit to a site the visitor answered before: no country on
+    // the tag, and theirs takes the region off its own stored record.
+    it('takes the country off their stored record where the tag names none', ( ) => {
+        const w = open({ before: w_ => {
+            w_.document.cookie = 'CookieConsent={stamp:%27abc%27%2Cnecessary:true' +
+                '%2Cpreferences:false%2Cstatistics:false%2Cmarketing:false' +
+                '%2Cmethod:%27explicit%27%2Cver:1%2Cutc:1%2Cregion:%27de%27}; path=/';
+        } }).window;
+        assert.equal(w.Cookiebot.userCountry, 'de');
+        let got;
+        w.__uspapi('getUSPData', 1, data => { got = data; });
+        assert.equal(got.uspString, '1---');
+        assert.deepEqual(plain(w.Cookiebot.regulations),
+            { gdprApplies: true, ccpaApplies: false, lgpdApplies: false });
+        assert.equal(theirParse(w).region, 'de');
+        assert.equal(theirParse(w).stamp, 'abc');
+    });
+
+    // The country goes back into their cookie as written, and their record is
+    // unescaped on the way in - so a region that unescapes to a semicolon
+    // would end the value and add attributes of its own choosing.
+    it('takes a country only in their own shape', ( ) => {
+        const w = open({ before: w_ => {
+            w_.document.cookie = 'CookieConsent={stamp:%27abc%27%2Cnecessary:true' +
+                '%2Cpreferences:false%2Cstatistics:false%2Cmarketing:false' +
+                '%2Cmethod:%27explicit%27%2Cver:1%2Cutc:1' +
+                '%2Cregion:%27de%3Bpath%3D%2Fx%27}; path=/';
+        } }).window;
+        assert.equal(w.Cookiebot.userCountry, '');
+        assert.equal(theirParse(w).region, undefined);
+        assert.equal(theirParse(w).marketing, false);
+        const tagged = open({
+            html: PAGE.replace('data-blockingmode="auto"',
+                'data-blockingmode="auto" data-user-country="DE;path=/x"'),
+        }).window;
+        assert.equal(tagged.Cookiebot.userCountry, '');
+        assert.equal(cookies(tagged).get('CookieConsent').includes('path'), false);
     });
 
     it('says so on the console where a site asked for the IAB framework',
@@ -477,6 +538,23 @@ describe('cookiebot-reject', ( ) => {
         assert.equal(typeof w.__tcfapi, 'undefined');
         await settle(30);
         assert.ok(out[0].includes(' iab=IAB '), out[0]);
+    });
+
+    // Their auto-blocking blocks against the site's own configuration, which
+    // their server sends and this never asks for - so it is named.
+    it('says on the console which blocking mode the site asked for', async ( ) => {
+        const said = async html => {
+            let out;
+            open({ html, before: w_ => { out = lines(w_); } });
+            await settle(30);
+            return out[0];
+        };
+        assert.ok((await said(PAGE)).includes(' blocking=auto '));
+        assert.ok((await said(PAGE.replace(' data-blockingmode="auto"', '')))
+            .includes(' blocking=manual '));
+        assert.ok((await said(PAGE.replace(' data-blockingmode="auto"',
+            ' src="https://consent.cookiebot.com/uc.js?blockingmode=auto"')))
+            .includes(' blocking=auto '));
     });
 
     it('has no dialog to show, renew or withdraw from', ( ) => {
@@ -501,7 +579,7 @@ describe('cookiebot-reject', ( ) => {
         assert.equal(out[0],
             '[consent-rr] cookiebot-reject ' + versions.cookiebot +
             ' necessary=true denied=preferences,statistics,marketing' +
-            ' iab=off cookie=written'
+            ' iab=off blocking=auto cookie=written'
         );
         assert.equal(w.Cookiebot.consentRR.mode, 'reject');
         assert.equal(w.Cookiebot.consentRR.version, versions.cookiebot);

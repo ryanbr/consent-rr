@@ -1194,6 +1194,26 @@ that has already gone.
   is named on the console line - `iab=IAB` rather than `iab=off` - so it is
   visible rather than silent. Tell me if you hit one and it can be built from
   that site's own module.
+- **No auto-blocking.** Under `data-blockingmode="auto"` - their standard
+  install - a site leaves its tags unmarked and `uc.js` blocks them as they
+  are added, watching every script and iframe and wrapping their `src`
+  setters, against the tracking domains of the site's own configuration. That
+  configuration comes from their server, which this never asks, so on such a
+  site Cookiebot blocks nothing: tags the site parked by hand stay parked, and
+  the rest run. Their built-in fallback, for before the configuration
+  arrives, is seventeen of the largest trackers and embed hosts; the trackers
+  among them the filter lists block already, and the embeds - YouTube,
+  Dailymotion - load where their refusal would have held them. Such a site is
+  named on the console line, `blocking=auto` rather than `blocking=manual`.
+- **Their regulations are answered from the country, as theirs are.**
+  `Cookiebot.regulations` stands at their default - all three applying -
+  until a country is known, off the tag's `data-user-country` or the `region`
+  their own stored record carries, which is where theirs takes it on a return
+  visit. Then each comes off their `regulationRegions`: GDPR for the EEA and
+  the UK, CCPA for `us-06`, LGPD for `br` (1.0.4; it said `ccpaApplies: false`
+  everywhere before, while `__uspapi` answered as applying). The same country
+  answers `__uspapi`. A country is taken only in their own shape - `de`, `gb`,
+  `us-06` - because it goes back into their cookie as written.
 - **Their consent-mode switches are not followed.** Theirs sends nothing to
   Google under `data-consentmode="disabled"`, nothing to UET under
   `data-ms-consent-mode="disabled"`, and no `ads_data_redaction` unless
