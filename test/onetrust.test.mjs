@@ -564,6 +564,15 @@ describe('page integration', ( ) => {
         assert.equal(win.localStorage.getItem('cookieChoiceMade'), 'true');
         assert.equal(win.OnetrustActiveGroups, ',C0001,');
         assert.equal(typeof win.__tcfapi, 'function');
+        // Nor does what the page asks of it afterwards.
+        assert.equal(win.OneTrust.getGeolocationData().country, '');
+    });
+
+    it('reports AllowAll and RejectAll as native code, like the rest', ( ) => {
+        const win = run(reject);
+        for ( const name of [ 'AllowAll', 'RejectAll', 'Close' ] ) {
+            assert.match(String(win.OneTrust[name]), /\[native code\]/, name);
+        }
     });
 
     it('records the choice even when the document fights back', ( ) => {

@@ -347,11 +347,14 @@ function consentRROneTrust(mode, installTcf, installGpp, named) {
             }
         } catch(ex) {
         }
-        const stored = new URLSearchParams(readCookie('OptanonConsent'))
-            .get('geolocation');
-        if ( stored ) {
-            const parts = stored.split(';');
-            return { country: parts[0], state: parts[1] || '', stateName: '' };
+        try {
+            const stored = new URLSearchParams(readCookie('OptanonConsent'))
+                .get('geolocation');
+            if ( stored ) {
+                const parts = stored.split(';');
+                return { country: parts[0], state: parts[1] || '', stateName: '' };
+            }
+        } catch(ex) {
         }
         return { country: '', state: '', stateName: '' };
     };
@@ -807,6 +810,7 @@ function consentRROneTrust(mode, installTcf, installGpp, named) {
     // with theirs - a page that calls RejectAll on every load and reloads on
     // the event would otherwise never stop.
     let applied = storedIntType === (accept ? '1' : '2');
+    // Bound, as noopfn is, so that it too reports itself as native code.
     const answerDecision = matches => function() {
         if ( matches === false || applied ) { return; }
         applied = true;
@@ -819,7 +823,7 @@ function consentRROneTrust(mode, installTcf, installGpp, named) {
             }
             w.dispatchEvent(event);
         }, 0);
-    };
+    }.bind();
 
     const api = {
         consentRR: { mode, version: VERSION },
