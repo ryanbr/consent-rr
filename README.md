@@ -2041,10 +2041,35 @@ Its overlay over a blocked embed has an Accept button, which calls
 `saveConsents()` and waits for `UC_CONSENT`. That is honoured for the one
 service, under the refusal and under accept alike - accept grants only what the
 record names, which on a first visit is nothing - and only while the click is
-live
-(`navigator.userActivation.isActive`): the record names it consented and
+live (`navigator.userActivation.isActive`): the record names it consented and
 `UC_CONSENT` lets the embed go. A page calling the same functions without a
 click changes nothing, and nothing is ever turned off through them.
+
+**Their privacy-proxy blocker's placeholder works the same way, since
+usercentrics 1.9.18.** Its Accept button calls `UC_UI.acceptService(id)` - and
+on v3 then `__ucCmp.saveConsents()` - and lets the embed go once the record
+says so. Until 1.9.18 `acceptService` did nothing here, so a visitor who
+clicked to load a blocked video or map got nothing. Now `acceptService` and
+`acceptServices` take a live click the way the overlay's calls do:
+
+- that service, and no other, is consented in `ucData`, and in `uc_settings`
+  where there is one, which is the record their blocker reads on a page with no
+  v3 tag. So the embed goes on either generation, and the next visit reads it
+  back from both.
+- the data layer is told first, as their save tells it: `consent_status`, and
+  on v2 `EXPLICIT_DENY` for each named service still refused. The overlay's
+  save does the same now; before, neither pushed anything.
+- then the page hears each generation's own event, as on load: `UC_CONSENT`
+  where the page is not plainly v2, `UC_SDK_EVENT` where it is not plainly v3.
+- a first visit works too: the service need not be in any record.
+- with no live click nothing changes.
+
+`uc_settings` follows the decision the two records share since then, rather
+than service names alone, so the two never disagree about a service. On a page
+carrying both, where `ucData` came from their accept-all rather than their
+deny, that decision is by name, and a v2 service whose history shows their deny
+kept it goes off in `uc_settings` too. Only a tenant moving from v2 to v3 has
+both.
 
 **v2 tells Microsoft too**, as of browser-ui 3.116.0, ahead of the
 consent-mode update, and so does this on a v2 page. Both are decided by the

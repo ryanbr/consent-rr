@@ -539,9 +539,16 @@ function consentRRUsercentrics(grant) {
                     if ( service === null || typeof service !== 'object' ) {
                         return service;
                     }
+                    // The decision both records share - what their deny kept,
+                    // and a service the visitor turned on by a click. An
+                    // entry with no id names nothing a blocker can act on.
+                    const known = typeof service.id === 'string'
+                        ? refused.services[service.id]
+                        : undefined;
                     return Object.assign({}, service, {
-                        status: GRANT || survivedDeny(service) ||
-                            isEssentialName(service.name),
+                        status: known !== null && typeof known === 'object'
+                            ? known.consent === true
+                            : GRANT || isEssentialName(service.name),
                     });
                 })
                 : [];
@@ -842,9 +849,28 @@ function consentRRUsercentrics(grant) {
             }
             consentStatus.services = byName();
             write(DATA, JSON.stringify(record));
-            fire('UC_CONSENT', consentDetails());
+            // And v2's, which their blocker reads where it sees no v3 tag.
+            storeLegacy();
+            // Their save tells the data layer before the window, as on load:
+            // consent_status, and v2's EXPLICIT_DENY for what is still refused.
+            pushConsentStatus();
+            // Each generation's own event, as on load.
+            if ( isV2 === false ) { fire('UC_CONSENT', consentDetails()); }
+            if ( isV3 === false ) {
+                fire('UC_SDK_EVENT', consentStatusEvent(consentDetails()));
+            }
         }
         return Promise.resolve();
+    };
+    // Their privacy-proxy blocker's placeholder over a blocked embed: its
+    // Accept button calls UC_UI.acceptService(id) - and on v3 then
+    // __ucCmp.saveConsents() - and lets the embed go once the record says so.
+    // The same click, honoured the same way - updateServicesConsents takes it
+    // only while the click is live.
+    const acceptServices = ids => {
+        if ( Array.isArray(ids) === false ) { return Promise.resolve(); }
+        updateServicesConsents(ids.map(id => ({ id, consent: true })));
+        return saveConsents();
     };
 
     // Their __ucCmp facade, which answers with promises as theirs does. The
@@ -983,8 +1009,8 @@ function consentRRUsercentrics(grant) {
         getConsentDetails: cmp.getConsentDetails,
         isConsentRequired: ( ) => false,
         restoreUserSession: resolved(undefined),
-        acceptService: resolved(undefined),
-        acceptServices: resolved(undefined),
+        acceptService: id => acceptServices([ id ]),
+        acceptServices: ids => acceptServices(ids),
         rejectService: resolved(undefined),
         rejectServices: resolved(undefined),
         acceptAllConsents: resolved(undefined),

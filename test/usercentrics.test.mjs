@@ -3007,3 +3007,132 @@ describe('usercentrics v2, what their own deny-all kept', ( ) => {
         assert.equal(data.consent.services.ga.consent, false);
     });
 });
+
+// Their privacy-proxy blocker's placeholder: Accept calls
+// UC_UI.acceptService(id) - then, on v3, __ucCmp.saveConsents() - and the
+// embed goes once the record says so. Honoured on a live click only.
+describe('usercentrics, the blocker placeholder\'s Accept', ( ) => {
+    const GA = 'HkocEodjb7';
+    const YT = 'BJz7qNsdj-7';
+    const RECORD_V3 = w_ => {
+        w_.localStorage.setItem('ucData', JSON.stringify({ consent: { services: {
+            [GA]: { name: 'Google Analytics', consent: true },
+            [YT]: { name: 'YouTube Video', consent: true },
+        } } }));
+    };
+    const RECORD_V2 = w_ => {
+        w_.localStorage.setItem('uc_settings', JSON.stringify({ controllerId: 'c',
+            id: 'sROYKApBP', language: 'de', version: '1', services: [
+                { id: GA, name: 'Google Analytics', status: true, history: [] },
+                { id: YT, name: 'YouTube Video', status: true, history: [] },
+            ] }));
+    };
+    const click = (w, active) => {
+        Object.defineProperty(w.navigator, 'userActivation', {
+            value: { isActive: active }, configurable: true,
+        });
+    };
+    const hear = w => {
+        const heard = [];
+        for ( const name of [ 'UC_CONSENT', 'UC_SDK_EVENT' ] ) {
+            w.addEventListener(name, ev => { heard.push([ name, plain(ev.detail) ]); });
+        }
+        return heard;
+    };
+    const v2Status = w => Object.fromEntries(JSON.parse(w.localStorage.getItem('uc_settings'))
+        .services.map(service => [ service.id, service.status ]));
+
+    it('lets the one clicked go on v3, through the record their blocker reads', async ( ) => {
+        const w = asLoader({ before: RECORD_V3 }).window;
+        await settle(20);
+        assert.equal(w.uc.whitelisted.has(YT), false);
+        click(w, true);
+        const heard = hear(w);
+        await w.UC_UI.acceptService(YT);
+        await w.__ucCmp.saveConsents();
+        assert.equal(w.uc.whitelisted.has(YT), true);
+        assert.equal(w.uc.whitelisted.has(GA), false);
+        assert.equal(data(w).consent.services[YT].consent, true);
+        assert.deepEqual(heard.map(([ name ]) => name), [ 'UC_CONSENT' ]);
+        assert.equal(heard[0][1].services[YT].consent.given, true);
+    });
+
+    it('lets it go on v2 with acceptService alone, and tells v2\'s event', async ( ) => {
+        const w = asLoader({ head: TAG_V2, before: RECORD_V2 }).window;
+        await settle(20);
+        assert.equal(w.uc.whitelisted.has(YT), false);
+        click(w, true);
+        const heard = hear(w);
+        await w.UC_UI.acceptService(YT);
+        assert.equal(w.uc.whitelisted.has(YT), true);
+        assert.deepEqual(v2Status(w), { [GA]: false, [YT]: true });
+        assert.deepEqual(heard.map(([ name ]) => name), [ 'UC_SDK_EVENT' ]);
+        assert.equal(heard[0][1]['YouTube Video'], true);
+        assert.equal(heard[0][1]['Google Analytics'], false);
+    });
+
+    it('takes a list through acceptServices, and only strings', async ( ) => {
+        const w = asLoader({ head: TAG_V2, before: RECORD_V2 }).window;
+        await settle(20);
+        click(w, true);
+        await w.UC_UI.acceptServices([ YT, null, 7, '' ]);
+        assert.deepEqual(v2Status(w), { [GA]: false, [YT]: true });
+    });
+
+    it('tells the data layer, then the window, as their save does', async ( ) => {
+        const w = asLoader({ head: TAG_V2, before: RECORD_V2 }).window;
+        await settle(20);
+        click(w, true);
+        const order = [];
+        const push = w.dataLayer.push.bind(w.dataLayer);
+        w.dataLayer.push = item => { order.push(item.event); return push(item); };
+        w.addEventListener('UC_SDK_EVENT', ( ) => { order.push('UC_SDK_EVENT'); });
+        await w.UC_UI.acceptService(YT);
+        assert.deepEqual(order, [
+            'consent_status', 'Google Analytics EXPLICIT_DENY', 'UC_SDK_EVENT',
+        ]);
+        const status = plain(w.dataLayer[w.dataLayer.length - 2]);
+        assert.equal(status['YouTube Video'], true);
+        assert.equal(status['Google Analytics'], false);
+    });
+
+    it('lets one go on a first visit, with no record to name it', async ( ) => {
+        const w = asLoader({ head: TAG_V2 }).window;
+        await settle(20);
+        assert.equal(w.uc.whitelisted.has(YT), false);
+        click(w, true);
+        await w.UC_UI.acceptService(YT);
+        assert.equal(w.uc.whitelisted.has(YT), true);
+        assert.equal(data(w).consent.services[YT].consent, true);
+    });
+
+    it('does nothing with no click', async ( ) => {
+        const w = asLoader({ head: TAG_V2, before: RECORD_V2 }).window;
+        await settle(20);
+        click(w, false);
+        const before = [ w.localStorage.getItem('uc_settings'), w.localStorage.getItem('ucData') ];
+        const heard = hear(w);
+        const layer = w.dataLayer.length;
+        await w.UC_UI.acceptService(YT);
+        await w.UC_UI.acceptServices([ YT ]);
+        assert.deepEqual([ w.localStorage.getItem('uc_settings'), w.localStorage.getItem('ucData') ], before);
+        assert.equal(w.uc.whitelisted.has(YT), false);
+        assert.equal(heard.length, 0);
+        assert.equal(w.dataLayer.length, layer);
+    });
+
+    it('keeps it on the next visit, in both records', async ( ) => {
+        const first = asLoader({ head: TAG_V2, before: RECORD_V2 }).window;
+        await settle(20);
+        click(first, true);
+        await first.UC_UI.acceptService(YT);
+        const kept = [ first.localStorage.getItem('uc_settings'), first.localStorage.getItem('ucData') ];
+        const w = asLoader({ head: TAG_V2, before: w_ => {
+            w_.localStorage.setItem('uc_settings', kept[0]);
+            w_.localStorage.setItem('ucData', kept[1]);
+        } }).window;
+        assert.deepEqual(v2Status(w), { [GA]: false, [YT]: true });
+        assert.equal(data(w).consent.services[YT].consent, true);
+        assert.equal(w.uc.whitelisted.has(YT), true);
+    });
+});
