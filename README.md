@@ -537,6 +537,16 @@ reproduced.
   window alive. Checked end to end on The Verge's IAB TCF tenant: their
   real stub, their domain JSON, the resource at `otBannerSdk.js`, the calls
   their stub parked replayed as `tcloaded`, one reply per framed call.
+- **OneTrust's CCPA tag, `otCCPAiab.js`, still writes an opt-out.** That
+  separate script provides `__uspapi` and writes the `usprivacy` cookie vendors
+  read, from `OnetrustActiveGroups`: opted out unless every group on its
+  `ccpa-opt-out-ids` is active. `onetrust-reject-unblock.js` tells the page
+  every group, so where that list named one it knew (`C0004`) the cookie said
+  `1YNN`, not opted out of sale, until onetrust 1.6.10 and zdconsent 1.0.20.
+  Those groups are now learnt from the tag and left out of what the page is
+  told under reject-unblock; the cookie says `1YYN`. Under accept a custom one
+  (`USP`) is consented like any other group, where before the cookie said
+  `1YYN` there too.
 - **The TCF layer answers as their loaded `otTCF.js` does** (since onetrust
   1.6.7 and zdconsent 1.0.17): calls queued on the IAB's own `@iabtcf/stub`,
   which keeps its queue in a closure and hands it back from `__tcfapi()`, are

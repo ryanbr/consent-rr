@@ -1624,6 +1624,33 @@ describe('reject-unblock', ( ) => {
         assert.deepEqual(fired, [ 0, 1, 0, 1, 0, 1 ]);
     });
 
+    // OneTrust's otCCPAiab.js writes the usprivacy cookie vendors read from
+    // OnetrustActiveGroups: opted out unless every ccpa-opt-out-ids group is
+    // active. Reporting those would tell vendors 1YNN, not opted out.
+    it('keeps the groups their CCPA tag names out of what the page is told', async ( ) => {
+        const page = ids => '<!DOCTYPE html><html><head><script ' +
+            'src="https://cdn.cookielaw.org/opt-out/otCCPAiab.js" ' +
+            `ccpa-opt-out-ids="${ids}" ccpa-opt-out-geo="all"></script>` +
+            '</head><body></body></html>';
+        const groups = async (code, ids) => {
+            const win = run(code, page(ids));
+            await settle();
+            return [ win.OnetrustActiveGroups, consentParams(win).get('groups') ];
+        };
+        const [ shown, stored ] = await groups(unblock, 'C0004, USP');
+        assert.equal(shown, ',C0001,C0002,C0003,C0005,V2STACK42,');
+        assert.match(stored, /C0004:0/);
+        assert.match(stored, /USP:0/);
+        // Accept learns a custom one and consents to it, as to any group.
+        const [ granted, kept ] = await groups(accept, 'USP');
+        assert.match(granted, /,USP,$/);
+        assert.match(kept, /USP:1/);
+        // Reject names it in the record, refused.
+        const [ refused, record ] = await groups(reject, 'USP');
+        assert.equal(refused, ',C0001,');
+        assert.match(record, /USP:0/);
+    });
+
     it('lets every parked tag go, whatever its category', ( ) => {
         const doc = run(unblock, gated).document;
         for ( const id of [ 'nec', 'tgt', 'vs' ] ) {

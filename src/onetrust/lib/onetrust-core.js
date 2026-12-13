@@ -113,9 +113,19 @@ function consentRROneTrust(mode, installTcf, installGpp, named) {
         ? Array.from(groupIds)
         : [ alwaysActive ];
 
-    const reportedIds = ( ) => reviveAll
-        ? Array.from(groupIds)
-        : consentedIds();
+    // Save the groups the page names on OneTrust's own CCPA tag, otCCPAiab.js,
+    // as ccpa-opt-out-ids: that script reads OnetrustActiveGroups and writes
+    // the usprivacy cookie vendors read - opted out unless every one of them
+    // is active. So under reject-unblock those stay out of what the page is
+    // told, or the cookie would say 1YNN, not opted out of sale.
+    const ccpaIds = new Set();
+
+    const reportedIds = ( ) => {
+        if ( reviveAll === false ) { return consentedIds(); }
+        const all = Array.from(groupIds);
+        if ( accept || ccpaIds.size === 0 ) { return all; }
+        return all.filter(id => ccpaIds.has(id) === false);
+    };
 
     /**************************************************************************/
 
@@ -431,7 +441,11 @@ function consentRROneTrust(mode, installTcf, installGpp, named) {
     // carries a category on some tenants - so each is tested on its own
     // rather than as an else, which would collect such a node and then leave
     // it on the page.
-    const bothSelector = categorySelector + ',' + bannerSelector;
+    // That CCPA tag's groups are the tenant's, so they are learnt as any
+    // other: accept consents to them, the record names them.
+    const ccpaSelector = 'script[ccpa-opt-out-ids]';
+    const bothSelector = categorySelector + ',' + bannerSelector + ',' +
+        ccpaSelector;
 
     /**************************************************************************/
 
@@ -527,6 +541,14 @@ function consentRROneTrust(mode, installTcf, installGpp, named) {
         for ( const node of matching(root, bothSelector) ) {
             if ( node.matches(categorySelector) ) { nodes.push(node); }
             if ( node.matches(bannerSelector) ) { banners.push(node); }
+            if ( node.matches(ccpaSelector) ) {
+                for ( const id of node.getAttribute('ccpa-opt-out-ids').split(',') ) {
+                    const trimmed = id.trim();
+                    if ( trimmed === '' ) { continue; }
+                    ccpaIds.add(trimmed);
+                    groupIds.add(trimmed);
+                }
+            }
         }
         collectGroupIds(nodes);
         const active = setGlobals();
