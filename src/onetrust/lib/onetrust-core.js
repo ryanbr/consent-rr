@@ -204,6 +204,16 @@ function consentRROneTrust(mode, installTcf, installGpp, named) {
         return '';
     };
 
+    // The interaction type stored before this page wrote its own: theirs
+    // compares against this, read from the cookie, to decide whether a call
+    // changed anything. See answerDecision.
+    let storedIntType = null;
+    try {
+        storedIntType = new URLSearchParams(readCookie('OptanonConsent'))
+            .get('intType');
+    } catch(ex) {
+    }
+
     // The SDK scopes its cookies to the registered domain. A host-only copy
     // does not replace one of those, it shadows it - leaving two OptanonConsent
     // cookies, and code that takes the first match reads whichever is older.
@@ -784,6 +794,33 @@ function consentRROneTrust(mode, installTcf, installGpp, named) {
         w.addEventListener('consent.onetrust', callback);
     };
 
+    // Their AllowAll and RejectAll fire OTConsentApplied at window once the
+    // decision is applied, and only when it changes the stored interaction
+    // type - so on the first call in a page, never on a repeat. Here the
+    // call that matches the decision this resource recorded is answered the
+    // same way; the other is not, since it changes nothing. Volksfreund's
+    // consent wall (rp-online.de, ga.de, wz.de, saarbruecker-zeitung.de)
+    // calls AllowAll and waits for it before going back to the article,
+    // adding its listener only after an await: theirs, logging receipts,
+    // fires it when the receipt comes back, so this fires a turn later.
+    // A visitor whose stored decision is already this one hears nothing, as
+    // with theirs - a page that calls RejectAll on every load and reloads on
+    // the event would otherwise never stop.
+    let applied = storedIntType === (accept ? '1' : '2');
+    const answerDecision = matches => function() {
+        if ( matches === false || applied ) { return; }
+        applied = true;
+        w.setTimeout(( ) => {
+            let event;
+            try {
+                event = new CustomEvent('OTConsentApplied');
+            } catch(ex) {
+                return;
+            }
+            w.dispatchEvent(event);
+        }, 0);
+    };
+
     const api = {
         consentRR: { mode, version: VERSION },
         // There is no banner and no preference centre to drive.
@@ -796,9 +833,10 @@ function consentRROneTrust(mode, installTcf, installGpp, named) {
         initializeCookiePolicyHtml: noopfn,
         getCSS: noopstrfn,
         getHTML: noopstrfn,
-        // The decision is fixed by which resource the filter redirected to.
-        AllowAll: noopfn,
-        RejectAll: noopfn,
+        // The decision is fixed by which resource the filter redirected to;
+        // these only announce it, see answerDecision.
+        AllowAll: answerDecision(accept),
+        RejectAll: answerDecision(accept === false),
         UpdateConsent: noopfn,
         ReconsentGroups: noopfn,
         SetAlertBoxClosed: noopfn,

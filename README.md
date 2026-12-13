@@ -642,6 +642,16 @@ reproduced.
   not reload it here. Such a callback is added, as itself, once the event has
   gone, so the page can still remove it. `onetrust-reject-unblock.js` fires it after the wrapper
   instead, so a placeholder drawn before it ran is re-checked.
+- **`OTConsentApplied` for the call that matches.** Their `AllowAll()` and
+  `RejectAll()` fire it at `window` when the decision changes, so once a page.
+  Here `AllowAll()` under `onetrust-accept.js`, and `RejectAll()` under the
+  reject builds, fire it once, a turn later (where theirs logs receipts it
+  fires when the receipt returns); the other call changes nothing and stays
+  silent, and so does a visitor whose stored decision is already this one, as
+  with theirs. Volksfreund's "accept or pay" wall (rp-online.de, ga.de, wz.de,
+  saarbruecker-zeitung.de) calls `AllowAll()` and waits for it before going
+  back to the article, so a per-site `onetrust-accept.js` redirect there left
+  the reader on a spinner until onetrust 1.6.5 and zdconsent 1.0.15.
 - **The site's own location, never an invented one.** `getGeolocationData()`
   answers as their SDK does, from what their stub settles on, in its order: the
   site's own `window.OneTrust.geolocationResponse` (Delta and CBS News set

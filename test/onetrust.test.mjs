@@ -624,6 +624,46 @@ describe('page integration', ( ) => {
         assert.equal(consentParams(run(reject)).has('geolocation'), false);
     });
 
+    // Their AllowAll and RejectAll fire OTConsentApplied at window when the
+    // decision changes, so once a page. Volksfreund's consent wall calls
+    // AllowAll and listens only after an await.
+    it('announces OTConsentApplied for the call matching its decision, once, a turn later', async ( ) => {
+        const heard = async (src, call) => {
+            const win = run(src);
+            const got = [];
+            win.document.addEventListener('OTConsentApplied', ( ) => got.push('document'));
+            win.OneTrust[call]();
+            await Promise.resolve();
+            win.addEventListener('OTConsentApplied', ev => got.push(ev.detail));
+            win.OneTrust[call]();
+            await new Promise(r => setTimeout(r, 20));
+            return got;
+        };
+        assert.deepEqual(await heard(accept, 'AllowAll'), [ null ]);
+        assert.deepEqual(await heard(accept, 'RejectAll'), []);
+        assert.deepEqual(await heard(reject, 'RejectAll'), [ null ]);
+        assert.deepEqual(await heard(reject, 'AllowAll'), []);
+        assert.deepEqual(await heard(unblock, 'RejectAll'), [ null ]);
+        assert.deepEqual(await heard(unblock, 'AllowAll'), []);
+    });
+
+    it('stays silent where the stored decision is already its own, as theirs', async ( ) => {
+        const heard = async (src, intType, call) => {
+            const win = run(src, fixture, w => {
+                w.document.cookie = 'OptanonConsent=groups=C0001%3A1&intType=' + intType + '; path=/';
+            });
+            const got = [];
+            win.addEventListener('OTConsentApplied', ( ) => got.push(call));
+            win.OneTrust[call]();
+            await new Promise(r => setTimeout(r, 20));
+            return got;
+        };
+        assert.deepEqual(await heard(reject, '2', 'RejectAll'), []);
+        assert.deepEqual(await heard(accept, '1', 'AllowAll'), []);
+        assert.deepEqual(await heard(reject, '1', 'RejectAll'), [ 'RejectAll' ]);
+        assert.deepEqual(await heard(accept, '2', 'AllowAll'), [ 'AllowAll' ]);
+    });
+
     it('does nothing the second time it is injected', ( ) => {
         const win = run(reject);
         win.eval(reject);
