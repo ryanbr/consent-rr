@@ -39,8 +39,10 @@
       loader.js           window.__ucCmp = new D, then UC_CMP_API_READY, then
                           the config off <script id="usercentrics-cmp">, then
                           UC_UI_INITIALIZED once the UI is up
-      websdk.js           localStorage keys ucString, ucData, ucGcmStatus,
-                          ucTaglogger, cmpPrivacyNoticeDismissed
+      websdk.js           localStorage keys ucString, ucData, ucTaglogger,
+                          cmpPrivacyNoticeDismissed. ucGcmStatus is theirs no
+                          longer: 4.37.0 removes it on every start and keeps
+                          the consent-mode state in ucData's gcmStatus
       websdk.js           the Google consent-mode map, adsDataRedaction with
                           adStorage, adPersonalization, adUserData and
                           analyticsStorage, pushed as gtag pushes: the
@@ -425,6 +427,31 @@ function consentRRUsercentrics(grant) {
         consentStatus.categories = theirCategories;
     }
 
+    // Whether the consent differs from the record already stored, which is
+    // what their applyConsents compares - as a hash of the consent, so a
+    // record that differs only in its language is the same consent. No
+    // record, another kind of decision, or any service consented the other
+    // way is a change.
+    const differs = ( ) => {
+        if ( previousRecord === null ) { return true; }
+        try {
+            const status = previousRecord.gcmStatus.consentStatus;
+            if ( status.updatedBy !== consentStatus.updatedBy ) { return true; }
+            const theirs = previousRecord.consent.services;
+            for ( const id of Object.keys(refused.services) ) {
+                const was = theirs[id];
+                if ( was === null || typeof was !== 'object' ) { return true; }
+                if ( (was.consent === true) !== (refused.services[id].consent === true) ) {
+                    return true;
+                }
+            }
+            return false;
+        } catch(ex) {
+        }
+        return true;
+    };
+    let consentChanged = differs();
+
     // The record their blocker reads.
     const record = {
         consent: { services: refused.services },
@@ -592,6 +619,32 @@ function consentRRUsercentrics(grant) {
         }
     };
 
+    // Their events that come with the decision - consent mode, UET and
+    // Clarity, UC_CONSENT, out of v3's applyConsents or v2's own data-layer
+    // pass - and UC_UI_INITIALIZED after them all go out only once their
+    // settings have come down, a network round trip after their loader runs. Served locally, this runs while the page may still be
+    // parsing, so fired here they reach no listener a later script adds. They
+    // are queued and go out a task after the document is parsed - see
+    // announceLater() at the end. UC_CMP_API_READY is not among them: their
+    // loader fires that one the moment it runs.
+    const later = [];
+    // And until then theirs is not up: UC_UI does not exist yet, and the
+    // __ucCmp their loader puts there first answers isInitialized() only at
+    // INIT_COMPLETE, just before UC_UI_INITIALIZED. So a page that sees it
+    // initialized knows the event has gone, and one that does not, listens.
+    // Answering true from the start told a page that listens and also checks
+    // to run its setup twice.
+    let uiReady = false;
+    let markReady = null;
+    const whenReady = new Promise(resolve => { markReady = resolve; });
+    const becomeReady = ( ) => {
+        uiReady = true;
+        markReady(true);
+    };
+    const announce = (name, detail) => {
+        later.push([ name, detail ]);
+    };
+
     const resolved = value_ => ( ) => Promise.resolve(value_);
 
     // The answers their own API gives, in the shape it gives them. Empty
@@ -742,7 +795,7 @@ function consentRRUsercentrics(grant) {
         // No tag to read: a run that can see one takes over from this one.
         consentRRBlind: tag === null,
         init: resolved(undefined),
-        isInitialized: resolved(true),
+        isInitialized: ( ) => whenReady,
         getCmpConfig: resolved({ i18n: {}, ui: {} }),
         getConsentDetails: ( ) => Promise.resolve(consentDetails()),
         getServicesBaseInfo: ( ) => Promise.resolve(serviceEntries()),
@@ -837,7 +890,7 @@ function consentRRUsercentrics(grant) {
     const ui = {
         consentRR: VERSION,
         consentRRBlind: tag === null,
-        isInitialized: ( ) => true,
+        isInitialized: ( ) => uiReady,
         // Synchronous here, as v2's are and as their blocker expects - but the
         // entries are the record's, not an empty list.
         getServicesBaseInfo: ( ) => serviceEntries(),
@@ -1008,7 +1061,7 @@ function consentRRUsercentrics(grant) {
                 w.uetq.push('consent', 'update', { ad_storage: adStorage });
             } catch(ex) {
             }
-            fire('UC_UET_UPDATE', { adStorage });
+            announce('UC_UET_UPDATE', { adStorage });
             told.push('uet=' + adStorage);
         }
         if ( ids.includes(CLARITY_ID) && stateOf([ CLARITY_ID ]) === 'denied' ) {
@@ -1027,7 +1080,7 @@ function consentRRUsercentrics(grant) {
                 });
             } catch(ex) {
             }
-            fire('UC_CLARITY_UPDATE', { adStorage: 'denied', analyticsStorage: 'denied' });
+            announce('UC_CLARITY_UPDATE', { adStorage: 'denied', analyticsStorage: 'denied' });
             told.push('clarity=denied');
         }
         return told.join(' ');
@@ -1037,7 +1090,24 @@ function consentRRUsercentrics(grant) {
     // The consent-mode update goes in on every run. The redirect's lands
     // where theirs does, at their tag, after a site's own consent default;
     // the scriptlet's went in before any page script.
-    const pushed = pushGcm();
+    //
+    // A page that sets window.ucSkipGtagUpdates = "true" drives consent mode
+    // itself, and theirs then skips the whole step - the update, the
+    // redaction flag and UC_GCM_UPDATE - in both controllers' applyConsents
+    // and in their early push from the stored snapshot. Honoured where this
+    // grants: a refusal's update is a denial, which is never weaker than the
+    // page's own, while a grant is exactly what the page said it decides. A
+    // scriptlet run at document_start comes before the page could set it.
+    const skipGtag = ( ) => {
+        if ( GRANT === false ) { return false; }
+        try {
+            return w.ucSkipGtagUpdates === 'true';
+        } catch(ex) {
+        }
+        return false;
+    };
+    const gtagSkipped = skipGtag();
+    const pushed = gtagSkipped ? false : pushGcm();
     // v3's Clarity, after the consent-mode update as their applyConsents
     // orders it - read off GdprCmpController 4.37.0. Theirs tells it denied
     // unless their Clarity service is explicitly consented, whether or not the
@@ -1071,7 +1141,7 @@ function consentRRUsercentrics(grant) {
             }
         } catch(ex) {
         }
-        fire('UC_CLARITY_UPDATE', { adStorage: 'denied', analyticsStorage: 'denied' });
+        announce('UC_CLARITY_UPDATE', { adStorage: 'denied', analyticsStorage: 'denied' });
         return 'clarity=denied';
     };
     const clarityTold = clarityV3();
@@ -1097,6 +1167,15 @@ function consentRRUsercentrics(grant) {
         statusPushed = statusEntries !== null ? 'pushed' : 'refused';
     }
     cmp.consentRRPushed = ui.consentRRPushed = { status: statusEntries };
+    // A blind run before this wrote the record this reads, so the change it
+    // saw is the visitor's, and this one, announcing in its place, says so.
+    try {
+        if ( blind !== null && blind.consentRRChanged === true ) {
+            consentChanged = true;
+        }
+    } catch(ex) {
+    }
+    cmp.consentRRChanged = ui.consentRRChanged = consentChanged;
     let iab = 'off';
     if ( tcf !== null ) {
         const kept = write(TCF, JSON.stringify(tcf.record()));
@@ -1115,8 +1194,12 @@ function consentRRUsercentrics(grant) {
             gpp = 'nosection';
         } else {
             try {
+                // v3 lists what its own GPP model lists, read off WebSdk
+                // 4.37.0: setSupportedAPIs(["7:usnat","13:usfl"]), for a TCF
+                // tenant too. v2 keeps the list it was read off.
                 gpp = consentRRUsercentricsGpp(
-                    tcf.tcString, tcf.section, tcf.cmpId, tcf.cmpVersion
+                    tcf.tcString, tcf.section, tcf.cmpId, tcf.cmpVersion,
+                    isV2 ? undefined : [ '7:usnat', '13:usfl' ]
                 ) !== '' ? 'refused' : 'refused/noapi';
             } catch(ex) {
                 gpp = 'refused/noapi';
@@ -1194,19 +1277,69 @@ function consentRRUsercentrics(grant) {
             }
         }
     }
-    fire('UC_GCM_UPDATE', GCM);
+    if ( gtagSkipped === false ) { announce('UC_GCM_UPDATE', GCM); }
     // Their applyConsents, on every load that carries a decision and not only
     // when one is made: UC_CONSENT with what getConsentDetails answers. It is
     // their v3 CustomEventService, built for every tenant whatever it
     // configured, so a page that waits on it is told. A plainly v2 page is
     // left its own events. The tenant's own window event names go out beside
     // it in theirs, but those are in the settings this never fetches.
+    //
+    // UC_CONSENT_CHANGED follows it where the consent differs from what was
+    // stored - their applyConsents compares the consent's hash with the
+    // stored one, saves where they differ, and then tells the page. A first
+    // visit differs, and so does a visitor who had decided otherwise; a
+    // returning visitor with the same decision does not.
     if ( isV2 === false ) {
-        fire('UC_CONSENT', consentDetails());
+        const details = consentDetails();
+        announce('UC_CONSENT', details);
+        if ( consentChanged ) { announce('UC_CONSENT_CHANGED', details); }
     }
     // Last, as theirs is: the blocker marks the CMP loaded here, and for a v3
     // page re-reads the record this already wrote.
-    fire('UC_UI_INITIALIZED');
+    announce('UC_UI_INITIALIZED');
+
+    // A task after the document is parsed, as CookieYes does: a page that
+    // adds its listener in a later script, or in its own ready handler, is in
+    // time. Where a later run of this has replaced UC_UI since - the redirect
+    // after a blind scriptlet run - that run announces, and this one keeps
+    // quiet, or the page would hear everything twice.
+    const announceLater = ( ) => {
+        const flush = ( ) => {
+            try {
+                const standing = w.UC_UI;
+                if ( standing !== ui && standing !== null &&
+                    typeof standing === 'object' && standing.consentRR !== undefined )
+                {
+                    // Up all the same, for a page still holding this run's
+                    // API from before the redirect replaced it.
+                    becomeReady();
+                    return;
+                }
+            } catch(ex) {
+            }
+            for ( const [ name, detail ] of later ) {
+                if ( name === 'UC_UI_INITIALIZED' ) { becomeReady(); }
+                fire(name, detail);
+            }
+        };
+        const soon = ( ) => {
+            try {
+                w.setTimeout(flush, 0);
+            } catch(ex) {
+                flush();
+            }
+        };
+        try {
+            if ( doc.readyState === 'loading' ) {
+                doc.addEventListener('DOMContentLoaded', soon, { once: true });
+                return;
+            }
+        } catch(ex) {
+        }
+        soon();
+    };
+    announceLater();
 
     try {
         w.console.info(
@@ -1215,7 +1348,8 @@ function consentRRUsercentrics(grant) {
             ' lang=' + record.ui.language +
             ' ' + (GRANT ? 'granted=' : 'revoked=') +
             (Object.keys(refused.services).length || 'none') +
-            ' gcm=' + (pushed ? (GRANT ? 'granted' : 'denied') : 'refused') +
+            ' gcm=' + (gtagSkipped ? 'skipped'
+                : (pushed ? (GRANT ? 'granted' : 'denied') : 'refused')) +
             ' status=' + statusPushed +
             ' gpc=' + (gpc ? 'on' : 'off') +
             ' cmp=' + (isV3 ? 'v3' : (isV2 ? 'v2' : 'unknown')) +

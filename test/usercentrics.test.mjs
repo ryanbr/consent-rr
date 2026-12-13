@@ -409,7 +409,7 @@ describe('usercentrics-reject', ( ) => {
         assert.equal(w.uc.disabled().length, 4);
     });
 
-    it('announces no v3 API on a v2 page', ( ) => {
+    it('announces no v3 API on a v2 page', async ( ) => {
         const seen = [];
         asLoader({
             head: TAG_V2,
@@ -419,6 +419,7 @@ describe('usercentrics-reject', ( ) => {
                 }
             },
         });
+        await settle(20);
         // Their v2 fires UC_UI_INITIALIZED and has no UC_CMP_API_READY at all.
         assert.deepEqual(plain(seen), [ 'UC_UI_INITIALIZED' ]);
     });
@@ -711,10 +712,12 @@ describe('usercentrics-reject', ( ) => {
         assert.equal(w.UC_UI.getSettingsCore(), undefined);
     });
 
-    it('answers UC_UI, which is what a site and their blocker call', ( ) => {
+    it('answers UC_UI, which is what a site and their blocker call', async ( ) => {
         const w = asLoader().window;
         assert.equal(typeof w.UC_UI, 'object');
-        // Synchronous there, because the blocker checks Array.isArray on it.
+        // Not up until UC_UI_INITIALIZED has gone, as theirs is not.
+        assert.equal(w.UC_UI.isInitialized(), false);
+        await settle(20);
         assert.equal(w.UC_UI.isInitialized(), true);
         assert.deepEqual(plain(w.UC_UI.getServicesBaseInfo()), []);
         assert.equal(w.UC_UI.areAllConsentsAccepted(), false);
@@ -732,7 +735,7 @@ describe('usercentrics-reject', ( ) => {
         assert.equal(w.UC_UI.getThirdPartyCount(), 0);
     });
 
-    it('fires their events, in their order', ( ) => {
+    it('fires their events, in their order', async ( ) => {
         const seen = [];
         const w = asLoader({
             before: w_ => {
@@ -746,6 +749,7 @@ describe('usercentrics-reject', ( ) => {
                 }
             },
         }).window;
+        await settle(20);
         assert.deepEqual(seen.map(entry => entry[0]), [
             // Their loader defines __ucCmp and announces it first, and the UI
             // event comes last - the blocker takes that one as "CMP is up".
@@ -760,7 +764,7 @@ describe('usercentrics-reject', ( ) => {
         assert.equal(w.uc.isCMPLoaded, true);
     });
 
-    it('writes the record before announcing the CMP is up', ( ) => {
+    it('writes the record before announcing the CMP is up', async ( ) => {
         // Their blocker takes UC_UI_INITIALIZED as "a CMP is here" and, on a
         // v3 page, re-reads the record right then. Announcing first would have
         // it read whatever the old one was.
@@ -772,6 +776,7 @@ describe('usercentrics-reject', ( ) => {
                 });
             },
         });
+        await settle(20);
         assert.ok(atAnnounce !== null && atAnnounce !== undefined);
         assert.deepEqual(
             plain(JSON.parse(atAnnounce).consent.services), {}
@@ -1178,6 +1183,14 @@ describe('usercentrics-reject, the IAB layer', ( ) => {
         assert.deepEqual(left.map(entry => entry.id), [ ids[1] ]);
     });
 
+    // v2's API was built with its own list, which a v2 page keeps.
+    it('lists the APIs each generation lists', ( ) => {
+        const v2 = gppPing(withGpp({ head: TAG_V2 }).window);
+        assert.deepEqual(plain(v2.supportedAPIs), [ '2:tcfeuv2', '5:tcfcav1', '6:uspv1' ]);
+        const v3 = gppPing(withGpp().window);
+        assert.deepEqual(plain(v3.supportedAPIs), [ '7:usnat', '13:usfl' ]);
+    });
+
     it('answers __gpp with the section the reference parse agrees with', ( ) => {
         let out;
         const w = withGpp({ before: w_ => { out = lines(w_); } }).window;
@@ -1188,9 +1201,9 @@ describe('usercentrics-reject, the IAB layer', ( ) => {
         assert.equal(data.signalStatus, 'ready');
         assert.deepEqual(plain(data.sectionList), [ 2 ]);
         assert.deepEqual(plain(data.applicableSections), [ 2 ]);
-        // Theirs, verbatim, even though only the first is carried.
-        assert.deepEqual(plain(data.supportedAPIs),
-            [ '2:tcfeuv2', '5:tcfcav1', '6:uspv1' ]);
+        // Theirs, verbatim, even though neither is what is carried: v3's own
+        // GPP model lists these two for every tenant, TCF ones included.
+        assert.deepEqual(plain(data.supportedAPIs), [ '7:usnat', '13:usfl' ]);
         assert.ok(data.gppString.startsWith('DBABMA~'));
 
         // The IAB's own library, parsing what this built: every field of the
@@ -1523,16 +1536,187 @@ describe('usercentrics, what theirs announces on every load', ( ) => {
                 });
             }
         } }).window;
+        await settle(20);
         assert.deepEqual(seen, [ 'UC_GCM_UPDATE', 'UC_CONSENT', 'UC_UI_INITIALIZED' ]);
         assert.deepEqual(detail, plain(await w.__ucCmp.getConsentDetails()));
         assert.equal(detail.services.gaId.consent.given, false);
     });
 
-    it('leaves a v2 page its own events, and still pushes consent_status', ( ) => {
+    // Theirs come out once their settings have come down, a network round
+    // trip after their loader runs; this is served locally and may run while
+    // the page is still parsing. A listener in a later script has to hear
+    // them - here the resource runs where their tag is, in <head>, and the
+    // page listens from the body.
+    it('is heard by a listener the page adds in a later script', async ( ) => {
+        const html = '<!doctype html><html><head>' + TAG +
+            '<script>' + reject.replace(/<\/script/g, '<\\/script') + '</scr' + 'ipt>' +
+            '</head><body><script>window.heard = [];' +
+            '["UC_CMP_API_READY", "UC_GCM_UPDATE", "UC_CONSENT", "UC_CONSENT_CHANGED",' +
+            ' "UC_UI_INITIALIZED"].forEach(function(n) {' +
+            ' window.addEventListener(n, function() { window.heard.push(n); }); });' +
+            '</scr' + 'ipt></body></html>';
+        const dom = new JSDOM(html, {
+            url: URL, runScripts: 'dangerously', virtualConsole: new VirtualConsole(),
+        });
+        await settle(20);
+        // Their loader fires UC_CMP_API_READY the moment it runs, before any
+        // request, so that one is theirs to miss as well.
+        assert.deepEqual(plain(dom.window.heard), [
+            'UC_GCM_UPDATE', 'UC_CONSENT', 'UC_CONSENT_CHANGED', 'UC_UI_INITIALIZED',
+        ]);
+        dom.window.close();
+    });
+
+    // A task after the parse, not inside it: a page that adds its listener
+    // in its own ready handler - jQuery's $(fn) is one - runs after a ready
+    // listener this added earlier.
+    it('is heard by a listener the page adds in its own ready handler', async ( ) => {
+        const html = '<!doctype html><html><head>' + TAG +
+            '<script>' + reject.replace(/<\/script/g, '<\\/script') + '</scr' + 'ipt>' +
+            '</head><body><script>window.heard = [];' +
+            'document.addEventListener("DOMContentLoaded", function() {' +
+            ' window.addEventListener("UC_UI_INITIALIZED", function() {' +
+            ' window.heard.push("ui"); }); });</scr' + 'ipt></body></html>';
+        const dom = new JSDOM(html, {
+            url: URL, runScripts: 'dangerously', virtualConsole: new VirtualConsole(),
+        });
+        await settle(20);
+        assert.deepEqual(plain(dom.window.heard), [ 'ui' ]);
+        dom.window.close();
+    });
+
+    // Their snippet loads the loader async, so the redirect often runs after
+    // the document is parsed: then there is no ready event still to come,
+    // and it announces a task later.
+    it('is heard where it runs after the document is parsed', async ( ) => {
+        const dom = new JSDOM(page(TAG), {
+            url: URL, runScripts: 'outside-only', virtualConsole: new VirtualConsole(),
+        });
+        const w = dom.window;
+        await settle(20);
+        assert.notEqual(w.document.readyState, 'loading');
+        const heard = [];
+        w.addEventListener('UC_UI_INITIALIZED', ( ) => { heard.push('ui'); });
+        w.eval(reject);
+        await settle(20);
+        assert.deepEqual(heard, [ 'ui' ]);
+        dom.window.close();
+    });
+
+    // Theirs is not up until UC_UI_INITIALIZED goes: UC_UI does not exist,
+    // and the __ucCmp their loader puts there first answers isInitialized()
+    // only at INIT_COMPLETE, just before the event. A page that listens and
+    // also checks has to run its setup once.
+    it('is not initialized until it says so, as theirs is not', async ( ) => {
+        const html = '<!doctype html><html><head>' + TAG +
+            '<script>' + reject.replace(/<\/script/g, '<\\/script') + '</scr' + 'ipt>' +
+            '</head><body><script>window.runs = 0; window.order = [];' +
+            'function setup() { window.runs++; }' +
+            'addEventListener("UC_UI_INITIALIZED", setup);' +
+            'if (window.UC_UI && UC_UI.isInitialized()) setup();' +
+            'addEventListener("UC_CONSENT", function() { order.push("consent:" + UC_UI.isInitialized()); });' +
+            'addEventListener("UC_UI_INITIALIZED", function() { order.push("ui:" + UC_UI.isInitialized()); });' +
+            '__ucCmp.isInitialized().then(function(v) { order.push("resolved:" + v); });' +
+            '</scr' + 'ipt></body></html>';
+        const dom = new JSDOM(html, {
+            url: URL, runScripts: 'dangerously', virtualConsole: new VirtualConsole(),
+        });
+        await settle(20);
+        assert.equal(dom.window.runs, 1);
+        assert.deepEqual(plain(dom.window.order),
+            [ 'consent:false', 'ui:true', 'resolved:true' ]);
+        dom.window.close();
+    });
+
+    it('announces its API at once, as their loader does', ( ) => {
+        const seen = [];
+        asLoader({ before: w_ => {
+            w_.addEventListener('UC_CMP_API_READY', ( ) => { seen.push('ready'); });
+        } });
+        assert.deepEqual(seen, [ 'ready' ]);
+    });
+
+    // Their applyConsents compares the consent's hash with the stored one,
+    // saves where they differ and then fires UC_CONSENT_CHANGED, with the
+    // details UC_CONSENT carried.
+    const changes = async before => {
+        const seen = [];
+        asLoader({ before: w_ => {
+            if ( typeof before === 'function' ) { before(w_); }
+            for ( const name of [ 'UC_CONSENT', 'UC_CONSENT_CHANGED' ] ) {
+                w_.addEventListener(name, ev => { seen.push([ name, plain(ev.detail) ]); });
+            }
+        } });
+        await settle(20);
+        return seen;
+    };
+
+    it('tells the page its consent changed, on a first visit', async ( ) => {
+        const seen = await changes();
+        assert.deepEqual(seen.map(([ name ]) => name), [ 'UC_CONSENT', 'UC_CONSENT_CHANGED' ]);
+        assert.deepEqual(seen[1][1], seen[0][1]);
+    });
+
+    it('tells the page its consent changed, for a visitor who had accepted', async ( ) => {
+        const seen = await changes(theyAccepted);
+        assert.deepEqual(seen.map(([ name ]) => name), [ 'UC_CONSENT', 'UC_CONSENT_CHANGED' ]);
+    });
+
+    // Their hash is of the decision's timestamp, so a new decision is a
+    // change whatever its services come to: an accept-all over nothing but
+    // what a refusal keeps too is still answered by a different decision.
+    it('tells it of a different decision over the same services', async ( ) => {
+        const seen = await changes(w_ => {
+            w_.localStorage.setItem('ucData', JSON.stringify({
+                consent: { services: { cfId: { name: 'Cloudflare', consent: true } } },
+                gcmStatus: { consentStatus: { updatedBy: 'onAcceptAllServices' } },
+            }));
+        });
+        assert.deepEqual(seen.map(([ name ]) => name), [ 'UC_CONSENT', 'UC_CONSENT_CHANGED' ]);
+    });
+
+    it('tells a returning refusal only UC_CONSENT, even in another language', async ( ) => {
+        // The record this leaves, as the next page load finds it.
+        const first = asLoader({ before: theyAccepted }).window;
+        const stored = JSON.parse(first.localStorage.getItem('ucData'));
+        stored.ui.language = 'fr';
+        const seen = await changes(w_ => {
+            w_.localStorage.setItem('ucData', JSON.stringify(stored));
+        });
+        assert.deepEqual(seen.map(([ name ]) => name), [ 'UC_CONSENT' ]);
+    });
+
+    // Same kind of decision, one service the other way: an accept-all record
+    // in which the visitor has since turned one service off, granted again.
+    // (A deny-all record keeps what it still consents as their essential
+    // set, so a refusal over one never differs by service.)
+    it('tells it of a service the record held the other way', async ( ) => {
+        const grant = before => {
+            const seen = [];
+            runDom(accept, URL, page(TAG), w_ => {
+                before(w_);
+                w_.addEventListener('UC_CONSENT_CHANGED', ( ) => { seen.push('changed'); });
+            });
+            return seen;
+        };
+        const first = runDom(accept, URL, page(TAG), theyAccepted).window;
+        const stored = JSON.parse(first.localStorage.getItem('ucData'));
+        const same = grant(w_ => { w_.localStorage.setItem('ucData', JSON.stringify(stored)); });
+        stored.consent.services.gaId.consent = false;
+        const flipped = grant(w_ => { w_.localStorage.setItem('ucData', JSON.stringify(stored)); });
+        await settle(20);
+        assert.deepEqual(same, []);
+        assert.deepEqual(flipped, [ 'changed' ]);
+    });
+
+    it('leaves a v2 page its own events, and still pushes consent_status', async ( ) => {
         const seen = [];
         const w = asLoader({ head: TAG_V2, before: w_ => {
-            w_.addEventListener('UC_CONSENT', ( ) => { seen.push('UC_CONSENT'); });
+            for ( const name of [ 'UC_CONSENT', 'UC_CONSENT_CHANGED' ] ) {
+                w_.addEventListener(name, ( ) => { seen.push(name); });
+            }
         } }).window;
+        await settle(20);
         assert.deepEqual(seen, []);
         assert.equal(statusOf(w).length, 1);
     });
@@ -1700,6 +1884,45 @@ describe('filters, usercentrics', ( ) => {
 // cannot do matters more than what it can: the service ids are not ours to
 // invent, so a visitor with no record of their own is granted nothing.
 describe('usercentrics-accept', ( ) => {
+    // A page that drives consent mode itself sets ucSkipGtagUpdates, and
+    // theirs then leaves gtag alone: no update, no redaction flag, no
+    // UC_GCM_UPDATE. The decision still goes out as consent_status.
+    const withSkip = (which, flag) => {
+        const out = [];
+        const seen = [];
+        const w = runDom(which, URL, page(TAG), w_ => {
+            w_.console.info = line => { out.push(String(line)); };
+            if ( flag !== undefined ) { w_.ucSkipGtagUpdates = flag; }
+            w_.addEventListener('UC_GCM_UPDATE', ( ) => { seen.push('gcm'); });
+        }).window;
+        const layer = Array.from(w.dataLayer || []).map(item => item.event ||
+            (item[0] !== undefined ? item[0] + ':' + item[1] : ''));
+        return { out, seen, layer };
+    };
+
+    it('leaves gtag to a page that set ucSkipGtagUpdates', async ( ) => {
+        const { out, seen, layer } = withSkip(accept, 'true');
+        await settle(20);
+        assert.deepEqual(layer, [ 'consent_status' ]);
+        assert.deepEqual(seen, []);
+        assert.match(out[0], / gcm=skipped /);
+    });
+
+    it('takes the flag only as theirs reads it, the string "true"', async ( ) => {
+        const { seen, layer } = withSkip(accept, true);
+        await settle(20);
+        assert.deepEqual(layer, [ 'consent:update', 'set:ads_data_redaction', 'consent_status' ]);
+        assert.deepEqual(seen, [ 'gcm' ]);
+    });
+
+    it('still tells gtag a refusal under the flag', async ( ) => {
+        const { out, seen, layer } = withSkip(reject, 'true');
+        await settle(20);
+        assert.deepEqual(layer, [ 'consent:update', 'set:ads_data_redaction', 'consent_status' ]);
+        assert.deepEqual(seen, [ 'gcm' ]);
+        assert.match(out[0], / gcm=denied /);
+    });
+
     const asAccept = (options = {}) => runDom(
         accept, options.url || URL, page(options.head),
         w => {
@@ -1862,6 +2085,43 @@ describe('usercentrics-reject, as a scriptlet and a redirect both', ( ) => {
     // fired twice. The redirect takes over from the scriptlet instead.
     const layerOf = w => Array.from(w.dataLayer).map(item => item.event ||
         (item[0] !== undefined ? item[0] + ':' + item[1] : JSON.stringify(item)));
+
+    // Both runs queue their announcements for after the parse, so both
+    // would reach the page: the scriptlet's stands down for the redirect's.
+    // The record the redirect reads is the one the scriptlet wrote, so the
+    // change it reports is the one the scriptlet saw.
+    const LISTEN = 'window.heard = [];' +
+        '["UC_GCM_UPDATE", "UC_CONSENT", "UC_CONSENT_CHANGED", "UC_UI_INITIALIZED"]' +
+        '.forEach(function(n) { addEventListener(n, function() { heard.push(n); }); });';
+
+    it('is heard once, run twice, the change included', async ( ) => {
+        const { w, out } = await both(TAG, LOADER_V3, { between: LISTEN });
+        await settle(20);
+        assert.equal(out.length, 2, 'both ran');
+        assert.deepEqual(plain(w.heard), [
+            'UC_GCM_UPDATE', 'UC_CONSENT', 'UC_CONSENT_CHANGED', 'UC_UI_INITIALIZED',
+        ]);
+    });
+
+    // A page that took the scriptlet's API, before the redirect replaced
+    // it, is not left waiting on it.
+    it('answers isInitialized() on the API the redirect replaced', async ( ) => {
+        const { w } = await both(TAG, LOADER_V3, {
+            between: 'window.early = window.__ucCmp; window.answered = null;' +
+                ' early.isInitialized().then(function(v) { window.answered = v; });',
+        });
+        await settle(20);
+        assert.notEqual(w.early, w.__ucCmp, 'replaced');
+        assert.equal(w.answered, true);
+    });
+
+    it('is heard from the scriptlet where no redirect follows', async ( ) => {
+        const { w } = await both('', LOADER_V3, { between: LISTEN });
+        await settle(20);
+        assert.deepEqual(plain(w.heard), [
+            'UC_GCM_UPDATE', 'UC_CONSENT', 'UC_CONSENT_CHANGED', 'UC_UI_INITIALIZED',
+        ]);
+    });
 
     // The redirect's update lands where theirs does, after a site's own
     // consent default; the scriptlet's went in before any page script.
@@ -2173,6 +2433,8 @@ describe('usercentrics with their v3 autoblocker', ( ) => {
         });
     };
     const overlayAccept = async (w, list) => {
+        // The load's own announcements first, so what is heard is the save.
+        await settle(20);
         const seen = [];
         w.addEventListener('UC_CONSENT', ev => { seen.push(ev.detail); });
         await w.__ucCmp.updateServicesConsents(list);
@@ -2237,7 +2499,9 @@ describe('usercentrics v2, Microsoft UET and Clarity', ( ) => {
             services: ids.map(id => ({ id, name: 'Service ' + id, status: true, history: [] })),
         }));
     };
-    const run = (which, head, before) => {
+    // Their events go out a task after the document is parsed, so a run is
+    // over once that has been.
+    const run = async (which, head, before) => {
         const out = [];
         const events = [];
         const dom = runDom(which, URL, page(head), w => {
@@ -2249,11 +2513,12 @@ describe('usercentrics v2, Microsoft UET and Clarity', ( ) => {
             }
             before(w);
         });
+        await settle(20);
         return { w: dom.window, out, events };
     };
 
-    it('tells UET and Clarity a refusal, where the record names them', ( ) => {
-        const { w, out, events } = run(reject, TAG_V2, settings([ UET, CLARITY, 'other' ]));
+    it('tells UET and Clarity a refusal, where the record names them', async ( ) => {
+        const { w, out, events } = await run(reject, TAG_V2, settings([ UET, CLARITY, 'other' ]));
         assert.deepEqual(plain(Array.from(w.uetq)),
             [ 'consent', 'update', { ad_storage: 'denied' } ]);
         assert.deepEqual(plain(w.clarity.q), [ [ 'consentv2',
@@ -2268,8 +2533,8 @@ describe('usercentrics v2, Microsoft UET and Clarity', ( ) => {
     // Theirs grants UET only where every one of its services is consented.
     // A refusal keeps a service it reads as essential - a CDN by name - so
     // the two can disagree.
-    it('denies UET where any one of its services is refused', ( ) => {
-        const { w } = run(reject, TAG_V2, w_ => {
+    it('denies UET where any one of its services is refused', async ( ) => {
+        const { w } = await run(reject, TAG_V2, w_ => {
             w_.localStorage.setItem('uc_settings', JSON.stringify({ services: [
                 { id: UET, name: 'Bing CDN', status: true },
                 { id: 'dUzxiHb6Q', name: 'Microsoft Advertising', status: true },
@@ -2278,9 +2543,9 @@ describe('usercentrics v2, Microsoft UET and Clarity', ( ) => {
         assert.equal(w.uetq[2].ad_storage, 'denied');
     });
 
-    it('goes ahead of the consent-mode update, as theirs does', ( ) => {
+    it('goes ahead of the consent-mode update, as theirs does', async ( ) => {
         const order = [];
-        run(reject, TAG_V2, w => {
+        await run(reject, TAG_V2, w => {
             settings([ UET, CLARITY ])(w);
             w.dataLayer = [];
             w.dataLayer.push = function(x) { order.push('gcm'); return Array.prototype.push.call(this, x); };
@@ -2291,36 +2556,36 @@ describe('usercentrics v2, Microsoft UET and Clarity', ( ) => {
         assert.deepEqual(order.slice(0, 3), [ 'uet', 'clarity', 'gcm' ]);
     });
 
-    it('grants UET under accept, and tells Clarity nothing it may not have', ( ) => {
-        const { w, out } = run(accept, TAG_V2, settings([ UET, CLARITY ]));
+    it('grants UET under accept, and tells Clarity nothing it may not have', async ( ) => {
+        const { w, out } = await run(accept, TAG_V2, settings([ UET, CLARITY ]));
         assert.deepEqual(plain(Array.from(w.uetq)),
             [ 'consent', 'update', { ad_storage: 'granted' } ]);
         assert.equal(w.clarity, undefined);
         assert.match(out[0], / uet=granted$/);
     });
 
-    it('hands Clarity to the page\'s own queue where it has one', ( ) => {
+    it('hands Clarity to the page\'s own queue where it has one', async ( ) => {
         const calls = [];
-        run(reject, TAG_V2, w => {
+        await run(reject, TAG_V2, w => {
             settings([ CLARITY ])(w);
             w.clarity = function() { calls.push(Array.from(arguments)[0]); };
         });
         assert.deepEqual(calls, [ 'consentv2' ]);
     });
 
-    it('leaves UET alone where the tag turned it off', ( ) => {
+    it('leaves UET alone where the tag turned it off', async ( ) => {
         const head = TAG_V2.replace(' data-language', ' data-disable-uet="true" data-language');
-        const { w, out } = run(reject, head, settings([ UET, CLARITY ]));
+        const { w, out } = await run(reject, head, settings([ UET, CLARITY ]));
         assert.equal(w.uetq, undefined);
         assert.match(out[0], / clarity=denied$/);
     });
 
-    it('says nothing without their ids, or on a v3 page', ( ) => {
-        const none = run(reject, TAG_V2, settings([ 'other' ]));
+    it('says nothing without their ids, or on a v3 page', async ( ) => {
+        const none = await run(reject, TAG_V2, settings([ 'other' ]));
         assert.equal(none.w.uetq, undefined);
         assert.equal(none.w.clarity, undefined);
         assert.deepEqual(none.events, []);
-        const v3 = run(reject, TAG, settings([ UET, CLARITY ]));
+        const v3 = await run(reject, TAG, settings([ UET, CLARITY ]));
         assert.equal(v3.w.uetq, undefined);
         assert.equal(v3.w.clarity, undefined);
         assert.deepEqual(v3.events.map(([ name ]) => name), [ 'UC_CLARITY_UPDATE' ]);
@@ -2329,9 +2594,9 @@ describe('usercentrics v2, Microsoft UET and Clarity', ( ) => {
     // v3's own, from GdprCmpController 4.37.0: after the consent-mode update,
     // denied whether or not the tenant has their Clarity service, and
     // window.clarity only where the page loaded it.
-    it('tells Clarity a refusal on v3, after the consent-mode update', ( ) => {
+    it('tells Clarity a refusal on v3, after the consent-mode update', async ( ) => {
         const order = [];
-        const { out, events } = run(reject, TAG, w => {
+        const { out, events } = await run(reject, TAG, w => {
             w.dataLayer = [];
             w.dataLayer.push = function(x) { order.push('gcm'); return Array.prototype.push.call(this, x); };
             w.clarity = function(name, detail) { order.push('clarity'); order.push(JSON.stringify(detail)); };
@@ -2342,16 +2607,16 @@ describe('usercentrics v2, Microsoft UET and Clarity', ( ) => {
         assert.match(out[0], / clarity=denied$/);
     });
 
-    it('leaves v3 Clarity to the page that turned it off, and under accept', ( ) => {
-        const off = run(reject, TAG, w => { w.ucCmpConfig = { clarityConfig: { disabled: true } }; });
+    it('leaves v3 Clarity to the page that turned it off, and under accept', async ( ) => {
+        const off = await run(reject, TAG, w => { w.ucCmpConfig = { clarityConfig: { disabled: true } }; });
         assert.deepEqual(off.events, []);
         assert.doesNotMatch(off.out[0], /clarity=/);
-        const granted = run(accept, TAG, ( ) => {});
+        const granted = await run(accept, TAG, ( ) => {});
         assert.deepEqual(granted.events, []);
     });
 
-    it('leaves v3 Clarity alone where the visitor consented to it', ( ) => {
-        const { events } = run(reject, TAG, w => {
+    it('leaves v3 Clarity alone where the visitor consented to it', async ( ) => {
+        const { events } = await run(reject, TAG, w => {
             w.localStorage.setItem('ucData', JSON.stringify({
                 consent: { services: { [CLARITY]: { name: 'Clarity', consent: true } } },
                 gcmStatus: { consentStatus: { updatedBy: 'onDenyAllServices' } },
@@ -2367,6 +2632,7 @@ describe('usercentrics v2, Microsoft UET and Clarity', ( ) => {
             { url: URL, runScripts: 'dangerously', virtualConsole: new VirtualConsole() });
         dom.window.document.head.insertAdjacentHTML('beforeend', TAG);
         dom.window.eval(reject);
+        await settle(20);
         assert.equal(dom.window.__heard, 1);
         dom.window.close();
     });

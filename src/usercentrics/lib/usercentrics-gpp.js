@@ -19,7 +19,9 @@
     which is the placeholder before that API exists; the loaded API answers
     with the tenant's.
 
-    supportedAPIs is theirs verbatim: 2:tcfeuv2, 5:tcfcav1 and 6:uspv1. What is
+    supportedAPIs is theirs verbatim: 2:tcfeuv2, 5:tcfcav1 and 6:uspv1 off v2,
+    and 7:usnat and 13:usfl off v3 - WebSdk 4.37.0 lists those two for every
+    tenant, TCF ones included, so the caller hands in the v3 list. What is
     actually carried is section 2 alone, whose payload is the TC string, so
     sectionList and applicableSections name only that. The US and Canadian
     sections are left out rather than guessed: which one applies needs the
@@ -32,14 +34,16 @@
 
 */
 
-function consentRRUsercentricsGpp(tcString, section, cmpId, cmpVersion) {
+function consentRRUsercentricsGpp(tcString, section, cmpId, cmpVersion, supportedApis) {
     const w = window;
     const doc = w.document;
     const SECTION_ID = 2;
     const SECTION_NAME = 'tcfeuv2';
     const HEADER = 'DBABMA';
     // Theirs, in their order.
-    const SUPPORTED_APIS = [ '2:tcfeuv2', '5:tcfcav1', '6:uspv1' ];
+    const SUPPORTED_APIS = Array.isArray(supportedApis)
+        ? supportedApis
+        : [ '2:tcfeuv2', '5:tcfcav1', '6:uspv1' ];
 
     const gppString = HEADER + '~' + tcString;
 

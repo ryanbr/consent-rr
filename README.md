@@ -1892,6 +1892,51 @@ events and gets only the push. A tenant can also name window events of its
 own, sent beside `UC_CONSENT`, but those names are in the settings this never
 fetches, so none is guessed.
 
+**`UC_CONSENT_CHANGED` follows it where the decision is new.** Their
+`applyConsents` compares the stored consent's hash - a hash of when it was
+decided - with the one in hand, saves where they differ, and then dispatches
+`UC_CONSENT_CHANGED` with the same details. So a first visit gets it, and so
+does a visitor who had decided otherwise; a returning refusal does not. Here a
+decision is new where there is no record, the record's `updatedBy` is another
+kind of decision, or any service in it is consented the other way - a record
+that differs only in its language is the same decision. Since usercentrics
+1.9.14.
+
+**Their events wait for the page, as theirs do.** Everything theirs
+dispatches with the decision - `UC_GCM_UPDATE`, `UC_UET_UPDATE`,
+`UC_CLARITY_UPDATE`, `UC_CONSENT`, `UC_CONSENT_CHANGED`, out of v3's
+`applyConsents` or v2's own data-layer pass - and `UC_UI_INITIALIZED` after them
+goes out only once their settings have come down, a network round trip after
+their loader runs. Served locally, this can run while the page is
+still parsing, and until usercentrics 1.9.14 fired them there and then: a
+listener in a later script heard none of them. They now go out a task after
+the document is parsed, so a listener in the body, or one added in the page's
+own ready handler, is in time. The pushes into `dataLayer`, `uetq` and
+`clarity` are not deferred - a queue is read whenever its reader arrives - and
+neither is `UC_CMP_API_READY`, which their loader fires the moment it runs.
+Where a scriptlet run is followed by the redirect, only the redirect
+announces, so nothing is heard twice.
+
+`isInitialized()` waits with them. Their `UC_UI` does not exist until their
+CMP is up, and the `__ucCmp` their loader puts there first answers
+`isInitialized()` only then, just before `UC_UI_INITIALIZED`: a page that sees
+it initialized knows the event has gone. So `UC_UI.isInitialized()` is false,
+and `__ucCmp.isInitialized()` resolves, only as that event goes out. Answering
+true from the start had a page that listens and also checks run its setup
+twice. `UC_UI` itself is still there from the start, so a page that listens and
+also checks only whether `UC_UI` exists runs its setup twice; theirs creates
+`UC_UI` at that moment, which here would change what every other caller finds.
+
+**A page that drives consent mode itself is left to it, where this grants.**
+`window.ucSkipGtagUpdates = "true"` makes theirs skip the whole consent-mode
+step - the update, `ads_data_redaction` and `UC_GCM_UPDATE` - in both
+controllers and in their early push from the stored snapshot. The accept
+resource honours it, the string `"true"` exactly as theirs reads it; the
+decision still goes out as `consent_status`. The reject resource still pushes
+its update, because a denial is never weaker than whatever the page does
+itself. A scriptlet run at document_start comes before the page could set the
+flag. Since usercentrics 1.9.14.
+
 **A third flavour is a library rather than a loader.** Their browser-sdk -
 `app.usercentrics.eu/browser-sdk/<version>/bundle.js`, 4.53.0 sampled - is UMD
 with a global `UC_SDK` and no banner of its own: the site calls it and builds
@@ -2057,8 +2102,10 @@ their own resurface check reads an empty one as nothing to compare.
 `tcfeuv2`, whose payload is that string. `@iabgpp/cmpapi` decodes what this
 builds and the test compares its parse field for field against what callers
 are handed, so a drift in either shows up. `supportedAPIs` is theirs verbatim,
-`["2:tcfeuv2","5:tcfcav1","6:uspv1"]`, even though only the first is carried,
-and the identity is the one the TCF layer resolved, because their own
+per generation, even though neither list is what is carried: v2's API lists
+`["2:tcfeuv2","5:tcfcav1","6:uspv1"]`, and v3's GPP model - WebSdk 4.37.0 -
+lists `["7:usnat","13:usfl"]` for every tenant, TCF ones included (until
+usercentrics 1.9.14 a v3 page got v2's list). The identity is the one the TCF layer resolved, because their own
 `CmpApi` is built from the same pair:
 
 ```js
