@@ -708,6 +708,19 @@ reproduced.
   carries `C0001` to `C0005` plus whatever the page's own class names mention.
   Deliberately a superset: a site asking about a category its tenant never
   defined still gets an answer rather than nothing.
+- **A group the tenant's rule marks "always active" is still refused.** Their
+  Reject All leaves such a group on - `rejectAll` skips any group whose status
+  is "always active" - and which groups those are is per rule, in configuration
+  this never fetches. One tenant's GDPR rule had only `C0001` so, and its
+  California rule `C0003` Functional as well. On a rule like that, reject
+  stores `C0003` refused, leaves it out of `OnetrustActiveGroups`, and sends
+  `functionality_storage` and `personalization_storage` - the two keys that
+  tenant tied to `C0003` - as `denied`. Real OneTrust would have all three on.
+  Anything the site parks under `C0003` therefore stays parked, which can be a
+  chat widget, an embed or a captcha. Taking `C0003` as consented instead
+  would weaken every reject where it can be refused - the GDPR rules - so it
+  is not done here without evidence from real sites. For such a site, the
+  `onetrust-reject-unblock.js` override is the fix.
 - Sites commonly keep their own record of the choice beside OneTrust's and
   re-prompt until it is set, so both resources set `localStorage`
   `cookieChoiceMade` to `true` - the `cookiechoices.js` convention, which
