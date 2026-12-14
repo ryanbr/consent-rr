@@ -22,17 +22,26 @@ concurrency:
   group: pages
   cancel-in-progress: true
 
+# Upload and deploy are two jobs, as in GitHub's own Pages workflow. In one
+# job, deploy-pages asked for the artifact a second after the upload and was
+# told there was none - or, on a re-run, that there were two. A job that
+# needs the upload's job starts only once that upload is finished.
 jobs:
-  deploy:
+  upload:
     runs-on: ubuntu-latest
-    environment:
-      name: github-pages
-      url: ${{ steps.deployment.outputs.page_url }}
     steps:
       - uses: actions/checkout@v7
       - uses: actions/configure-pages@v6
       - uses: actions/upload-pages-artifact@v5
         with:
           path: testpage
+
+  deploy:
+    needs: upload
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
       - id: deployment
         uses: actions/deploy-pages@v5
