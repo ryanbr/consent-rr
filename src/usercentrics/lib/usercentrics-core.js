@@ -973,7 +973,10 @@ function consentRRUsercentrics(grant) {
                     live.setAttribute(attr.name, attr.value);
                 }
                 live.removeAttribute(PARKED);
-                live.type = 'text/javascript';
+                // The type v3's autoblocker took off and keeps on the node,
+                // as its own release puts it back: a module stays a module.
+                const kept = tag.origScriptType;
+                live.type = typeof kept === 'string' ? kept : 'text/javascript';
                 const nonce = pageNonce() || tag.nonce || tag.getAttribute('nonce') || '';
                 // The attribute sets the nonce CSP checks, on an element
                 // not yet in the page.

@@ -3637,6 +3637,21 @@ describe('usercentrics, a captcha under v3\'s own autoblocker', ( ) => {
         assert.equal(data(none).consent.services.rcTenant, undefined);
     });
 
+    it('puts back the type it took off, as their release does', async ( ) => {
+        // Their autoblocker keeps a held tag's own type on the node, as
+        // origScriptType, and parks it as text/plain.
+        const body = '<script id="mod" type="text/plain" data-usercentrics="rcTenant~|UC|~">' +
+            'window.ran.push("mod")</scr' + 'ipt>' +
+            '<script>document.getElementById("mod").origScriptType = "module";</scr' + 'ipt>' +
+            '<script id="classic" type="text/plain" data-usercentrics="rcTenant~|UC|~">' +
+            'window.ran.push("classic")</scr' + 'ipt>';
+        const w = open(reject, NODES, body);
+        await settle(250);
+        assert.equal(w.document.getElementById('mod').getAttribute('type'), 'module');
+        assert.equal(w.document.getElementById('classic').getAttribute('type'), 'text/javascript');
+        assert.equal(w.document.getElementById('mod').hasAttribute('data-usercentrics'), false);
+    });
+
     it('waits for a configuration that is slow to come', async ( ) => {
         const w = open(reject, NODES, BODY, { after: 600 });
         await settle(800);
