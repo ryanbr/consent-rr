@@ -22,7 +22,7 @@ Control**, **Cookiebot**, **Securiti**, **Transcend**, **Usercentrics**,
 | `onetrust-reject.js` | A stored *reject all*: `C0001` on, everything else off. Tags parked behind a category stay parked. |
 | `onetrust-accept.js` | A stored *accept all*: every category on, and tags parked behind one are switched back on. |
 | `cookieinformation-reject.js` | Cookie Information: the necessary category approved, everything else denied. |
-| `cookieinformation-reject-unblock.js` | Cookie Information, for a site that withholds a video, a map or another embed: the same stored and sent refusal, while the page is told the functional category is on and every iframe they parked is let go. Scripts and images behind marketing, statistic and unclassified stay parked. |
+| `cookieinformation-reject-unblock.js` | Cookie Information, for a site that withholds a video, a map or another embed: the same stored and sent refusal, while the page is told the functional category is on, the iframes they parked are let go - not one filed under statistic - and YouTube, Vimeo and Google Maps go in any category and any form. Other scripts and images behind marketing, statistic and unclassified stay parked. |
 | `inmobi-reject.js` | InMobi Choice: a stored refusal. Nothing consented to, a TC string that says so, and `__tcfapi`, `__gpp` and `__uspapi` all answering instead of stalling. |
 | `inmobi-accept.js` | InMobi Choice, granting - for a wall that keeps the page shut until the answer is yes. The purposes, special features and vendors the tenant's own configuration names, consented to. Global Privacy Control is not overruled by it: where the browser sends one, legitimate interest is still objected to and `__uspapi` still answers an opt-out. |
 | `civic-reject.js` | Civic Cookie Control: every optional category the site declares recorded as `revoked`, the necessary ones untouched, and `CookieControl` answering. |
@@ -841,24 +841,41 @@ pointed at a site with `domain=`, keeps the refusal and lets the embeds go:
   category that by their own definition tracks nothing - maps, players, chat -
   and its parked tags are freed with it. Marketing, statistic and unclassified
   stay off.
-- **Every parked iframe goes, whatever its category,** by their own loader's
-  rules: `src` from `data-consent-src`, a hiding `style` dropped. Whatever loads
-  in it is uBlock Origin's to block, as anything else is.
-- **Parked scripts and images behind marketing, statistic or unclassified stay
-  parked and hidden.** On these pages they are the trackers.
+- **A parked iframe goes in any category but statistic,** by their own
+  loader's rules: `src` from `data-consent-src`, a hiding `style` dropped.
+  Whatever loads in it is uBlock Origin's to block, as anything else is. An
+  iframe filed under statistic is a measuring one far more often than content,
+  and stays (1.1.1).
+- **YouTube, Vimeo and Google Maps go in any category and any form** (1.1.1):
+  the iframe, the script a page builds a player or a map with (`iframe_api`,
+  Vimeo's `player.js`, the Maps JavaScript API), the thumbnail or static map
+  it shows first. Matched by host on the url their loader would load -
+  `youtube.com`, `youtube-nocookie.com`, `youtu.be`, `ytimg.com`, `vimeo.com`,
+  `vimeocdn.com`, `maps.googleapis.com`, `maps.gstatic.com`, `maps.google.*`,
+  and `/maps` on `google.*` alone, so Google's ad and analytics scripts are not
+  matched.
+- **A box the page marked around an embed is left showing** (1.1.1), where it
+  holds an iframe that goes - or shown again, with its own `display`, where an
+  earlier pass hid it before the iframe arrived. Their loader hides every
+  marked element it will not free, the box included.
+- **A Vimeo player is asked not to track** (1.1.1): `dnt=1`, Vimeo's own switch,
+  where the url does not already set it.
+- **Other parked scripts and images behind marketing, statistic or
+  unclassified stay parked and hidden.** On these pages they are the trackers.
 
 Not done, on purpose: `youtube.com/embed` is not rewritten to
 `youtube-nocookie.com`, which a page whose CSP `frame-src` names only YouTube
-would refuse. A player a page builds itself, from a script parked under
-marketing and only once `getConsentGivenFor('cookie_cat_marketing')` is true,
-stays unbuilt, as would a placeholder a page shows beside a video until
-marketing is on. Built from their `uc.js` (library 1.2.0) rather than from a
-site; a site that needs more than this is the evidence for it.
+would refuse. A player a page builds only once
+`getConsentGivenFor('cookie_cat_marketing')` is true stays unbuilt, as would a
+placeholder a page shows beside a video until marketing is on: either needs
+the page told marketing is on, which is what this resource does not say. Built
+from their `uc.js` (library 1.2.0) rather than from a site; a site that needs
+more than this is the evidence for it.
 
 The console line adds what the page was told:
 
 ```
-[consent-rr] cookieinformation-reject-unblock 1.1.0 approved=cookie_cat_necessary denied=... told=cookie_cat_necessary,cookie_cat_functional cookie=written
+[consent-rr] cookieinformation-reject-unblock 1.1.1 approved=cookie_cat_necessary denied=... told=cookie_cat_necessary,cookie_cat_functional cookie=written
 ```
 
 ## InMobi Choice

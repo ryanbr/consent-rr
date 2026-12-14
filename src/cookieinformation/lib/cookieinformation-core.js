@@ -332,10 +332,76 @@ function consentRRCookieInformation(mode = 'reject') {
     // category: that is the video, the map, the embed a site withholds. What
     // loads in it is the network's to block, as anything else is. A parked
     // script or image behind a category not told is a tag, and stays.
+    // The embeds a site most often withholds this way, and the reason to run
+    // the unblock resource: YouTube, Vimeo and Google Maps - in any category
+    // and in any form a page parks them in: the iframe, the player or maps
+    // script a page builds one with, the thumbnail or static map it shows
+    // first. Matched on the url their loader would load, by host.
+    const EMBED_HOST = /(?:^|\.)(?:youtube\.com|youtube-nocookie\.com|youtu\.be|ytimg\.com|vimeo\.com|vimeocdn\.com)$/;
+    const MAPS_HOST = /^maps\.(?:googleapis\.com|gstatic\.com|google\.[a-z]{2,3}(?:\.[a-z]{2})?)$/;
+    const GOOGLE_HOST = /^(?:www\.)?google\.[a-z]{2,3}(?:\.[a-z]{2})?$/;
+    const parseUrl = value => {
+        if ( typeof value !== 'string' || value === '' ) { return null; }
+        try {
+            const url = new URL(value, doc.baseURI);
+            return url.protocol === 'https:' || url.protocol === 'http:' ? url : null;
+        } catch(ex) {
+        }
+        return null;
+    };
+    const isEmbed = value => {
+        const url = parseUrl(value);
+        if ( url === null ) { return false; }
+        const host = url.hostname.toLowerCase();
+        if ( EMBED_HOST.test(host) || MAPS_HOST.test(host) ) { return true; }
+        return GOOGLE_HOST.test(host) && url.pathname.startsWith('/maps');
+    };
+
+    // Under the unblock resource, a parked iframe goes in any category but
+    // statistic - an iframe a site files under analytics is a measuring one
+    // far more often than content - and one of the embeds above goes in any.
+    const STATISTIC = 'cookie_cat_statistic';
     const mayRevive = node => {
         const id = node.getAttribute('data-category-consent');
         if ( toldPage().indexOf(id) !== -1 ) { return true; }
-        return UNBLOCK && node.tagName === 'IFRAME';
+        if ( UNBLOCK === false ) { return false; }
+        if ( isEmbed(node.getAttribute('data-consent-src')) ) { return true; }
+        return node.tagName === 'IFRAME' && id !== STATISTIC;
+    };
+
+    // Their loader hides every [data-category-consent] it will not free, so a
+    // page that marks the box around an embed rather than the embed loses the
+    // box. Under the unblock resource a box holding an iframe that goes is
+    // left showing - or shown again, where an earlier pass hid it before the
+    // iframe had arrived.
+    const hid = new WeakMap();
+    const hide = node => {
+        if ( hid.has(node) === false ) { hid.set(node, node.style.display); }
+        node.style.display = 'none';
+    };
+    // An unmarked iframe passes mayRevive as well: it is the page's own, and
+    // already loaded.
+    const holdsEmbed = node => {
+        for ( const frame of node.getElementsByTagName('iframe') ) {
+            if ( mayRevive(frame) ) { return true; }
+        }
+        return false;
+    };
+    const unhide = node => {
+        if ( hid.has(node) === false ) { return; }
+        node.style.display = hid.get(node);
+        hid.delete(node);
+    };
+
+    // Vimeo's own switch for a player that tracks nothing: dnt=1. YouTube has
+    // no such switch short of youtube-nocookie.com, which a page whose CSP
+    // frame-src names YouTube alone would refuse, so it is left as it is.
+    const privately = value => {
+        const url = parseUrl(value);
+        if ( url === null || url.hostname.toLowerCase() !== 'player.vimeo.com' ) { return value; }
+        if ( url.searchParams.has('dnt') ) { return value; }
+        url.searchParams.set('dnt', '1');
+        return url.href;
     };
 
     // A style that hides it, which their image and iframe copies leave behind
@@ -353,7 +419,11 @@ function consentRRCookieInformation(mode = 'reject') {
             const src = node.getAttribute('data-consent-src');
             if ( mayRevive(node) === false ) {
                 try {
-                    node.style.display = 'none';
+                    if ( UNBLOCK && holdsEmbed(node) ) {
+                        unhide(node);
+                    } else {
+                        hide(node);
+                    }
                 } catch(ex) {
                 }
                 continue;
@@ -375,7 +445,10 @@ function consentRRCookieInformation(mode = 'reject') {
                 } catch(ex) {
                 }
             }
-            clone.setAttribute('src', src);
+            const target = UNBLOCK && node.tagName === 'IFRAME' ? privately(src) : src;
+            // Kept in step, so the copy still reads as freed.
+            if ( target !== src ) { clone.setAttribute('data-consent-src', target); }
+            clone.setAttribute('src', target);
             parent.insertBefore(clone, node.nextSibling);
             parent.removeChild(node);
         }
@@ -389,6 +462,12 @@ function consentRRCookieInformation(mode = 'reject') {
         for ( const root of roots ) {
             try {
                 const nodes = matching(root);
+                // An iframe arriving inside a box an earlier pass hid: the
+                // box is looked at again.
+                if ( UNBLOCK && root !== doc && root.parentElement !== null ) {
+                    const box = root.parentElement.closest(selector);
+                    if ( box !== null ) { nodes.unshift(box); }
+                }
                 collectCategories(nodes);
                 activateTags(nodes);
             } catch(ex) {

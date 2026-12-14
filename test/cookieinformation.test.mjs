@@ -535,13 +535,15 @@ describe('cookieinformation-reject-unblock', ( ) => {
     const src = (w, id) => w.document.getElementById(id).getAttribute('src');
     const hidden = (w, id) => w.document.getElementById(id).style.display === 'none';
 
-    it('lets every parked iframe go, and no tag behind a category it does not tell', async ( ) => {
+    it('lets parked iframes go, not one filed under statistic, nor a tag it does not tell', async ( ) => {
         const { w } = early(unblock, BODY);
         await settle(300);
         assert.equal(src(w, 'yt'), 'https://www.youtube.com/embed/x');
         assert.equal(w.document.getElementById('yt').hasAttribute('style'), false);
         assert.equal(src(w, 'map'), 'https://maps.example/m');
-        assert.equal(src(w, 'stats'), 'https://stats.example/f');
+        // Filed under analytics: a measuring frame, far more often than content.
+        assert.equal(src(w, 'stats'), null);
+        assert.equal(hidden(w, 'stats'), true);
         assert.equal(src(w, 'ads'), null);
         assert.equal(hidden(w, 'ads'), true);
         assert.equal(src(w, 'ga'), null);
@@ -558,6 +560,112 @@ describe('cookieinformation-reject-unblock', ( ) => {
             assert.equal(hidden(w, id), true, id);
         }
         assert.equal(src(w, 'map'), 'about:blank');
+    });
+
+    // YouTube, Vimeo and Maps in any category and any form: the iframe, the
+    // script a page builds a player or a map with, the thumbnail.
+    const PROVIDERS = [
+        [ 'ytStat', 'iframe', 'cookie_cat_statistic', 'https://www.youtube.com/embed/abc' ],
+        [ 'ytNo', 'iframe', 'cookie_cat_statistic', 'https://www.youtube-nocookie.com/embed/abc' ],
+        [ 'ytApi', 'script', 'cookie_cat_marketing', 'https://www.youtube.com/iframe_api' ],
+        [ 'ytThumb', 'img', 'cookie_cat_marketing', 'https://i.ytimg.com/vi/abc/hqdefault.jpg' ],
+        [ 'vmApi', 'script', 'cookie_cat_marketing', 'https://player.vimeo.com/api/player.js' ],
+        [ 'vmThumb', 'img', 'cookie_cat_statistic', 'https://i.vimeocdn.com/video/1.jpg' ],
+        [ 'mapJs', 'script', 'cookie_cat_marketing', 'https://maps.googleapis.com/maps/api/js?key=k&callback=initMap' ],
+        [ 'mapEmbed', 'iframe', 'cookie_cat_statistic', 'https://www.google.com/maps/embed?pb=x' ],
+        [ 'mapDk', 'iframe', 'cookie_cat_statistic', 'https://maps.google.dk/maps?q=x&output=embed' ],
+        [ 'mapStatic', 'img', 'cookie_cat_marketing', 'https://maps.googleapis.com/maps/api/staticmap?center=x' ],
+    ];
+    // What is not theirs, a lookalike included, stays where its category puts it.
+    const OTHERS = [
+        [ 'gAds', 'script', 'cookie_cat_marketing', 'https://www.google.com/pagead/conversion.js' ],
+        [ 'gtm', 'script', 'cookie_cat_statistic', 'https://www.googletagmanager.com/gtm.js?id=x' ],
+        [ 'fake', 'script', 'cookie_cat_marketing', 'https://youtube.com.evil.example/x.js' ],
+        [ 'fake2', 'img', 'cookie_cat_marketing', 'https://notyoutube.com/p.gif' ],
+        [ 'gAna', 'iframe', 'cookie_cat_statistic', 'https://www.google.com/analytics/x' ],
+    ];
+    const parkedTag = ([ id, tag, category, url ]) => '<' + tag + ' id="' + id + '"' +
+        ' data-category-consent="' + category + '" data-consent-src="' + url.replace(/&/g, '&amp;') + '">' +
+        (tag === 'img' ? '' : '</' + tag + '>');
+    it('lets YouTube, Vimeo and Maps go in any category and any form', async ( ) => {
+        const { w } = early(unblock, PROVIDERS.concat(OTHERS).map(parkedTag).join(''));
+        await settle(300);
+        for ( const [ id, , , url ] of PROVIDERS ) {
+            assert.equal(src(w, id), url, id);
+            assert.equal(hidden(w, id), false, id);
+        }
+        for ( const [ id ] of OTHERS ) {
+            assert.equal(src(w, id), null, id);
+            assert.equal(hidden(w, id), true, id);
+        }
+    });
+
+    it('lets none of them go under reject', async ( ) => {
+        const { w } = early(reject, PROVIDERS.map(parkedTag).join(''));
+        await settle(300);
+        for ( const [ id ] of PROVIDERS ) { assert.equal(hidden(w, id), true, id); }
+    });
+
+    // Vimeo's own switch for a player that tracks nothing.
+    it('asks a Vimeo player not to track', async ( ) => {
+        const { w } = early(unblock,
+            '<iframe id="vm" data-category-consent="cookie_cat_marketing"' +
+            ' data-consent-src="https://player.vimeo.com/video/76979871?h=8272103f6e&amp;autoplay=1"></iframe>' +
+            '<iframe id="vm2" data-category-consent="cookie_cat_marketing"' +
+            ' data-consent-src="https://player.vimeo.com/video/1?dnt=0"></iframe>' +
+            '<iframe id="yt" data-category-consent="cookie_cat_marketing"' +
+            ' data-consent-src="https://www.youtube.com/embed/x?rel=0"></iframe>');
+        await settle(300);
+        assert.equal(src(w, 'vm'), 'https://player.vimeo.com/video/76979871?h=8272103f6e&autoplay=1&dnt=1');
+        assert.equal(src(w, 'vm2'), 'https://player.vimeo.com/video/1?dnt=0');
+        assert.equal(src(w, 'yt'), 'https://www.youtube.com/embed/x?rel=0');
+        // Freed once: the copy reads as freed, so the observer leaves it be.
+        const first = w.document.getElementById('vm');
+        await settle(350);
+        assert.equal(w.document.getElementById('vm'), first);
+        assert.equal(w.document.querySelectorAll('iframe').length, 3);
+    });
+
+    // A page that marks the box around the embed rather than the embed.
+    it('leaves a box holding an embed showing, and hides one holding a tag', async ( ) => {
+        const { w } = early(unblock,
+            '<div id="box" style="display: flex" data-category-consent="cookie_cat_marketing">' +
+            '<iframe id="in" data-category-consent="cookie_cat_marketing"' +
+            ' data-consent-src="https://www.youtube.com/embed/x"></iframe></div>' +
+            '<div id="plain" data-category-consent="cookie_cat_marketing">' +
+            '<iframe id="real" src="https://player.example/v"></iframe></div>' +
+            '<div id="pixel" data-category-consent="cookie_cat_marketing">' +
+            '<img data-category-consent="cookie_cat_marketing" data-consent-src="https://px.example/p.gif"></div>' +
+            '<div id="stat" data-category-consent="cookie_cat_statistic">' +
+            '<iframe data-category-consent="cookie_cat_statistic" data-consent-src="https://stats.example/f"></iframe></div>');
+        await settle(300);
+        assert.equal(w.document.getElementById('box').style.display, 'flex');
+        assert.equal(src(w, 'in'), 'https://www.youtube.com/embed/x');
+        assert.equal(hidden(w, 'plain'), false);
+        assert.equal(hidden(w, 'pixel'), true);
+        assert.equal(hidden(w, 'stat'), true);
+        const { w: r } = early(reject, '<div id="box" data-category-consent="cookie_cat_marketing">' +
+            '<iframe data-category-consent="cookie_cat_marketing"' +
+            ' data-consent-src="https://www.youtube.com/embed/x"></iframe></div>' +
+            '<div id="plain" data-category-consent="cookie_cat_marketing">' +
+            '<iframe src="https://player.example/v"></iframe></div>');
+        await settle(300);
+        assert.equal(hidden(r, 'box'), true);
+        assert.equal(hidden(r, 'plain'), true);
+    });
+
+    it('shows a box again when its embed comes after it was hidden', async ( ) => {
+        const { w } = early(unblock, '<div id="box" style="display: grid" data-category-consent="cookie_cat_marketing"></div>');
+        await settle(300);
+        assert.equal(hidden(w, 'box'), true);
+        const frame = w.document.createElement('iframe');
+        frame.setAttribute('data-category-consent', 'cookie_cat_marketing');
+        frame.setAttribute('data-consent-src', 'https://player.vimeo.com/video/2');
+        w.document.getElementById('box').append(frame);
+        await settle(250);
+        assert.equal(w.document.getElementById('box').style.display, 'grid');
+        assert.equal(w.document.querySelector('#box iframe').getAttribute('src'),
+            'https://player.vimeo.com/video/2?dnt=1');
     });
 
     it('lets an iframe go that comes later', async ( ) => {

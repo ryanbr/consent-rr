@@ -22,8 +22,10 @@
     a map or another embed until a category is on. The same stored and sent
     refusal as cookieinformation-reject.js - the cookie approves the necessary
     category alone, and consent mode is denied - while the page is told the
-    functional category is on as well, and every iframe they parked is let go.
-    Scripts and images behind marketing, statistic and unclassified stay parked.
+    functional category is on as well, the iframes they parked are let go - not
+    one filed under statistic - and YouTube, Vimeo and Google Maps go in any
+    category and form. Other scripts and images behind marketing, statistic and
+    unclassified stay parked.
 
     Un-parking an embed claims no consent, and uBlock Origin still blocks
     whatever it then asks for.
