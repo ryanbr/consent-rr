@@ -1312,6 +1312,23 @@ describe('tcf', ( ) => {
         assert.equal(win.__tcfapi.a, undefined);
     });
 
+    // Their standalone tcf.stub.js, reduced to its init: it walks up the
+    // frames for one named __tcfapiLocator and installs nothing where it
+    // finds one. Loaded after the resource - a site's own tag, further down
+    // than the redirected stub - it finds the resource's and stands down.
+    it('leaves the layer in place when their tcf.stub.js loads after it', ( ) => {
+        const win = run(reject);
+        const ours = win.__tcfapi;
+        // Their check, as theirs makes it: window.frames by name.
+        if ( !win.frames.__tcfapiLocator ) {
+            win.__tcfapi = function() {};
+            win.receiveOTMessage = ( ) => {};
+        }
+        assert.equal(win.__tcfapi, ours);
+        assert.equal(win.receiveOTMessage, undefined);
+        assert.equal(getTCData(win).cmpStatus, 'loaded');
+    });
+
     it('puts the TC string in eupubconsent-v2 and a locator frame in the page',
         ( ) => {
             const win = run(reject);
@@ -1524,6 +1541,69 @@ describe('gpp', ( ) => {
             const win = run(code);
             assert.ok(win.document.querySelector('iframe[name="__gppLocator"]'));
         }
+    });
+
+    // Their standalone gpp.stub.js, reduced to what decides these: it
+    // installs only where __gpp is not already a function, and its relay is
+    // a window message listener that hands each framed call to whatever
+    // window.__gpp is by then, and posts the answer back itself.
+    const gppStub = w => {
+        if ( typeof w.__gpp === 'function' ) { return false; }
+        const stub = function(command, callback) {
+            if ( command === 'ping' ) {
+                callback({ cmpStatus: 'stub', signalStatus: 'not ready' }, true);
+                return;
+            }
+            stub.queue.push([ command, callback, arguments[2] ]);
+        };
+        stub.queue = [];
+        stub.events = [];
+        w.__gpp = stub;
+        w.addEventListener('message', ev => {
+            const call = ev.data && ev.data.__gppCall;
+            if ( !call ) { return; }
+            w.__gpp(call.command, (returnValue, success) => {
+                ev.source.postMessage({ __gppReturn: {
+                    returnValue, success, callId: call.callId } }, '*');
+            }, call.parameter);
+        }, false);
+        return true;
+    };
+
+    it('leaves the layer in place when their gpp.stub.js loads after it', ( ) => {
+        const win = run(reject);
+        const ours = win.__gpp;
+        assert.equal(gppStub(win), false);
+        assert.equal(win.__gpp, ours);
+        assert.equal(win.document.querySelectorAll('iframe[name="__gppLocator"]').length, 1);
+    });
+
+    // Loaded first, their relay stays listening, and reaches the resource's
+    // __gpp through the global. One reply to a framed call, not two - see
+    // shared/lib/relay.js - and what was parked on theirs is answered.
+    it('answers a framed vendor once where their gpp.stub.js ran first', ( ) => {
+        let parked;
+        const win = run(reject, fixture, w => {
+            gppStub(w);
+            w.__gpp('getField', v => { parked = v; }, 'usnat.SaleOptOut');
+        });
+        assert.equal(parked, 1);
+        const replies = [];
+        const source = { postMessage(response) { replies.push(response); } };
+        for ( const call of [
+            { command: 'ping', callId: 'g1' },
+            { command: 'getField', callId: 'g2', parameter: 'usnat.SaleOptOut' },
+        ] ) {
+            const event = new win.MessageEvent('message', {
+                data: { __gppCall: call },
+                origin: 'https://vendor.example',
+            });
+            Object.defineProperty(event, 'source', { value: source });
+            win.dispatchEvent(event);
+        }
+        assert.deepEqual(replies.map(r => r.__gppReturn.callId), [ 'g1', 'g2' ]);
+        assert.equal(replies[0].__gppReturn.returnValue.cmpStatus, 'loaded');
+        assert.equal(replies[1].__gppReturn.returnValue, 1);
     });
 });
 
