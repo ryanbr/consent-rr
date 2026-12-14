@@ -116,7 +116,10 @@ function consentRRCookieInformation() {
                 cookieDomain = '';
             }
         }
-        const attributes = '; path=/; max-age=31536000; samesite=lax';
+        // Theirs: a refusal kept 14 days (their declineFrequency, where a
+        // full accept gets 365), SameSite=Lax, and secure on https.
+        const attributes = '; path=/; max-age=' + 14 * 86400 + '; samesite=lax' +
+            (w.location.protocol === 'https:' ? '; secure' : '');
         try {
             if ( cookieDomain !== '' ) {
                 doc.cookie = name + '=; path=/; max-age=0';
@@ -144,6 +147,11 @@ function consentRRCookieInformation() {
         }
         return out;
     };
+
+    // Their encoder: encodeURIComponent, and the brackets a user agent has
+    // escaped as well.
+    const encode = value => encodeURIComponent(value)
+        .replace(/[()]/g, c => '%' + c.charCodeAt(0).toString(16));
 
     // Field for field what a real refusal writes. website_uuid and
     // consent_website belong to the tenant, so they are carried over from an
@@ -174,7 +182,7 @@ function consentRRCookieInformation() {
         };
         writeCookie(
             'CookieInformationConsent',
-            encodeURIComponent(JSON.stringify(record))
+            encode(JSON.stringify(record))
         );
         return readCookie('CookieInformationConsent') !== '';
     };

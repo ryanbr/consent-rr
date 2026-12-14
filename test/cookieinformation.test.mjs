@@ -133,6 +133,26 @@ describe('cookieinformation-reject', ( ) => {
         assert.equal(consent.user_uid, 'kept-across-visits');
     });
 
+    // A refusal as theirs keeps it: 14 days, SameSite=Lax, secure on https,
+    // and the value through their encoder, brackets included.
+    it('keeps the cookie as theirs keeps a refusal', ( ) => {
+        const dom = open(PAGE, w => {
+            Object.defineProperty(w.navigator, 'userAgent', {
+                configurable: true, get: ( ) => 'Mozilla/5.0 (X11; Linux x86_64)',
+            });
+        });
+        const [ found ] = cookiesInJar(dom, URL, 'CookieInformationConsent');
+        assert.equal(found.maxAge, 14 * 86400);
+        assert.equal(found.secure, true);
+        assert.equal(String(found.sameSite).toLowerCase(), 'lax');
+        assert.equal(/[()]/.test(found.value), false);
+        assert.equal(found.value.includes('%28X11'), true);
+        assert.equal(record(dom).user_agent, 'Mozilla/5.0 (X11; Linux x86_64)');
+        const plain = runDom(reject, 'http://www.almbrand.dk/', PAGE);
+        const [ insecure ] = cookiesInJar(plain, 'http://www.almbrand.dk/', 'CookieInformationConsent');
+        assert.equal(insecure.secure, false);
+    });
+
     it('scopes the cookie the way their own code does', ( ) => {
         const dom = open();
         const found = cookiesInJar(dom, URL, 'CookieInformationConsent');

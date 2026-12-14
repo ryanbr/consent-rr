@@ -786,6 +786,9 @@ denied: `window.cicc` and `window.cicl`, `CookieInformation.getConsentGivenFor`
 As theirs, since 1.0.4, a tag parked with a placeholder `src` - `about:blank`,
 a blank image - counts as parked: freed for necessary, hidden otherwise. And a
 freed image or iframe drops a `style` that hid it, as their copies drop it.
+The cookie is kept as theirs keeps a refusal (1.0.5): 14 days - their
+`declineFrequency`; a full accept gets 365 - `SameSite=Lax`, `secure` on
+https, and its value through their encoder, which escapes brackets too.
 
 **What a page hears** (1.0.3), in their order for a load with an answer stored:
 `CookieInformationAPIReady` at `window`; then their integrations - a Google
