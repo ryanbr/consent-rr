@@ -4289,6 +4289,18 @@ activators call it with **`href`** for a link, **`poster`** for a video and
 **`data`** for an object as well as `src` - all four are restored, and every
 marker comes off the freed node.
 
+Since 1.0.12 the rest of their activator is followed too. Only a script is
+rebuilt, and the copy gets the type their blocker kept (`suppressedtype`, then
+`data-iub-type`), so a parked module runs as one, and the nonce the element
+holds, because a browser empties the attribute once the page is parsed and a
+CSP refuses a copy without it. Everything else is freed where it stands: a
+`<picture>` with its image and its sources' `srcset`, a video or audio with
+the sources and tracks inside it, and an element carrying `suppressedcontent`
+with that markup put back inside it. A freed inline snippet runs with
+`document.write` caught, as theirs runs it: what it writes goes after it,
+where a write left to the browser once the page is parsed opens the document
+again and wipes it.
+
 ### The consent wall
 
 Theirs is often run as a wall, and a wall answers to the record rather than to

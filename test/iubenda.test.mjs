@@ -21,6 +21,7 @@ import {
 } from './helpers.mjs';
 import { freesListener } from './helpers.mjs';
 import { assertDisclosure } from './helpers.mjs';
+import { JSDOM, VirtualConsole } from 'jsdom';
 
 const URL_PAGE = 'https://example.it/pagina';
 const LOADER = 'https://cdn.iubenda.com/cs/iubenda_cs.js';
@@ -632,6 +633,147 @@ describe('iubenda, the IAB layer', ( ) => {
 
 /******************************************************************************/
 
+// Freed the way their own activator frees: a page that runs what it is
+// given, the resource inline in <head> where a redirect lands, and their
+// parked tags in <body> below it.
+const live = (body, before) => {
+    const dom = new JSDOM('<!doctype html><html><head><script>' +
+        (before || '') + CONFIG + '</script><script>' + unblock +
+        '</script></head><body>' + body + '<p id="end">end</p></body></html>', {
+        url: URL_PAGE,
+        runScripts: 'dangerously',
+        virtualConsole: new VirtualConsole(),
+    });
+    return dom.window;
+};
+
+describe('iubenda-reject-unblock, as their activator frees', ( ) => {
+    it('gives a freed script the type their blocker kept', async ( ) => {
+        const w = win(unblock, { html: '<!doctype html><html><head></head><body>' +
+            '<script id="m" class="_iub_cs_activate" type="text/plain"' +
+            ' suppressedtype="module" data-suppressedsrc="https://a.example/m.js"></script>' +
+            '<script id="t" class="_iub_cs_activate" type="text/plain"' +
+            ' data-iub-type="text/babel" data-suppressedsrc="https://a.example/t.js"></script>' +
+            '<script id="c" class="_iub_cs_activate" type="text/plain"' +
+            ' data-suppressedsrc="https://a.example/c.js"></script>' +
+            '</body></html>' });
+        await settle(40);
+        const by = id => w.document.getElementById(id);
+        assert.equal(by('m').getAttribute('type'), 'module');
+        assert.equal(by('m').getAttribute('src'), 'https://a.example/m.js');
+        assert.equal(by('t').getAttribute('type'), 'text/babel');
+        assert.equal(by('t').hasAttribute('data-iub-type'), false);
+        assert.equal(by('c').getAttribute('type'), null, 'an ordinary script');
+    });
+
+    // A browser empties the nonce attribute once the page is parsed and
+    // keeps the value on the element: that is what has to be carried.
+    it('carries the nonce the element holds, not the emptied attribute', async ( ) => {
+        const w = win(unblock, {
+            html: '<!doctype html><html><head></head><body>' +
+                '<script id="n" class="_iub_cs_activate" type="text/plain" nonce="abc"' +
+                ' data-suppressedsrc="https://a.example/n.js"></script></body></html>',
+            before: ww => {
+                const node = ww.document.getElementById('n');
+                node.setAttribute('nonce', '');
+                Object.defineProperty(node, 'nonce', { value: 'abc' });
+            },
+        });
+        await settle(40);
+        assert.equal(w.document.getElementById('n').getAttribute('nonce'), 'abc');
+    });
+
+    it('frees a picture where it stands, its image and its sources', async ( ) => {
+        const w = win(unblock, { html: '<!doctype html><html><head></head><body>' +
+            '<picture id="p" class="_iub_cs_activate">' +
+            '<source id="s" data-suppressedsrcset="https://a.example/a.webp">' +
+            '<img id="i" data-suppressedsrc="https://a.example/a.jpg"></picture>' +
+            '</body></html>' });
+        await settle(40);
+        const by = id => w.document.getElementById(id);
+        assert.ok(by('p').classList.contains('_iub_cs_activate-activated'));
+        assert.equal(by('i').getAttribute('src'), 'https://a.example/a.jpg');
+        assert.equal(by('s').getAttribute('srcset'), 'https://a.example/a.webp');
+        assert.equal(by('s').hasAttribute('data-suppressedsrcset'), false);
+    });
+
+    it('brings back the sources and tracks inside a video', async ( ) => {
+        const w = win(unblock, { html: '<!doctype html><html><head></head><body>' +
+            '<video id="v" class="_iub_cs_activate" data-suppressedposter="https://a.example/p.jpg">' +
+            '<source id="vs" data-suppressedsrc="https://a.example/v.mp4">' +
+            '<track id="vt" suppressedsrc="https://a.example/v.vtt"></video>' +
+            '</body></html>' });
+        await settle(40);
+        const by = id => w.document.getElementById(id);
+        assert.equal(by('v').getAttribute('poster'), 'https://a.example/p.jpg');
+        assert.equal(by('vs').getAttribute('src'), 'https://a.example/v.mp4');
+        assert.equal(by('vt').getAttribute('src'), 'https://a.example/v.vtt');
+    });
+
+    it('puts back the content their blocker kept, and keeps what is there', async ( ) => {
+        const w = win(unblock, { html: '<!doctype html><html><head></head><body>' +
+            '<div id="e" class="_iub_cs_activate" suppressedcontent="&lt;b id=&quot;inner&quot;&gt;hi&lt;/b&gt;"></div>' +
+            '<div id="k" class="_iub_cs_activate" data-suppressedsrc="https://a.example/k">' +
+            '<span id="child">kept</span></div>' +
+            '</body></html>' });
+        await settle(40);
+        const by = id => w.document.getElementById(id);
+        assert.ok(by('inner'), 'the kept content');
+        assert.equal(by('e').parentNode.tagName, 'BODY');
+        assert.ok(by('child'), 'an element freed where it stands keeps its children');
+        assert.equal(by('k').getAttribute('src'), 'https://a.example/k');
+    });
+
+    // Strict code assigning over a frozen document.write throws: the
+    // snippet has to run anyway, as it did before writes were caught.
+    it('still frees a snippet on a page that froze document.write', async ( ) => {
+        const w = live('<script class="_iub_cs_activate-inline" type="text/plain">' +
+            'window.__ranFrozen = 1;</script>',
+            'Object.defineProperty(document, "write", { value: function() {},' +
+            ' writable: false, configurable: false });');
+        await settle(60);
+        assert.equal(w.__ranFrozen, 1);
+    });
+
+    it('runs a freed snippet wrapped as CDATA, as theirs strips it', async ( ) => {
+        const w = live('<script class="_iub_cs_activate-inline" type="text/plain">' +
+            '<![CDATA[ window.__cdata = 1; ]]></script>');
+        await settle(60);
+        assert.equal(w.__cdata, 1);
+    });
+
+    // An old ad tag writes. Freed once the page is parsed, a write left to
+    // the browser opens the document again and wipes it.
+    it('puts what a freed snippet writes after it, and keeps the page', async ( ) => {
+        const w = live('');
+        await settle(60);
+        // What a browser does with a write once the page is parsed - opens
+        // it again, which empties it - and jsdom does not.
+        for ( const name of [ 'write', 'writeln' ] ) {
+            w.Document.prototype[name] = function( ) {
+                this.documentElement.innerHTML = '';
+            };
+        }
+        const parked = w.document.createElement('script');
+        parked.className = '_iub_cs_activate-inline';
+        parked.type = 'text/plain';
+        parked.text = 'document.write(\'<p id="wrote">w</p><script>' +
+            'document.write("<i id=deep></i>")<\\/script>\');';
+        w.document.body.insertBefore(parked, w.document.getElementById('end'));
+        await settle(60);
+        const doc = w.document;
+        assert.ok(doc.getElementById('end'), 'the page is still there');
+        const wrote = doc.getElementById('wrote');
+        assert.ok(wrote, 'what it wrote');
+        assert.ok(doc.getElementById('deep'), 'and what that wrote');
+        assert.equal(wrote.compareDocumentPosition(doc.getElementById('end')) &
+            w.Node.DOCUMENT_POSITION_FOLLOWING, w.Node.DOCUMENT_POSITION_FOLLOWING,
+            'where the snippet stood');
+        assert.equal(Object.prototype.hasOwnProperty.call(doc, 'write'), false,
+            'document.write is theirs again');
+    });
+});
+
 describe('iubenda-reject-unblock', ( ) => {
     it('frees what their blocker parked, by their own markers', async ( ) => {
         const w = win(unblock);
@@ -1132,7 +1274,7 @@ describe('iubenda, the console line and the lists', ( ) => {
     });
 
     it('is pinned at the version the package names', ( ) => {
-        assert.equal(versions.iubenda, '1.0.11');
+        assert.equal(versions.iubenda, '1.0.12');
     });
 
     it('names their loader and both of their cores', ( ) => {

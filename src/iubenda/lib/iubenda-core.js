@@ -748,12 +748,13 @@ function consentRRIubendaInstall(mode, installTcf) {
 
     // Everything their own activators restore, not only src: their generic
     // reader is data-suppressed<attr> || suppressed<attr> || <attr>, and they
-    // call it with href for a link, poster for a video and data for an
-    // object. Restoring src alone left a parked stylesheet dead with their
-    // marker still on it.
-    const SUPPRESSED = [ 'src', 'href', 'poster', 'data' ];
-    const IN_PLACE = [ 'IFRAME', 'IMG', 'SOURCE', 'TRACK', 'LINK', 'VIDEO',
-        'AUDIO', 'OBJECT', 'EMBED', 'A' ];
+    // call it with href for a link, poster for a video, data for an object
+    // and srcset for a picture's sources. Restoring src alone left a parked
+    // stylesheet dead with their marker still on it.
+    const SUPPRESSED = [ 'src', 'srcset', 'href', 'poster', 'data' ];
+    // Their own activator's order: these are freed by their tag, anything
+    // else carrying suppressedcontent has it put back as its contents.
+    const NO_CONTENT = [ 'IFRAME', 'LINK', 'VIDEO', 'AUDIO', 'OBJECT', 'PICTURE' ];
 
     const restore = node => {
         let any = false;
@@ -776,41 +777,145 @@ function consentRRIubendaInstall(mode, installTcf) {
         }
     };
 
+    const restoreAll = node => {
+        restore(node);
+        stripMarkers(node);
+    };
+
+    // What a freed inline script writes. Theirs runs every activation with
+    // document.write caught, so a snippet that writes - an old ad tag - puts
+    // its markup after itself. Left to the browser, a write once the
+    // document is parsed opens it again and wipes the page.
+    const writing = ( ) => {
+        const held = [];
+        const own = name => Object.prototype.hasOwnProperty.call(doc, name);
+        const before = { write: doc.write, writeln: doc.writeln };
+        const had = { write: own('write'), writeln: own('writeln') };
+        // A page that froze its own document.write keeps it: the script still
+        // runs, uncaught, as it did before this caught anything.
+        try {
+            doc.write = function( ) {
+                for ( const part of arguments ) { held.push(String(part)); }
+            };
+            doc.writeln = function( ) {
+                for ( const part of arguments ) { held.push(String(part)); }
+                held.push('\n');
+            };
+        } catch ( ex ) {
+        }
+        return ( ) => {
+            for ( const name of [ 'write', 'writeln' ] ) {
+                try {
+                    if ( had[name] ) {
+                        doc[name] = before[name];
+                    } else {
+                        delete doc[name];
+                    }
+                } catch ( ex ) {
+                }
+            }
+            return held.join('');
+        };
+    };
+
+    // A script that runs: one made here, not one their markup parsed, which
+    // the browser has marked as done.
+    const runnable = ( original ) => {
+        const fresh = doc.createElement('script');
+        for ( const attribute of Array.from(original.attributes) ) {
+            fresh.setAttribute(attribute.name, attribute.value);
+        }
+        fresh.text = original.text;
+        return fresh;
+    };
+
+    // The markup written, placed after the script that wrote it, its own
+    // scripts run - and what they write placed after that, a few deep.
+    const place = (parent, next, html, depth) => {
+        if ( html === '' || depth > 4 ) { return; }
+        const holder = doc.createElement('template');
+        holder.innerHTML = html;
+        const content = holder.content;
+        for ( const script of Array.from(content.querySelectorAll('script')) ) {
+            script.parentNode.replaceChild(runnable(script), script);
+        }
+        const done = writing();
+        try {
+            parent.insertBefore(content, next);
+        } finally {
+            place(parent, next, done(), depth + 1);
+        }
+    };
+
+    // A bare CDATA or comment wrapper round a parked script's text, which
+    // theirs strips before it runs the text.
+    const WRAPPER = /^\s*<!(?:\[CDATA\[|--)|(?:\]\]|--)>\s*$/g;
+
+    const finish = node => {
+        for ( const name of FREEABLE ) { node.classList.remove(name); }
+        node.classList.add(ACTIVATED);
+        freed += 1;
+    };
+
     const freeNode = node => {
         const tag = String(node.tagName || '').toUpperCase();
-        const src = suppressed(node, 'src');
-        if ( IN_PLACE.indexOf(tag) !== -1 ) {
-            restore(node);
-            stripMarkers(node);
-            for ( const name of FREEABLE ) { node.classList.remove(name); }
-            node.classList.add(ACTIVATED);
-            // Their own video and audio activator loads the element again
-            // once its sources are back; a source or track asks its parent.
-            const target = tag === 'VIDEO' || tag === 'AUDIO'
-                ? node
-                : node.parentNode;
-            if ( target !== null && typeof target.load === 'function' ) {
+        if ( tag !== 'SCRIPT' && tag !== '' ) {
+            // Theirs frees everything but a script where it stands.
+            const content = node.getAttribute('suppressedcontent');
+            restoreAll(node);
+            if ( tag === 'PICTURE' ) {
+                for ( const child of Array.from(node.querySelectorAll('img,source')) ) {
+                    restoreAll(child);
+                }
+            }
+            // Their video and audio activator brings back the sources and
+            // tracks inside as well, then loads the element again; a source
+            // or track freed on its own asks its parent.
+            const media = tag === 'VIDEO' || tag === 'AUDIO';
+            if ( media ) {
+                for ( const child of Array.from(node.querySelectorAll('source,track')) ) {
+                    restoreAll(child);
+                }
+            }
+            if ( content !== null && content !== '' &&
+                NO_CONTENT.indexOf(tag) === -1 ) {
+                node.innerHTML = content;
+            }
+            finish(node);
+            const target = media ? node : node.parentNode;
+            if ( (media || tag === 'SOURCE' || tag === 'TRACK') &&
+                target !== null && typeof target.load === 'function' ) {
                 try {
                     target.load();
                 } catch ( ex ) {
                 }
             }
-            freed += 1;
             return;
         }
         // A parked script cannot be un-parked in place: the browser has
         // already skipped it. A copy is what runs, and theirs builds it the
         // same way - every attribute but the suppressed ones and the type,
         // async off so order holds.
-        const copy = doc.createElement(tag === '' ? 'script' : tag);
+        const src = suppressed(node, 'src');
+        const copy = doc.createElement('script');
         for ( const attribute of Array.from(node.attributes) ) {
             const name = attribute.name;
             if ( name === 'type' || name === 'src' ) { continue; }
             if ( name.startsWith('suppressed') ) { continue; }
             if ( name.startsWith('data-suppressed') ) { continue; }
-            if ( name === 'class' ) { continue; }
+            if ( name === 'class' || name === 'data-iub-type' ) { continue; }
             copy.setAttribute(name, attribute.value);
         }
+        // Their type for it: what the blocker kept, a module included -
+        // a module run as a classic script throws on its first import.
+        const type = node.getAttribute('suppressedtype') ||
+            node.getAttribute('data-iub-type') || '';
+        if ( type !== '' ) { copy.setAttribute('type', type); }
+        // The nonce off the element, not the attribute, which the browser
+        // empties once the page is parsed: without it a CSP that asks for
+        // one refuses the copy.
+        const nonce = node.nonce || node.getAttribute('nonce') || '';
+        if ( nonce !== '' ) { copy.setAttribute('nonce', nonce); }
         const classes = [];
         for ( const name of Array.from(node.classList) ) {
             if ( FREEABLE.indexOf(name) !== -1 ) { continue; }
@@ -818,19 +923,26 @@ function consentRRIubendaInstall(mode, installTcf) {
         }
         classes.push(ACTIVATED);
         copy.setAttribute('class', classes.join(' '));
-        if ( tag === 'SCRIPT' ) {
-            copy.async = false;
-            if ( src !== '' ) {
-                copy.src = src;
-            } else if ( node.textContent !== '' ) {
-                copy.textContent = node.textContent;
-            }
-        } else if ( src !== '' ) {
-            copy.setAttribute('src', src);
+        copy.async = false;
+        let inline = false;
+        if ( src !== '' ) {
+            copy.src = src;
+        } else if ( node.textContent !== '' ) {
+            copy.text = node.textContent.replace(WRAPPER, '');
+            inline = true;
         }
         const parent = node.parentNode;
         if ( parent === null ) { return; }
-        parent.insertBefore(copy, node);
+        if ( inline ) {
+            const done = writing();
+            try {
+                parent.insertBefore(copy, node);
+            } finally {
+                place(parent, node, done(), 0);
+            }
+        } else {
+            parent.insertBefore(copy, node);
+        }
         parent.removeChild(node);
         freed += 1;
     };
