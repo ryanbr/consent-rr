@@ -118,8 +118,11 @@ function consentRRUsercentrics(grant) {
     // data-settings-id and cannot tell v2 from v3. The redirect runs where the
     // tag is, and sees both. So a run that saw nothing stands aside for one
     // that can see the tag, and every other second run returns, as before.
+    // Which run is the page's: UC_UI is not there until their CMP is up, so
+    // a run is known by this, off the page's own enumeration.
+    const RUN = Symbol.for('consentRR.usercentrics');
     let blind = null;
-    for ( const name of [ '__ucCmp', 'UC_UI' ] ) {
+    for ( const name of [ '__ucCmp', 'UC_UI', RUN ] ) {
         let standing;
         try {
             standing = w[name];
@@ -706,12 +709,11 @@ function consentRRUsercentrics(grant) {
     // INIT_COMPLETE, just before UC_UI_INITIALIZED. So a page that sees it
     // initialized knows the event has gone, and one that does not, listens.
     // Answering true from the start told a page that listens and also checks
-    // to run its setup twice.
-    let uiReady = false;
+    // to run its setup twice. UC_UI itself only goes up then, so its own
+    // isInitialized() is true whenever there is one to ask, as v2's is.
     let markReady = null;
     const whenReady = new Promise(resolve => { markReady = resolve; });
     const becomeReady = ( ) => {
-        uiReady = true;
         markReady(true);
     };
     const announce = (name, detail) => {
@@ -989,7 +991,7 @@ function consentRRUsercentrics(grant) {
     const ui = {
         consentRR: VERSION,
         consentRRBlind: tag === null,
-        isInitialized: ( ) => uiReady,
+        isInitialized: ( ) => true,
         // Synchronous here, as v2's are and as their blocker expects - but the
         // entries are the record's, not an empty list.
         getServicesBaseInfo: ( ) => serviceEntries(),
@@ -1473,7 +1475,14 @@ function consentRRUsercentrics(grant) {
             usp = 'refused/noapi';
         }
     }
-    define('UC_UI', ui);
+    // This run is the page's now. UC_UI itself goes up later, with
+    // UC_UI_INITIALIZED - see announceLater().
+    try {
+        Object.defineProperty(w, RUN, {
+            value: ui, configurable: true, writable: true, enumerable: false,
+        });
+    } catch(ex) {
+    }
 
     if ( settingsId !== '' ) {
         fire('UC_SETTINGS_ID_RESOLVED', { settingsId, sandbox });
@@ -1575,25 +1584,44 @@ function consentRRUsercentrics(grant) {
 
     // A task after the document is parsed, as CookieYes does: a page that
     // adds its listener in a later script, or in its own ready handler, is in
-    // time. Where a later run of this has replaced UC_UI since - the redirect
+    // time. Where a later run of this has taken over since - the redirect
     // after a blind scriptlet run - that run announces, and this one keeps
     // quiet, or the page would hear everything twice.
+    //
+    // UC_UI goes up here, just before UC_UI_INITIALIZED, where theirs creates
+    // it: v3's loader once their settings are in, v2's as its UI mounts. A
+    // page that listens for the event and also sets up wherever UC_UI already
+    // exists then sets up once, as with theirs, rather than twice.
+    const theirsIsUp = ( ) => {
+        try {
+            const standing = w.UC_UI;
+            return standing !== null && typeof standing === 'object' &&
+                standing.consentRR === undefined &&
+                typeof standing.isInitialized === 'function';
+        } catch(ex) {
+        }
+        return false;
+    };
     const announceLater = ( ) => {
         const flush = ( ) => {
             try {
-                const standing = w.UC_UI;
-                if ( standing !== ui && standing !== null &&
-                    typeof standing === 'object' && standing.consentRR !== undefined )
-                {
+                if ( w[RUN] !== ui ) {
                     // Up all the same, for a page still holding this run's
-                    // API from before the redirect replaced it.
+                    // __ucCmp from before the redirect took over.
                     becomeReady();
                     return;
                 }
             } catch(ex) {
             }
             for ( const [ name, detail ] of later ) {
-                if ( name === 'UC_UI_INITIALIZED' ) { becomeReady(); }
+                if ( name === 'UC_UI_INITIALIZED' ) {
+                    // Where their own CMP got there first - the scriptlet
+                    // alone, on a page whose loader still runs - theirs stays,
+                    // as it did when this one went up at once and theirs
+                    // replaced it.
+                    if ( theirsIsUp() === false ) { define('UC_UI', ui); }
+                    becomeReady();
+                }
                 fire(name, detail);
             }
         };

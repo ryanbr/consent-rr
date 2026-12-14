@@ -344,6 +344,7 @@ describe('usercentrics-reject', ( ) => {
                 }));
             },
         }).window;
+        await settle(20);
         assert.equal(w.UC_UI.getControllerId(), 'abc');
         assert.equal(await w.__ucCmp.getControllerId(), 'abc');
     });
@@ -403,7 +404,7 @@ describe('usercentrics-reject', ( ) => {
         // v2 has no __ucCmp: UC_UI is the whole API there, so a page feature
         // detecting one is not told it has the other.
         assert.equal(w.__ucCmp, undefined);
-        assert.equal(typeof w.UC_UI, 'object');
+        assert.equal(w.UC_UI, undefined, 'not up until their event, as theirs is not');
         // And the blocker, which cannot see a v3 tag, reads the v2 record.
         assert.equal(w.uc.whitelisted.size, 0);
         assert.equal(w.uc.disabled().length, 4);
@@ -577,11 +578,12 @@ describe('usercentrics-reject', ( ) => {
         assert.equal(details.services.HkocEodjb7.version, undefined);
     });
 
-    it('lists the services the record names, not an empty list', ( ) => {
+    it('lists the services the record names, not an empty list', async ( ) => {
         const w = asLoader({ before: accepted({
             HkIVcNiuoZX: { name: 'Cloudflare', consent: true },
             HkocEodjb7: { name: 'Google Analytics', consent: true },
         }) }).window;
+        await settle(20);
         const base = w.UC_UI.getServicesBaseInfo();
         // Still synchronous and still an array, which is what their blocker
         // checks for.
@@ -646,30 +648,34 @@ describe('usercentrics-reject', ( ) => {
     // for v2 reads it at once: the Usercentrics Unity SDK's WebGL bridge does
     // getSettingsCore()["id"], ["isTcfEnabled"] and ["isCcpaEnabled"], and a
     // throw there stalled a game's load at 16% (play.junesjourney.com).
-    it('answers v2\'s settings core on a v2 page and where it cannot tell', ( ) => {
-        for ( const [ label, w ] of [
+    it('answers v2\'s settings core on a v2 page and where it cannot tell', async ( ) => {
+        const pages = [
             [ 'v2 page', asLoader({ head: TAG_V2 }).window ],
             [ 'scriptlet, nothing to see yet', asScriptlet({ head: '' }).window ],
-        ] ) {
+        ];
+        const v2Page = asLoader({ head: TAG_V2 }).window;
+        const tcfPage = asLoader({ head: TAG_V2, before: w => {
+            w.__tcfapi = function() { return []; };
+        } }).window;
+        const page = asLoader({ head: TAG_V2 }).window;
+        await settle(20);
+        for ( const [ label, w ] of pages ) {
             const core = w.UC_UI.getSettingsCore();
             assert.equal(typeof core, 'object', label);
             assert.equal(core.isTcfEnabled, false, label);
             assert.equal(core.isCcpaEnabled, false, label);
             assert.equal(typeof core.id, 'string', label);
         }
-        const v2 = asLoader({ head: TAG_V2 }).window.UC_UI.getSettingsCore();
+        const v2 = v2Page.UC_UI.getSettingsCore();
         assert.equal(v2.id, 'sROYKApBP');
         assert.equal(v2.language.selected, 'de');
         // A TCF tenant - the stub a TCF publisher puts there - says so.
-        const tcf = asLoader({ head: TAG_V2, before: w => {
-            w.__tcfapi = function() { return []; };
-        } }).window.UC_UI.getSettingsCore();
+        const tcf = tcfPage.UC_UI.getSettingsCore();
         assert.equal(tcf.isTcfEnabled, true);
         // Their core class's lists, which v2 code walks, and one object.
         assert.ok(Array.isArray(v2.dataExchangeSettings));
         assert.ok(Array.isArray(v2.supportedRegions));
         assert.ok(Array.isArray(v2.showFirstLayerOnVersionChange));
-        const page = asLoader({ head: TAG_V2 }).window;
         assert.equal(page.UC_UI.getSettingsCore(), page.UC_UI.getSettingsCore());
     });
 
@@ -677,7 +683,7 @@ describe('usercentrics-reject', ( ) => {
     // their docs publish it), reduced to what it reads: its lookup key threw
     // on getSettingsCore() before 1.9.12. Reject: the key, and no group.
     // Accept: a record's named services as groups, and none on a first visit.
-    it('answers Tealium\'s Usercentrics v2 integration', ( ) => {
+    it('answers Tealium\'s Usercentrics v2 integration', async ( ) => {
         const TEALIUM = '(function() { var t = window.tealiumCmpIntegration = {};' +
             ' t.key = function() { return window.UC_UI && typeof window.UC_UI.getSettingsCore' +
             ' === "function" && window.UC_UI.getSettingsCore().id; };' +
@@ -688,37 +694,40 @@ describe('usercentrics-reject', ( ) => {
             ' if (s.consent && s.consent.status === true) out.push(s.name); }); return out; }; })();';
         const RECORD = { controllerId: 'c1', id: 'sROYKApBP', language: 'de', version: '1',
             services: [ { id: 'HkocEodjb7', name: 'Google Analytics', status: false, version: '1' } ] };
-        const ask = (which, stored) => {
+        const ask = async (which, stored) => {
             const w = runDom(which, URL, page(TAG_V2), ww => {
                 if ( stored ) { ww.localStorage.setItem('uc_settings', JSON.stringify(stored)); }
             }).window;
+            // Tealium asks once their CMP is up, as theirs makes it.
+            await settle(20);
             w.eval(TEALIUM);
             const t = w.tealiumCmpIntegration;
             const d = t.decision();
             return { key: t.key(), wellFormed: t.wellFormed(d), groups: Array.from(t.groups(d)) };
         };
-        assert.deepEqual(ask(reject, RECORD),
+        assert.deepEqual(await ask(reject, RECORD),
             { key: 'sROYKApBP', wellFormed: true, groups: [] });
-        assert.deepEqual(ask(accept, RECORD),
+        assert.deepEqual(await ask(accept, RECORD),
             { key: 'sROYKApBP', wellFormed: true, groups: [ 'Google Analytics' ] });
-        assert.deepEqual(ask(accept, null),
+        assert.deepEqual(await ask(accept, null),
             { key: 'sROYKApBP', wellFormed: false, groups: [] }, 'the gap: a first visit');
     });
 
     // A scriptlet runs before the loader tag is parsed; a v3 page is told
     // undefined once its tag is there, as their v3 compat layer answers.
-    it('tells a v3 page undefined once its loader tag arrives', ( ) => {
+    it('tells a v3 page undefined once its loader tag arrives', async ( ) => {
         const w = asScriptlet({ head: '' }).window;
+        await settle(20);
         w.document.head.insertAdjacentHTML('beforeend', TAG);
         assert.equal(w.UC_UI.getSettingsCore(), undefined);
     });
 
     it('answers UC_UI, which is what a site and their blocker call', async ( ) => {
         const w = asLoader().window;
-        assert.equal(typeof w.UC_UI, 'object');
-        // Not up until UC_UI_INITIALIZED has gone, as theirs is not.
-        assert.equal(w.UC_UI.isInitialized(), false);
+        // Not there until UC_UI_INITIALIZED goes, as theirs is not.
+        assert.equal(w.UC_UI, undefined);
         await settle(20);
+        assert.equal(typeof w.UC_UI, 'object');
         assert.equal(w.UC_UI.isInitialized(), true);
         assert.deepEqual(plain(w.UC_UI.getServicesBaseInfo()), []);
         assert.equal(w.UC_UI.areAllConsentsAccepted(), false);
@@ -1113,7 +1122,8 @@ describe('usercentrics-reject, the IAB layer', ( ) => {
             'window.__tcfapi("getTCData", 2, function(d, ok) {' +
             ' window.__answers.push([ d && d.tcString !== "", ok ]); });');
         assert.equal(w.__answers.length, 0);
-        w.eval('window.__ucCmp = undefined; window.UC_UI = undefined;');
+        w.eval('window.__ucCmp = undefined; window.UC_UI = undefined;' +
+            ' delete window[Symbol.for("consentRR.usercentrics")];');
         w.eval(reject);
         assert.deepEqual(plain(w.__answers), [ [ true, true ] ]);
     });
@@ -1287,7 +1297,8 @@ describe('usercentrics-reject, the IAB layer', ( ) => {
         w.eval('window.__gpp("ping", function(data, ok) {' +
             ' window.__gppAnswers.push([ data && data.cmpStatus, ok ]); });');
         assert.deepEqual(plain(w.__gppAnswers), []);
-        w.eval('window.__ucCmp = undefined; window.UC_UI = undefined;');
+        w.eval('window.__ucCmp = undefined; window.UC_UI = undefined;' +
+            ' delete window[Symbol.for("consentRR.usercentrics")];');
         w.eval(reject);
         assert.deepEqual(plain(w.__gppAnswers), [ [ 'loaded', true ] ]);
     });
@@ -1615,7 +1626,9 @@ describe('usercentrics, what theirs announces on every load', ( ) => {
             'function setup() { window.runs++; }' +
             'addEventListener("UC_UI_INITIALIZED", setup);' +
             'if (window.UC_UI && UC_UI.isInitialized()) setup();' +
-            'addEventListener("UC_CONSENT", function() { order.push("consent:" + UC_UI.isInitialized()); });' +
+            // Theirs makes UC_UI only after the consent events, just before
+            // UC_UI_INITIALIZED.
+            'addEventListener("UC_CONSENT", function() { order.push("consent:" + typeof window.UC_UI); });' +
             'addEventListener("UC_UI_INITIALIZED", function() { order.push("ui:" + UC_UI.isInitialized()); });' +
             '__ucCmp.isInitialized().then(function(v) { order.push("resolved:" + v); });' +
             '</scr' + 'ipt></body></html>';
@@ -1625,8 +1638,62 @@ describe('usercentrics, what theirs announces on every load', ( ) => {
         await settle(20);
         assert.equal(dom.window.runs, 1);
         assert.deepEqual(plain(dom.window.order),
-            [ 'consent:false', 'ui:true', 'resolved:true' ]);
+            [ 'consent:undefined', 'ui:true', 'resolved:true' ]);
         dom.window.close();
+    });
+
+    // Theirs makes UC_UI just before UC_UI_INITIALIZED, so a page that sets
+    // up wherever UC_UI exists and also on the event sets up once.
+    it('sets up once where a page checks UC_UI exists and also listens', async ( ) => {
+        for ( const tag of [ TAG, TAG_V2, '' ] ) {
+            const html = '<!doctype html><html><head>' + tag +
+                '<script>' + reject.replace(/<\/script/g, '<\\/script') + '</scr' + 'ipt>' +
+                '<script>window.runs = 0; function setup() { window.runs++; }' +
+                'if (window.UC_UI) setup();' +
+                'addEventListener("UC_UI_INITIALIZED", setup);</scr' + 'ipt>' +
+                '</head><body><script>if (window.UC_UI) setup();</scr' + 'ipt></body></html>';
+            const dom = new JSDOM(html, {
+                url: URL, runScripts: 'dangerously', virtualConsole: new VirtualConsole(),
+            });
+            await settle(20);
+            assert.equal(dom.window.runs, 1, tag || 'no tag');
+            // A script that comes after finds it up, and the event gone.
+            dom.window.eval('if (window.UC_UI && UC_UI.isInitialized()) setup();');
+            assert.equal(dom.window.runs, 2, tag || 'no tag');
+            dom.window.close();
+        }
+    });
+
+    // The scriptlet alone, where their loader is not redirected and still
+    // runs: a UC_UI of theirs that is up before this one's event stays.
+    it('leaves their own UC_UI where it got there first', async ( ) => {
+        const w = asScriptlet({ head: '' }).window;
+        const theirs = { isInitialized: ( ) => true };
+        w.UC_UI = theirs;
+        await settle(20);
+        assert.equal(w.UC_UI, theirs);
+        // A page's element id="UC_UI" is not theirs, and is replaced.
+        const withId = runDom(reject, URL, page(TAG_V2), w_ => {
+            w_.document.documentElement.insertAdjacentHTML('beforeend', '<div id="UC_UI"></div>');
+        }).window;
+        await settle(20);
+        assert.equal(typeof withId.UC_UI.getServicesBaseInfo, 'function');
+    });
+
+    // On v2 there is no __ucCmp, and UC_UI is not up yet: a second injection
+    // still finds the first, and stands aside.
+    it('knows it already ran on a v2 page before UC_UI is up', async ( ) => {
+        const out = [];
+        const w = runDom(reject, URL, page(TAG_V2), w_ => {
+            w_.console.info = line => { out.push(String(line)); };
+        }).window;
+        assert.equal(w.UC_UI, undefined);
+        w.eval(reject);
+        assert.equal(out.length, 1);
+        const heard = [];
+        w.addEventListener('UC_UI_INITIALIZED', ( ) => { heard.push(1); });
+        await settle(20);
+        assert.equal(heard.length, 1);
     });
 
     it('announces its API at once, as their loader does', ( ) => {
@@ -1982,8 +2049,9 @@ describe('usercentrics-accept', ( ) => {
         });
     });
 
-    it('says every consent is accepted, as the record it wrote does', ( ) => {
+    it('says every consent is accepted, as the record it wrote does', async ( ) => {
         const w = asAccept().window;
+        await settle(20);
         assert.equal(w.UC_UI.areAllConsentsAccepted(), true);
         assert.equal(w.UC_UI.areAllRequiredConsentsAccepted(), true);
     });
@@ -2255,6 +2323,7 @@ describe('usercentrics-reject, as a scriptlet and a redirect both', ( ) => {
 
     it('lets the redirect finish what the scriptlet could not see', async ( ) => {
         const { w, out } = await both(TAG, LOADER_V3);
+        await settle(20);
         try {
             // Their tag's settings id, which the scriptlet had no way to read.
             assert.equal(w.__ucCmp.consentRRBlind, false);
@@ -2275,8 +2344,29 @@ describe('usercentrics-reject, as a scriptlet and a redirect both', ( ) => {
         }
     });
 
+    // A loader a tag manager adds after the parse: the scriptlet has put its
+    // UC_UI up by then, and the redirect that sees the tag replaces it.
+    it('replaces the scriptlet\'s UC_UI where the loader comes after it is up', async ( ) => {
+        const { w } = await both('', LOADER_V3);
+        await settle(20);
+        assert.equal(w.UC_UI.consentRRBlind, true);
+        const heard = [];
+        w.addEventListener('UC_UI_INITIALIZED', ( ) => { heard.push(1); });
+        w.document.head.insertAdjacentHTML('beforeend', TAG);
+        w.eval(reject);
+        await settle(20);
+        try {
+            assert.equal(w.UC_UI.consentRRBlind, false);
+            assert.equal(w.UC_UI.getControllerId(), w.UC_UI.getControllerId());
+            assert.equal(heard.length, 1);
+        } finally {
+            w.close();
+        }
+    });
+
     it('takes back the v3 API the scriptlet guessed at, on a v2 page', async ( ) => {
         const { w, out } = await both(TAG_V2, LOADER_V2);
+        await settle(20);
         try {
             assert.equal('__ucCmp' in w, false);
             assert.equal(w.UC_UI.consentRRBlind, false);
@@ -2856,18 +2946,20 @@ describe('usercentrics US Privacy', ( ) => {
         return got;
     };
 
-    it('adds none where the page says nothing of CCPA', ( ) => {
+    it('adds none where the page says nothing of CCPA', async ( ) => {
         const { w, out } = run(reject, TAG_V2);
+        await settle(20);
         assert.equal(w.__uspapi, undefined);
         assert.equal(w.localStorage.getItem('uc_usprivacy'), null);
         assert.match(out[0], / usp=off /);
         assert.equal(w.UC_UI.getSettingsCore().isCcpaEnabled, false);
     });
 
-    it('opts out on a stored string, keeping its notice and LSPA', ( ) => {
+    it('opts out on a stored string, keeping its notice and LSPA', async ( ) => {
         const { w, out } = run(reject, TAG_V2, w_ => {
             w_.localStorage.setItem('uc_usprivacy', '1NNY');
         });
+        await settle(20);
         assert.deepEqual(ask(w), [ { version: 1, uspString: '1NYY' }, true ]);
         assert.equal(w.localStorage.getItem('uc_usprivacy'), '1NYY');
         const data = JSON.parse(w.localStorage.getItem('uc_ccpa'));
@@ -3028,8 +3120,9 @@ describe('usercentrics v2, what their own deny-all kept', ( ) => {
         { id: 'gone', status: false, history: [ entry('onDenyAllServices', true), entry('onUpdateServices', false) ] },
     ];
 
-    it('leaves on what their deny kept, and refuses the rest', ( ) => {
+    it('leaves on what their deny kept, and refuses the rest', async ( ) => {
         const w = runDom(reject, URL, page(TAG_V2), seed(RECORD)).window;
+        await settle(20);
         assert.deepEqual(statuses(w), { pay: true, yt: false, ga: false, bare: false, cdnx: true, gone: false });
         const info = Object.fromEntries(w.UC_UI.getServicesBaseInfo()
             .map(service => [ service.id, service.consent.status ]));

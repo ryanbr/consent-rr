@@ -1940,15 +1940,18 @@ neither is `UC_CMP_API_READY`, which their loader fires the moment it runs.
 Where a scriptlet run is followed by the redirect, only the redirect
 announces, so nothing is heard twice.
 
-`isInitialized()` waits with them. Their `UC_UI` does not exist until their
-CMP is up, and the `__ucCmp` their loader puts there first answers
-`isInitialized()` only then, just before `UC_UI_INITIALIZED`: a page that sees
-it initialized knows the event has gone. So `UC_UI.isInitialized()` is false,
-and `__ucCmp.isInitialized()` resolves, only as that event goes out. Answering
+`UC_UI` and `isInitialized()` wait with them. Their `UC_UI` does not exist
+until their CMP is up - v3's loader creates it just before `UC_UI_INITIALIZED`
+- and the `__ucCmp` their loader puts there first answers `isInitialized()`
+only then: a page that sees either knows the event has gone. So `UC_UI` goes
+up, and `__ucCmp.isInitialized()` resolves, only as that event goes out, and
+`UC_UI.isInitialized()` is true whenever there is a `UC_UI` to ask. Answering
 true from the start had a page that listens and also checks run its setup
-twice. `UC_UI` itself is still there from the start, so a page that listens and
-also checks only whether `UC_UI` exists runs its setup twice; theirs creates
-`UC_UI` at that moment, which here would change what every other caller finds.
+twice; until usercentrics 1.9.22 `UC_UI` was there from the start, so a page
+that listens and also checks only whether `UC_UI` exists still did. A page
+that reads `UC_UI` before the event finds nothing, as it would with theirs.
+Where their own CMP still runs - the scriptlet alone, on a page whose loader is
+not redirected - and its `UC_UI` is up first, theirs is left in place.
 
 **A page that drives consent mode itself is left to it, where this grants.**
 `window.ucSkipGtagUpdates = "true"` makes theirs skip the whole consent-mode
