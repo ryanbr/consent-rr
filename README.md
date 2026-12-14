@@ -3015,7 +3015,10 @@ What it frees, as Cookie Information's unblock resource does:
 - everything parked behind strict and functionality alone, by their own
   every-category rule, and the notices for those two hidden;
 - every parked iframe not filed under performance - an iframe a site files
-  under analytics is a measuring one far more often than content;
+  under analytics is a measuring one far more often than content. The name is
+  matched as a substring, the way their own filter reads the attribute, so
+  `"targeting,performance"` stays parked as `"targeting performance"` does
+  (since cookiescript 1.1.2);
 - YouTube, Vimeo and Google Maps in any category and any form - the iframe,
   the player or maps script, the `ytimg.com` thumbnail - matched by host.
 

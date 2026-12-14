@@ -1335,6 +1335,10 @@ describe('cookiescript-reject-unblock', ( ) => {
         ' data-src="https://www.example-video.test/embed/1"></iframe>' +
         '<iframe id="stats" data-cookiescript="accepted" data-cookiecategory="performance"' +
         ' data-src="https://s.test/frame"></iframe>' +
+        // Their own matching is by substring, so any separator.
+        '<iframe id="stats2" data-cookiescript="accepted"' +
+        ' data-cookiecategory="targeting,performance"' +
+        ' data-src="https://s.test/frame2"></iframe>' +
         '<iframe id="yt" data-cookiescript="accepted" data-cookiecategory="performance"' +
         ' data-src="https://www.youtube.com/embed/x"></iframe>' +
         '<div id="fn-notice" data-cookienotice="functionality">turn it on</div>' +
@@ -1353,7 +1357,7 @@ describe('cookiescript-reject-unblock', ( ) => {
         for ( const id of [ 'fn', 'maps', 'thumb', 'video', 'yt' ] ) {
             assert.equal(parked(w, id), false, id + ' freed');
         }
-        for ( const id of [ 'ads', 'other', 'pixel', 'stats' ] ) {
+        for ( const id of [ 'ads', 'other', 'pixel', 'stats', 'stats2' ] ) {
             assert.equal(parked(w, id), true, id + ' stays parked');
         }
         assert.equal(w.document.getElementById('yt').getAttribute('src'),

@@ -611,8 +611,10 @@ function consentRRCookieScript(mode, installTcf) {
             element.getAttribute('data-data') ||
             element.getAttribute('src');
         if ( isEmbed(url) ) { return true; }
+        // As a substring, the way theirs reads the attribute: their filter
+        // strips names out of the text whatever separates them.
         return element.tagName === 'IFRAME' &&
-            /(?:^|\s)performance(?:\s|$)/.test(categories || '') === false;
+            String(categories || '').indexOf('performance') === -1;
     };
 
     // Their Mt(), which runs on every load before they inject anything: the
