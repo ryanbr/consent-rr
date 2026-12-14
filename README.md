@@ -563,6 +563,24 @@ reproduced.
   read the moment it goes in, before it can run (since onetrust 1.6.11 and
   zdconsent 1.0.21); until then the scan's 100ms batch could come after it,
   and the cookie said what it said before.
+- **Served for their standalone `tcf.stub.js` or `gpp.stub.js`, it is a stub
+  until `otSDKStub.js` comes** (since onetrust 1.6.13 and zdconsent 1.0.23).
+  Sites put those two above `otSDKStub.js`, and the list redirects them now.
+  Installing from the earlier tag would make that install the one that counts:
+  a per-site override on `otSDKStub.js` - accept, reject-unblock - would find
+  the resource already there and stop, and the `data-dLayer-*` settings on
+  the `otSDKStub.js` tag would go unread. So it puts up a `__tcfapi` or
+  `__gpp` that holds calls, where the page has none yet, and leaves the
+  install to the `otSDKStub.js` tag, waiting for one still loading. The GPP
+  one carries a `__gppLocator` frame and relay, as theirs does. Where their
+  real stub runs there instead - another list's exception - nothing is
+  installed over it: it keeps the `__tcfapi` and `__gpp` it finds and parks
+  calls on them, where their own modules take them from, and it puts up no
+  GPP frame or relay beside a `__gpp` already there - nor does the IAB
+  library their GPP module is built on - so the stub's are the ones. Where
+  no `otSDKStub.js` tag comes at all - a tag manager uBO's lists stopped was
+  to add it - it installs itself once the page is parsed: a way in the
+  redirect on `otSDKStub.js` never had there.
 - **Google Consent Mode is updated where the page uses it** (since onetrust
   1.6.12 and zdconsent 1.0.22). Where a tenant has it on, their banner SDK
   sends `gtag('consent', 'update', ...)` on every load with a stored decision,

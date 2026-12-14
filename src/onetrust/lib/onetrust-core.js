@@ -30,9 +30,215 @@
 // is taken once per resource, so it comes in here for all of them.
 // @include ../../shared/lib/relay.js
 
-function consentRROneTrust(mode, installTcf, installGpp, named) {
+// Served in place of their standalone tcf.stub.js or gpp.stub.js, which a
+// site puts above otSDKStub.js, the resource stands in for that stub alone
+// and leaves the install to the otSDKStub.js tag: that one's rule may be a
+// site's override - accept, reject-unblock - and its tag carries the
+// data-dLayer settings. Installing from the earlier tag would take both
+// away, as the install there is the one that counts. So, as their stubs
+// do: a __tcfapi or __gpp that holds the calls made before the real one is
+// in place, where there is none yet. Then, once the page is parsed, the
+// install - unless the otSDKStub.js tag made it already, or their real stub
+// ran there instead: that keeps the __tcfapi and __gpp it finds, parks on
+// them, and their modules take the calls over from them. Where there is no
+// otSDKStub.js tag at all - a tag manager uBO's lists stopped was to add it
+// - the install is this one's. Returns whether the tag was such a stub's.
+function consentRROneTrustStubTag(w, install) {
+    const doc = w.document;
+    let src = '';
+    try {
+        src = String(doc.currentScript.getAttribute('src') || '');
+    } catch(ex) {
+    }
+    const which = /\/(tcf|gpp)\.stub\.js(?:[?#]|$)/.exec(src);
+    if ( which === null ) { return false; }
+    const installed = ( ) => {
+        try {
+            return w.OneTrust.consentRR !== undefined;
+        } catch(ex) {
+        }
+        return false;
+    };
+    // Their otSDKStub.js leaves otStubData behind, the gtmUpdated key always
+    // in it; an element with that id has no such key.
+    const theirsRan = ( ) => {
+        try {
+            return Object.prototype.hasOwnProperty.call(w.otStubData, 'gtmUpdated');
+        } catch(ex) {
+        }
+        return false;
+    };
+    if ( installed() ) { return true; }
+    let tcfStub = null;
+    let gppStub = null;
+    if ( which[1] === 'tcf' && typeof w.__tcfapi !== 'function' ) {
+        // Parked on .a as OneTrust's own stub parks them, which is where the
+        // TCF layer and their otTCF.js both look.
+        tcfStub = function(command, version, callback) {
+            if ( arguments.length === 0 ) { return tcfStub.a; }
+            if ( typeof callback !== 'function' ) { return; }
+            if ( command === 'ping' ) {
+                callback({
+                    gdprApplies: undefined,
+                    cmpLoaded: false,
+                    cmpStatus: 'stub',
+                    apiVersion: '2.0',
+                }, true);
+                return;
+            }
+            tcfStub.a.push(Array.prototype.slice.call(arguments, 0, 4));
+        };
+        tcfStub.a = [];
+        w.__tcfapi = tcfStub;
+    }
+    if ( which[1] === 'gpp' && typeof w.__gpp !== 'function' ) {
+        // queue and events, as the GPP stubs keep them.
+        let lastId = 0;
+        const ping = ( ) => ({
+            gppVersion: '1.1',
+            cmpStatus: 'stub',
+            cmpDisplayStatus: 'hidden',
+            signalStatus: 'not ready',
+            supportedAPIs: [],
+            cmpId: 28,
+            sectionList: [],
+            applicableSections: [ -1 ],
+            gppString: '',
+            parsedSections: {},
+        });
+        gppStub = function(command, callback, parameter) {
+            if ( command === undefined || command === 'queue' ) {
+                return gppStub.queue;
+            }
+            if ( command === 'events' ) { return gppStub.events; }
+            if ( command === 'ping' ) {
+                const data = ping();
+                if ( typeof callback === 'function' ) { callback(data, true); }
+                return data;
+            }
+            if ( command === 'addEventListener' ) {
+                lastId += 1;
+                gppStub.events.push({ id: lastId, callback, parameter });
+                return {
+                    eventName: 'listenerRegistered',
+                    listenerId: lastId,
+                    data: true,
+                    pingData: ping(),
+                };
+            }
+            if ( command === 'removeEventListener' ) {
+                const before = gppStub.events.length;
+                gppStub.events = gppStub.events.filter(entry =>
+                    String(entry.id) !== String(parameter));
+                return {
+                    eventName: 'listenerRemoved',
+                    listenerId: parameter,
+                    data: gppStub.events.length !== before,
+                    pingData: ping(),
+                };
+            }
+            gppStub.queue.push([ command, callback, parameter ]);
+        };
+        gppStub.queue = [];
+        gppStub.events = [];
+        w.__gpp = gppStub;
+        // Their locator frame and relay with it, as gpp.stub.js has them:
+        // their otSDKStub.js puts up neither where a __gpp is there already,
+        // and the IAB library their GPP module is built on has no relay of
+        // its own, so a framed vendor would find nothing. The relay hands
+        // each call to whatever __gpp is by then, as theirs does; once the
+        // install is in, its own relay knows this one answered.
+        const addFrame = ( ) => {
+            try {
+                if ( doc.querySelector('iframe[name="__gppLocator"]') !== null ) {
+                    return;
+                }
+                const parent = doc.body || doc.documentElement;
+                if ( parent === null ) {
+                    w.setTimeout(addFrame, 5);
+                    return;
+                }
+                const frame = doc.createElement('iframe');
+                frame.name = '__gppLocator';
+                frame.style.display = 'none';
+                frame.setAttribute('aria-hidden', 'true');
+                parent.appendChild(frame);
+            } catch(ex) {
+            }
+        };
+        addFrame();
+        w.addEventListener('message', ev => {
+            let payload = ev.data;
+            const wasString = typeof payload === 'string';
+            if ( wasString ) {
+                try {
+                    payload = JSON.parse(payload);
+                } catch(ex) {
+                    return;
+                }
+            }
+            if ( typeof payload !== 'object' || payload === null ) { return; }
+            const call = payload.__gppCall;
+            if ( typeof call !== 'object' || call === null ) { return; }
+            if ( ev.source === null || ev.source === undefined ) { return; }
+            try {
+                w.__gpp(call.command, (returnValue, success) => {
+                    let response = {
+                        __gppReturn: { returnValue, success, callId: call.callId },
+                    };
+                    if ( wasString ) { response = JSON.stringify(response); }
+                    try {
+                        ev.source.postMessage(
+                            response,
+                            ev.origin === 'null' ? '*' : ev.origin
+                        );
+                    } catch(ex) {
+                    }
+                }, call.parameter);
+            } catch(ex) {
+            }
+        });
+    }
+    let done = false;
+    const finish = ( ) => {
+        if ( done ) { return; }
+        done = true;
+        if ( theirsRan() ) { return; }
+        install();
+    };
+    // An otSDKStub.js tag still to load - async, or added late - is waited
+    // for: its own load or error, or the page's, which a script still
+    // loading holds back. Once the page has loaded, nothing is left to come.
+    const settle = ( ) => {
+        let tag = null;
+        try {
+            tag = doc.querySelector('script[src*="otSDKStub"]');
+        } catch(ex) {
+        }
+        if ( tag === null || installed() || doc.readyState === 'complete' ) {
+            finish();
+            return;
+        }
+        tag.addEventListener('load', finish, { once: true });
+        tag.addEventListener('error', finish, { once: true });
+        w.addEventListener('load', finish, { once: true });
+    };
+    if ( doc.readyState === 'loading' ) {
+        doc.addEventListener('DOMContentLoaded', settle, { once: true });
+    } else {
+        settle();
+    }
+    return true;
+}
+
+function consentRROneTrust(mode, installTcf, installGpp, named, deferred) {
     const w = window;
     const doc = w.document;
+    if ( deferred !== true && consentRROneTrustStubTag(w, ( ) => {
+        consentRROneTrust(mode, installTcf, installGpp, named, true);
+    }) ) {
+        return;
+    }
     // What the page is told, and whether parked tags are let go, are two
     // separate things. reject-unblock refuses exactly as reject does, and still
     // un-parks everything: un-parking a tag is mechanical, it claims no consent,

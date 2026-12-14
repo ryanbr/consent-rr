@@ -197,6 +197,36 @@
       "url": "https://cdn.cookielaw.org/scripttemplates/otSDKStub.js"
     },
     {
+      "family": "onetrust",
+      "rule": "||cookielaw.org^*/tcf.stub.js$script,redirect=onetrust-reject.js",
+      "url": "https://cdn.cookielaw.org/consent/tcf.stub.js"
+    },
+    {
+      "family": "onetrust",
+      "rule": "||cookielaw.org^*/gpp.stub.js$script,redirect=onetrust-reject.js",
+      "url": "https://cdn.cookielaw.org/scripttemplates/gpp.stub.js"
+    },
+    {
+      "family": "onetrust",
+      "rule": "||cookiepro.com^*/tcf.stub.js$script,redirect=onetrust-reject.js",
+      "url": "https://cookie-cdn.cookiepro.com/consent/tcf.stub.js"
+    },
+    {
+      "family": "onetrust",
+      "rule": "||cookiepro.com^*/gpp.stub.js$script,redirect=onetrust-reject.js",
+      "url": "https://cookie-cdn.cookiepro.com/scripttemplates/gpp.stub.js"
+    },
+    {
+      "family": "onetrust",
+      "rule": "||onetrust.com^*/tcf.stub.js$script,redirect=onetrust-reject.js",
+      "url": "https://cdn-ukwest.onetrust.com/consent/tcf.stub.js"
+    },
+    {
+      "family": "onetrust",
+      "rule": "||onetrust.com^*/gpp.stub.js$script,redirect=onetrust-reject.js",
+      "url": "https://cdn-ukwest.onetrust.com/scripttemplates/gpp.stub.js"
+    },
+    {
       "family": "osano",
       "rule": "||cmp.osano.com/*/osano.js$script,redirect=osano-reject.js",
       "url": "https://cmp.osano.com/2sUBzx7wRdAfu6J2kkS/8e547744-886f-4a9b-a90f-7e96a47aa604/osano.js"

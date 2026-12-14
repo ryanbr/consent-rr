@@ -11,7 +11,7 @@ import { TCString } from '@iabtcf/core';
 import { GppModel } from '@iabgpp/cmpapi';
 import { before, describe, it } from 'node:test';
 import { readFile } from 'node:fs/promises';
-import { JSDOM, VirtualConsole } from 'jsdom';
+import { JSDOM, VirtualConsole, requestInterceptor } from 'jsdom';
 import {
     consentParams, cookies, cookiesInJar, filtersText, fixture, loadResources,
     run, runDom, settle, versions, withVendorListVersion,
@@ -2371,5 +2371,258 @@ describe('onetrust, Google Consent Mode', ( ) => {
         const named = await page(reject, { tag: ' data-dLayer-name="otLayer"' });
         assert.ok(named.otLayer, 'their events went to the named layer');
         assert.equal(named.__calls.filter(c => c[1] === 'update').length, 0);
+    });
+});
+
+/******************************************************************************/
+
+// Served in place of their standalone tcf.stub.js or gpp.stub.js, which sit
+// above otSDKStub.js, the resource is a stub and leaves the install to the
+// otSDKStub.js tag - whose rule may be a site's override, and whose tag
+// carries the data-dLayer settings. Each tag here is the resource inline in
+// <head>, as at document_start, its src put on as it starts: a redirected
+// tag keeps the src it was asked for.
+describe('onetrust, served for their tcf.stub.js or gpp.stub.js', ( ) => {
+    const TCF_STUB = 'https://cdn.cookielaw.org/consent/tcf.stub.js';
+    const GPP_STUB = 'https://cdn.cookielaw.org/scripttemplates/gpp.stub.js';
+    const SDK_STUB = 'https://cdn.cookielaw.org/scripttemplates/otSDKStub.js';
+    const served = (src, code, attrs = '') => '<script' + attrs + '>' +
+        'document.currentScript.setAttribute("src", ' + JSON.stringify(src) + ');' +
+        code + '</script>';
+    const page = (head, body = '') => {
+        const said = [];
+        const virtualConsole = new VirtualConsole();
+        virtualConsole.on('info', m => { if ( /consent-rr/.test(m) ) { said.push(m); } });
+        const dom = new JSDOM('<!doctype html><html><head>' + head +
+            '</head><body>' + body + '</body></html>', {
+            runScripts: 'dangerously', url: 'https://www.example.com/',
+            virtualConsole,
+        });
+        return { w: dom.window, said };
+    };
+    const later = ms => new Promise(r => setTimeout(r, ms));
+    // A call made between the two tags, parked on whatever __tcfapi or __gpp
+    // is there by then.
+    const between = '<script>window.__got = {};' +
+        '__tcfapi("getTCData", 2, function(d){ __got.tcf = d.cmpStatus; });' +
+        '__gpp("getField", function(v){ __got.gpp = v; }, "usnat.SaleOptOut");' +
+        '__got.early = typeof window.OneTrust;</script>';
+
+    it('leaves the install, and a site\'s override, to the otSDKStub.js tag', async ( ) => {
+        const { w, said } = await (async ( ) => {
+            const p = page(served(TCF_STUB, reject) + served(GPP_STUB, reject) +
+                between + served(SDK_STUB, unblock));
+            await later(50);
+            return p;
+        })();
+        assert.equal(said.length, 1, said.join(' | '));
+        assert.match(said[0], /onetrust-reject-unblock /);
+        assert.equal(w.OneTrust.consentRR.mode, 'reject-unblock');
+        assert.match(w.OnetrustActiveGroups, /C0004/);
+        // Held until then, and answered by the layers that went in.
+        assert.equal(w.__got.early, 'undefined');
+        assert.equal(w.__got.tcf, 'loaded');
+        assert.equal(w.__got.gpp, 1);
+    });
+
+    it('reads the data-dLayer settings off the otSDKStub.js tag', async ( ) => {
+        const { w } = page(served(TCF_STUB, reject) +
+            served(SDK_STUB, reject, ' data-dLayer-name="otLayer"'));
+        await later(50);
+        assert.ok(Array.isArray(w.otLayer));
+        assert.ok(w.otLayer.some(e => e.event === 'OneTrustLoaded'));
+        assert.equal(w.dataLayer, undefined);
+    });
+
+    it('installs itself where no otSDKStub.js tag comes', async ( ) => {
+        const { w, said } = page(served(TCF_STUB, reject) + served(GPP_STUB, reject) +
+            between, '<p>x</p>');
+        await later(50);
+        assert.equal(w.__got.early, 'undefined');
+        assert.equal(said.length, 1, said.join(' | '));
+        assert.match(said[0], /onetrust-reject /);
+        assert.equal(w.OneTrust.consentRR.mode, 'reject');
+        assert.equal(w.__got.tcf, 'loaded');
+        assert.equal(w.__got.gpp, 1);
+        assert.match(cookies(w).get('OptanonConsent') || '', /C0004%3A0/);
+    });
+
+    // Their otSDKStub.js, reduced to what it does with the two APIs: it
+    // keeps a __tcfapi already there, parks what it is asked on that one's
+    // .a, and adds its TCF frame and relay; where a __gpp is there already
+    // it puts up nothing for GPP at all.
+    const THEIRS = 'window.otStubData = { gtmUpdated: false };' +
+        'if ( window.__tcfapi === undefined ) { window.__tcfapi = function(){}; }' +
+        'window.__tcfapi("getVendorList", 2, function(){});' +
+        'if ( typeof window.__gpp !== "function" ) { window.__gpp = function(){}; }';
+
+    // Their otSDKStub.js ran - an exception for the site in another list.
+    // Nothing is installed over their OneTrust: what was asked stays parked
+    // where their modules take it from, and GPP's frame is there for them.
+    it('leaves their real stub to it, where that ran instead', async ( ) => {
+        const { w, said } = page(served(TCF_STUB, reject) + served(GPP_STUB, reject) +
+            '<script>__tcfapi("getTCData", 2, function(){});</script>' +
+            '<script type="text/plain" src="' + SDK_STUB + '"></script>' +
+            '<script>' + THEIRS + '</script>');
+        await later(50);
+        assert.equal(said.length, 0);
+        assert.equal(w.OneTrust, undefined);
+        // Where their otTCF.js takes it from: __tcfapi() hands the queue back.
+        assert.deepEqual(Array.from(w.__tcfapi()).map(c => c[0]),
+            [ 'getTCData', 'getVendorList' ]);
+        assert.equal(w.document.querySelectorAll('iframe[name="__gppLocator"]').length, 1);
+    });
+
+    // An async otSDKStub.js tag, still loading when the page is parsed, is
+    // waited for: its rule is the one that counts. Served for real, late,
+    // with a slower script holding the page's load back, as a browser's
+    // load waits on every one: what the tag's own load or error settles is
+    // settled before that.
+    const SLOW = 'https://www.example.com/slow.js';
+    const asyncPage = code => {
+        const said = [];
+        const virtualConsole = new VirtualConsole();
+        virtualConsole.on('info', m => { if ( /consent-rr/.test(m) ) { said.push(m); } });
+        // Nothing reaches the network: both scripts are answered here, late.
+        const late = requestInterceptor(request => new Promise(resolve => {
+            const slow = request.url === SLOW;
+            setTimeout(( ) => {
+                resolve(slow || code !== null && request.url === SDK_STUB
+                    ? new Response(slow ? '' : code, {
+                        headers: { 'Content-Type': 'application/javascript' },
+                    })
+                    : new Response('', { status: 404 }));
+            }, slow ? 500 : 120);
+        }));
+        const dom = new JSDOM('<!doctype html><html><head>' +
+            served(TCF_STUB, reject) +
+            '<script async src="' + SDK_STUB + '"></script>' +
+            '<script async src="' + SLOW + '"></script>' +
+            '</head><body><p>x</p></body></html>', {
+            runScripts: 'dangerously', url: 'https://www.example.com/',
+            resources: { interceptors: [ late ] }, virtualConsole,
+        });
+        return { w: dom.window, said };
+    };
+
+    it('waits for an otSDKStub.js tag still loading', async ( ) => {
+        const { w, said } = asyncPage(accept);
+        await later(60);
+        assert.equal(w.document.readyState === 'loading', false, 'parsed');
+        assert.equal(said.length, 0);
+        assert.equal(w.OneTrust, undefined);
+        await later(200);
+        assert.equal(said.length, 1, said.join(' | '));
+        assert.equal(w.OneTrust.consentRR.mode, 'accept');
+        await later(450);
+        assert.equal(w.document.readyState, 'complete');
+        assert.equal(said.length, 1);
+    });
+
+    it('installs once the otSDKStub.js tag fails to load, not at the page\'s load', async ( ) => {
+        const { w, said } = asyncPage(null);
+        await later(60);
+        assert.equal(said.length, 0);
+        await later(200);
+        assert.notEqual(w.document.readyState, 'complete');
+        assert.equal(said.length, 1, said.join(' | '));
+        assert.equal(w.OneTrust.consentRR.mode, 'reject');
+    });
+
+    // Another list's noopjs, say: it loads, and has put nothing in place.
+    it('installs as an otSDKStub.js tag that ran empty loads, not at the page\'s load', async ( ) => {
+        const { w, said } = asyncPage('');
+        await later(60);
+        assert.equal(said.length, 0);
+        await later(200);
+        assert.notEqual(w.document.readyState, 'complete');
+        assert.equal(said.length, 1, said.join(' | '));
+        assert.equal(w.OneTrust.consentRR.mode, 'reject');
+    });
+
+    it('leaves their real stub to it, where that loads late', async ( ) => {
+        const { w, said } = asyncPage(THEIRS);
+        await later(260);
+        assert.notEqual(w.document.readyState, 'complete');
+        await later(450);
+        assert.equal(w.document.readyState, 'complete');
+        assert.equal(said.length, 0);
+        assert.equal(w.OneTrust, undefined);
+        assert.deepEqual(Array.from(w.__tcfapi()).map(c => c[0]), [ 'getVendorList' ]);
+    });
+
+    // A vendor framed before the install finds the frame, and the relay
+    // answers: a ping at once, as a stub, the rest once the install is in.
+    // After that, one reply per call.
+    it('answers framed GPP calls from the stub, then once from the install', async ( ) => {
+        const post = '<script>window.__replies = [];' +
+            'window.__post = function(call){' +
+            '  var e = new MessageEvent("message", { data: { __gppCall: call }, origin: "https://vendor.example" });' +
+            '  Object.defineProperty(e, "source", { value: { postMessage: function(r){ __replies.push(r.__gppReturn); } } });' +
+            '  window.dispatchEvent(e); };' +
+            '__post({ command: "ping", callId: "p1" });' +
+            '__post({ command: "getField", callId: "p2", parameter: "usnat.SaleOptOut" });' +
+            '__frames = document.querySelectorAll("iframe[name=__gppLocator]").length;' +
+            '</script>';
+        const { w } = page(served(GPP_STUB, reject) + post, '<p>x</p>');
+        assert.equal(w.__frames, 1);
+        assert.equal(w.__replies.length, 1);
+        assert.equal(w.__replies[0].returnValue.cmpStatus, 'stub');
+        await later(50);
+        assert.deepEqual(Array.from(w.__replies, r => r.callId), [ 'p1', 'p2' ]);
+        assert.equal(w.__replies[1].returnValue, 1);
+        w.__post({ command: 'ping', callId: 'p3' });
+        assert.deepEqual(Array.from(w.__replies, r => r.callId), [ 'p1', 'p2', 'p3' ]);
+        assert.equal(w.__replies[2].returnValue.cmpStatus, 'loaded');
+        assert.equal(w.document.querySelectorAll('iframe[name="__gppLocator"]').length, 1);
+    });
+
+    // An otSDKStub.js tag already done before the page was parsed, having
+    // installed nothing - another list sent it to noopjs - leaves only the
+    // page's load to wait for.
+    it('installs at the page\'s load where the otSDKStub.js tag ran empty', async ( ) => {
+        const said = [];
+        const virtualConsole = new VirtualConsole();
+        virtualConsole.on('info', m => { if ( /consent-rr/.test(m) ) { said.push(m); } });
+        const empty = requestInterceptor(( ) => new Response('', {
+            headers: { 'Content-Type': 'application/javascript' },
+        }));
+        const dom = new JSDOM('<!doctype html><html><head>' +
+            served(TCF_STUB, reject) + '<script src="' + SDK_STUB + '"></script>' +
+            '</head><body><p>x</p></body></html>', {
+            runScripts: 'dangerously', url: 'https://www.example.com/',
+            resources: { interceptors: [ empty ] }, virtualConsole,
+        });
+        await later(100);
+        assert.equal(dom.window.document.readyState, 'complete');
+        assert.equal(said.length, 1, said.join(' | '));
+        assert.equal(dom.window.OneTrust.consentRR.mode, 'reject');
+    });
+
+    // A stub tag a tag manager adds once the page has loaded, beside an
+    // otSDKStub.js tag that never ran: nothing is left to wait for.
+    it('installs at once where the page has already loaded', async ( ) => {
+        const { w, said } = page('', '<script type="text/plain" src="' + SDK_STUB + '"></script>');
+        await later(30);
+        assert.equal(w.document.readyState, 'complete');
+        const tag = w.document.createElement('script');
+        tag.textContent = 'document.currentScript.setAttribute("src", ' +
+            JSON.stringify(TCF_STUB) + ');' + reject;
+        w.document.head.appendChild(tag);
+        assert.equal(said.length, 1, said.join(' | '));
+        assert.equal(w.OneTrust.consentRR.mode, 'reject');
+    });
+
+    it('stands aside where the otSDKStub.js tag came first', async ( ) => {
+        const { w, said } = page(served(SDK_STUB, unblock) + served(TCF_STUB, reject));
+        await later(50);
+        assert.equal(said.length, 1);
+        assert.equal(w.OneTrust.consentRR.mode, 'reject-unblock');
+    });
+
+    it('installs at once where it is not a stub\'s - injected, or otSDKStub.js', async ( ) => {
+        const { w, said } = page('<script>' + reject + '</script>' + between);
+        assert.equal(w.__got.early, 'object');
+        assert.equal(said.length, 1);
     });
 });

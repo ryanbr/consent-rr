@@ -31,6 +31,23 @@
 ! -----------------------------------------------------------------------------
 /otSDKStub.js$script,redirect=onetrust-reject.js
 
+! Their standalone TCF and GPP stubs, which a site puts above otSDKStub.js.
+! Served for one of these, the resource is a stub and no more: it holds the
+! calls made before the real install, and leaves that install to the
+! otSDKStub.js tag below it - so a site's override on otSDKStub.js, further
+! down, is still the one that counts, and the data layer is still the one
+! that tag names. Where no otSDKStub.js tag comes at all - a tag manager
+! adds it, and uBO's lists stopped the tag manager - the resource installs
+! itself once the page is parsed, as reject unless a rule for these two
+! files says otherwise. Named by host: gpp.stub.js is not a name only
+! OneTrust uses.
+||cookielaw.org^*/tcf.stub.js$script,redirect=onetrust-reject.js
+||cookielaw.org^*/gpp.stub.js$script,redirect=onetrust-reject.js
+||cookiepro.com^*/tcf.stub.js$script,redirect=onetrust-reject.js
+||cookiepro.com^*/gpp.stub.js$script,redirect=onetrust-reject.js
+||onetrust.com^*/tcf.stub.js$script,redirect=onetrust-reject.js
+||onetrust.com^*/gpp.stub.js$script,redirect=onetrust-reject.js
+
 ! -----------------------------------------------------------------------------
 ! Accept all - for sites that hide content behind a category rather than behind
 ! the banner. The higher redirect priority beats the reject rule above, so add a
@@ -52,6 +69,12 @@
 ! placeholder already drawn is re-checked. No per-site spoofing needed.
 ! -----------------------------------------------------------------------------
 ! /otSDKStub.js$script,redirect=onetrust-reject-unblock.js:10,domain=example.com
+!
+! Either override on otSDKStub.js is enough where the site has that tag: the
+! tcf.stub.js and gpp.stub.js rules below leave the install to it. A site
+! with only the stubs - OneTrust added by a tag manager - takes the override
+! on those instead:
+!   ||cookielaw.org^*/tcf.stub.js$script,redirect=onetrust-reject-unblock.js:10,domain=example.com
 
 ! -----------------------------------------------------------------------------
 ! The stub above is what asks for these, so they are only reached when something
