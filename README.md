@@ -3026,6 +3026,11 @@ Scripts and images behind performance, targeting and unclassified stay
 parked, and so do their notices. Freeing a tag claims no consent, and uBlock
 Origin still blocks whatever it asks for.
 
+The console line keeps what is stored apart from what the page is told, as
+the other unblock resources do - since cookiescript 1.1.3 it says
+`action=reject categories=strict told=functionality,strict`, where it used to
+print the told categories beside the stored action.
+
 ### Deliberate gaps
 
 - **Nothing is reported to their collector.** Their bundle reads

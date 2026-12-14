@@ -1416,6 +1416,9 @@ describe('cookiescript-reject-unblock', ( ) => {
         assert.ok(w.dataLayer.some(entry =>
             entry.event === 'CookieScriptCategory-functionality'));
         assert.ok(/^\[consent-rr\] cookiescript-reject-unblock /.test(out[0]), out[0]);
+        // What is stored, and apart from it what the page is told.
+        assert.ok(out[0].includes(' action=reject categories=strict' +
+            ' told=functionality,strict cookie='), out[0]);
     });
 
     // The watch, on its own: injected into a document already loaded, so no

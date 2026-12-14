@@ -906,18 +906,9 @@ function consentRRCookieScript(mode, installTcf) {
 
     const noop = ( ) => undefined;
 
-    // Their own currentState, field for field: action off the record, key
-    // only where the record carries one, and categories from their U(), which
-    // parses the stored string and then adds strict - so their state after a
-    // refusal is ['strict'], not []. A page asking the instance what is
-    // allowed has to be told the same thing.
-    // The unblock resource answers as their own partial choice does -
-    // functionality ticked, the rest not - which their g0() records as
-    // action accept. The record itself stays a refusal.
-    const state = ( ) => {
-        const answer = { action: UNBLOCK ? 'accept' : 'reject' };
-        const key = stored.record.key;
-        if ( key ) { answer.key = key; }
+    // Their U(), over the record: the stored names, then the ones given -
+    // strict for what is stored, TOLD for what the page is told.
+    const categoriesWith = given => {
         const categories = [];
         // Their U() parses the stored value, which is what this writes an
         // array into - exactly as their own yt() does - so the parse throws
@@ -934,10 +925,25 @@ function consentRRCookieScript(mode, installTcf) {
             }
         } catch(ex) {
         }
-        for ( const name of TOLD ) {
+        for ( const name of given ) {
             if ( categories.indexOf(name) === -1 ) { categories.push(name); }
         }
-        answer.categories = categories;
+        return categories;
+    };
+
+    // Their own currentState, field for field: key only where the record
+    // carries one, and categories from their U(), which parses the stored
+    // string and then adds strict - so their state after a refusal is
+    // ['strict'], not []. A page asking the instance what is allowed has to
+    // be told the same thing. The action is the record's, reject - except
+    // that the unblock resource answers as their own partial choice does,
+    // functionality ticked and the rest not, which their g0() records as
+    // action accept. The record itself stays a refusal.
+    const state = ( ) => {
+        const answer = { action: UNBLOCK ? 'accept' : 'reject' };
+        const key = stored.record.key;
+        if ( key ) { answer.key = key; }
+        answer.categories = categoriesWith(TOLD);
         return answer;
     };
 
@@ -1302,7 +1308,10 @@ function consentRRCookieScript(mode, installTcf) {
     try {
         w.console.info(
             '[consent-rr] ' + NAME + ' ' + VERSION +
-            ' action=reject categories=' + state().categories.join(',') +
+            // What is stored, and - apart, as the other unblock resources
+            // keep it - what the page is told.
+            ' action=reject categories=' + categoriesWith([ STRICT ]).join(',') +
+            (UNBLOCK ? ' told=' + TOLD.join(',') : '') +
             ' cookie=' + stored.how +
             ' freed=' + freed +
             ' removed=' + removed +

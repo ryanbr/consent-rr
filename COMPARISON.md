@@ -160,7 +160,7 @@ the same fixture as its sibling.
 | `fundingchoices-reject` | 27.4 KB | `googlefc`, `__fcInternalApiManager`, `__fcInternalApiPostMessageReady`, `__tcfapi`, `__uspapi`, `__uspapiPostMessageReady` |
 | `didomi-reject` | 30.0 KB | `Didomi`, `didomiState`, `didomiEventListeners`, `didomiOnReady` |
 | `didomi-accept` | 30.0 KB | `Didomi`, `didomiState`, `didomiEventListeners`, `didomiOnReady` |
-| `cookiescript-reject` | 36.3 KB | `__tcfapi`, `CookieScriptData`, `CookieScript` |
+| `cookiescript-reject` | 36.5 KB | `__tcfapi`, `CookieScriptData`, `CookieScript` |
 | `appconsent-reject` | 18.2 KB | `__tcfapi`, `appconsent` |
 | `appconsent-accept` | 18.2 KB | `__tcfapi`, `appconsent` |
 | `ketch-reject` | 35.3 KB | - |
@@ -308,7 +308,7 @@ uBlock Origin does the blocking.
 [consent-rr] fundingchoices-reject 1.1.12 frames=2 answered=0 replied=0 cleared=0 tcf=refused usp=1--- queued=0
 [consent-rr] didomi-reject 1.0.6 purposes=none token=written ready=0 listeners=0 decision=new tcf=on
 [consent-rr] didomi-accept 1.0.6 purposes=all token=written ready=0 listeners=0 decision=new tcf=on
-[consent-rr] cookiescript-reject 1.1.2 action=reject categories=strict cookie=written freed=1 removed=0 gcm=denied/default tcf=refused api=ready watch=watching reload=reloading
+[consent-rr] cookiescript-reject 1.1.3 action=reject categories=strict cookie=written freed=1 removed=0 gcm=denied/default tcf=refused api=ready watch=watching reload=reloading
 [consent-rr] appconsent-reject 1.0.11 tcf=refused cmp=2/10/default cc=FR state=absent drained=0
 [consent-rr] appconsent-accept 1.0.11 tcf=granted cmp=2/10/default cc=FR state=absent drained=0
 [consent-rr] ketch-reject 1.4.4 purposes=2 denied record=revoked gcm=denied usprivacy=none tcf=waiting gpp=waiting queue=ready drained=0
