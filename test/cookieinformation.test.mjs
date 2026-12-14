@@ -30,6 +30,7 @@ const PAGE = '<html lang="da"><head>' +
     '<p id="content">x</p></body></html>';
 
 let reject;
+let unblock;
 // The last thing announced is Matomo's queue, so once it is there the round
 // is over: wait for that rather than for a guessed time.
 const announced = async (...doms) => {
@@ -43,7 +44,9 @@ const plainLayer = w => Array.from(w.dataLayer, entry =>
     JSON.parse(JSON.stringify(entry.length === undefined ? entry : Array.from(entry))));
 
 before(async ( ) => {
-    reject = (await loadResources()).get('cookieinformation-reject.js');
+    const resources = await loadResources();
+    reject = resources.get('cookieinformation-reject.js');
+    unblock = resources.get('cookieinformation-reject-unblock.js');
 });
 
 const open = (html = PAGE, before_ = undefined) => {
@@ -67,13 +70,16 @@ const record = dom => JSON.parse(
 /******************************************************************************/
 
 describe('cookieinformation-reject', ( ) => {
-    it('ships as one resource, in the format uBO parses', async ( ) => {
+    it('ships as two resources, in the format uBO parses', async ( ) => {
         const names = Array.from((await loadResources()).keys())
-            .filter(name => name.startsWith('cookieinformation-'));
-        // One resource for this consent manager: necessary only, no variants.
-        assert.deepEqual(names, [ 'cookieinformation-reject.js' ]);
-        assert.equal(/^[ \t]*$/m.test(reject), false);
-        assert.equal(/[^\x20-\x7e\t\n]/.test(reject), false);
+            .filter(name => name.startsWith('cookieinformation-')).sort();
+        assert.deepEqual(names, [
+            'cookieinformation-reject-unblock.js', 'cookieinformation-reject.js',
+        ]);
+        for ( const code of [ reject, unblock ] ) {
+            assert.equal(/^[ \t]*$/m.test(code), false);
+            assert.equal(/[^\x20-\x7e\t\n]/.test(code), false);
+        }
     });
 
     it('publishes the consent map the page reads', ( ) => {
@@ -483,5 +489,132 @@ describe('cookieinformation, the hosts their own config names', ( ) => {
         }
         assert.match(filtersText, /TWO HOSTS OF THEIRS ARE LEFT ALONE/);
         assert.match(filtersText, /WHAT THIS DOES NOT ANSWER: IAB TCF/);
+    });
+});
+
+describe('cookieinformation-reject-unblock', ( ) => {
+    const TAG = '<script id="CookieConsent" src="https://policy.app.cookieinformation.com/uc.js"' +
+        ' data-culture="DA"></scr' + 'ipt>';
+    // At document_start, as uBO runs it: the resource in the head, their tag
+    // and the parked ones still to come.
+    const early = (code, body) => {
+        const lines = [];
+        const heard = [];
+        const vc = new VirtualConsole();
+        vc.on('info', line => lines.push(String(line)));
+        const dom = new JSDOM('<!doctype html><html><head><script>' +
+            'window.heard = [];' +
+            ' [ "CookieInformationConsentGiven", "CookieInformationConsentForGCMTemplate" ]' +
+            '.forEach(function(name) { addEventListener(name, function(e) {' +
+            ' heard.push([ name, JSON.parse(JSON.stringify(e.detail)) ]); }); });' +
+            '</scr' + 'ipt><script>' +
+            code.replace(/<\/script/g, '<\\/script') + '</scr' + 'ipt>' + TAG +
+            '</head><body>' + body + '</body></html>', {
+            url: URL, runScripts: 'dangerously', virtualConsole: vc,
+        });
+        void heard;
+        return { dom, w: dom.window, lines };
+    };
+    const BODY =
+        '<iframe id="yt" data-category-consent="cookie_cat_marketing" style="display:none"' +
+        ' data-consent-src="https://www.youtube.com/embed/x"></iframe>' +
+        '<iframe id="map" src="about:blank" data-category-consent="cookie_cat_unclassified"' +
+        ' data-consent-src="https://maps.example/m"></iframe>' +
+        '<iframe id="stats" data-category-consent="cookie_cat_statistic"' +
+        ' data-consent-src="https://stats.example/f"></iframe>' +
+        '<script id="ads" data-category-consent="cookie_cat_marketing"' +
+        ' data-consent-src="https://ads.example/a.js"></scr' + 'ipt>' +
+        '<script id="ga" data-category-consent="cookie_cat_statistic"' +
+        ' data-consent-src="https://ga.example/ga.js"></scr' + 'ipt>' +
+        '<img id="px" data-category-consent="cookie_cat_marketing"' +
+        ' data-consent-src="https://px.example/p.gif">' +
+        '<script id="chat" data-category-consent="cookie_cat_functional"' +
+        ' data-consent-src="https://chat.example/c.js"></scr' + 'ipt>' +
+        '<img id="fimg" data-category-consent="cookie_cat_functional"' +
+        ' data-consent-src="https://cdn.example/f.png">';
+    const src = (w, id) => w.document.getElementById(id).getAttribute('src');
+    const hidden = (w, id) => w.document.getElementById(id).style.display === 'none';
+
+    it('lets every parked iframe go, and no tag behind a category it does not tell', async ( ) => {
+        const { w } = early(unblock, BODY);
+        await settle(300);
+        assert.equal(src(w, 'yt'), 'https://www.youtube.com/embed/x');
+        assert.equal(w.document.getElementById('yt').hasAttribute('style'), false);
+        assert.equal(src(w, 'map'), 'https://maps.example/m');
+        assert.equal(src(w, 'stats'), 'https://stats.example/f');
+        assert.equal(src(w, 'ads'), null);
+        assert.equal(hidden(w, 'ads'), true);
+        assert.equal(src(w, 'ga'), null);
+        assert.equal(src(w, 'px'), null);
+        assert.equal(hidden(w, 'px'), true);
+        assert.equal(src(w, 'chat'), 'https://chat.example/c.js');
+        assert.equal(src(w, 'fimg'), 'https://cdn.example/f.png');
+    });
+
+    it('leaves reject as it was: the same page, nothing but necessary', async ( ) => {
+        const { w } = early(reject, BODY);
+        await settle(300);
+        for ( const id of [ 'yt', 'map', 'stats', 'ads', 'px', 'chat', 'fimg' ] ) {
+            assert.equal(hidden(w, id), true, id);
+        }
+        assert.equal(src(w, 'map'), 'about:blank');
+    });
+
+    it('lets an iframe go that comes later', async ( ) => {
+        const { w } = early(unblock, '<p>x</p>');
+        await settle(100);
+        w.document.body.insertAdjacentHTML('beforeend',
+            '<iframe id="late" data-category-consent="cookie_cat_marketing"' +
+            ' data-consent-src="https://player.example/v"></iframe>');
+        await settle(250);
+        assert.equal(src(w, 'late'), 'https://player.example/v');
+    });
+
+    it('stores and sends the same refusal as reject', async ( ) => {
+        const { dom, w } = early(unblock, BODY);
+        await settle(300);
+        const consent = record(dom);
+        assert.deepEqual(consent.consents_approved, [ 'cookie_cat_necessary' ]);
+        assert.equal(consent.consents_denied.includes('cookie_cat_functional'), true);
+        const update = plainLayer(w).find(entry => entry[0] === 'consent');
+        assert.equal(update[2].functionality_storage, 'denied');
+        assert.equal(update[2].personalization_storage, 'denied');
+        assert.equal(update[2].ad_storage, 'denied');
+        assert.equal(update[2].analytics_storage, 'denied');
+        // Their GTM template sets consent mode from this one.
+        const template = w.heard.find(([ name ]) => name === 'CookieInformationConsentForGCMTemplate');
+        assert.equal(JSON.stringify(template[1]), '{"cookie_cat_necessary":true}');
+    });
+
+    it('tells the page the functional category is on, and no more', async ( ) => {
+        const { w } = early(unblock, BODY);
+        await settle(300);
+        assert.equal(w.cicc.cookie_cat_functional, true);
+        assert.equal(w.cicc.cookie_cat_marketing, false);
+        assert.equal(w.cicc.cookie_cat_statistic, false);
+        assert.equal(w.CookieInformation.getConsentGivenFor('cookie_cat_functional'), true);
+        assert.equal(w.CookieInformation.getStatusOfUsedConsentTypes().cookie_cat_functional, true);
+        const given = w.heard.find(([ name ]) => name === 'CookieInformationConsentGiven');
+        assert.equal(given[1].consents.cookie_cat_functional, true);
+        assert.equal(given[1].consents.cookie_cat_marketing, false);
+        const events = plainLayer(w).filter(entry => typeof entry.event === 'string')
+            .map(entry => entry.event);
+        assert.deepEqual(events, [ 'cookie_cat_necessary', 'cookie_cat_functional' ]);
+        assert.deepEqual(Array.from(w._mtm, entry => entry.event),
+            [ 'cookie_cat_necessary', 'cookie_cat_functional' ]);
+        assert.deepEqual(Array.from(w.utag_data.cookie_information_categories),
+            [ 'cookie_cat_necessary', 'cookie_cat_functional' ]);
+        assert.equal(w.CookieInformation.consentRR.mode, 'reject-unblock');
+    });
+
+    it('says what it told the page on the console', async ( ) => {
+        const { lines } = early(unblock, '<p>x</p>');
+        const line = lines.find(text => text.startsWith('[consent-rr] cookieinformation-reject-unblock '));
+        assert.ok(line, lines.join('|'));
+        assert.match(line, / approved=cookie_cat_necessary /);
+        assert.match(line, / told=cookie_cat_necessary,cookie_cat_functional /);
+        const plain = early(reject, '<p>x</p>').lines
+            .find(text => text.startsWith('[consent-rr] cookieinformation-reject '));
+        assert.equal(plain.includes('told='), false);
     });
 });

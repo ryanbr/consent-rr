@@ -21,7 +21,8 @@ Control**, **Cookiebot**, **Securiti**, **Transcend**, **Usercentrics**,
 | --- | --- |
 | `onetrust-reject.js` | A stored *reject all*: `C0001` on, everything else off. Tags parked behind a category stay parked. |
 | `onetrust-accept.js` | A stored *accept all*: every category on, and tags parked behind one are switched back on. |
-| `cookieinformation-reject.js` | Cookie Information: the necessary category approved, everything else denied. One resource - no accept or unblock variant. |
+| `cookieinformation-reject.js` | Cookie Information: the necessary category approved, everything else denied. |
+| `cookieinformation-reject-unblock.js` | Cookie Information, for a site that withholds a video, a map or another embed: the same stored and sent refusal, while the page is told the functional category is on and every iframe they parked is let go. Scripts and images behind marketing, statistic and unclassified stay parked. |
 | `inmobi-reject.js` | InMobi Choice: a stored refusal. Nothing consented to, a TC string that says so, and `__tcfapi`, `__gpp` and `__uspapi` all answering instead of stalling. |
 | `inmobi-accept.js` | InMobi Choice, granting - for a wall that keeps the page shut until the answer is yes. The purposes, special features and vendors the tenant's own configuration names, consented to. Global Privacy Control is not overruled by it: where the browser sends one, legitimate interest is still objected to and `__uspapi` still answers an opt-out. |
 | `civic-reject.js` | Civic Cookie Control: every optional category the site declares recorded as `revoked`, the necessary ones untouched, and `CookieControl` answering. |
@@ -117,6 +118,7 @@ files, not described.
    https://raw.githubusercontent.com/ryanbr/consent-rr/v1.67.33/dist/onetrust-accept.js
    https://raw.githubusercontent.com/ryanbr/consent-rr/v1.67.33/dist/onetrust-reject-unblock.js
    https://raw.githubusercontent.com/ryanbr/consent-rr/v1.67.33/dist/cookieinformation-reject.js
+   https://raw.githubusercontent.com/ryanbr/consent-rr/v1.67.33/dist/cookieinformation-reject-unblock.js
    https://raw.githubusercontent.com/ryanbr/consent-rr/v1.67.33/dist/cookielawinfo-reject.js
    https://raw.githubusercontent.com/ryanbr/consent-rr/v1.67.33/dist/webtoffee-reject.js
    https://raw.githubusercontent.com/ryanbr/consent-rr/v1.67.33/dist/webtoffee-reject-unblock.js
@@ -815,6 +817,49 @@ fresh choice and fires here on every load: pages wait on it, and to a page this
 is the load where the choice was made. The cookie is scoped to the broadest
 domain the browser accepts, so one refusal covers every subdomain; theirs
 (library 1.2.0) writes it host-only.
+
+### For a site that withholds an embed: cookieinformation-reject-unblock.js
+
+Their loader parks embeds the way it parks trackers - a YouTube or Maps
+`<iframe>` under `cookie_cat_marketing` with no `src` - so reject hides the
+video along with the pixel, and with their `CookieConsent.renew()` a no-op
+here there is no way back to it on the page. Since 1.1.0 the unblock resource,
+pointed at a site with `domain=`, keeps the refusal and lets the embeds go:
+
+```
+||policy.app.cookieinformation.com/uc.js$script,redirect=cookieinformation-reject-unblock.js:10,domain=example.dk
+```
+
+- **Stored and sent: the same refusal as reject.** Their cookie approves
+  `cookie_cat_necessary` alone, consent mode is the same denied update, and
+  `CookieInformationConsentForGCMTemplate` - their GTM template sets consent
+  mode from it - carries necessary alone.
+- **Told to the page: necessary and functional.** `cicc`,
+  `getConsentGivenFor`, `getStatusOfUsedConsentTypes`, their
+  `CookieInformationConsentGiven` and `...Submitted` details, the category
+  events on `dataLayer` and `_mtm`, and Tealium's categories. Functional is the
+  category that by their own definition tracks nothing - maps, players, chat -
+  and its parked tags are freed with it. Marketing, statistic and unclassified
+  stay off.
+- **Every parked iframe goes, whatever its category,** by their own loader's
+  rules: `src` from `data-consent-src`, a hiding `style` dropped. Whatever loads
+  in it is uBlock Origin's to block, as anything else is.
+- **Parked scripts and images behind marketing, statistic or unclassified stay
+  parked and hidden.** On these pages they are the trackers.
+
+Not done, on purpose: `youtube.com/embed` is not rewritten to
+`youtube-nocookie.com`, which a page whose CSP `frame-src` names only YouTube
+would refuse. A player a page builds itself, from a script parked under
+marketing and only once `getConsentGivenFor('cookie_cat_marketing')` is true,
+stays unbuilt, as would a placeholder a page shows beside a video until
+marketing is on. Built from their `uc.js` (library 1.2.0) rather than from a
+site; a site that needs more than this is the evidence for it.
+
+The console line adds what the page was told:
+
+```
+[consent-rr] cookieinformation-reject-unblock 1.1.0 approved=cookie_cat_necessary denied=... told=cookie_cat_necessary,cookie_cat_functional cookie=written
+```
 
 ## InMobi Choice
 

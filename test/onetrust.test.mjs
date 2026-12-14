@@ -54,6 +54,7 @@ describe('resources file', ( ) => {
                 'cookieconsent-accept.js',
                 'cookieconsent-reject-unblock.js',
                 'cookieconsent-reject.js',
+                'cookieinformation-reject-unblock.js',
                 'cookieinformation-reject.js',
                 'cookielawinfo-reject.js',
                 'cookiescript-reject.js',

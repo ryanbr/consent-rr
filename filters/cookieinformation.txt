@@ -14,10 +14,23 @@
 ! to match on its own.
 
 ! -----------------------------------------------------------------------------
-! The necessary category only, everything else denied. One resource: no
-! accept-all or unblock variant for this consent manager.
+! The necessary category only, everything else denied. No accept-all resource.
 ! -----------------------------------------------------------------------------
 ||policy.app.cookieinformation.com/uc.js$script,redirect=cookieinformation-reject.js
+
+! -----------------------------------------------------------------------------
+! THE UNBLOCK RESOURCE, for a site that withholds a video, a map or another
+! embed: the same stored and sent refusal, while the page is told the
+! functional category is on and every iframe they parked is let go. Scripts and
+! images behind marketing, statistic and unclassified stay parked. Only on the
+! sites listed here; the :10 puts it above the rule above, which matches the
+! same request. None listed yet - add one as:
+!
+!   ||policy.app.cookieinformation.com/uc.js$script,redirect=cookieinformation-reject-unblock.js:10,domain=example.dk
+!
+!   [consent-rr] cookieinformation-reject-unblock 1.1.0 approved=cookie_cat_necessary
+!                denied=... told=cookie_cat_necessary,cookie_cat_functional ...
+! -----------------------------------------------------------------------------
 
 ! -----------------------------------------------------------------------------
 ! Sites whose CSP omits data: for scripts.

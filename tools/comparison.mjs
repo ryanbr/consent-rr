@@ -218,6 +218,16 @@ const FIXTURES = [
             '</head><body><p>x</p></body></html>',
     },
     {
+        resource: 'cookieinformation-reject-unblock.js',
+        cmp: 'Cookie Information',
+        page: '<html lang="da"><head>' +
+            '<script id="nec" data-category-consent="cookie_cat_necessary" data-consent-src="https://n.example/n.js"></' + 'script>' +
+            '<script id="stat" data-category-consent="cookie_cat_statistic" data-consent-src="https://s.example/s.js"></' + 'script>' +
+            '</head><body>' +
+            '<iframe id="yt" data-category-consent="cookie_cat_marketing" data-consent-src="https://www.youtube.com/embed/x"></iframe>' +
+            '<p>x</p></body></html>',
+    },
+    {
         resource: 'inmobi-reject.js',
         cmp: 'InMobi Choice',
         page: '<html lang="it"><body><p>x</p></body></html>',

@@ -33,11 +33,12 @@
 
 */
 
-function consentRRCookieInformation() {
+function consentRRCookieInformation(mode = 'reject') {
     const w = window;
     const doc = w.document;
     const VERSION = '@@VERSION@@';
-    const NAME = 'cookieinformation-reject';
+    const NAME = 'cookieinformation-' + mode;
+    const UNBLOCK = mode === 'reject-unblock';
 
     const preset = typeof w.CookieInformation === 'object' && w.CookieInformation !== null
         ? w.CookieInformation
@@ -65,7 +66,17 @@ function consentRRCookieInformation() {
         }
     };
 
+    // What is stored and sent - the cookie, consent mode - under either
+    // resource.
     const approved = ( ) => [ NECESSARY ];
+
+    // What the page is told - cicc, their API, their events, the data layer's
+    // category events, Tealium and Matomo. The unblock resource adds the
+    // functional category: the one that by their own definition tracks
+    // nothing, where sites put maps, players and chat. Marketing, statistic
+    // and unclassified stay off, and so do the tags behind them.
+    const FUNCTIONAL = 'cookie_cat_functional';
+    const toldPage = ( ) => UNBLOCK ? [ NECESSARY, FUNCTIONAL ] : approved();
 
     const denied = ( ) => {
         const yes = new Set(approved());
@@ -190,7 +201,7 @@ function consentRRCookieInformation() {
     /**************************************************************************/
 
     const setGlobals = ( ) => {
-        const told = new Set(approved());
+        const told = new Set(toldPage());
         const map = {};
         for ( const id of categories ) { map[id] = told.has(id); }
         w.cicc = map;
@@ -260,7 +271,7 @@ function consentRRCookieInformation() {
     // _mtm. A data layer the page made something other than an array is left
     // alone, as theirs leaves it.
     const announceIntegrations = ( ) => {
-        const told = approved();
+        const told = toldPage();
         const tag = findTag();
         try {
             w.dataLayer = w.dataLayer || [];
@@ -272,8 +283,10 @@ function consentRRCookieInformation() {
                     updateConsentMode(tag);
                 } catch(ex) {
                 }
+                // Their GTM template sets consent mode from this one, so it
+                // carries what is sent, as consent mode itself does.
                 const granted = {};
-                for ( const id of told ) { granted[id] = true; }
+                for ( const id of approved() ) { granted[id] = true; }
                 dispatchOn('CookieInformationConsentForGCMTemplate', granted);
                 for ( const id of told ) { w.dataLayer.push({ event: id }); }
             }
@@ -315,9 +328,14 @@ function consentRRCookieInformation() {
         return out;
     };
 
+    // The unblock resource also lets every parked iframe go, whatever its
+    // category: that is the video, the map, the embed a site withholds. What
+    // loads in it is the network's to block, as anything else is. A parked
+    // script or image behind a category not told is a tag, and stays.
     const mayRevive = node => {
         const id = node.getAttribute('data-category-consent');
-        return approved().indexOf(id) !== -1;
+        if ( toldPage().indexOf(id) !== -1 ) { return true; }
+        return UNBLOCK && node.tagName === 'IFRAME';
     };
 
     // A style that hides it, which their image and iframe copies leave behind
@@ -404,14 +422,14 @@ function consentRRCookieInformation() {
     /**************************************************************************/
 
     const statusOfUsedConsentTypes = ( ) => {
-        const told = new Set(approved());
+        const told = new Set(toldPage());
         const out = {};
         for ( const id of categories ) { out[id] = told.has(id); }
         return out;
     };
 
     const api = {
-        consentRR: { mode: 'reject', version: VERSION },
+        consentRR: { mode, version: VERSION },
         getConsentGivenFor: id => w.cicc[id],
         getStatusOfUsedConsentTypes: statusOfUsedConsentTypes,
         // The decision is fixed by which resource was injected.
@@ -500,6 +518,7 @@ function consentRRCookieInformation() {
             '[consent-rr] ' + NAME + ' ' + VERSION +
             ' approved=' + approved().join(',') +
             ' denied=' + denied().join(',') +
+            (UNBLOCK ? ' told=' + toldPage().join(',') : '') +
             ' cookie=' + (stored ? 'written' : 'refused')
         );
     }

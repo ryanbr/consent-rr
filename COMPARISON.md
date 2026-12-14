@@ -109,7 +109,7 @@ Sizes: `reject` 48.8 KB, `reject-unblock` 48.8 KB, `accept` 48.8 KB.
 
 # Every resource, side by side
 
-30 consent managers, 51 resources. Each one was booted on a page its own
+30 consent managers, 52 resources. Each one was booted on a page its own
 consent manager would recognise, and the rows below are what it did there - the
 globals it defined, the cookies it wrote, the signals it sent. A resource that
 shares a page with another (the OneTrust three, the Civic two) was measured on
@@ -121,7 +121,8 @@ the same fixture as its sibling.
 | `onetrust-accept` | 48.8 KB | `Optanon`, `OneTrust`, `OnetrustActiveGroups`, `OptanonActiveGroups`, `__tcfapi`, `__gpp` |
 | `onetrust-reject-unblock` | 48.8 KB | `Optanon`, `OneTrust`, `OnetrustActiveGroups`, `OptanonActiveGroups`, `__tcfapi`, `__gpp` |
 | `chcookieconsent-reject` | 20.7 KB | `serializeForm` |
-| `cookieinformation-reject` | 14.1 KB | `CookieInformation`, `CookieConsent`, `CookieConsentDialog`, `cicc`, `cicl`, `isCookieInformationAPIReady` +1 more |
+| `cookieinformation-reject` | 14.4 KB | `CookieInformation`, `CookieConsent`, `CookieConsentDialog`, `cicc`, `cicl`, `isCookieInformationAPIReady` +1 more |
+| `cookieinformation-reject-unblock` | 14.4 KB | `CookieInformation`, `CookieConsent`, `CookieConsentDialog`, `cicc`, `cicl`, `isCookieInformationAPIReady` +1 more |
 | `inmobi-reject` | 29.0 KB | `__gpp`, `__uspapi`, `__tcfapiui` |
 | `osano-reject` | 36.3 KB | `Osano`, `uetq`, `__uspapi`, `__tcfapi`, `__gpp` |
 | `civic-reject` | 28.0 KB | `CookieControl` |
@@ -178,6 +179,7 @@ the same fixture as its sibling.
 | `onetrust-reject-unblock` | `OptanonConsent`, `OptanonAlertBoxClosed`, `OTAdditionalConsentString`, `eupubconsent-v2` | `cookieChoiceMade` | - | `__tcfapi`, `__gpp` | yes |
 | `chcookieconsent-reject` | `Cookie_Consent`, `Cookie_Consent_Key`, `Cookie_Category_analytics`, `Cookie_Category_tracking` | - | - | - | no |
 | `cookieinformation-reject` | `CookieInformationConsent` | - | update: granted security_storage | - | no |
+| `cookieinformation-reject-unblock` | `CookieInformationConsent` | - | update: granted security_storage | - | no |
 | `inmobi-reject` | `euconsent-v2`, `IABGPP_HDR_GppString` | - | - | `__tcfapi`, `__gpp`, `__uspapi` | yes |
 | `osano-reject` | `osano_consentmanager`, `osano_consentmanager_uuid` | `osano_consentmanager`, `osano_consentmanager_uuid` | default: granted security_storage, functionality_storage | `__tcfapi`, `__gpp`, `__uspapi` | yes |
 | `civic-reject` | `CookieControl` | - | - | - | no |
@@ -232,7 +234,7 @@ The last column is measured by booting each one twice, with the clock and the
 randomness pinned so the two runs differ in nothing but the signal, and then
 comparing what the visitor is left carrying. The 10 it changes carry a
 field for it to change - OneTrust's own `browserGpcFlag`, InMobi's
-legitimate interest, Osano's opt-out. The 41 it does not have nowhere to
+legitimate interest, Osano's opt-out. The 42 it does not have nowhere to
 put it: every category is refused with or without the signal either way.
 
 ## What each one does to a parked tag
@@ -246,6 +248,7 @@ its necessary category, on the fixtures that have them.
 | `onetrust-accept` | `nec: freed`, `ads: freed` |
 | `onetrust-reject-unblock` | `nec: freed`, `ads: freed` |
 | `cookieinformation-reject` | `nec: freed`, `stat: parked` |
+| `cookieinformation-reject-unblock` | `nec: freed`, `stat: parked` |
 | `civic-reject` | `stat: parked`, `content: parked` |
 | `civic-reject-unblock` | `stat: parked`, `content: freed` |
 | `cookiebot-reject` | `nec: freed`, `stat: parked` |
@@ -268,7 +271,8 @@ uBlock Origin does the blocking.
 [consent-rr] onetrust-accept 1.6.11 groups=,C0001,C0002,C0003,C0004,C0005,V2STACK42, tcf=granted gpp=granted
 [consent-rr] onetrust-reject-unblock 1.6.11 groups=,C0001,C0002,C0003,C0004,C0005,V2STACK42, stored=,C0001, tcf=refused gpp=refused
 [consent-rr] chcookieconsent-reject 1.2.2 cookie=Cookie_Consent written=4 blocked=0 refused=analytics,tracking allowed=none removed=1 told=1 banner=none parked=none posted=none logged=none
-[consent-rr] cookieinformation-reject 1.0.5 approved=cookie_cat_necessary denied=cookie_cat_functional,cookie_cat_statistic,cookie_cat_marketing,cookie_cat_unclassified cookie=written
+[consent-rr] cookieinformation-reject 1.1.0 approved=cookie_cat_necessary denied=cookie_cat_functional,cookie_cat_statistic,cookie_cat_marketing,cookie_cat_unclassified cookie=written
+[consent-rr] cookieinformation-reject-unblock 1.1.0 approved=cookie_cat_necessary denied=cookie_cat_functional,cookie_cat_statistic,cookie_cat_marketing,cookie_cat_unclassified told=cookie_cat_necessary,cookie_cat_functional cookie=written
 [consent-rr] inmobi-reject 1.2.6 config=read cc=IT lang=IT tcf=refused li=kept gpp=refused usp=1--- cookie=written gppcookie=written
 [consent-rr] osano-reject 1.2.4 consent=ESSENTIAL denied=STORAGE,MARKETING,PERSONALIZATION,ANALYTICS,OPT_OUT tcf=refused li=kept gpp=refused usp=1--- consentmode=gtag uet=told cookie=written
 [consent-rr] civic-reject 1.4.5 mode=gdpr revoked=analytics,embedded iab=off cookie=written

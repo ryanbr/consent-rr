@@ -20,7 +20,8 @@
 
     Stands in for Cookie Information's uc.js. The page sees a visitor who
     approved nothing but the necessary category: no banner, no re-prompt, and a
-    tag parked behind any other category stays parked and hidden.
+    tag parked behind any other category stays parked and hidden. For a site
+    that withholds a video or a map that way, cookieinformation-reject-unblock.js.
 
 */
 
