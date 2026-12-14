@@ -55,7 +55,7 @@
 
 */
 
-function consentRRIubendaTcf(grant, tenantVersion, tenantCmpId) {
+function consentRRIubendaTcf(grant, tenantVersion, tenantCmpId, tenantPublisher) {
     const w = window;
     const doc = w.document;
 
@@ -87,6 +87,16 @@ function consentRRIubendaTcf(grant, tenantVersion, tenantCmpId) {
     // Purposes that may be taken on legitimate interest rather than consent.
     const PURPOSES_LI = [ 2, 7, 8, 9, 10, 11 ];
     const SPECIAL_FEATURES = [ 1, 2 ];
+    // What the publisher segment grants: only what the tenant's tcfPublisher
+    // names - their module sets publisherConsents where it includes
+    // "consent" and publisherLegitimateInterests where it includes "li", an
+    // array only, [] by default. So their own acceptance grants the site's
+    // own purposes nothing unless the tenant asked for it.
+    const publisherNames = Array.isArray(tenantPublisher) ? tenantPublisher : [];
+    const PUBLISHER_CONSENTS = grant && publisherNames.indexOf('consent') !== -1
+        ? PURPOSES : [];
+    const PUBLISHER_LI = grant && publisherNames.indexOf('li') !== -1
+        ? PURPOSES_LI : [];
     // A refusal here refuses legitimate interest as well, which is not the
     // choice the OneTrust layer in this repo makes: there, a measured
     // reject-all left vendor legitimate interests standing. Nothing of
@@ -208,8 +218,8 @@ function consentRRIubendaTcf(grant, tenantVersion, tenantCmpId) {
     const encodePublisherSegment = ( ) => {
         const { push, pushFlags, toString } = bitWriter();
         push(3, 3);                             // segment type
-        pushFlags(grant ? PURPOSES : [], 24);   // publisher consents
-        pushFlags(grant ? PURPOSES_LI : [], 24); // publisher legitimate interests
+        pushFlags(PUBLISHER_CONSENTS, 24);      // publisher consents
+        pushFlags(PUBLISHER_LI, 24);            // publisher legitimate interests
         push(0, 6);                             // no custom purposes
         return toString();
     };
@@ -237,6 +247,8 @@ function consentRRIubendaTcf(grant, tenantVersion, tenantCmpId) {
     const purposeConsents = flags(grant ? PURPOSES : [], 11);
     const purposeLegitimateInterests = flags(grant ? PURPOSES_LI : [], 11);
     const specialFeatureOptins = flags(grant ? SPECIAL_FEATURES : [], 2);
+    const publisherConsents = flags(PUBLISHER_CONSENTS, 11);
+    const publisherLegitimateInterests = flags(PUBLISHER_LI, 11);
     const vendorConsents = grant ? range(VENDOR_MAX) : {};
     const vendorLegitimateInterests = keepLegitimateInterest
         ? range(VENDOR_MAX)
@@ -272,8 +284,8 @@ function consentRRIubendaTcf(grant, tenantVersion, tenantCmpId) {
             },
             specialFeatureOptins,
             publisher: {
-                consents: purposeConsents,
-                legitimateInterests: purposeLegitimateInterests,
+                consents: publisherConsents,
+                legitimateInterests: publisherLegitimateInterests,
                 customPurpose: {
                     consents: {},
                     legitimateInterests: {},

@@ -504,7 +504,8 @@ function consentRRIubendaInstall(mode, installTcf) {
             tcString = String(installTcf(
                 accept,
                 nested('cmpVersion', 'tcf', undefined),
-                nested('cmpId', 'tcf', undefined)
+                nested('cmpId', 'tcf', undefined),
+                option('tcfPublisher', undefined)
             ) || '');
         } catch ( ex ) {
         }

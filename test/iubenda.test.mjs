@@ -981,6 +981,50 @@ describe('iubenda-accept', ( ) => {
         assert.ok(assertDisclosure(data) >= 1679, 'every vendor granted is disclosed');
     });
 
+    // Their module fills the publisher segment only as far as the tenant's
+    // tcfPublisher says - "consent", "li", an array, [] by default - so
+    // their own acceptance grants the site's own purposes nothing unless
+    // asked to.
+    it('grants the publisher only what their tcfPublisher names', ( ) => {
+        const run = setting => {
+            const w = win(accept, {
+                config: setting === undefined ? CONFIG : CONFIG.replace(
+                    'enableTcf: true', 'enableTcf: true, tcfPublisher: ' + setting),
+            });
+            const tc = TCString.decode(cookies(w).get('euconsent-v2'));
+            let data;
+            w.__tcfapi('getTCData', 2, value => { data = value; });
+            const on = vector => Object.keys(vector).filter(k => vector[k] === true)
+                .map(Number);
+            const ids = vector => { const out = []; vector.forEach((v, id) => { if ( v ) { out.push(id); } }); return out; };
+            // The string and the api say the same.
+            assert.deepEqual(on(data.publisher.consents), ids(tc.publisherConsents), String(setting));
+            assert.deepEqual(on(data.publisher.legitimateInterests),
+                ids(tc.publisherLegitimateInterests), String(setting));
+            // The vendor side is untouched by it.
+            assert.equal(tc.purposeConsents.has(1), true);
+            return [ ids(tc.publisherConsents), ids(tc.publisherLegitimateInterests) ];
+        };
+        const all = [ 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11 ];
+        const li = [ 2, 7, 8, 9, 10, 11 ];
+        assert.deepEqual(run(undefined), [ [], [] ], 'their default, []');
+        assert.deepEqual(run('[]'), [ [], [] ]);
+        assert.deepEqual(run('["consent"]'), [ all, [] ]);
+        assert.deepEqual(run('["li"]'), [ [], li ]);
+        assert.deepEqual(run('["consent", "li"]'), [ all, li ]);
+        // Theirs takes an array only.
+        assert.deepEqual(run('"consent,li"'), [ [], [] ]);
+    });
+
+    it('grants the publisher nothing in a refusal, whatever it names', ( ) => {
+        const w = win(reject, {
+            config: CONFIG.replace('enableTcf: true', 'enableTcf: true, tcfPublisher: ["consent", "li"]'),
+        });
+        const tc = TCString.decode(cookies(w).get('euconsent-v2'));
+        assert.equal(tc.publisherConsents.size, 0);
+        assert.equal(tc.publisherLegitimateInterests.size, 0);
+    });
+
     it('frees what their blocker parked, as their accept does', async ( ) => {
         const w = win(accept);
         await settle(60);
@@ -1281,7 +1325,7 @@ describe('iubenda, the console line and the lists', ( ) => {
     });
 
     it('is pinned at the version the package names', ( ) => {
-        assert.equal(versions.iubenda, '1.0.13');
+        assert.equal(versions.iubenda, '1.0.14');
     });
 
     it('names their loader and both of their cores', ( ) => {

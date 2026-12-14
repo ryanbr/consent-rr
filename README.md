@@ -4307,7 +4307,10 @@ Theirs is often run as a wall, and a wall answers to the record rather than to
 the tags - freeing the parked scripts does not take it down. `iubenda-accept.js`
 is the one for that case: every purpose true in their record, consent mode told
 granted, and the IAB string consenting to every vendor id in the list their
-loader names (`_iub.GVL3`, 189): 1 to 1679, its highest. Their
+loader names (`_iub.GVL3`, 189): 1 to 1679, its highest. The publisher segment
+- the site's own purposes - grants only what the tenant's `tcfPublisher` names,
+`"consent"` and `"li"`, as their TCF module fills it: by default nothing, so
+since 1.0.14 an acceptance no longer grants the site more than theirs would. Their
 `_iub.vendorsCountGVL3`, 1247, counts the vendors rather than bounding their
 ids; until iubenda 1.0.8 it was taken for the ceiling, and list 179's 1223
 left every vendor from 1224 up without consent. It consents on your behalf;
