@@ -121,8 +121,12 @@ const frame = (testCase, respond) => new Promise(resolve => {
         const ready = t !== undefined && t.loaded !== null;
         if ( ready || Date.now() - started > 8000 ) {
             clearInterval(tick);
-            setTimeout(( ) => {
+            setTimeout(async ( ) => {
                 const result = harness.verdict(w);
+                // What the page does for a replaced row, before the frame goes.
+                if ( result.status === 'replaced' ) {
+                    result.stubs = await harness.stubs(w);
+                }
                 w.close();
                 resolve(result);
             }, ready ? 1300 : 0);
@@ -302,6 +306,123 @@ describe('testpage, what a row says', ( ) => {
             .filter(([ , r ]) => r.status !== 'replaced')
             .map(([ name, r ]) => name + ': ' + r.status + ' (' + r.detail + ')');
         assert.deepEqual(wrong, []);
+    });
+
+    // The Stubs column, for every resource: who answered, at the version this
+    // build is, what it installed, and every standard API among it answering
+    // as its spec says - which is what a page's ad stack asks.
+    it('shows every resource\'s stubs answering as their specs say', async ( ) => {
+        const manifest = JSON.parse(await fs.readFile(path.join(root, 'package.json'), 'utf8'));
+        // A resource's family is the src/ directory it is built from.
+        const familyOf = new Map();
+        for ( const dir of await fs.readdir(path.join(root, 'src')) ) {
+            if ( manifest.resourceVersions[dir] === undefined ) { continue; }
+            for ( const file of await fs.readdir(path.join(root, 'src', dir)) ) {
+                if ( file.endsWith('.js') ) { familyOf.set(file, dir); }
+            }
+        }
+        const results = await Promise.all([ ...byResource ].map(
+            async ([ name, c ]) => [ name, await frame(c, script(resources.get(name))) ]
+        ));
+        const wrong = [];
+        let asked = 0;
+        for ( const [ name, r ] of results ) {
+            const s = r.stubs;
+            if ( s === undefined ) { wrong.push(name + ': no stubs'); continue; }
+            const want = manifest.resourceVersions[familyOf.get(name)];
+            if ( s.version !== want ) { wrong.push(name + ': version ' + s.version + ', not ' + want); }
+            // transcend-reject stands in for their ui.js, and waits for the
+            // airgap object their other file makes - which a bare page has
+            // not got. It says its line, and installs nothing.
+            if ( s.globals.length === 0 && name !== 'transcend-reject.js' ) {
+                wrong.push(name + ': installed nothing');
+            }
+            for ( const check of s.checks ) {
+                asked += 1;
+                if ( check.ok !== true ) { wrong.push(name + ': ' + check.api + ' - ' + check.detail); }
+            }
+        }
+        assert.deepEqual(wrong, []);
+        // Not vacuous: the IAB families were asked.
+        assert.ok(asked >= 20, 'asked ' + asked);
+    });
+
+    it('names what a resource installed, and asks each API it has', async ( ) => {
+        const c = cases.find(c => c.family === 'onetrust');
+        const r = await frame(c, script(resources.get('onetrust-reject.js')));
+        assert.equal(r.stubs.mode, 'reject');
+        assert.ok(r.stubs.globals.includes('OneTrust'), r.stubs.globals.join(','));
+        assert.ok(r.stubs.globals.includes('__tcfapi'));
+        // Its locator frames are window[0] and on: indexes, not names it defined.
+        assert.equal(r.stubs.globals.some(name => /^\d+$/.test(name)), false);
+        const apis = r.stubs.checks.map(check => check.api);
+        assert.deepEqual(apis, [ 'TCF ping', 'TCF data', 'GPP ping', 'USP data' ]
+            .filter(api => r.stubs.globals.includes({
+                'TCF ping': '__tcfapi', 'TCF data': '__tcfapi', 'GPP ping': '__gpp', 'USP data': '__uspapi',
+            }[api])));
+        assert.ok(apis.includes('TCF ping'));
+    });
+
+    // A stub that answers wrong, or not at all, is shown failing - with why.
+    // Each condition on its own, so no check passes on another's account.
+    const checksOf = async body => {
+        const c = cases.find(c => c.family === 'cookiebot');
+        const r = await frame(c, script('window.Cookiebot = { consentRR: { version: "9.9.9" } };' + body));
+        assert.equal(r.status, 'replaced');
+        return Object.fromEntries(r.stubs.checks.map(check => [ check.api, check ]));
+    };
+
+    it('shows an API that answers wrong as failing, and says why', async ( ) => {
+        const by = await checksOf(
+            'window.__tcfapi = function(cmd, v, cb) {' +
+            ' if (cmd === "ping") { cb({ cmpLoaded: false, cmpStatus: "stub" }); }' +
+            ' if (cmd === "getTCData") { cb({ tcString: "CQ", eventStatus: "tcloaded" }, false); } };' +
+            'window.__gpp = function(cmd, cb) { cb({ cmpStatus: "loaded" }, true); };' +
+            'window.__uspapi = function(cmd, v, cb) { cb({ uspString: "banana" }, true); };');
+        assert.equal(by['TCF ping'].ok, false);
+        assert.match(by['TCF ping'].detail, /cmpLoaded false, cmpStatus stub/);
+        // A string, but not a success.
+        assert.equal(by['TCF data'].ok, false);
+        assert.match(by['TCF data'].detail, /^success false$/);
+        // Loaded, but no version.
+        assert.equal(by['GPP ping'].ok, false);
+        assert.equal(by['USP data'].ok, false);
+        assert.match(by['USP data'].detail, /uspString banana/);
+    });
+
+    it('shows an API that is silent, empty or throws as failing', async ( ) => {
+        const by = await checksOf(
+            'window.__tcfapi = function(cmd, v, cb) {' +
+            ' if (cmd === "ping") { cb({ cmpLoaded: true, cmpStatus: "loaded", cmpId: 7, tcfPolicyVersion: 5 }); }' +
+            ' if (cmd === "getTCData") { cb({ tcString: "" }, true); } };' +
+            'window.__gpp = function() {};' +
+            'window.__uspapi = function() { throw new Error("nope"); };');
+        assert.equal(by['TCF ping'].ok, true);
+        assert.equal(by['TCF ping'].detail, 'cmpId 7, policy 5');
+        // A success, but no string.
+        assert.equal(by['TCF data'].ok, false);
+        assert.match(by['TCF data'].detail, /success true, no tcString/);
+        assert.equal(by['GPP ping'].ok, false);
+        assert.match(by['GPP ping'].detail, /no answer in 1000ms/);
+        assert.equal(by['USP data'].ok, false);
+        assert.match(by['USP data'].detail, /threw: nope/);
+    });
+
+    // A marker with no version, on a global ahead of the real one, is passed over.
+    it('reads the version off the marker that has one', async ( ) => {
+        const c = cases.find(c => c.family === 'cookiebot');
+        const r = await frame(c, script('window.AAA = { consentRR: { mode: "x" } };' +
+            'window.Cookiebot = { consentRR: { version: "4.5.6", mode: "reject" } };'));
+        assert.equal(r.stubs.version, '4.5.6');
+        assert.equal(r.stubs.mode, 'reject');
+    });
+
+    it('reads a version off a family\'s own marker global, where it has no CMP global', async ( ) => {
+        const c = cases.find(c => c.family === 'cookiebot');
+        const r = await frame(c, script('window.someConsentRR = { version: "1.2.3", mode: "reject" };'));
+        assert.equal(r.stubs.version, '1.2.3');
+        assert.equal(r.stubs.mode, 'reject');
+        assert.deepEqual(r.stubs.checks, []);
     });
 
     it('says which resource answered, where it said a line', async ( ) => {

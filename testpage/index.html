@@ -54,6 +54,12 @@
   dl.legend dt span { display: inline-block; min-width: 92px; text-align: center; padding: 2px 8px;
     border-radius: 4px; font-weight: 700; font-size: 12px; text-transform: uppercase; }
   dl.legend dd { margin: 0; color: var(--muted); }
+  td.stubs { max-width: 30em; }
+  td.stubs .globals { display: block; margin: 2px 0 4px; color: var(--muted); }
+  .check { display: inline-block; margin: 0 4px 4px 0; padding: 1px 6px; border-radius: 4px;
+    font-size: 12px; white-space: nowrap; }
+  .check.ok { color: var(--replaced); background: var(--replaced-bg); }
+  .check.bad { color: var(--unblocked); background: var(--unblocked-bg); }
   #frames { position: absolute; left: -10000px; top: 0; width: 1px; height: 1px; overflow: hidden; }
 </style>
 </head>
@@ -74,6 +80,12 @@
   <dt><span class="s-blocked">Blocked</span></dt>
   <dd>The request was blocked by a network rule, or answered with an empty
   script (<code>noopjs</code>). Nothing ran: no banner, but no recorded refusal either.</dd>
+  <dt><span class="check ok">TCF ping</span></dt>
+  <dd>For a replaced row, the <b>Stubs</b> column lists what the resource put on the
+  page, and asks the standard APIs among it - IAB TCF (<code>__tcfapi</code>), GPP
+  (<code>__gpp</code>), US Privacy (<code>__uspapi</code>) - what they answer, the way a
+  page's ad stack would. Green answered as the spec says; red did not, or not within a
+  second.</dd>
   <dt><span class="s-inconclusive">Inconclusive</span></dt>
   <dd>It failed, but there is no live copy of that url to compare with, so a block and
   a 404 look the same; or no load event arrived in time.</dd>
@@ -89,7 +101,7 @@ resource - so a <code>redirect=</code> to a consent-rr resource fails there, and
 <div class="wrap">
   <table>
     <thead>
-      <tr><th>#</th><th>Family</th><th>Rule</th><th>Url tested</th><th>Status</th><th>Detail</th></tr>
+      <tr><th>#</th><th>Family</th><th>Rule</th><th>Url tested</th><th>Status</th><th>Detail</th><th>Stubs</th></tr>
     </thead>
     <tbody id="rows"></tbody>
   </table>
@@ -154,6 +166,26 @@ resource - so a <code>redirect=</code> to a consent-rr resource fails there, and
     return m ? m[1] + (m[2] ? ' ' + m[2] : '') : '';
   }
 
+  // What the resource installed, and what its standard APIs answered.
+  function stubCell(s) {
+    var td = document.createElement('td');
+    td.className = 'stubs';
+    if (!s) { return td; }
+    var who = s.version + (s.mode ? ' (' + s.mode + ')' : '');
+    if (who) { td.appendChild(text('b', who)); }
+    var g = s.globals.length
+      ? code(s.globals.join(', '))
+      : text('span', 'nothing installed on this page - it waits for something its real page has');
+    g.className = 'globals';
+    td.appendChild(g);
+    s.checks.forEach(function(c) {
+      var badge = text('span', c.api + (c.ok ? ' ok' : ' failed'), 'check ' + (c.ok ? 'ok' : 'bad'));
+      badge.title = c.detail;
+      td.appendChild(badge);
+    });
+    return td;
+  }
+
   function render() {
     rows.textContent = '';
     var last = '';
@@ -182,6 +214,7 @@ resource - so a <code>redirect=</code> to a consent-rr resource fails there, and
       if (name) { detail.appendChild(text('b', name)); detail.appendChild(document.createElement('br')); }
       detail.appendChild(document.createTextNode(r.detail || ''));
       tr.appendChild(detail);
+      tr.appendChild(stubCell(r.stubs));
       rows.appendChild(tr);
     });
     renderSummary();
@@ -203,6 +236,17 @@ resource - so a <code>redirect=</code> to a consent-rr resource fails there, and
       chip.appendChild(document.createTextNode(pair[1]));
       summary.appendChild(chip);
     });
+    var failed = 0;
+    results.forEach(function(r) {
+      if (r && r.stubs) { r.stubs.checks.forEach(function(c) { if (!c.ok) { failed += 1; } }); }
+    });
+    if (failed) {
+      var bad = document.createElement('span');
+      bad.className = 'chip s-unblocked';
+      bad.appendChild(text('b', String(failed)));
+      bad.appendChild(document.createTextNode('API check' + (failed === 1 ? '' : 's') + ' failed'));
+      summary.appendChild(bad);
+    }
     summary.appendChild(text('span', '', 'spacer'));
     var again = text('button', 'Run again');
     again.onclick = start;
@@ -255,11 +299,19 @@ resource - so a <code>redirect=</code> to a consent-rr resource fails there, and
         frame.remove();
         resolve();
       }
+      var judging = false;
       function judge() {
+        if (judging) { return; }
+        judging = true;
         var w;
         try { w = frame.contentWindow; } catch (e) {}
         if (!w) { finish({ status: 'timeout', detail: 'frame unreachable' }); return; }
-        finish(ConsentRRTest.verdict(w));
+        var result = ConsentRRTest.verdict(w);
+        if (result.status !== 'replaced') { finish(result); return; }
+        ConsentRRTest.stubs(w).then(function(s) {
+          result.stubs = s;
+          finish(result);
+        }, function() { finish(result); });
       }
       // Wait for the tag's own load or error, then give the resource time to
       // say its line.

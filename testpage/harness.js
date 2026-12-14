@@ -17,6 +17,9 @@
                  redirect to a user resource, which it refuses)
       timeout    neither load nor error arrived in time
 
+    For a replaced row, stubs() then lists what the resource installed and
+    asks the standard APIs among it - TCF, GPP, US Privacy - what they answer.
+
     Shared by index.html and test/testpage.test.mjs, so the classification
     the page shows is the one the suite checks.
 *******************************************************************************/
@@ -182,5 +185,138 @@
         return result;
     };
 
-    root.ConsentRRTest = { frameHtml, verdict, markers, settle };
+    // What a resource that ran installed, and whether the standard APIs among
+    // it answer as their specs say - the ones a page and its ad stack call
+    // without knowing which consent manager is there. Read off the frame
+    // before it goes; each call is given a second to answer.
+    const ANSWER_MS = 1000;
+    const ask = (call) => new Promise(resolve => {
+        let done = false;
+        const timer = setTimeout(( ) => {
+            done = true;
+            resolve({ answered: false });
+        }, ANSWER_MS);
+        try {
+            call((data, success) => {
+                if ( done ) { return; }
+                done = true;
+                clearTimeout(timer);
+                resolve({ answered: true, data, success });
+            });
+        } catch (e) {
+            done = true;
+            clearTimeout(timer);
+            resolve({ answered: false, threw: String(e && e.message || e) });
+        }
+    });
+    const unanswered = (api, r) => ({
+        api, ok: false,
+        detail: r.threw !== undefined ? 'threw: ' + r.threw : 'no answer in ' + ANSWER_MS + 'ms',
+    });
+
+    const CHECKS = [
+        {
+            global: '__tcfapi', api: 'TCF ping',
+            call: fn => cb => fn('ping', 2, cb),
+            judge: ({ data }) => {
+                const ok = data !== null && typeof data === 'object' &&
+                    data.cmpLoaded === true && data.cmpStatus === 'loaded';
+                return { ok, detail: ok
+                    ? 'cmpId ' + data.cmpId + ', policy ' + data.tcfPolicyVersion
+                    : 'cmpLoaded ' + (data && data.cmpLoaded) + ', cmpStatus ' + (data && data.cmpStatus) };
+            },
+        },
+        {
+            global: '__tcfapi', api: 'TCF data',
+            call: fn => cb => fn('getTCData', 2, cb),
+            judge: ({ data, success }) => {
+                const string = data !== null && typeof data === 'object' &&
+                    typeof data.tcString === 'string' && data.tcString !== '';
+                const ok = success === true && string;
+                return { ok, detail: ok
+                    ? 'tcString, ' + data.eventStatus
+                    : 'success ' + success + (string ? '' : ', no tcString') };
+            },
+        },
+        {
+            global: '__gpp', api: 'GPP ping',
+            call: fn => cb => fn('ping', cb),
+            judge: ({ data }) => {
+                const ok = data !== null && typeof data === 'object' &&
+                    typeof data.gppVersion === 'string' && data.cmpStatus === 'loaded';
+                return { ok, detail: ok
+                    ? data.gppVersion + ', ' + data.signalStatus
+                    : 'cmpStatus ' + (data && data.cmpStatus) };
+            },
+        },
+        {
+            global: '__uspapi', api: 'USP data',
+            call: fn => cb => fn('getUSPData', 1, cb),
+            judge: ({ data, success }) => {
+                const string = data !== null && typeof data === 'object' ? data.uspString : undefined;
+                const ok = success === true && /^1[-YN]{3}$/.test(String(string));
+                return { ok, detail: ok ? string : 'success ' + success + ', uspString ' + string };
+            },
+        },
+    ];
+
+    const stubs = async w => {
+        const out = { resource: '', version: '', mode: '', globals: [], checks: [] };
+        const t = w.__crr || {};
+        const before = new Set(t.before || []);
+        try {
+            // Not the index of a frame it added - window[0] is the locator
+            // frame a TCF or GPP stub puts up, not a name it defined.
+            out.globals = Object.getOwnPropertyNames(w)
+                .filter(name => before.has(name) === false && name !== '__crr' &&
+                    /^\d+$/.test(name) === false)
+                .sort();
+        } catch (e) {
+        }
+        // The resource that answered: its marker, else its console line.
+        for ( const name of out.globals ) {
+            let value;
+            try { value = w[name]; } catch (e) { continue; }
+            if ( value === null || (typeof value !== 'object' && typeof value !== 'function') ) {
+                continue;
+            }
+            // On the CMP's own global, or a global of its own for a family
+            // whose CMP has none.
+            let marker;
+            try {
+                marker = MARKER_NAME.test(name) ? value : value.consentRR;
+            } catch (e) {
+                continue;
+            }
+            if ( marker === null || typeof marker !== 'object' ) { continue; }
+            if ( typeof marker.version !== 'string' ) { continue; }
+            out.version = marker.version;
+            if ( typeof marker.mode === 'string' ) { out.mode = marker.mode; }
+            break;
+        }
+        const line = /^\[consent-rr\] (\S+)(?: (\d+\.\d+\.\d+))?/.exec((t.lines || [])[0] || '');
+        if ( line !== null ) {
+            out.resource = line[1];
+            if ( out.version === '' && line[2] !== undefined ) { out.version = line[2]; }
+        }
+        out.checks = await Promise.all(CHECKS
+            .filter(check => out.globals.includes(check.global))
+            .map(async check => {
+                let fn;
+                try { fn = w[check.global]; } catch (e) {}
+                if ( typeof fn !== 'function' ) {
+                    return { api: check.api, ok: false, detail: 'not a function' };
+                }
+                const r = await ask(check.call(fn));
+                if ( r.answered === false ) { return unanswered(check.api, r); }
+                try {
+                    return Object.assign({ api: check.api }, check.judge(r));
+                } catch (e) {
+                    return { api: check.api, ok: false, detail: 'unreadable answer' };
+                }
+            }));
+        return out;
+    };
+
+    root.ConsentRRTest = { frameHtml, verdict, markers, settle, stubs };
 })(typeof window !== 'undefined' ? window : globalThis);
