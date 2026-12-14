@@ -3282,3 +3282,154 @@ describe('usercentrics, the blocker placeholder\'s Accept', ( ) => {
         assert.equal(w.uc.whitelisted.has(YT), true);
     });
 });
+
+// Their direct implementation: <script type="text/plain" data-usercentrics=
+// "Service Name">, which their CMP swaps for a live copy once that service is
+// consented - v3 after DOMContentLoaded, v2 also on every save.
+describe('usercentrics, the tags a page parks for it', ( ) => {
+    const parked = (label, mark, extra = '') =>
+        '<script type="text/plain" data-usercentrics="' + label + '"' + extra +
+        '>window.ran.push("' + mark + '");</scr' + 'ipt>';
+    // The resource in the head, the parked tags in the body: it runs at
+    // document_start, before any of them exist.
+    const open = (code, body, { first = '', tag = TAG } = {}) => {
+        const html = '<!doctype html><html><head>' +
+            '<script>window.ran = [];' + first + '</scr' + 'ipt>' +
+            '<script>' + code.replace(/<\/script/g, '<\\/script') + '</scr' + 'ipt>' +
+            tag + '</head><body>' + body + '</body></html>';
+        return new JSDOM(html, {
+            url: URL, runScripts: 'dangerously', virtualConsole: new VirtualConsole(),
+        }).window;
+    };
+    const ran = w => Array.from(w.ran).sort();
+    // Their v3 deny-all, which leaves the tenant's essential services on.
+    const DENIED = 'localStorage.setItem("ucData", JSON.stringify({' +
+        ' consent: { services: {' +
+        ' rc: { name: "reCAPTCHA", consent: true },' +
+        ' ga: { name: "Google Analytics", consent: false },' +
+        ' cf: { name: "Cloudflare", consent: false } } },' +
+        ' gcmStatus: { consentStatus: { updatedBy: "onDenyAllServices" } } }));';
+    const BODY = parked('Google Analytics', 'ga') + parked('reCAPTCHA', 'rc') +
+        parked('Cloudflare', 'cf') + parked('Google Fonts', 'fonts') +
+        parked('rc~|UC|~ga', 'rc+ga') + parked('rc~|UC|~', 'rc-only');
+
+    it('frees every one under accept, once the page is parsed', async ( ) => {
+        const w = open(accept, BODY);
+        assert.deepEqual(ran(w), [], 'not while the page is parsing');
+        await settle(20);
+        assert.deepEqual(ran(w), [ 'cf', 'fonts', 'ga', 'rc', 'rc+ga', 'rc-only' ]);
+        assert.equal(w.document.querySelectorAll('script[data-usercentrics]').length, 0);
+    });
+
+    it('frees under reject only what the record keeps on', async ( ) => {
+        const w = open(reject, BODY, { first: DENIED });
+        await settle(20);
+        // reCAPTCHA survived their deny; Cloudflare is a name taken for
+        // essential, but this record says it was refused, and that stands.
+        // Google Fonts it does not name at all.
+        assert.deepEqual(ran(w), [ 'rc', 'rc-only' ]);
+        const left = Array.from(w.document.querySelectorAll('script[data-usercentrics]'))
+            .map(tag => tag.getAttribute('data-usercentrics')).sort();
+        assert.deepEqual(left, [ 'Cloudflare', 'Google Analytics', 'Google Fonts', 'rc~|UC|~ga' ]);
+    });
+
+    // A first visit names nothing, so nothing is on - as their blocker,
+    // reading the same record, keeps those blocked.
+    it('frees nothing on a first visit under reject', async ( ) => {
+        const w = open(reject, BODY);
+        await settle(20);
+        assert.deepEqual(ran(w), []);
+    });
+
+    // A record from an accept names everything on: under reject only the
+    // names taken for essential stay on, and theirs are freed.
+    it('frees under reject the essential names an accepted record carries', async ( ) => {
+        const w = open(reject, BODY, { first: 'localStorage.setItem("ucData", JSON.stringify({' +
+            ' consent: { services: {' +
+            ' gf: { name: "Google Fonts", consent: true },' +
+            ' ga: { name: "Google Analytics", consent: true } } } }));' });
+        await settle(20);
+        assert.deepEqual(ran(w), [ 'fonts' ]);
+    });
+
+    it('keeps what the tag carried, and a src', async ( ) => {
+        const w = open(accept, '<script type="text/plain" data-usercentrics="Maps"' +
+            ' data-foo="bar" async src="https://example.de/maps.js"></scr' + 'ipt>');
+        await settle(20);
+        const live = w.document.querySelector('script[data-foo]');
+        assert.equal(live.type, 'text/javascript');
+        assert.equal(live.hasAttribute('data-usercentrics'), false);
+        assert.equal(live.hasAttribute('async'), true);
+        assert.equal(live.getAttribute('src'), 'https://example.de/maps.js');
+        assert.equal(live.text, '');
+    });
+
+    // Under a nonce CSP the copy runs only with the page's nonce: theirs
+    // takes it off their loader tag, then ucCmpConfig, and checks its form.
+    it('gives the copy the page\'s nonce, where theirs finds it', async ( ) => {
+        const nonceOf = async (tag, first, extra = '') => {
+            const w = open(accept, '<script type="text/plain" data-usercentrics="Maps"' +
+                extra + '>window.ran.push("m");</scr' + 'ipt>', { tag, first });
+            await settle(20);
+            const live = w.document.querySelector('script:not([type="text/plain"])[data-foo], script[data-mark]');
+            return live === null ? null : live.getAttribute('nonce');
+        };
+        const mark = ' data-mark="1"';
+        assert.equal(await nonceOf(TAG.replace('<script ', '<script nonce="abc123" '), '', mark), 'abc123');
+        assert.equal(await nonceOf(TAG, 'window.ucCmpConfig = { nonce: "cfg-1" };', mark), 'cfg-1');
+        // Theirs takes the loader's over the parked tag's own.
+        assert.equal(await nonceOf(TAG.replace('<script ', '<script nonce="abc123" '), '',
+            mark + ' nonce="own"'), 'abc123');
+        assert.equal(await nonceOf(TAG, '', mark + ' nonce="own"'), 'own');
+        // Not in their form, so not used.
+        assert.equal(await nonceOf(TAG, 'window.ucCmpConfig = { nonce: "a b" };', mark), null);
+    });
+
+    it('leaves a tag that is not parked as text/plain alone', async ( ) => {
+        const w = open(accept, '<script type="text/x-template" data-usercentrics="Maps">' +
+            'window.ran.push("tpl");</scr' + 'ipt>');
+        await settle(20);
+        assert.deepEqual(ran(w), []);
+    });
+
+    it('frees once where the scriptlet and the redirect both run', async ( ) => {
+        const html = '<!doctype html><html><head>' +
+            '<script>window.ran = []; localStorage.setItem("ucData", JSON.stringify({' +
+            ' consent: { services: { gf: { name: "Google Fonts", consent: true } } } }));</scr' + 'ipt>' +
+            '<script>' + reject + '</scr' + 'ipt>' + TAG +
+            '</head><body>' + parked('Google Fonts', 'fonts') + '</body></html>';
+        const w = await new Promise(resolve => {
+            const dom = new JSDOM(html, {
+                url: URL, runScripts: 'dangerously', virtualConsole: new VirtualConsole(),
+                resources: { interceptors: [ requestInterceptor(request =>
+                    request.url === 'https://web.eu1.cmp.usercentrics.eu/ui/loader.js'
+                        ? new Response(reject, { headers: { 'content-type': 'application/javascript' } })
+                        : new Response('', { status: 404 })) ] },
+            });
+            dom.window.addEventListener('load', ( ) => resolve(dom.window));
+        });
+        await settle(20);
+        assert.deepEqual(ran(w), [ 'fonts' ]);
+    });
+
+    it('frees the one a visitor clicked on, on the save', async ( ) => {
+        const w = open(reject, BODY, { first: DENIED });
+        await settle(20);
+        Object.defineProperty(w.navigator, 'userActivation', {
+            value: { isActive: true }, configurable: true,
+        });
+        await w.__ucCmp.updateServicesConsents([ { id: 'ga', consent: true } ]);
+        await w.__ucCmp.saveConsents();
+        assert.deepEqual(ran(w), [ 'ga', 'rc', 'rc+ga', 'rc-only' ]);
+    });
+
+    it('frees what came after, when the page asks', async ( ) => {
+        const w = open(accept, '');
+        await settle(20);
+        w.document.body.insertAdjacentHTML('beforeend',
+            '<script type="text/plain" data-usercentrics="Maps">window.ran.push("late");</scr' + 'ipt>');
+        assert.deepEqual(ran(w), []);
+        await w.UC_UI.enableScriptsForServicesWithConsent();
+        assert.deepEqual(ran(w), [ 'late' ]);
+    });
+});

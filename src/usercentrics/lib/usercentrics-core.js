@@ -862,6 +862,8 @@ function consentRRUsercentrics(grant) {
             // Their save tells the data layer before the window, as on load:
             // consent_status, and v2's EXPLICIT_DENY for what is still refused.
             pushConsentStatus();
+            // v2 frees the tags of what is now on, on every save.
+            unpark();
             // Each generation's own event, as on load.
             if ( isV2 === false ) { fire('UC_CONSENT', consentDetails()); }
             if ( isV3 === false ) {
@@ -870,6 +872,89 @@ function consentRRUsercentrics(grant) {
         }
         return Promise.resolve();
     };
+    // Their direct implementation: a site parks a tag as
+    // <script type="text/plain" data-usercentrics="Service Name">, the name
+    // as the tenant spells it, and their CMP swaps in a live copy once that
+    // service is consented - v3's unblockScripts after DOMContentLoaded, by
+    // name or by a ~|UC|~ list of ids that must all be consented, v2's on
+    // every save, by name. Here: everything under accept, and under reject
+    // what this record keeps on - what their deny-all kept, a name it names
+    // that is taken for essential, a service the visitor clicked on - and
+    // nothing it does not name, as getServicesBaseInfo() and their blocker
+    // read it.
+    const PARKED = 'data-usercentrics';
+    const nameOn = name => {
+        if ( GRANT ) { return true; }
+        for ( const id of Object.keys(refused.services) ) {
+            const service = refused.services[id];
+            if ( service.name === name && service.consent === true ) { return true; }
+        }
+        return false;
+    };
+    const idsOn = ids => ids.every(id => {
+        if ( GRANT ) { return true; }
+        const service = refused.services[id];
+        return service !== undefined && service.consent === true;
+    });
+    // The page's CSP nonce, where theirs finds it - their loader tag, then
+    // ucCmpConfig - and in their form. A parked tag is inert text and usually
+    // carries none, so under a nonce CSP the copy runs only with this.
+    const NONCE_FORM = /^[A-Za-z0-9+/=_-]+$/;
+    const pageNonce = ( ) => {
+        const valid = value => typeof value === 'string' && NONCE_FORM.test(value)
+            ? value : '';
+        try {
+            const loader = doc.getElementById('usercentrics-cmp');
+            if ( loader !== null ) {
+                const found = valid(loader.nonce) || valid(loader.getAttribute('nonce'));
+                if ( found !== '' ) { return found; }
+            }
+        } catch(ex) {
+        }
+        try {
+            const config = w.ucCmpConfig;
+            if ( config !== null && typeof config === 'object' ) {
+                return valid(config.nonce);
+            }
+        } catch(ex) {
+        }
+        return '';
+    };
+    const unpark = ( ) => {
+        let parked;
+        try {
+            parked = doc.querySelectorAll('script[' + PARKED + '][type="text/plain"]');
+        } catch(ex) {
+            return;
+        }
+        for ( const tag of parked ) {
+            try {
+                const label = tag.getAttribute(PARKED);
+                if ( typeof label !== 'string' || label === '' ) { continue; }
+                const ids = label.split('~|UC|~');
+                const on = ids.length === 1
+                    ? nameOn(label)
+                    : ids.some(id => id !== '') &&
+                        idsOn(ids.filter(id => id !== ''));
+                if ( on === false || tag.parentNode === null ) { continue; }
+                const live = doc.createElement('script');
+                for ( const attr of Array.from(tag.attributes) ) {
+                    if ( attr.name.toLowerCase() === 'nonce' ) { continue; }
+                    live.setAttribute(attr.name, attr.value);
+                }
+                live.removeAttribute(PARKED);
+                live.type = 'text/javascript';
+                const nonce = pageNonce() || tag.nonce || tag.getAttribute('nonce') || '';
+                // The attribute sets the nonce CSP checks, on an element
+                // not yet in the page.
+                if ( nonce !== '' ) { live.setAttribute('nonce', nonce); }
+                if ( tag.hasAttribute('src') === false ) { live.text = tag.text; }
+                tag.parentNode.replaceChild(live, tag);
+            } catch(ex) {
+            }
+        }
+    };
+
     // Their privacy-proxy blocker's placeholder over a blocked embed: its
     // Accept button calls UC_UI.acceptService(id) - and on v3 then
     // __ucCmp.saveConsents() - and lets the embed go once the record says so.
@@ -1028,7 +1113,10 @@ function consentRRUsercentrics(grant) {
         denyAndCloseCcpa: resolved(undefined),
         updateServices: resolved(undefined),
         updateChoicesForTcf: resolved(undefined),
-        enableScriptsForServicesWithConsent: resolved(undefined),
+        enableScriptsForServicesWithConsent: ( ) => {
+            unpark();
+            return Promise.resolve();
+        },
         getTCFDisclosedVendorsSegmentString: resolved(''),
         injectTCString: resolved(false),
         showFirstLayer: resolved(undefined),
@@ -1613,6 +1701,8 @@ function consentRRUsercentrics(grant) {
                 }
             } catch(ex) {
             }
+            // The page is parsed: their v3 frees the parked tags now.
+            unpark();
             for ( const [ name, detail ] of later ) {
                 if ( name === 'UC_UI_INITIALIZED' ) {
                     // Where their own CMP got there first - the scriptlet

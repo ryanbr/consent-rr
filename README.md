@@ -1862,6 +1862,30 @@ so it is read off the record:
 Only the status is written; the history is kept, so the next visit reads the
 same.
 
+**The tags a site parks for them are freed by the same decision**, since
+usercentrics 1.9.23. Their direct implementation has a site park each tag as
+`<script type="text/plain" data-usercentrics="Service Name">`, and their CMP
+swaps in a live copy once that service is consented: v3 after
+`DOMContentLoaded`, by name or by a `~|UC|~` list of ids that must all be on,
+and v2 on every save. Until 1.9.23 nothing freed them, so under accept a
+direct-implementation site's analytics, maps and embeds never ran. Now, once
+the page is parsed:
+
+- accept frees every one;
+- reject frees only what its record keeps on - what their deny-all kept, a
+  name the record carries that is taken for essential, a service the visitor
+  clicked on in their blocker's placeholder - and nothing the record does not
+  name, as `getServicesBaseInfo()` and their blocker read the same record. A
+  first visit names nothing, and frees nothing.
+
+The copy keeps the tag's attributes and runs as `text/javascript`. It takes
+the page's CSP nonce where theirs finds it - their loader tag, then
+`ucCmpConfig.nonce`, in their form - and the tag's own only failing that: a
+parked tag is inert text and usually carries none, so under a nonce CSP the
+copy would otherwise be blocked.
+A tag parked after that is freed when the page calls
+`enableScriptsForServicesWithConsent()`, or on the next save, as theirs.
+
 It works in either position. Served in place of `loader.js` it runs after the
 blocker, and the write tells it. Injected as a scriptlet it runs first, and the
 blocker reads the refusal at construction instead.
