@@ -60,6 +60,10 @@
     font-size: 12px; white-space: nowrap; }
   .check.ok { color: var(--replaced); background: var(--replaced-bg); }
   .check.bad { color: var(--unblocked); background: var(--unblocked-bg); }
+  details.about { margin: 0 24px 16px; max-width: 60em; }
+  details.about summary { cursor: pointer; font-weight: 700; }
+  details.about p, details.about ul { color: var(--muted); margin: 8px 0; }
+  details.about li { margin: 4px 0; }
   #frames { position: absolute; left: -10000px; top: 0; width: 1px; height: 1px; overflow: hidden; }
 </style>
 </head>
@@ -85,11 +89,44 @@
   page, and asks the standard APIs among it - IAB TCF (<code>__tcfapi</code>), GPP
   (<code>__gpp</code>), US Privacy (<code>__uspapi</code>) - what they answer, the way a
   page's ad stack would. Green answered as the spec says; red did not, or not within a
-  second.</dd>
+  second. See <a href="#stubs">What is a stub?</a> below.</dd>
   <dt><span class="s-inconclusive">Inconclusive</span></dt>
   <dd>It failed, but there is no live copy of that url to compare with, so a block and
   a 404 look the same; or no load event arrived in time.</dd>
 </dl>
+
+<details class="about" id="stubs">
+<summary>What is a stub?</summary>
+<p>A consent manager's script does two jobs: it shows the banner, and it gives the page an
+API to ask what the visitor agreed to. Plenty of code on a page calls that API - the site's
+own scripts, its video and map embeds, its ad and analytics tags. Block the script outright
+and the banner is gone, but so is the API: those calls throw, or wait for an answer that
+never comes, and parts of the site break.</p>
+<p>A <b>stub</b> is a stand-in for that API: an object or function with the same name, in
+the same shape, that answers the way the real one would. A consent-rr resource replaces the
+consent manager's script with stubs that answer <i>refused</i> (or, for an accept resource,
+<i>accepted</i>) - so there is no banner, the page keeps working, and every tag that asks
+gets the same answer.</p>
+<p>There are two kinds:</p>
+<ul>
+  <li><b>The consent manager's own API</b> - <code>OneTrust</code>, <code>Cookiebot</code>,
+  <code>UC_UI</code>, <code>Didomi</code> and the like, which the site's own code calls by
+  name. These are in the list of globals in each row.</li>
+  <li><b>The industry-standard APIs</b>, which ad and measurement tags call without knowing
+  which consent manager a site uses: IAB TCF (<code>__tcfapi</code>, Europe), GPP
+  (<code>__gpp</code>, the Global Privacy Platform) and US Privacy (<code>__uspapi</code>,
+  California). Each resource puts up the ones its consent manager's pages rely on. Each one
+  present is asked a question here, and the badge says whether it answered as its spec
+  requires.</li>
+</ul>
+<p>A stub that is there but never answers is no better than none: the tag asking waits.
+That is why the badges ask, rather than only check the name exists. And where a site's own
+embed code puts up a placeholder before the consent manager's script loads - Sourcepoint
+does, for <code>__uspapi</code> - the row says whether the resource took it over or left it
+in place.</p>
+<p>Blocking with <code>noopjs</code>, by contrast, leaves no stubs at all: those rows show
+<b>Blocked</b>, and their Stubs column stays empty.</p>
+</details>
 
 <p class="note" id="chromium" hidden>This looks like a Chromium browser. Chromium refuses to
 redirect a request to a <code>data:</code> url, which is the only way uBO can serve a user
@@ -113,6 +150,14 @@ resource - so a <code>redirect=</code> to a consent-rr resource fails there, and
 <script>
 (function() {
   'use strict';
+
+  // The legend links to the stub notes, which start folded: a link to them
+  // opens them, in a browser that does not do so itself.
+  function openStubs() {
+    if (location.hash === '#stubs') { document.getElementById('stubs').open = true; }
+  }
+  window.addEventListener('hashchange', openStubs);
+  openStubs();
 
   var CONCURRENCY = 6;
   // Long enough for the slowest resource to speak: transcend's watchdog says
