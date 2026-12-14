@@ -4247,7 +4247,9 @@ every mode because their own `storeConsent` forces it, and a tenant without
 `perPurposeConsent` gets their simple form, `"consent": false`, instead. The
 storage id is `"s" + siteId` where `storage.useSiteId` is on and the
 `cookiePolicyId` otherwise, and `storage.type` - per item, with a group default
-behind it - picks between the cookie and `localStorage`. Where a record already
+behind it - picks between the cookie and `localStorage`, read as their core
+reads it since 1.0.15: `"cookie"`, `"local_storage"`, or `"all"` for both, in
+any case. Where a record already
 sits in the other one it is overwritten there too, because with their
 `autoSync` on the one left behind would be read back.
 

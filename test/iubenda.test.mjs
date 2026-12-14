@@ -1057,11 +1057,29 @@ describe('iubenda-accept', ( ) => {
 /******************************************************************************/
 
 describe('iubenda, their storage types', ( ) => {
+    // Their reset, on a tenant writing under a domain of its own: what was
+    // written with that domain has to go with it, not sit there empty.
+    // On their own host a domain cookie and a host-only one are the same
+    // cookie; from www. under the parent domain they are not.
+    it('resets a record written under their consent domain', ( ) => {
+        const w = win(reject, {
+            url: 'https://www.example.it/pagina',
+            config: CONFIG.replace(
+                'perPurposeConsent: true',
+                'perPurposeConsent: true, localConsentDomain: "example.it"'
+            ),
+        });
+        assert.ok(cookies(w).get('_iub_cs-7654321'));
+        w._iub.cs.api.resetCookies();
+        assert.equal(cookies(w).has('_iub_cs-7654321'), false,
+            String(w.document.cookie));
+    });
+
     it('writes localStorage where their config says so', ( ) => {
         const w = win(reject, {
             config: CONFIG.replace(
                 'perPurposeConsent: true',
-                'perPurposeConsent: true, storage: { type: "localStorage" }'
+                'perPurposeConsent: true, storage: { type: "local_storage" }'
             ),
         });
         const raw = w.localStorage.getItem('_iub_cs-7654321');
@@ -1070,12 +1088,54 @@ describe('iubenda, their storage types', ( ) => {
         assert.equal(cookies(w).get('_iub_cs-7654321'), undefined);
     });
 
+    // Theirs upper-cases it into COOKIE, LOCAL_STORAGE or ALL.
+    const stored = type => {
+        const w = win(reject, {
+            config: CONFIG.replace(
+                'perPurposeConsent: true',
+                'perPurposeConsent: true, storage: { type: ' + type + ' }'
+            ),
+        });
+        return [
+            w.localStorage.getItem('_iub_cs-7654321') !== null,
+            cookies(w).has('_iub_cs-7654321'),
+        ];
+    };
+
+    it('reads their storage type as theirs does, any case', ( ) => {
+        assert.deepEqual(stored('"LOCAL_STORAGE"'), [ true, false ]);
+        assert.deepEqual(stored('"Local_Storage"'), [ true, false ]);
+        // Not a value theirs knows, but taken all the same.
+        assert.deepEqual(stored('"localStorage"'), [ true, false ]);
+        assert.deepEqual(stored('"cookie"'), [ false, true ]);
+        assert.deepEqual(stored('"nonsense"'), [ false, true ]);
+    });
+
+    it('writes both where their type is all', ( ) => {
+        assert.deepEqual(stored('"all"'), [ true, true ]);
+        assert.deepEqual(stored('"ALL"'), [ true, true ]);
+    });
+
+    // Theirs takes a per-item type only where one is set: an empty one falls
+    // back to the group's.
+    it('falls back to the group type where the per-item one is empty', ( ) => {
+        const w = win(reject, {
+            config: CONFIG.replace(
+                'perPurposeConsent: true',
+                'perPurposeConsent: true, storage: { type: "local_storage",' +
+                ' items: { core: { type: "" } } }'
+            ),
+        });
+        assert.ok(w.localStorage.getItem('_iub_cs-7654321'));
+        assert.equal(cookies(w).has('_iub_cs-7654321'), false);
+    });
+
     it('takes their per-item type over the group one', ( ) => {
         const w = win(reject, {
             config: CONFIG.replace(
                 'perPurposeConsent: true',
                 'perPurposeConsent: true, storage: { type: "cookie",' +
-                ' items: { core: { type: "localStorage" } } }'
+                ' items: { core: { type: "local_storage" } } }'
             ),
         });
         assert.ok(w.localStorage.getItem('_iub_cs-7654321'));
@@ -1325,7 +1385,7 @@ describe('iubenda, the console line and the lists', ( ) => {
     });
 
     it('is pinned at the version the package names', ( ) => {
-        assert.equal(versions.iubenda, '1.0.14');
+        assert.equal(versions.iubenda, '1.0.15');
     });
 
     it('names their loader and both of their cores', ( ) => {

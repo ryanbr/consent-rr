@@ -236,13 +236,6 @@ function consentRRIubendaInstall(mode, installTcf) {
         'ad_user_data': [ 5 ],
     };
 
-    const PARKED = [
-        '_iub_cs_activate-inline',
-        '_iub_cs_activate',
-        '_iub_cs_activate_iframe',
-        '_iub_cs_activate_notused',
-        '_iub_cs_prompt',
-    ];
     // What this frees: their notused marker is a node their own blocker
     // decided against, and their prompt is the click-to-accept cover, which
     // is removed rather than activated.
@@ -315,7 +308,11 @@ function consentRRIubendaInstall(mode, installTcf) {
     const consentDomain = option('localConsentDomain', null);
     const domainExact = option('localConsentDomainExact', false) === true;
 
-    // Their own per-item storage type, with the group default behind it.
+    // Their own per-item storage type, with the group default behind it,
+    // read as theirs reads it: upper-cased into COOKIE, LOCAL_STORAGE or
+    // ALL - "local_storage" in a tenant's configuration, not "localStorage",
+    // which theirs does not know and which is taken here as well all the
+    // same. ALL writes to both. Anything else is the cookie.
     const storageType = ( ) => {
         const items = nested('storage', 'items', null);
         const core = items !== null && typeof items === 'object'
@@ -325,9 +322,13 @@ function consentRRIubendaInstall(mode, installTcf) {
             ? core.type
             : undefined;
         const group = nested('storage', 'type', 'cookie');
-        return String(own === undefined ? group : own);
+        const upper = String(own ? own : group).toUpperCase();
+        if ( upper === 'LOCAL_STORAGE' || upper === 'LOCALSTORAGE' ) {
+            return 'local';
+        }
+        return upper === 'ALL' ? 'all' : 'cookie';
     };
-    const toLocalStorage = storageType() === 'localStorage';
+    const storeKind = storageType();
 
     // Their enabled purposes, where a tenant named a subset. Their config
     // takes "1,4,5" or an array; everything they define is the full five.
@@ -418,10 +419,15 @@ function consentRRIubendaInstall(mode, installTcf) {
     // Their own two-level suffix awareness is not needed here: their
     // localConsentDomain is the only domain they write with, and absent it
     // theirs is host-only too.
-    const writeCookie = (name, value) => {
+    // A day count of 0 or less leaves it a session cookie; removing one
+    // takes the same path and domain it was written with.
+    const writeCookie = (name, value, remove) => {
         const parts = [ name + '=' + value ];
         parts.push('path=' + consentPath);
-        if ( expireAfter > 0 ) {
+        if ( remove === true ) {
+            parts.push('expires=Thu, 01 Jan 1970 00:00:01 GMT');
+            parts.push('max-age=0');
+        } else if ( expireAfter > 0 ) {
             const until = new Date(Date.now() + expireAfter * 864e5);
             parts.push('expires=' + until.toUTCString());
             parts.push('max-age=' + Math.floor(expireAfter * 86400));
@@ -475,7 +481,7 @@ function consentRRIubendaInstall(mode, installTcf) {
     // cookie and left decoded for localStorage.
     const json = JSON.stringify(record);
     let written = '';
-    if ( toLocalStorage ) {
+    if ( storeKind === 'local' ) {
         if ( writeLocal(cookieName, json) ) { written = 'localStorage'; }
         // With their autoSync on, a record left in the cookie would be read
         // back over this one.
@@ -487,9 +493,10 @@ function consentRRIubendaInstall(mode, installTcf) {
         if ( writeCookie(cookieName, encodeURIComponent(json)) ) {
             written = 'cookie';
         }
-        if ( hasLocal(cookieName) ) {
-            writeLocal(cookieName, json);
-            written += '+localStorage';
+        // ALL writes both, as theirs does; otherwise a record already in
+        // localStorage is overwritten for the same reason as above.
+        if ( storeKind === 'all' || hasLocal(cookieName) ) {
+            if ( writeLocal(cookieName, json) ) { written += '+localStorage'; }
         }
     }
 
@@ -709,8 +716,10 @@ function consentRRIubendaInstall(mode, installTcf) {
         printErrors: ( ) => {},
         // Their own storage reset, which is a real action: the record goes.
         resetCookies: ( ) => {
+            // Gone with the path and domain it was written with, and a
+            // host-only one as well, which is how one without a domain sits.
+            writeCookie(cookieName, '', true);
             try {
-                writeCookie(cookieName, '');
                 doc.cookie = cookieName + '=; path=' + consentPath +
                     '; expires=Thu, 01 Jan 1970 00:00:01 GMT';
             } catch ( ex ) {
