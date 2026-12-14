@@ -848,6 +848,32 @@ describe('cookieyes-wp and webtoffee-wcc as a scriptlet', ( ) => {
         assert.equal(w.__events.filter(e =>
             e.type === 'cookieyes_consent_update').length, 1);
     });
+
+    // A site with the plugin and their cloud snippet as well - pasted, or a
+    // GTM tag - gets both resources. Theirs has the first copy win and the
+    // other skip itself, and so do these, either way round.
+    it('stands aside for their cloud script\'s resource, and it for this', async ( ) => {
+        for ( const [ first, second ] of [
+            [ 'cookieyes-wp-reject.js', 'cookieyes-reject.js' ],
+            [ 'cookieyes-reject.js', 'cookieyes-wp-reject.js' ],
+        ] ) {
+            const dom = boot(first, { config: config('_ckyConfig', CKY) });
+            const w = dom.window;
+            await settle(20);
+            const record = cookies(w).get('cookieyes-consent');
+            const said = w.__said.filter(m => m.startsWith('[consent-rr]'));
+            const events = w.__events.length;
+            assert.equal(said.length, 1, first);
+            w.eval(res.get(second));
+            await settle(20);
+            assert.equal(w.cookieyes.consentRR.name,
+                first.replace(/\.js$/, ''), first);
+            assert.deepEqual(
+                w.__said.filter(m => m.startsWith('[consent-rr]')), said, first);
+            assert.equal(w.__events.length, events, first);
+            assert.equal(cookies(w).get('cookieyes-consent'), record, first);
+        }
+    });
 });
 
 describe('cookieyes-wp and webtoffee-wcc filters', ( ) => {
