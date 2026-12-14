@@ -2934,14 +2934,28 @@ the string says yes, the network says no. Use it per site, never globally.
 
 ```
 ||cdn.cookie-script.com/s/*.js$script,redirect=cookiescript-reject.js
+||geo.cookie-script.com/s/*.js$script,redirect=cookiescript-reject.js
 ||cdn.cookie-script.com/iabtcf/*/sdk_cmp.js$script,redirect=cookiescript-reject.js
 ```
 
 One per-site bundle is the whole CMP - banner, auto-blocker, the tenant's
 configuration, and the loader for their IAB SDK - with a hash of that
 configuration in the path. Replacing it keeps the SDK and its vendor lists
-from being asked for at all. Both rules name the same resource: the SDK's
+from being asked for at all. Every rule names the same resource: the SDK's
 only job is the IAB layer, which the resource already answers.
+
+**A site that geo-targets loads the bundle from `geo.cookie-script.com`**
+(redirected since cookiescript 1.1.4), as `/s/<hash>.js?country=..&region=..`.
+That host serves the full bundle itself, with a 200, to a visitor inside the
+regions - the same file as on `cdn.cookie-script.com` - and to one outside
+them a short script that grants every Google consent key, lets every parked
+script, frame, image, embed, object and link go, and fires every category
+event and `CookieScriptOutsideGeoLoaded`, with no banner. Neither was ever
+redirected before, so such a site showed its banner, or granted everything.
+Now both get the same refusal, outside the regions included: what the site
+parks under a category stays parked there too, and
+`cookiescript-reject-unblock.js` is the override where that breaks a page.
+The resource reads the tag the same from either host.
 
 **Their IAB layer answers a refusal, since cookiescript 1.0.11.** An IAB
 tenant's bundle installs the standard `__tcfapi` stub on every load and
@@ -3011,7 +3025,13 @@ category is caught.
 Their two data-layer events go out, `CookieScriptConsentUpdated[strict]` and
 `CookieScriptGoogleConsentUpdated`, and their consent mode is denied through
 the page's own `gtag` - where there is none, the console says `gcm=nogtag`
-rather than inventing one.
+rather than inventing one. Microsoft UET is told
+`uetq.push('consent', 'update', { ad_storage: 'denied' })` since cookiescript
+1.1.4: a tenant with Microsoft consent on gets a bundle whose `m()` pushes
+that on every load, `ad_storage` from targeting, and one without has it built
+out - which cannot be seen from outside, so it is told on every page, as the
+osano, cookiebot and consentmanager resources tell it. A queue UET's tag left
+is pushed to rather than replaced; the console says `uet=`.
 
 **The events are their load, and their reject-all only for a choice.** Read
 again against a live tenant's bundle (December 2026), every page load says,

@@ -19,6 +19,13 @@
 ! the markup are let go. Their tracking tags stay parked.
 ! -----------------------------------------------------------------------------
 ||cdn.cookie-script.com/s/*.js$script,redirect=cookiescript-reject.js
+!
+! The same bundle, where the site geo-targets: geo.cookie-script.com/s/<hash>.js
+! ?country=..&region=.. serves the full bundle itself to a visitor inside the
+! regions, and to one outside them a short script that grants every Google
+! consent key and lets every parked tag go, with no banner. Both are replaced,
+! so the refusal is the same wherever the visitor is.
+||geo.cookie-script.com/s/*.js$script,redirect=cookiescript-reject.js
 
 ! -----------------------------------------------------------------------------
 ! Their IAB SDK, which an IAB tenant's bundle fetches on every load. With the

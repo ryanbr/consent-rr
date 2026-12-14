@@ -904,6 +904,24 @@ function consentRRCookieScript(mode, installTcf) {
 
     const pushed = pushEvents();
 
+    // Microsoft UET. Where the tenant has it on, their bundle carries an m()
+    // that pushes uetq ('consent', 'update', { ad_storage }) on every load,
+    // ad_storage from the targeting category; elsewhere it is built out. That
+    // is the tenant's own setting, which a page cannot be asked, so it is told
+    // here on every page, as the osano, cookiebot and consentmanager layers
+    // tell it: where nothing reads uetq it is a denied update in an array no
+    // one looks at. Denied under both resources, since neither consents to
+    // targeting. Their m() keeps a queue UET's tag already replaced, and
+    // pushes to it; an element with the id uetq is a named property of the
+    // window, and pushing to that throws.
+    let uet = 'none';
+    try {
+        w.uetq = w.uetq || [];
+        w.uetq.push('consent', 'update', { ad_storage: 'denied' });
+        uet = 'denied';
+    } catch(ex) {
+    }
+
     const noop = ( ) => undefined;
 
     // Their U(), over the record: the stored names, then the ones given -
@@ -1316,6 +1334,7 @@ function consentRRCookieScript(mode, installTcf) {
             ' freed=' + freed +
             ' removed=' + removed +
             ' gcm=' + pushed +
+            ' uet=' + uet +
             ' tcf=' + tcf +
             ' api=' + (installed ? 'ready' : 'refused') +
             ' watch=' + observing +

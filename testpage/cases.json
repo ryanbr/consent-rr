@@ -116,6 +116,11 @@
     },
     {
       "family": "cookiescript",
+      "rule": "||geo.cookie-script.com/s/*.js$script,redirect=cookiescript-reject.js",
+      "url": "https://geo.cookie-script.com/s/69b69794ad7d17f149945e8a6664d063.js?country=gb-ch&region=eu"
+    },
+    {
+      "family": "cookiescript",
       "rule": "||cdn.cookie-script.com/iabtcf/*/sdk_cmp.js$script,redirect=cookiescript-reject.js",
       "url": "https://cdn.cookie-script.com/iabtcf/2.3/sdk_cmp.js"
     },

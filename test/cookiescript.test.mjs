@@ -1129,7 +1129,7 @@ describe('cookiescript-reject', ( ) => {
             out[0],
             '[consent-rr] cookiescript-reject ' + versions.cookiescript +
             ' action=reject categories=strict cookie=written freed=2' +
-            ' removed=0 gcm=nogtag tcf=refused api=ready watch=watching' +
+            ' removed=0 gcm=nogtag uet=denied tcf=refused api=ready watch=watching' +
             ' reload=reloading'
         );
     });
@@ -1643,6 +1643,8 @@ describe('cookiescript-reject, their IAB layer', ( ) => {
         assert.equal(cookies(w).has('CookieScriptConsent'), false, 'their record left');
         assert.equal(w.localStorage.getItem('CookieScriptConsentString'), null);
         assert.equal(w.document.querySelector('#ads').getAttribute('type'), 'text/plain');
+        // Nor their UET push: their bundle makes it.
+        assert.equal(w.uetq, undefined);
         assert.deepEqual(out, [
             '[consent-rr] cookiescript-reject ' + versions.cookiescript +
             ' sdk=theirs-live tcf=refused',
@@ -1665,12 +1667,14 @@ describe('cookiescript-reject, their IAB layer', ( ) => {
 });
 
 describe('filters, cookiescript', ( ) => {
-    it('replaces the bundle and the IAB sdk, both with the resource', ( ) => {
+    it('replaces the bundle - either host - and the IAB sdk, all with the resource', ( ) => {
         const active = filtersText.split('\n')
             .filter(line => line !== '' && line.startsWith('!') === false)
             .filter(line => line.includes('cookie-script'));
         assert.deepEqual(active, [
             '||cdn.cookie-script.com/s/*.js' +
+                '$script,redirect=cookiescript-reject.js',
+            '||geo.cookie-script.com/s/*.js' +
                 '$script,redirect=cookiescript-reject.js',
             '||cdn.cookie-script.com/iabtcf/*/sdk_cmp.js' +
                 '$script,redirect=cookiescript-reject.js',
@@ -1693,6 +1697,11 @@ describe('filters, cookiescript', ( ) => {
             'https://cdn.cookie-script.com/s/e879476f7846d0f3101e83b498791e52.js')));
         assert.ok(ours.some(r => matches(r,
             'https://cdn.cookie-script.com/iabtcf/2.3/sdk_cmp.js')));
+        // Their geo host: the bundle inside the tenant's regions, the
+        // grant-everything script outside them.
+        assert.ok(ours.some(r => matches(r,
+            'https://geo.cookie-script.com/s/69b69794ad7d17f149945e8a6664d063.js' +
+            '?country=gb-ch&region=eu')));
         assert.equal(rules.some(r => r.includes('noopjs')), false);
         // The vendor lists are fetched by the SDK this keeps out, and a rule
         // for them would only break a site whose CMP still runs.
@@ -1704,5 +1713,56 @@ describe('filters, cookiescript', ( ) => {
                 assert.equal(matches(rule, url), false, rule + ' matches ' + url);
             }
         }
+    });
+});
+
+/******************************************************************************/
+
+// Their m(), built into a bundle whose tenant has Microsoft consent on:
+// uetq ('consent', 'update', { ad_storage }) on every load, from targeting.
+describe('cookiescript, Microsoft UET', ( ) => {
+    it('tells UET the refusal, under both resources', ( ) => {
+        for ( const code of [ reject, unblock ] ) {
+            let out;
+            const w = runDom(code, URL, PAGE, w_ => { out = lines(w_); }).window;
+            assert.ok(Array.isArray(w.uetq));
+            assert.deepEqual(plain(Array.from(w.uetq)),
+                [ 'consent', 'update', { ad_storage: 'denied' } ]);
+            assert.match(out.join('\n'), / uet=denied /);
+        }
+    });
+
+    it('pushes to the queue UET\'s tag left, rather than replacing it', ( ) => {
+        const seen = [];
+        const queue = { push: (...args) => { seen.push(args); } };
+        const w = boot({ before: w_ => { w_.uetq = queue; } }).window;
+        assert.equal(w.uetq, queue);
+        assert.deepEqual(plain(seen), [ [ 'consent', 'update', { ad_storage: 'denied' } ] ]);
+    });
+
+    it('runs served from their geo host, and reads the tenant off it', ( ) => {
+        let out;
+        const html = PAGE.replace(
+            'https://cdn.cookie-script.com/s/e879476f7846d0f3101e83b498791e52.js',
+            'https://geo.cookie-script.com/s/69b69794ad7d17f149945e8a6664d063.js' +
+            '?country=gb-ch&amp;region=eu');
+        assert.notEqual(html, PAGE);
+        const w = runDom(reject, URL, html, w_ => { out = lines(w_); }).window;
+        assert.equal(w.CookieScript.instance.hash(), '69b69794ad7d17f149945e8a6664d063');
+        // Their tag seen, so not the blind scriptlet run that waits for one.
+        assert.doesNotMatch(out.join('\n'), / reload=waiting/);
+        assert.equal(record(w).action, 'reject');
+    });
+
+    // An element with the id uetq is a named property of the window.
+    it('survives an element named uetq', ( ) => {
+        let out;
+        const html = PAGE.replace('<p id="content">', '<div id="uetq"></div><p id="content">');
+        const w = runDom(reject, URL, html, w_ => {
+            out = lines(w_);
+            w_.uetq = w_.document.createElement('div');
+        }).window;
+        assert.match(out.join('\n'), / uet=none /);
+        assert.ok(w.CookieScript.consentRR, 'installed all the same');
     });
 });
