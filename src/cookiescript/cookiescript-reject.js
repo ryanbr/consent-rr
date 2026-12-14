@@ -20,12 +20,14 @@
 
     Stands in for CookieScript's per-site bundle: no banner, their own
     reject-all record in their cookie, and only the tags they never block
-    released.
+    released. Their IAB layer answers a refusal, as cmpId 374, and the same
+    file stands in for their IAB SDK, sdk_cmp.js, where that is fetched.
 
 */
 
 (function() {
     'use strict';
     // @include lib/cookiescript-core.js
-    consentRRCookieScript();
+    // @include lib/cookiescript-tcf.js
+    consentRRCookieScript(consentRRCookieScriptTcf);
 })();

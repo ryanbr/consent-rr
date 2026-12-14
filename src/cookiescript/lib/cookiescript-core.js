@@ -210,12 +210,9 @@
                                 the rest, with onAcceptAll, onAccept, onReject,
                                 onClose and onChange as the callbacks
       cmpId 374                 their own, from getCMPId()
-      CookieScriptConsentString the TC string, in localStorage. Their own text
-                                says the TCF signal is only read when the
-                                CookieScriptConsent cookie is there, which is
-                                why this writes the cookie whatever happens
-                                and the string only where a page shows sign of
-                                TCF.
+      CookieScriptConsentString a JSON object in localStorage, the TC
+                                string in field CMP and their Google string in
+                                GoogleACString: see cookiescript-tcf.js.
       navigator.doNotTrack      read, but only to report it to their collector
                                 as &dnt= - never to decide anything. Nothing
                                 is reported here.
@@ -233,14 +230,36 @@
 
 */
 
-function consentRRCookieScript() {
+// For the IAB lib, which answers framed vendors.
+// @include ../../shared/lib/relay.js
+
+function consentRRCookieScript(installTcf) {
     const w = window;
     const doc = w.document;
     const VERSION = '@@VERSION@@';
     const NAME = 'cookiescript-reject';
 
+    // Their IAB layer, a refusal: see cookiescript-tcf.js.
+    const iab = typeof installTcf === 'function' ? installTcf() : null;
+
     if ( w.CookieScript !== undefined && w.CookieScript !== null ) {
         if ( w.CookieScript.consentRR !== undefined ) { return; }
+        // Their own bundle, live, and this served in place of the SDK it
+        // fetches: the SDK is their IAB layer and nothing else, so that is
+        // all this stands in for. Their stub's queue is answered rather than
+        // left waiting; their record and their instance are theirs.
+        if ( typeof w.CookieScript.instance === 'object' &&
+            w.CookieScript.instance !== null ) {
+            const answered = iab !== null && iab.install();
+            try {
+                w.console.info(
+                    '[consent-rr] ' + NAME + ' ' + VERSION +
+                    ' sdk=theirs-live tcf=' + (answered ? 'refused' : 'theirs')
+                );
+            } catch(ex) {
+            }
+            return;
+        }
     }
 
     // Their j(): the record's cookie name comes off a script tag where the
@@ -379,6 +398,16 @@ function consentRRCookieScript() {
         // they set it where the banner goes up and read it only on the branch
         // for a visitor who has not decided.
         previous.bannershown = 1;
+        // Their getCMPCookie falls back to the field of the same name here
+        // where their localStorage object has none: an IAB string already in
+        // the record is replaced, so an acceptance cannot be read back out
+        // of it. None is added where there was none.
+        if ( iab !== null ) {
+            if ( previous.CMP !== undefined ) { previous.CMP = iab.tcString; }
+            if ( previous.GoogleACString !== undefined ) {
+                previous.GoogleACString = iab.acString;
+            }
+        }
         // consenttime and key are deliberately not invented. key is issued by
         // their collector, and consenttime is a tenant constant their Cn()
         // compares against: a record whose consenttime is older than the
@@ -420,6 +449,29 @@ function consentRRCookieScript() {
     const hadDefault = readCookie(COOKIE) !== undefined;
 
     let stored = store();
+
+    // Their setCMPCookie and setGoogleACStingCookie: one field each of a
+    // JSON object in localStorage, whatever else it holds kept.
+    let tcf = 'absent';
+    if ( iab !== null ) {
+        try {
+            let held = {};
+            try {
+                const raw = w.localStorage.getItem(TC_KEY);
+                const parsed = raw ? JSON.parse(raw) : null;
+                if ( parsed !== null && typeof parsed === 'object' &&
+                    Array.isArray(parsed) === false ) {
+                    held = parsed;
+                }
+            } catch(ex) {
+            }
+            held.CMP = iab.tcString;
+            held.GoogleACString = iab.acString;
+            w.localStorage.setItem(TC_KEY, JSON.stringify(held));
+        } catch(ex) {
+        }
+        tcf = iab.install() ? 'refused' : 'theirs';
+    }
 
     // Their freeing routine, kind by kind: a fresh element carrying every
     // attribute, the type back to text/javascript, the marker gone.
@@ -835,6 +887,26 @@ function consentRRCookieScript() {
 
     // Their instance, under their own method names. The ones that would show
     // the banner or record a decision do neither.
+    // Their Ze(name), then their d(name): the field in their localStorage
+    // object, and the record's own where that has none.
+    const heldField = name => {
+        try {
+            const raw = w.localStorage.getItem(TC_KEY);
+            const held = raw ? JSON.parse(raw) : null;
+            if ( held !== null && typeof held === 'object' &&
+                held[name] !== undefined ) {
+                return held[name];
+            }
+        } catch(ex) {
+        }
+        try {
+            const raw = readCookie(COOKIE);
+            return raw ? JSON.parse(fromCookie(raw))[name] : undefined;
+        } catch(ex) {
+        }
+        return undefined;
+    };
+
     const instance = {
         consentRR: VERSION,
         // Theirs is a build number, which page code compares against. The
@@ -858,15 +930,9 @@ function consentRRCookieScript() {
         getGoogleVendorsIds: ( ) => [],
         getIABLegIntPurposes: ( ) => [],
         getLanguagesKeys: ( ) => [],
-        getCMPCookie: ( ) => {
-            try {
-                return w.localStorage.getItem(TC_KEY) || '';
-            } catch(ex) {
-            }
-            return '';
-        },
+        getCMPCookie: ( ) => heldField('CMP'),
         setCMPCookie: noop,
-        getGoogleACStringCookie: ( ) => '',
+        getGoogleACStringCookie: ( ) => heldField('GoogleACString'),
         setGoogleACStringCookie: noop,
         // Theirs hands back name=value for carrying the record across
         // domains, from the cookie name their j() resolved.
@@ -1168,6 +1234,7 @@ function consentRRCookieScript() {
             ' freed=' + freed +
             ' removed=' + removed +
             ' gcm=' + pushed +
+            ' tcf=' + tcf +
             ' api=' + (installed ? 'ready' : 'refused') +
             ' watch=' + observing +
             ' reload=' + reloading

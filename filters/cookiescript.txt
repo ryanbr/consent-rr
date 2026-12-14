@@ -1,6 +1,7 @@
 ! Title: consent-rr - CookieScript
-! Description: Replaces CookieScript's per-site bundle with a stub that records
-!              their own reject-all and leaves their parked tags parked.
+! Description: Replaces CookieScript's per-site bundle and their IAB SDK with a
+!              stub that records their own reject-all, answers the IAB API
+!              with a refusal and leaves their parked tags parked.
 ! Expires: 7 days
 ! Homepage: https://github.com/ryanbr/consent-rr
 !
@@ -16,10 +17,12 @@
 ||cdn.cookie-script.com/s/*.js$script,redirect=cookiescript-reject.js
 
 ! -----------------------------------------------------------------------------
-! Their IAB SDK, which the bundle fetches only for a TCF tenant. With the
-! bundle replaced nothing asks for it.
+! Their IAB SDK, which an IAB tenant's bundle fetches on every load. With the
+! bundle replaced nothing asks for it, and the resource already answers the
+! IAB API. Where their bundle still runs, the same resource answers the stub
+! it left waiting, and leaves their record and instance to them.
 ! -----------------------------------------------------------------------------
-||cdn.cookie-script.com/iabtcf/*/sdk_cmp.js$script,redirect=noopjs
+||cdn.cookie-script.com/iabtcf/*/sdk_cmp.js$script,redirect=cookiescript-reject.js
 
 ! -----------------------------------------------------------------------------
 ! The vendor lists are left alone.

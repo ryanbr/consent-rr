@@ -2878,13 +2878,40 @@ the string says yes, the network says no. Use it per site, never globally.
 
 ```
 ||cdn.cookie-script.com/s/*.js$script,redirect=cookiescript-reject.js
-||cdn.cookie-script.com/iabtcf/*/sdk_cmp.js$script,redirect=noopjs
+||cdn.cookie-script.com/iabtcf/*/sdk_cmp.js$script,redirect=cookiescript-reject.js
 ```
 
 One per-site bundle is the whole CMP - banner, auto-blocker, the tenant's
 configuration, and the loader for their IAB SDK - with a hash of that
 configuration in the path. Replacing it keeps the SDK and its vendor lists
-from being asked for at all.
+from being asked for at all. Both rules name the same resource: the SDK's
+only job is the IAB layer, which the resource already answers.
+
+**Their IAB layer answers a refusal, since cookiescript 1.0.11.** An IAB
+tenant's bundle installs the standard `__tcfapi` stub on every load and
+fetches `sdk_cmp.js` straight away (read off two live IAB tenants, December
+2026), so replacing the bundle left a page calling `__tcfapi` throwing and
+every vendor finding no CMP. The resource now installs the API itself,
+answering their queued calls, the `__tcfapiLocator` frame and framed callers,
+with their own identity: cmpId 374, cmpVersion 2 (their SDK's), consent
+screen 1 and service-specific, as their reject-all builds it, on vendor list
+189, policy 5, from the list they ship beside the SDK. Nothing is granted:
+no purpose, special feature, vendor or publisher purpose. `getTCData` carries
+their two additions, `addtlConsent: "2~~dv."` - their Google string, nobody
+consented - and `enableAdvertiserConsentMode: false`, their SDK's default.
+
+The string goes where their `setCMPCookie` puts it: field `CMP` of a JSON
+object in `localStorage.CookieScriptConsentString`, beside `GoogleACString`,
+with the rest of that object kept. Their `getCMPCookie` falls back to field
+`CMP` of the consent cookie, so one already in the record is replaced too -
+none is added where there was none - and `getCMPCookie` and
+`getGoogleACStringCookie` now read both the way theirs does. Before, the
+first handed back the whole raw object.
+
+Where their bundle still runs and only `sdk_cmp.js` is replaced, the resource
+stands in for the SDK alone: it answers the stub their bundle left waiting
+and leaves their record and their instance to them. The console says
+`sdk=theirs-live tcf=refused` there.
 
 Their record is a cookie, `CookieScriptConsent`, written field by field by
 their own `a(name, value)` and read back as plain JSON. A reject-all writes:
@@ -2965,13 +2992,6 @@ that is not an array is left to the page.
 
 ### Deliberate gaps
 
-- **No IAB layer.** Their TCF SDK is a separate file, fetched only for a TCF
-  tenant, and the identity it needs is `cmpId 374` - which `getCMPId()`
-  answers here - but the vendor list it would encode against comes with the
-  configuration this replaces. The TC string lives in
-  `localStorage.CookieScriptConsentString`, and their own banner text says the
-  TCF signal is read only when the `CookieScriptConsent` cookie is present: so
-  the cookie is what this writes, and the string is left alone.
 - **Nothing is reported to their collector.** Their bundle reads
   `navigator.doNotTrack` for exactly one purpose, to put `&dnt=` on a request
   to `consent.cookie-script.com/collect` along with the consent text. No

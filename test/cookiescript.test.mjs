@@ -9,6 +9,7 @@
 import { strict as assert } from 'node:assert';
 import { JSDOM, VirtualConsole, requestInterceptor } from 'jsdom';
 import { before, describe, it } from 'node:test';
+import { TCString } from '@iabtcf/core';
 import {
     cookies, filtersText, loadResources, runDom, settle, versions,
 } from './helpers.mjs';
@@ -1121,7 +1122,8 @@ describe('cookiescript-reject', ( ) => {
             out[0],
             '[consent-rr] cookiescript-reject ' + versions.cookiescript +
             ' action=reject categories=strict cookie=written freed=2' +
-            ' removed=0 gcm=nogtag api=ready watch=watching reload=reloading'
+            ' removed=0 gcm=nogtag tcf=refused api=ready watch=watching' +
+            ' reload=reloading'
         );
     });
 
@@ -1303,15 +1305,159 @@ describe('cookiescript-reject, as a scriptlet and a redirect both', ( ) => {
     });
 });
 
+describe('cookiescript-reject, their IAB layer', ( ) => {
+    const call = (w, command, parameter) => {
+        let out;
+        w.__tcfapi(command, 2, (value, ok) => { out = { value, ok }; }, parameter);
+        return out;
+    };
+
+    it('answers as their CMP, refusing', ( ) => {
+        const w = boot().window;
+        const ping = call(w, 'ping').value;
+        assert.equal(ping.cmpId, 374);
+        assert.equal(ping.cmpVersion, 2);
+        assert.equal(ping.cmpLoaded, true);
+        assert.equal(ping.cmpStatus, 'loaded');
+        assert.equal(ping.displayStatus, 'disabled');
+        assert.equal(ping.gdprApplies, true);
+        assert.equal(ping.gvlVersion, 189);
+        assert.equal(ping.tcfPolicyVersion, 5);
+        const { value: data, ok } = call(w, 'getTCData');
+        assert.equal(ok, true);
+        assert.equal(data.eventStatus, 'tcloaded');
+        assert.equal(data.addtlConsent, '2~~dv.');
+        assert.equal(data.enableAdvertiserConsentMode, false);
+        const tc = TCString.decode(data.tcString);
+        assert.equal(tc.cmpId, 374);
+        assert.equal(tc.cmpVersion, 2);
+        assert.equal(tc.consentScreen, 1);
+        assert.equal(tc.vendorListVersion, 189);
+        assert.equal(tc.policyVersion, 5);
+        assert.equal(tc.isServiceSpecific, true);
+        assert.equal(tc.purposeConsents.size, 0);
+        assert.equal(tc.purposeLegitimateInterests.size, 0);
+        assert.equal(tc.specialFeatureOptins.size, 0);
+        assert.equal(tc.vendorConsents.size, 0);
+        assert.equal(tc.vendorLegitimateInterests.size, 0);
+        assert.equal(tc.publisherConsents.size, 0);
+        assert.equal(Object.values(data.purpose.consents).some(Boolean), false);
+        // Their SDK adds those two to getTCData and nothing else.
+        const listened = call(w, 'addEventListener').value;
+        assert.equal(listened.tcString, data.tcString);
+        assert.equal(typeof listened.listenerId, 'number');
+        assert.equal(listened.addtlConsent, undefined);
+    });
+
+    // Their bundle's own stub, left behind by a bundle that ran: the queue
+    // it kept comes back from a call with no arguments.
+    it('answers what their stub kept waiting', ( ) => {
+        let heard;
+        boot({
+            before: w_ => {
+                const queue = [ [ 'getTCData', 2, value => { heard = value; } ] ];
+                w_.__tcfapi = function( ) {
+                    if ( arguments.length === 0 ) { return queue; }
+                    queue.push(Array.from(arguments));
+                };
+            },
+        });
+        assert.equal(TCString.decode(heard.tcString).cmpId, 374);
+    });
+
+    it('stores their string where their getCMPCookie reads it', ( ) => {
+        const accepted = 'CQ-accepted';
+        const w = boot({
+            before: w_ => {
+                w_.localStorage.setItem('CookieScriptConsentString',
+                    JSON.stringify({ CMP: accepted, GoogleACString: '2~1.2~dv.', other: 7 }));
+            },
+        }).window;
+        const held = JSON.parse(w.localStorage.getItem('CookieScriptConsentString'));
+        const { value: data } = call(w, 'getTCData');
+        assert.equal(held.CMP, data.tcString);
+        assert.equal(held.GoogleACString, '2~~dv.');
+        assert.equal(held.other, 7, 'the rest of their object kept');
+        const instance = w.CookieScript.instance;
+        assert.equal(instance.getCMPCookie(), data.tcString);
+        assert.equal(instance.getGoogleACStringCookie(), '2~~dv.');
+        // Not a field this adds to their cookie where there was none.
+        assert.equal(record(w).CMP, undefined);
+    });
+
+    // Their getCMPCookie falls back to the consent cookie's own field.
+    it('replaces a string their record carries, and reads it as theirs does', ( ) => {
+        const w = boot({
+            before: w_ => {
+                w_.document.cookie = 'CookieScriptConsent=' + JSON.stringify({
+                    action: 'accept', categories: [ 'targeting' ],
+                    CMP: 'CQ-accepted', GoogleACString: '2~1.2~dv.',
+                });
+            },
+        }).window;
+        const { value: data } = call(w, 'getTCData');
+        assert.equal(record(w).CMP, data.tcString);
+        assert.equal(record(w).GoogleACString, '2~~dv.');
+        w.localStorage.removeItem('CookieScriptConsentString');
+        assert.equal(w.CookieScript.instance.getCMPCookie(), data.tcString);
+        assert.equal(w.CookieScript.instance.getGoogleACStringCookie(), '2~~dv.');
+    });
+
+    // Served as sdk_cmp.js behind their own bundle, still running: the SDK
+    // is their IAB layer, so that is all this stands in for.
+    it('stands in for their SDK alone where their bundle runs', ( ) => {
+        let out;
+        let heard;
+        const theirs = { version: '0.1', getCMPId: ( ) => 374 };
+        const w = boot({
+            before: w_ => {
+                out = lines(w_);
+                w_.CookieScript = { instance: theirs };
+                const queue = [ [ 'ping', 2, value => { heard = value; } ] ];
+                w_.__tcfapi = function( ) {
+                    if ( arguments.length === 0 ) { return queue; }
+                    queue.push(Array.from(arguments));
+                };
+            },
+        }).window;
+        assert.equal(heard.cmpId, 374);
+        assert.equal(heard.cmpStatus, 'loaded');
+        assert.equal(w.CookieScript.instance, theirs, 'their instance left');
+        assert.equal(w.CookieScript.consentRR, undefined);
+        assert.equal(cookies(w).has('CookieScriptConsent'), false, 'their record left');
+        assert.equal(w.localStorage.getItem('CookieScriptConsentString'), null);
+        assert.equal(w.document.querySelector('#ads').getAttribute('type'), 'text/plain');
+        assert.deepEqual(out, [
+            '[consent-rr] cookiescript-reject ' + versions.cookiescript +
+            ' sdk=theirs-live tcf=refused',
+        ]);
+    });
+
+    // At document_start there is no body for the frame a framed vendor looks
+    // for; it goes in as the document arrives.
+    it('adds their locator frame as the document arrives', async ( ) => {
+        const dom = new JSDOM('<!doctype html><html lang="en"><head>' +
+            '<script>' + reject + '</script></head><body>' +
+            '<p>x</p></body></html>', {
+            runScripts: 'dangerously', url: URL, virtualConsole: new VirtualConsole(),
+        });
+        await settle(60);
+        const frame = dom.window.document.querySelector('iframe[name="__tcfapiLocator"]');
+        assert.ok(frame);
+        assert.equal(typeof dom.window.__tcfapi, 'function');
+    });
+});
+
 describe('filters, cookiescript', ( ) => {
-    it('replaces the bundle and noops the IAB sdk', ( ) => {
+    it('replaces the bundle and the IAB sdk, both with the resource', ( ) => {
         const active = filtersText.split('\n')
             .filter(line => line !== '' && line.startsWith('!') === false)
             .filter(line => line.includes('cookie-script'));
         assert.deepEqual(active, [
             '||cdn.cookie-script.com/s/*.js' +
                 '$script,redirect=cookiescript-reject.js',
-            '||cdn.cookie-script.com/iabtcf/*/sdk_cmp.js$script,redirect=noopjs',
+            '||cdn.cookie-script.com/iabtcf/*/sdk_cmp.js' +
+                '$script,redirect=cookiescript-reject.js',
         ]);
     });
 
@@ -1329,9 +1475,9 @@ describe('filters, cookiescript', ( ) => {
         const ours = rules.filter(line => line.includes('cookiescript-reject'));
         assert.ok(ours.some(r => matches(r,
             'https://cdn.cookie-script.com/s/e879476f7846d0f3101e83b498791e52.js')));
-        const noops = rules.filter(line => line.includes('noopjs'));
-        assert.ok(noops.some(r => matches(r,
+        assert.ok(ours.some(r => matches(r,
             'https://cdn.cookie-script.com/iabtcf/2.3/sdk_cmp.js')));
+        assert.equal(rules.some(r => r.includes('noopjs')), false);
         // The vendor lists are fetched by the SDK this keeps out, and a rule
         // for them would only break a site whose CMP still runs.
         for ( const url of [

@@ -115,6 +115,11 @@
       "url": "https://cdn.cookie-script.com/s/e879476f7846d0f3101e83b498791e52.js"
     },
     {
+      "family": "cookiescript",
+      "rule": "||cdn.cookie-script.com/iabtcf/*/sdk_cmp.js$script,redirect=cookiescript-reject.js",
+      "url": "https://cdn.cookie-script.com/iabtcf/2.3/sdk_cmp.js"
+    },
+    {
       "family": "cookieyes",
       "rule": "||cdn-cookieyes.com/client_data/*/script.js$script,redirect=cookieyes-reject.js",
       "url": "https://cdn-cookieyes.com/client_data/e5ee5d26e0341217ffb7eccd/script.js"
