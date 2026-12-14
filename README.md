@@ -783,6 +783,9 @@ denied: `window.cicc` and `window.cicl`, `CookieInformation.getConsentGivenFor`
 (their raw `cicc` value, so nothing for a category the page does not use), their
 `CookieInformationConsent` cookie in their field layout, and the tags they park
 (`data-category-consent`, no `src`) freed for necessary and hidden otherwise.
+As theirs, since 1.0.4, a tag parked with a placeholder `src` - `about:blank`,
+a blank image - counts as parked: freed for necessary, hidden otherwise. And a
+freed image or iframe drops a `style` that hid it, as their copies drop it.
 
 **What a page hears** (1.0.3), in their order for a load with an answer stored:
 `CookieInformationAPIReady` at `window`; then their integrations - a Google

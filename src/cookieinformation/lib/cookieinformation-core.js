@@ -312,16 +312,18 @@ function consentRRCookieInformation() {
         return approved().indexOf(id) !== -1;
     };
 
+    // A style that hides it, which their image and iframe copies leave behind
+    // - their test, character for character.
+    const hidingStyle = attr => attr.name === 'style' &&
+        (attr.value.indexOf('display: none') !== -1 ||
+            attr.value.indexOf('display:none') !== -1);
+
     // Their loader, step for step: a fresh element of the same kind, the
     // attributes copied over, src taken from data-consent-src, inserted after
-    // the original, the original removed. What it will not free, it hides.
+    // the original, the original removed. What it will not free, it hides,
+    // whatever src it carries - a placeholder's included.
     const activateTags = nodes => {
         for ( const node of nodes ) {
-            // A tag is parked by having no src at all. The freed copy keeps the
-            // attributes, this one included, so without this the observer would
-            // see its own work and free it again, and again.
-            const live = node.getAttribute('src');
-            if ( live !== null && live !== '' ) { continue; }
             const src = node.getAttribute('data-consent-src');
             if ( mayRevive(node) === false ) {
                 try {
@@ -331,10 +333,17 @@ function consentRRCookieInformation() {
                 continue;
             }
             if ( src === null || src === '' ) { continue; }
+            // A freed copy keeps the attributes and has its src from
+            // data-consent-src, theirs as well as ours, so without this the
+            // observer would see that work and free it again, and again. Any
+            // other src - none, about:blank, a placeholder image - is parked.
+            if ( node.getAttribute('src') === src ) { continue; }
             const parent = node.parentNode;
             if ( parent === null ) { continue; }
+            const media = node.tagName === 'IMG' || node.tagName === 'IFRAME';
             const clone = doc.createElement(node.tagName);
             for ( const attr of node.attributes ) {
+                if ( media && hidingStyle(attr) ) { continue; }
                 try {
                     clone.setAttribute(attr.name, attr.value);
                 } catch(ex) {
@@ -349,31 +358,24 @@ function consentRRCookieInformation() {
     let scanTimer;
     let pendingRoots;
 
-    const scan = (root = doc) => {
-        const nodes = matching(root);
-        collectCategories(nodes);
-        const map = setGlobals();
-        activateTags(nodes);
-        return map;
-    };
-
-    const safeScan = root => {
-        try {
-            return scan(root);
-        } catch(ex) {
+    // Every root of a batch, then the globals once for all of them.
+    const safeScan = (roots = [ doc ]) => {
+        for ( const root of roots ) {
+            try {
+                const nodes = matching(root);
+                collectCategories(nodes);
+                activateTags(nodes);
+            } catch(ex) {
+            }
         }
-        return setGlobals();
+        setGlobals();
     };
 
     const flushScan = ( ) => {
         scanTimer = undefined;
         const roots = pendingRoots;
         pendingRoots = undefined;
-        if ( roots === undefined ) {
-            safeScan();
-            return;
-        }
-        for ( const root of roots ) { safeScan(root); }
+        safeScan(roots);
     };
 
     const scanDeferred = records => {
@@ -437,7 +439,7 @@ function consentRRCookieInformation() {
 
     /**************************************************************************/
 
-    const map = safeScan();
+    safeScan();
     let stored = false;
     try {
         stored = writeConsentCookie();
@@ -493,5 +495,4 @@ function consentRRCookieInformation() {
             ' cookie=' + (stored ? 'written' : 'refused')
         );
     }
-    void map;
 }

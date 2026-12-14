@@ -161,6 +161,78 @@ describe('cookieinformation-reject', ( ) => {
         assert.equal(count(), first);
     });
 
+    // At document_start, as uBO runs it: the resource in the head, the tags
+    // still to come in the body.
+    const early = body => new JSDOM('<!doctype html><html><head><script>' +
+        reject.replace(/<\/script/g, '<\\/script') + '</scr' + 'ipt></head><body>' +
+        body + '</body></html>', {
+        url: URL, runScripts: 'dangerously', virtualConsole: new VirtualConsole(),
+    });
+
+    // Theirs acts on every [data-category-consent]: a consented one rebuilt
+    // with its src from data-consent-src, any other hidden - whatever src the
+    // page parked it with.
+    it('treats a placeholder src as parked, either way', async ( ) => {
+        const dom = early(
+            '<iframe id="adBlank" src="about:blank" data-category-consent="cookie_cat_marketing" ' +
+            'data-consent-src="https://ads.example/x"></iframe>' +
+            '<img id="adGif" src="data:image/gif;base64,R0lGODlhAQABAAAAACw=" ' +
+            'data-category-consent="cookie_cat_marketing" data-consent-src="https://ads.example/p.png">' +
+            '<iframe id="needBlank" src="about:blank" data-category-consent="cookie_cat_necessary" ' +
+            'data-consent-src="https://maps.example/m"></iframe>');
+        await settle(300);
+        const doc = dom.window.document;
+        assert.equal(doc.getElementById('adBlank').style.display, 'none');
+        assert.equal(doc.getElementById('adBlank').getAttribute('src'), 'about:blank');
+        assert.equal(doc.getElementById('adGif').style.display, 'none');
+        assert.equal(doc.getElementById('needBlank').getAttribute('src'), 'https://maps.example/m');
+        assert.equal(doc.querySelectorAll('#needBlank').length, 1);
+    });
+
+    // Their image and iframe copies leave a style that hides them behind; a
+    // script's keeps it, as does any other style.
+    it('shows a freed image or iframe the page had hidden', async ( ) => {
+        const dom = early(
+            '<iframe id="f" style="display:none" data-category-consent="cookie_cat_necessary" ' +
+            'data-consent-src="https://maps.example/n"></iframe>' +
+            '<img id="i" style="width: 2px; display: none" data-category-consent="cookie_cat_necessary" ' +
+            'data-consent-src="https://cdn.example/i.png">' +
+            '<img id="k" style="width: 3px" data-category-consent="cookie_cat_necessary" ' +
+            'data-consent-src="https://cdn.example/k.png">' +
+            '<script id="s" style="display:none" data-category-consent="cookie_cat_necessary" ' +
+            'data-consent-src="https://n.example/s.js"></scr' + 'ipt>');
+        await settle(300);
+        const doc = dom.window.document;
+        assert.equal(doc.getElementById('f').getAttribute('src'), 'https://maps.example/n');
+        assert.equal(doc.getElementById('f').hasAttribute('style'), false);
+        assert.equal(doc.getElementById('i').getAttribute('src'), 'https://cdn.example/i.png');
+        assert.equal(doc.getElementById('i').hasAttribute('style'), false);
+        assert.equal(doc.getElementById('k').getAttribute('style'), 'width: 3px');
+        assert.equal(doc.getElementById('s').getAttribute('style'), 'display:none');
+    });
+
+    // A batch of added nodes is one pass, and one set of globals.
+    it('publishes the globals once for a batch', async ( ) => {
+        const dom = open();
+        await settle(60);
+        const w = dom.window;
+        let sets = 0;
+        let value = w.cicc;
+        Object.defineProperty(w, 'cicc', {
+            configurable: true,
+            get: ( ) => value,
+            set: v => { sets += 1; value = v; },
+        });
+        for ( let i = 0; i < 5; i++ ) {
+            const late = w.document.createElement('div');
+            late.setAttribute('data-category-consent', 'cookie_cat_custom' + i);
+            w.document.body.append(late);
+        }
+        await settle(200);
+        assert.equal(sets, 1);
+        assert.equal(Object.keys(w.cicc).includes('cookie_cat_custom4'), true);
+    });
+
     it('frees a tag added after it ran', async ( ) => {
         const dom = open();
         await settle(60);
