@@ -14,7 +14,7 @@
 ! installs window._cmp.pubSub, sets a few _iub fields and fetches the real
 ! thing - 450KB of it:
 !
-!   "https://cdn.iubenda.com/cookie_solution/iubenda_cs/1.108.0/core-"
+!   "https://cdn.iubenda.com/cookie_solution/iubenda_cs/1.111.1/core-"
 !       + o.lang + ".js"
 !
 ! Replace the loader and neither arrives.
@@ -39,7 +39,7 @@
 ! requested, so these are belt and braces for a page that references one
 ! directly.
 !
-!   cookie_solution/iubenda_cs/1.108.0/core-en.js
+!   cookie_solution/iubenda_cs/1.111.1/core-en.js
 !   cookie_solution/iubenda_cs/core-fcf8c9eac36aece9d290934b54a63296.js
 ! -----------------------------------------------------------------------------
 ||cdn.iubenda.com/cookie_solution/iubenda_cs/*/core-*.js$script,redirect=noopjs
@@ -156,7 +156,7 @@
 ! because their own converter encodes a value that looks like JSON for a
 ! cookie and leaves it decoded for localStorage:
 !
-!   {"timestamp":"2026-10-06T00:00:00.000Z","version":"1.108.0",
+!   {"timestamp":"2026-10-06T00:00:00.000Z","version":"1.111.1",
 !    "purposes":{"1":true,"2":false,"3":false,"4":false,"5":false}}
 !
 ! Their five purposes, from their own per_purpose table: 1 necessary,
@@ -171,7 +171,7 @@
 !
 ! To see it work:
 !
-!   [consent-rr] iubenda-reject 1.0.0 cookie=_iub_cs-7654321 stored=cookie
+!   [consent-rr] iubenda-reject 1.0.13 cookie=_iub_cs-7654321 stored=cookie
 !                mode=per-purpose accepted=necessary surface=denied
 !                tcf=refused told=2 banner=none sent=none
 ! -----------------------------------------------------------------------------

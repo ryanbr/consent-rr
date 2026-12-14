@@ -4319,7 +4319,10 @@ Installed only where their tenant sets `"enableTcf": true`, and every constant
 read off something of theirs: cmp id **123** from the IAB's published list
 (their own bundle reads `_iub.IUBENDA_CMP_ID`, which arrives with the per-tenant
 configuration) - or, since 1.0.11, the tenant's own `cmpId.tcf` where it sets
-one, as their `safe-tcf-v2.js` puts it first - vendor list **189** from their
+one, as their TCF module (`cs/tcf/versions/tcf-v2-0.31.15.js`) puts it first -
+cmp version **397**, that module's own default behind the tenant's
+`cmpVersion.tcf` (1.0.13; until then 1, which no iubenda page writes), vendor
+list **189** from their
 loader's `_iub.GVL3`, policy version **5** from their own TCF module, publisher
 country `AA` because `tcfPublisherCC` is per tenant. The cookie goes under the
 name their `preferenceCookie.tcfV2Name` gives it, read as their core reads it

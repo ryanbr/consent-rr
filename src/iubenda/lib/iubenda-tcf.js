@@ -18,11 +18,13 @@
                         _iub.IUBENDA_CMP_ID, which arrives with the per-tenant
                         configuration, and carries a migration that rewrites a
                         cmpId of 31 to it. A tenant's own cmpId.tcf comes
-                        first, as in their safe-tcf-v2.js, which falls back
-                        to 123 only where none is set.
-      cmpVersion 1      not derivable: theirs is cmpVersion.tcf in the
-                        per-tenant configuration and undefined by default.
-                        Informational in the string.
+                        first: their TCF module, cs/tcf/versions/
+                        tcf-v2-0.31.15.js, takes options.cmpId.tcf || 123.
+      cmpVersion 397    their TCF module's own: options.cmpVersion.tcf ||
+                        397, the tenant's where it set one. Their safe mode
+                        falls back to 390, an older build's. Informational in
+                        the string - but 1, which no iubenda page writes,
+                        told the string apart from theirs.
       vendor list 189   their own loader sets _iub.GVL3 = 189 (1.111.1,
                         mid-December 2026; 188 a week before).
       policy version 5  their own TCF module sets B.tcfPolicyVersion = 5.
@@ -65,13 +67,14 @@ function consentRRIubendaTcf(grant, tenantVersion, tenantCmpId) {
         Number.isInteger(tenantCmpId) && tenantCmpId > 0 && tenantCmpId < 4096
         ? tenantCmpId
         : 123;
-    // Their cmpVersion.tcf where the tenant set one, and 1 otherwise -
-    // theirs is undefined by default and arrives with the per-tenant
-    // configuration. Informational in the string either way.
+    // Their cmpVersion.tcf where the tenant set one - a whole number the
+    // string's 12 bits can hold; theirs takes it with ||, so 0 is none -
+    // and their module's own 397 otherwise.
     const CMP_VERSION = typeof tenantVersion === 'number' &&
-        isFinite(tenantVersion) && tenantVersion >= 0
-        ? Math.floor(tenantVersion)
-        : 1;
+        Number.isInteger(tenantVersion) && tenantVersion > 0 &&
+        tenantVersion < 4096
+        ? tenantVersion
+        : 397;
     const POLICY_VERSION = 5;       // their own TCF module sets this
     const VENDOR_LIST_VERSION = 189; // their loader: _iub.GVL3
     // Vendor ids are granted as one range, up to the highest id in list 189

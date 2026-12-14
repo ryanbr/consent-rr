@@ -547,11 +547,18 @@ describe('iubenda, the IAB layer', ( ) => {
             ),
         });
         assert.equal(TCString.decode(cookies(w).get('euconsent-v2')).cmpVersion, 7);
-        // And 1 where theirs is undefined, which is their default.
+        // And their TCF module's own 397 where it is undefined, or not a
+        // version - theirs takes it with ||, so 0 is none too.
         const plain = win(reject);
         assert.equal(
-            TCString.decode(cookies(plain).get('euconsent-v2')).cmpVersion, 1
+            TCString.decode(cookies(plain).get('euconsent-v2')).cmpVersion, 397
         );
+        for ( const bad of [ '0', '-1', '4096', '2.5', '"7"' ] ) {
+            const other = win(reject, {
+                config: CONFIG.replace('enableTcf: true', 'enableTcf: true, cmpVersion: { tcf: ' + bad + ' }'),
+            });
+            assert.equal(TCString.decode(cookies(other).get('euconsent-v2')).cmpVersion, 397, 'for ' + bad);
+        }
     });
 
     it('puts their locator frame where vendors look for it', ( ) => {
@@ -1274,7 +1281,7 @@ describe('iubenda, the console line and the lists', ( ) => {
     });
 
     it('is pinned at the version the package names', ( ) => {
-        assert.equal(versions.iubenda, '1.0.12');
+        assert.equal(versions.iubenda, '1.0.13');
     });
 
     it('names their loader and both of their cores', ( ) => {
