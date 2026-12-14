@@ -2595,6 +2595,19 @@ describe('usercentrics v2, Microsoft UET and Clarity', ( ) => {
         assert.match(out[0], / clarity=denied$/);
     });
 
+    // v2 reads it by presence, "disableUet" in the dataset, whatever the value.
+    it('leaves UET off on the attribute alone, whatever its value', async ( ) => {
+        for ( const attr of [ 'data-disable-uet', 'data-disable-uet=""', 'data-disable-uet="false"' ] ) {
+            const head = TAG_V2.replace(' data-language', ' ' + attr + ' data-language');
+            for ( const which of [ reject, accept ] ) {
+                const { w, out, events } = await run(which, head, settings([ UET ]));
+                assert.equal(w.uetq, undefined, attr);
+                assert.equal(/ uet=/.test(out[0]), false, attr);
+                assert.equal(events.some(([ name ]) => name === 'UC_UET_UPDATE'), false, attr);
+            }
+        }
+    });
+
     it('says nothing without their ids, or on a v3 page', async ( ) => {
         const none = await run(reject, TAG_V2, settings([ 'other' ]));
         assert.equal(none.w.uetq, undefined);

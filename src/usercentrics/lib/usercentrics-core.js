@@ -1166,7 +1166,8 @@ function consentRRUsercentrics(grant) {
     // per-service flag in settings this never fetches, so it is left alone.
     //   UET       any of their six UET template ids: uetq gets ad_storage,
     //             granted only where every one of them is consented, unless
-    //             the tag turned it off with data-disable-uet
+    //             the tag turned it off with data-disable-uet - which v2
+    //             reads by presence, as it reads all its switches
     //   Clarity   their Clarity id: consentv2 to window.clarity. Theirs also
     //             needs Clarity switched on in the tenant's settings, which
     //             cannot be read - so it is told a refusal, never a grant
@@ -1183,7 +1184,7 @@ function consentRRUsercentrics(grant) {
         const ids = Object.keys(refused.services);
         const told = [];
         const uet = ids.filter(id => UET_IDS.includes(id));
-        if ( uet.length !== 0 && attribute('data-disable-uet') !== 'true' ) {
+        if ( uet.length !== 0 && flagged('data-disable-uet') === false ) {
             const adStorage = stateOf(uet);
             try {
                 w.uetq = w.uetq || [];

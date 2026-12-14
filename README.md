@@ -2078,7 +2078,9 @@ service ids in the decision, so a record naming none says nothing:
 - **UET**, where the record names one of their six UET template ids:
   `uetq.push('consent', 'update', { ad_storage })` and `UC_UET_UPDATE`,
   `granted` only where every one of them is consented - unless the tag carries
-  `data-disable-uet="true"`.
+  `data-disable-uet`, which v2 reads by presence, whatever its value (since
+  usercentrics 1.9.19; before, only `"true"` counted, and accept granted UET
+  on a tag that had turned it off).
 - **Clarity**, where it names theirs, `jzMEq56vW`:
   `clarity('consentv2', { source: 151, ad_Storage, analytics_Storage })` and
   `UC_CLARITY_UPDATE`. Theirs also needs Clarity switched on in the tenant's
