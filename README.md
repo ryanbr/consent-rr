@@ -4295,7 +4295,7 @@ Theirs is often run as a wall, and a wall answers to the record rather than to
 the tags - freeing the parked scripts does not take it down. `iubenda-accept.js`
 is the one for that case: every purpose true in their record, consent mode told
 granted, and the IAB string consenting to every vendor id in the list their
-loader names (`_iub.GVL3`, 188): 1 to 1679, its highest. Their
+loader names (`_iub.GVL3`, 189): 1 to 1679, its highest. Their
 `_iub.vendorsCountGVL3`, 1247, counts the vendors rather than bounding their
 ids; until iubenda 1.0.8 it was taken for the ceiling, and list 179's 1223
 left every vendor from 1224 up without consent. It consents on your behalf;
@@ -4306,16 +4306,23 @@ left every vendor from 1224 up without consent. It consents on your behalf;
 Installed only where their tenant sets `"enableTcf": true`, and every constant
 read off something of theirs: cmp id **123** from the IAB's published list
 (their own bundle reads `_iub.IUBENDA_CMP_ID`, which arrives with the per-tenant
-configuration), vendor list **179** from their loader's `_iub.GVL3`, policy
-version **5** from their own TCF module, publisher country `AA` because
-`tcfPublisherCC` is per tenant. The cookie goes under the name their
-`preferenceCookie.tcfV2Name` gives it, `euconsent-v2` by default, so a stored
-acceptance cannot outlive the refusal.
+configuration) - or, since 1.0.11, the tenant's own `cmpId.tcf` where it sets
+one, as their `safe-tcf-v2.js` puts it first - vendor list **189** from their
+loader's `_iub.GVL3`, policy version **5** from their own TCF module, publisher
+country `AA` because `tcfPublisherCC` is per tenant. The cookie goes under the
+name their `preferenceCookie.tcfV2Name` gives it, read as their core reads it
+(1.0.11): trimmed, every `%{cookie_policy_id}` in it the tenant's id, and
+`euconsent-v2` where it is blank - so a stored acceptance cannot outlive the
+refusal.
 
 Their own `cs/tcf/stub-v2.js` and `cs/gpp/stub.js` are dropped by the list: each
 installs a window-level API that queues every call until their core arrives, and
 a stub that loads *after* this resource would overwrite a working `__tcfapi`
-with one that answers nothing.
+with one that answers nothing. Their safe mode, `cs/tcf/safe-tcf-v2.js`, is
+redirected to the resource instead (1.0.11): it answers `__tcfapi` straight
+from a stored string - an earlier acceptance included - before their core
+arrives, and a page loads it after its configuration and ahead of the loader.
+The resource lands there first, and the loader's redirect finds it installed.
 
 ### It waits for their configuration
 

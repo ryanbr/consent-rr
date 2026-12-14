@@ -411,7 +411,7 @@ describe('iubenda-reject', ( ) => {
         const w = win(reject);
         assert.equal(w._iub.csConfigLegacy, false);
         assert.equal(w._iub.GVL2, 224);
-        assert.equal(w._iub.GVL3, 188);
+        assert.equal(w._iub.GVL3, 189);
         assert.equal(w._iub.vendorsCountGVL3, 1247);
         assert.equal(typeof w._iub.invTcfC, 'number');
     });
@@ -452,7 +452,7 @@ describe('iubenda, the IAB layer', ( ) => {
         const tc = decode(w);
         assert.equal(tc.cmpId, 123);
         assert.equal(tc.policyVersion, 5);
-        assert.equal(tc.vendorListVersion, 188);
+        assert.equal(tc.vendorListVersion, 189);
         assert.equal(tc.isServiceSpecific, true);
         assert.equal(tc.publisherCountryCode, 'AA');
         assert.equal(tc.consentLanguage, 'IT', 'the document language');
@@ -498,7 +498,7 @@ describe('iubenda, the IAB layer', ( ) => {
         assert.equal(seen.ping.cmpId, 123);
         assert.equal(seen.ping.gdprApplies, true);
         assert.equal(seen.ping.cmpStatus, 'loaded');
-        assert.equal(seen.ping.gvlVersion, 188);
+        assert.equal(seen.ping.gvlVersion, 189);
         w.__tcfapi('getTCData', 2, data => { seen.data = data; });
         assert.equal(seen.data.addtlConsent, '2~~dv');
         assert.equal(assertDisclosure(seen.data), 0, 'nothing granted, nothing disclosed');
@@ -578,6 +578,55 @@ describe('iubenda, the IAB layer', ( ) => {
         });
         assert.ok(cookies(w).get('iub-tc'), 'their own name');
         assert.equal(cookies(w).get('euconsent-v2'), undefined);
+    });
+
+    // Their core's own reading of the name: every %{cookie_policy_id} the
+    // tenant's id, trimmed - so the refusal lands on the cookie an earlier
+    // acceptance of theirs was written to.
+    it('puts their cookie policy id into the name, as theirs does', ( ) => {
+        const w = win(reject, {
+            config: CONFIG.replace(
+                'enableTcf: true',
+                'enableTcf: true, preferenceCookie: { tcfV2Name: "  tc-%{cookie_policy_id}-%{cookie_policy_id} " }'
+            ),
+        });
+        assert.ok(cookies(w).get('tc-7654321-7654321'), [ ...cookies(w).keys() ].join(','));
+        assert.equal([ ...cookies(w).keys() ].some(k => k.includes('%')), false);
+    });
+
+    it('falls back to euconsent-v2 where the name is blank, as theirs does', ( ) => {
+        for ( const name of [ '""', '"   "', '42' ] ) {
+            const w = win(reject, {
+                config: CONFIG.replace(
+                    'enableTcf: true',
+                    'enableTcf: true, preferenceCookie: { tcfV2Name: ' + name + ' }'
+                ),
+            });
+            assert.ok(cookies(w).get('euconsent-v2'), 'for ' + name);
+            // A nameless cookie reads back with no "=" at all.
+            const bare = String(w.document.cookie).split(';')
+                .filter(part => part.trim() !== '' && part.indexOf('=') === -1);
+            assert.deepEqual(bare, [], 'no nameless cookie for ' + name);
+            assert.equal(cookies(w).has('42'), false);
+        }
+    });
+
+    // Their safe-tcf-v2.js: the tenant's cmpId.tcf first, 123 behind it.
+    it('answers as the tenant\'s own cmp id where it set one', ( ) => {
+        const w = win(reject, {
+            config: CONFIG.replace('enableTcf: true', 'enableTcf: true, cmpId: { tcf: 300 }'),
+        });
+        assert.equal(TCString.decode(cookies(w).get('euconsent-v2')).cmpId, 300);
+        let ping;
+        w.__tcfapi('ping', 2, data => { ping = data; });
+        assert.equal(ping.cmpId, 300);
+        // Not a cmp id the string can carry: theirs, 123.
+        for ( const bad of [ '0', '-4', '4096', '1.5', '"300"', 'null' ] ) {
+            const other = win(reject, {
+                config: CONFIG.replace('enableTcf: true', 'enableTcf: true, cmpId: { tcf: ' + bad + ' }'),
+            });
+            assert.equal(TCString.decode(cookies(other).get('euconsent-v2')).cmpId, 123, 'for ' + bad);
+        }
     });
 });
 
@@ -769,13 +818,13 @@ describe('iubenda-accept', ( ) => {
             );
         }
         assert.equal(tc.specialFeatureOptins.has(1), true);
-        // Every id in list 188, up to its highest - 1679, well past the
+        // Every id in list 189, up to its highest - 1679, well past the
         // 1247 their vendorsCountGVL3 counts.
         for ( const id of [ 1, 755, 1223, 1224, 1247, 1248, 1654, 1679 ] ) {
             assert.equal(tc.vendorConsents.has(id), true, 'vendor ' + id);
         }
         assert.equal(tc.vendorConsents.has(1680), false);
-        assert.equal(tc.vendorListVersion, 188);
+        assert.equal(tc.vendorListVersion, 189);
         // A granting additional-consent string is not invented.
         let data;
         w.__tcfapi('getTCData', 2, value => { data = value; });
@@ -878,7 +927,7 @@ describe('iubenda, before their configuration exists', ( ) => {
         assert.equal(w._iub.cs, undefined, 'and no api answering for a tenant');
         // What their own loader sets before fetching anything is still set,
         // because an integration reads those while it waits.
-        assert.equal(w._iub.GVL3, 188);
+        assert.equal(w._iub.GVL3, 189);
         assert.equal(w._iub.csConfigLegacy, false);
     });
 
@@ -1083,7 +1132,7 @@ describe('iubenda, the console line and the lists', ( ) => {
     });
 
     it('is pinned at the version the package names', ( ) => {
-        assert.equal(versions.iubenda, '1.0.10');
+        assert.equal(versions.iubenda, '1.0.11');
     });
 
     it('names their loader and both of their cores', ( ) => {
@@ -1092,6 +1141,9 @@ describe('iubenda, the console line and the lists', ( ) => {
             '||cdn.iubenda.com/cookie_solution/safemode/iubenda_cs.js$script,redirect=iubenda-reject.js',
             '||cdn.iubenda.com/cookie_solution/iubenda_cs/*/core-*.js$script,redirect=noopjs',
             '||cdn.iubenda.com/cs/tcf/stub-v2.js$script,redirect=noopjs',
+            // Their safe mode answers __tcfapi from a stored string, an
+            // earlier acceptance included: the resource stands in for it.
+            '||cdn.iubenda.com/cs/tcf/safe-tcf-v2.js$script,redirect=iubenda-reject.js',
             '||cdn.iubenda.com/cs/gpp/stub.js$script,redirect=noopjs',
         ] ) {
             assert.ok(filtersText.includes(rule), rule);

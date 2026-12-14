@@ -176,6 +176,12 @@
       "setup": "var _iub = _iub || []; _iub.csConfiguration = { siteId: 1, cookiePolicyId: 1, lang: 'en' };"
     },
     {
+      "family": "iubenda",
+      "rule": "||cdn.iubenda.com/cs/tcf/safe-tcf-v2.js$script,redirect=iubenda-reject.js",
+      "url": "https://cdn.iubenda.com/cs/tcf/safe-tcf-v2.js",
+      "setup": "var _iub = _iub || []; _iub.csConfiguration = { siteId: 1, cookiePolicyId: 1, lang: 'en', enableTcf: true };"
+    },
+    {
       "family": "ketch",
       "rule": "||ketchcdn.com/web/*/config/*/boot.js$script,redirect=ketch-reject.js",
       "url": "https://global.ketchcdn.com/web/v3/config/realtruck/realtruck_com/boot.js"

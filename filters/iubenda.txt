@@ -57,11 +57,24 @@
 !
 ! Left in place, a stub that loads AFTER this resource overwrites the working
 ! __tcfapi with one that answers nothing, and a vendor waiting on it waits for
-! ever. Their full TCF module is named here for the same reason.
+! ever.
 ! -----------------------------------------------------------------------------
 ||cdn.iubenda.com/cs/tcf/stub-v2.js$script,redirect=noopjs
-||cdn.iubenda.com/cs/tcf/safe-tcf-v2.js$script,redirect=noopjs
 ||cdn.iubenda.com/cs/gpp/stub.js$script,redirect=noopjs
+
+! -----------------------------------------------------------------------------
+! THEIR SAFE MODE GETS THE RESOURCE, not an empty answer.
+!
+!   cs/tcf/safe-tcf-v2.js
+!
+! On a return visit it answers __tcfapi straight from the stored TC string -
+! an earlier acceptance included - before their core arrives. A page loads it
+! in <head>, after its configuration and ahead of the loader, so the resource
+! lands here first: the refusal is written and __tcfapi answers it from the
+! earliest point their own file would have. The loader's redirect lands after
+! and finds it installed - the marker is the guard.
+! -----------------------------------------------------------------------------
+||cdn.iubenda.com/cs/tcf/safe-tcf-v2.js$script,redirect=iubenda-reject.js
 
 ! -----------------------------------------------------------------------------
 ! DO NOT BLOCK THEIR AUTO-BLOCKER.

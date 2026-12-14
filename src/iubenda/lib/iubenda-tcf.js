@@ -17,16 +17,18 @@
                         bundle does not state it: the core reads
                         _iub.IUBENDA_CMP_ID, which arrives with the per-tenant
                         configuration, and carries a migration that rewrites a
-                        cmpId of 31 to it.
+                        cmpId of 31 to it. A tenant's own cmpId.tcf comes
+                        first, as in their safe-tcf-v2.js, which falls back
+                        to 123 only where none is set.
       cmpVersion 1      not derivable: theirs is cmpVersion.tcf in the
                         per-tenant configuration and undefined by default.
                         Informational in the string.
-      vendor list 188   their own loader sets _iub.GVL3 = 188 (1.111.1,
-                        December 2026); the IAB had just published 189.
+      vendor list 189   their own loader sets _iub.GVL3 = 189 (1.111.1,
+                        mid-December 2026; 188 a week before).
       policy version 5  their own TCF module sets B.tcfPolicyVersion = 5.
-      vendors 1-1679    the highest vendor id in list 188, which the grant
+      vendors 1-1679    the highest vendor id in list 189, which the grant
                         case consents to as one range. Their loader's
-                        _iub.vendorsCountGVL3 = 1247 is a COUNT, list 188
+                        _iub.vendorsCountGVL3 = 1247 is a COUNT, list 189
                         carrying 1247 vendors - not the highest id, which ids
                         left unused by departed vendors put well above it.
                         Until iubenda 1.0.8 the count was taken for the
@@ -51,13 +53,18 @@
 
 */
 
-function consentRRIubendaTcf(grant, tenantVersion) {
+function consentRRIubendaTcf(grant, tenantVersion, tenantCmpId) {
     const w = window;
     const doc = w.document;
 
     const B64 =
         'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_';
-    const CMP_ID = 123;             // iubenda, from the IAB's published list
+    // The tenant's own cmpId.tcf, where it is one - a positive whole number
+    // the string's 12 bits can hold - and iubenda's 123 otherwise.
+    const CMP_ID = typeof tenantCmpId === 'number' &&
+        Number.isInteger(tenantCmpId) && tenantCmpId > 0 && tenantCmpId < 4096
+        ? tenantCmpId
+        : 123;
     // Their cmpVersion.tcf where the tenant set one, and 1 otherwise -
     // theirs is undefined by default and arrives with the per-tenant
     // configuration. Informational in the string either way.
@@ -66,8 +73,8 @@ function consentRRIubendaTcf(grant, tenantVersion) {
         ? Math.floor(tenantVersion)
         : 1;
     const POLICY_VERSION = 5;       // their own TCF module sets this
-    const VENDOR_LIST_VERSION = 188; // their loader: _iub.GVL3
-    // Vendor ids are granted as one range, up to the highest id in list 188
+    const VENDOR_LIST_VERSION = 189; // their loader: _iub.GVL3
+    // Vendor ids are granted as one range, up to the highest id in list 189
     // - not their vendorsCountGVL3, which is how many there are.
     const VENDOR_MAX = 1679;
     // tcfPublisherCC is null by default and per tenant where it is set, so

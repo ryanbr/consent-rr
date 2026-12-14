@@ -127,7 +127,7 @@ function consentRRIubenda(mode, installTcf) {
         iub.csConfigLegacy = false;
         iub.invTcfC = Date.now() - 31104e6;
         iub.GVL2 = iub.GVL2 || 224;
-        iub.GVL3 = iub.GVL3 || 188;
+        iub.GVL3 = iub.GVL3 || 189;
         iub.vendorsCountGVL3 = iub.vendorsCountGVL3 || 1247;
     } catch ( ex ) {
     }
@@ -299,7 +299,17 @@ function consentRRIubendaInstall(mode, installTcf) {
         : String(cookiePolicyId === null ? '' : cookiePolicyId);
     const cookieName = '_iub_cs-' + storageId;
     const expireAfter = Number(nested('preferenceCookie', 'expireAfter', 365));
-    const tcfName = String(nested('preferenceCookie', 'tcfV2Name', 'euconsent-v2'));
+    // Their own reading of it: trimmed, euconsent-v2 where it is not a
+    // name, and every %{cookie_policy_id} in it the tenant's id - so the
+    // cookie written is the one an earlier acceptance of theirs sits in.
+    const tcfName = (( ) => {
+        const named = nested('preferenceCookie', 'tcfV2Name', undefined);
+        const trimmed = typeof named === 'string' ? named.trim() : '';
+        if ( trimmed === '' ) { return 'euconsent-v2'; }
+        return trimmed.replace(/%\{cookie_policy_id\}/g,
+            cookiePolicyId === null || cookiePolicyId === undefined
+                ? '' : String(cookiePolicyId));
+    })();
     const enableTcf = option('enableTcf', false) === true;
     const consentPath = String(option('localConsentPath', '/') || '/');
     const consentDomain = option('localConsentDomain', null);
@@ -489,11 +499,13 @@ function consentRRIubendaInstall(mode, installTcf) {
     let tcString = '';
     if ( enableTcf && typeof installTcf === 'function' ) {
         try {
-            // Their cmpVersion.tcf, where the tenant set one: theirs comes
-            // down with the per-tenant configuration.
-            tcString = String(
-                installTcf(accept, nested('cmpVersion', 'tcf', undefined)) || ''
-            );
+            // Their cmpVersion.tcf and cmpId.tcf, where the tenant set them:
+            // theirs come down with the per-tenant configuration.
+            tcString = String(installTcf(
+                accept,
+                nested('cmpVersion', 'tcf', undefined),
+                nested('cmpId', 'tcf', undefined)
+            ) || '');
         } catch ( ex ) {
         }
         if ( tcString !== '' ) {
