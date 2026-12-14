@@ -18,7 +18,7 @@
 
     Home: https://github.com/ryanbr/consent-rr
 
-    Stands in for Cookiebot's uc.js (read again at 2.152.0, December 2026),
+    Stands in for Cookiebot's uc.js (read again at 2.153.0, December 2026),
     which is the engine: it defines the API,
     blocks the tags, writes the cookie and fires the events. cc.js beside it is
     the dialog and the site's own configuration, and is never asked for here.
@@ -162,7 +162,14 @@ function consentRRCookiebot() {
     // their record's unescape turned up included, is no country at all.
     const reCountry = /^[a-z]{2}(-[a-z0-9]{1,3})?$/;
     let storedRegion = '';
+    // A country the page assigned, which theirs takes over any other: their
+    // userCountry is a plain property, set by their own code from the tag,
+    // the record and their server, and by anything else on the page.
+    let assigned = null;
     const userCountry = ( ) => {
+        if ( assigned !== null ) {
+            return reCountry.test(assigned) ? assigned : '';
+        }
         const named = setting('data-user-country', 'user_country').toLowerCase();
         if ( reCountry.test(named) ) { return named; }
         return reCountry.test(storedRegion) ? storedRegion : '';
@@ -505,7 +512,38 @@ function consentRRCookiebot() {
         onaccept: noopfn,
         ondecline: noopfn,
         ontagsexecuted: noopfn,
-        getCookie: readCookie,
+        // Their getCookie, which hands the value back unescaped - the last
+        // match, or for their own cookie set more than once the longest, or
+        // "0" - where readCookie keeps it as written for this to parse.
+        getCookie: function(name) {
+            const all = String(doc.cookie);
+            const twice = name === COOKIE && all.split(name).length - 1 > 1;
+            let longest = '';
+            let cookie;
+            for ( const pair of all.split(';') ) {
+                const pos = pair.indexOf('=');
+                if ( pos === -1 ) { continue; }
+                if ( pair.slice(0, pos).trim() !== name ) { continue; }
+                const value = pair.slice(pos + 1);
+                if ( twice ) {
+                    if ( value.length > longest.length || value === '0' ) {
+                        longest = value;
+                    }
+                    continue;
+                }
+                try {
+                    cookie = unescape(value);
+                } catch(ex) {
+                }
+            }
+            if ( longest !== '' ) {
+                try {
+                    cookie = unescape(longest);
+                } catch(ex) {
+                }
+            }
+            return cookie;
+        },
         setCookie: function(value, expiredate, path, domain, secure) {
             const isSecure = secure || w.location.protocol === 'https:';
             try {
@@ -562,16 +600,19 @@ function consentRRCookiebot() {
 
     // Read when asked for, because the tag they come from may not have been
     // parsed yet when this runs.
-    for ( const [ name, get ] of [
+    for ( const [ name, get, set ] of [
         [ 'serial', ( ) => attribute('data-cbid') ],
         [ 'scriptElement', script ],
         [ 'framework', framework ],
         [ 'hasFramework', hasFramework ],
-        [ 'userCountry', userCountry ],
+        [ 'userCountry', userCountry, value => {
+            assigned = String(value).toLowerCase();
+        } ],
     ] ) {
         try {
             Object.defineProperty(cookieConsent, name, {
                 get,
+                set,
                 enumerable: true,
             });
         } catch(ex) {

@@ -524,6 +524,46 @@ describe('cookiebot-reject', ( ) => {
         assert.equal(cookies(tagged).get('CookieConsent').includes('path'), false);
     });
 
+    // Theirs is a plain property, which their own code and the page assign;
+    // the country assigned is the one the regulations, __uspapi and the
+    // cookie then use - still only in their own shape.
+    it('takes a country the page assigns, as theirs does', async ( ) => {
+        const dom = open({
+            html: PAGE.replace('data-blockingmode="auto"',
+                'data-blockingmode="auto" data-user-country="de"'),
+        });
+        const w = dom.window;
+        w.eval('"use strict"; window.Cookiebot.userCountry = "BR";');
+        assert.equal(w.Cookiebot.userCountry, 'br');
+        let usp;
+        w.__uspapi('getUSPData', 1, data => { usp = data.uspString; });
+        assert.equal(usp, '1---');
+        await settle();
+        assert.deepEqual(plain(w.Cookiebot.regulations),
+            { gdprApplies: false, ccpaApplies: false, lgpdApplies: true });
+        assert.equal(theirParse(w).region, 'br');
+        w.Cookiebot.userCountry = 'DE;path=/x';
+        assert.equal(w.Cookiebot.userCountry, '');
+    });
+
+    // Their getCookie hands the value back unescaped, where this reads it as
+    // written; for their own cookie set twice, the longest copy.
+    it('hands a cookie back unescaped from getCookie, as theirs does', ( ) => {
+        const w = open().window;
+        const raw = cookies(w).get('CookieConsent');
+        assert.equal(raw.includes('%27'), true);
+        assert.equal(w.Cookiebot.getCookie('CookieConsent'), unescape(raw));
+        assert.equal(
+            w.Cookiebot.getCookie('CookieConsent').startsWith("{stamp:'0',necessary:true"),
+            true);
+        w.document.cookie = 'other=a%20b; path=/';
+        assert.equal(w.Cookiebot.getCookie('other'), 'a b');
+        assert.equal(w.Cookiebot.getCookie('missing'), undefined);
+        w.document.cookie = 'CookieConsent=short; path=/; domain=asket.com';
+        assert.equal(String(w.document.cookie).endsWith('CookieConsent=short'), true);
+        assert.equal(w.Cookiebot.getCookie('CookieConsent'), unescape(raw));
+    });
+
     it('says so on the console where a site asked for the IAB framework',
         async ( ) => {
         let out;
