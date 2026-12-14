@@ -178,11 +178,24 @@ resource - so a <code>redirect=</code> to a consent-rr resource fails there, and
       : text('span', 'nothing installed on this page - it waits for something its real page has');
     g.className = 'globals';
     td.appendChild(g);
+    if (s.kept.length) {
+      var k = text('span', 'left the page\'s own ' + s.kept.join(', ') + ' in place');
+      k.className = 'globals';
+      td.appendChild(k);
+    }
+    var why = [];
     s.checks.forEach(function(c) {
       var badge = text('span', c.api + (c.ok ? ' ok' : ' failed'), 'check ' + (c.ok ? 'ok' : 'bad'));
       badge.title = c.detail;
       td.appendChild(badge);
+      if (!c.ok) { why.push(c.api + ': ' + c.detail); }
     });
+    // A tooltip is not seen on touch, or from a keyboard: a failure says why.
+    if (why.length) {
+      var w = text('span', why.join('; '));
+      w.className = 'globals';
+      td.appendChild(w);
+    }
     return td;
   }
 

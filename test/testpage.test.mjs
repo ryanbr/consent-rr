@@ -409,6 +409,24 @@ describe('testpage, what a row says', ( ) => {
     });
 
     // A marker with no version, on a global ahead of the real one, is passed over.
+    // The stub a CMP's embed stands up before its tag is the page's API too:
+    // a resource that takes it over is checked, and so is one that leaves it.
+    it('checks an API the setup stood up, taken over or left alone', async ( ) => {
+        const c = cases.find(c => c.family === 'sourcepoint' && /__uspapi/.test(c.setup || ''));
+        const r = await frame(c, script(resources.get('sourcepoint-reject.js')));
+        assert.ok(r.stubs.globals.includes('__uspapi'), r.stubs.globals.join(','));
+        assert.deepEqual(r.stubs.kept, []);
+        const usp = r.stubs.checks.find(check => check.api === 'USP data');
+        assert.equal(usp && usp.ok, true);
+        const left = await frame(c, script('window.Cookiebot = { consentRR: { version: "1.0.0" } };'));
+        assert.deepEqual(left.stubs.kept, [ '__uspapi' ]);
+        assert.equal(left.stubs.globals.includes('__uspapi'), false);
+        // Their queueing stub holds the call until their file loads, which
+        // here it never does.
+        const held = left.stubs.checks.find(check => check.api === 'USP data');
+        assert.equal(held && held.ok, false);
+    });
+
     it('reads the version off the marker that has one', async ( ) => {
         const c = cases.find(c => c.family === 'cookiebot');
         const r = await frame(c, script('window.AAA = { consentRR: { mode: "x" } };' +

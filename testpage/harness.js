@@ -74,6 +74,13 @@
     const snapshot = [
         '(function(){',
         '  window.__crr.before = Object.getOwnPropertyNames(window);',
+        // The standard APIs the setup put up - a CMP's embed snippet often
+        // stands up a queueing __uspapi or __tcfapi before its tag - so a
+        // resource taking one over can be told from one leaving it be.
+        '  window.__crr.apis = {};',
+        '  ["__tcfapi","__gpp","__uspapi"].forEach(function(n){',
+        '    if (typeof window[n] === "function") { window.__crr.apis[n] = window[n]; }',
+        '  });',
         // Elements so far; the tag and the body are the two still to come.
         '  window.__crr.nodes = document.getElementsByTagName("*").length + 2;',
         '})();',
@@ -261,7 +268,7 @@
     ];
 
     const stubs = async w => {
-        const out = { resource: '', version: '', mode: '', globals: [], checks: [] };
+        const out = { version: '', mode: '', globals: [], kept: [], checks: [] };
         const t = w.__crr || {};
         const before = new Set(t.before || []);
         try {
@@ -294,13 +301,30 @@
             if ( typeof marker.mode === 'string' ) { out.mode = marker.mode; }
             break;
         }
-        const line = /^\[consent-rr\] (\S+)(?: (\d+\.\d+\.\d+))?/.exec((t.lines || [])[0] || '');
-        if ( line !== null ) {
-            out.resource = line[1];
-            if ( out.version === '' && line[2] !== undefined ) { out.version = line[2]; }
+        const line = /^\[consent-rr\] \S+ (\d+\.\d+\.\d+)/.exec((t.lines || [])[0] || '');
+        if ( out.version === '' && line !== null ) { out.version = line[1]; }
+        // Every standard API the page has now, whoever put it there: what a
+        // page's ad stack calls is whatever answers to the name. One the
+        // setup put up is listed too - as taken over, or as left alone.
+        const setup = t.apis || {};
+        const present = new Set();
+        for ( const name of [ '__tcfapi', '__gpp', '__uspapi' ] ) {
+            let fn;
+            try { fn = w[name]; } catch (e) { continue; }
+            if ( out.globals.includes(name) ) {
+                present.add(name);
+            } else if ( setup[name] !== undefined ) {
+                present.add(name);
+                if ( fn === setup[name] ) {
+                    out.kept.push(name);
+                } else {
+                    out.globals.push(name);
+                }
+            }
         }
+        out.globals.sort();
         out.checks = await Promise.all(CHECKS
-            .filter(check => out.globals.includes(check.global))
+            .filter(check => present.has(check.global))
             .map(async check => {
                 let fn;
                 try { fn = w[check.global]; } catch (e) {}
