@@ -1344,6 +1344,16 @@ that has already gone.
   `data-ms-consent-mode="disabled"`, and no `ads_data_redaction` unless
   redaction is `dynamic`. Every signal this sends is a refusal, so it sends
   them whatever the tag says rather than leave a site's default standing.
+- **No Amazon consent signal.** A site can switch theirs on with
+  `data-amazon-consent-signal="enabled"` on the tag, or
+  `amazonConsentSignal=enabled` in its url; it is off by default, and an IAB
+  framework turns it off. Where it is on, `uc.js` defines `window.amznConsent`,
+  writes an `amzn_consent` cookie - `amznAdStorage` and `amznUserData` both
+  `DENIED`, 28 days, `SameSite=Strict` - on load where there is none, writes it
+  again from the decision, and fires `amznConsentChange` at the window. None of
+  that is done here, so on such a site Amazon's ad tags find no signal at all
+  where theirs would find a refusal. It is not built because no site seen so
+  far switches it on; tell me if you hit one.
 - **The decision cannot be changed from the page.** `show`, `renew`, `withdraw`
   and `submitCustomConsent` answer without doing anything: theirs re-render a
   dialog that was never built.
