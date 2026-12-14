@@ -80,12 +80,12 @@
     are for the SDK that is not.
 
     The service ids are the part no page can supply. They come back from their
-    settings API, keyed per tenant, so a first visit can only write an empty
-    services map - which is enough, because the blocker's disabledProviders is
-    every provider NOT in its whitelist, so an id it was never told about stays
-    blocked.
+    settings API, keyed per tenant, so a first visit can only write a services
+    map naming reCAPTCHA alone, on - which is enough, because the blocker's
+    disabledProviders is every provider NOT in its whitelist, so an id it was
+    never told about stays blocked.
 
-    An empty map is not enough for a visitor who had accepted, though, and that
+    That map is not enough for a visitor who had accepted, though, and that
     is the one case worth getting right. The blocker builds its whitelist at
     construction from whatever record is already there, and its setItem hook
     only visits the ids present in the value written over it - so an empty map
@@ -1033,7 +1033,12 @@ function consentRRUsercentrics(grant) {
         saveConsents: ( ) => saveConsents(),
         changeLanguage: resolved(undefined),
         updateTheme: resolved(undefined),
-        refreshScripts: resolved(undefined),
+        // v3's unblockScriptsWithConsent, which a page calls for tags it
+        // parked after load - UC_UI's enableScriptsForServicesWithConsent.
+        refreshScripts: ( ) => {
+            unpark();
+            return Promise.resolve();
+        },
         removePreviousEmbeddings: resolved(undefined),
         hydrateEmbeddings: resolved(undefined),
         isAgeVerificationConfigured: resolved(false),
@@ -1720,6 +1725,94 @@ function consentRRUsercentrics(grant) {
         }
         return false;
     };
+    // v3's own autoblocker, modules/autoblocker.js, holds what its
+    // configuration lists until every one of that node's serviceIds is
+    // consented - the tenant's own ids, which a captcha need not have as the
+    // Hko_qNsui-Q the record carries. Its configuration comes over the network
+    // once the settings are named, so it is read when it is in: a node whose
+    // src is a captcha has its ids turned on, the autoblocker is told so as
+    // their own UC_CONSENT handler tells it, and the scripts it parked are let
+    // go, as their unblockScripts lets them go. Bounded: ten seconds, then
+    // nothing more is asked of it.
+    // Only a captcha node none of whose ids another script's node lists: an
+    // id a tracker's script shares would let the tracker go too, and the
+    // captcha cannot go without it. A node with no src - an inline snippet,
+    // known by its hash - is the captcha's own setup as often as not, and
+    // does not count against it.
+    const captchaIds = blocker => {
+        const nodes = blocker.configuration.nodes;
+        if ( Array.isArray(nodes) === false ) { return []; }
+        const idsOf = node => Array.isArray(node.serviceIds)
+            ? node.serviceIds.filter(id => typeof id === 'string' && id !== '')
+            : [];
+        const usable = nodes.filter(node => node !== null && typeof node === 'object');
+        const srcOf = node => typeof node.src === 'string' ? node.src : '';
+        const others = new Set();
+        for ( const node of usable ) {
+            const src = srcOf(node);
+            if ( src === '' || CAPTCHA_NAME.test(src) ) { continue; }
+            for ( const id of idsOf(node) ) { others.add(id); }
+        }
+        const wanted = [];
+        for ( const node of usable ) {
+            if ( CAPTCHA_NAME.test(srcOf(node)) === false ) { continue; }
+            const ids = idsOf(node);
+            if ( ids.some(id => others.has(id)) ) { continue; }
+            for ( const id of ids ) {
+                const service = refused.services[id];
+                if ( service !== undefined && service.consent === true ) { continue; }
+                if ( wanted.includes(id) === false ) { wanted.push(id); }
+            }
+        }
+        return wanted;
+    };
+    const freeCaptchas = blocker => {
+        const ids = captchaIds(blocker);
+        if ( ids.length === 0 ) { return; }
+        for ( const id of ids ) {
+            refused.services[id] = Object.assign({}, refused.services[id], { consent: true });
+        }
+        consentStatus.services = byName();
+        write(DATA, JSON.stringify(record));
+        storeLegacy();
+        // What their UC_CONSENT handler sets, before the copies go in: the
+        // autoblocker looks at every script added, and would hold them again.
+        try {
+            blocker.consent = JSON.parse(JSON.stringify(refused.services));
+        } catch(ex) {
+        }
+        unpark();
+        // And their handler itself, for a captcha iframe it holds.
+        fire('UC_CONSENT', consentDetails());
+    };
+    const watchAutoblocker = ( ) => {
+        let tries = 0;
+        const look = ( ) => {
+            let blocker;
+            try {
+                blocker = w.AutoblockerInstance;
+            } catch(ex) {
+                return;
+            }
+            if ( blocker === null || typeof blocker !== 'object' ) { return; }
+            try {
+                if ( blocker.apiDisabled === true ) { return; }
+                if ( blocker.waitingForConfiguration === false &&
+                    blocker.configuration !== null &&
+                    typeof blocker.configuration === 'object' )
+                {
+                    freeCaptchas(blocker);
+                    return;
+                }
+            } catch(ex) {
+                return;
+            }
+            tries += 1;
+            if ( tries < 200 ) { w.setTimeout(look, 50); }
+        };
+        look();
+    };
+
     const announceLater = ( ) => {
         const flush = ( ) => {
             try {
@@ -1744,6 +1837,7 @@ function consentRRUsercentrics(grant) {
                 }
                 fire(name, detail);
             }
+            watchAutoblocker();
         };
         const soon = ( ) => {
             try {

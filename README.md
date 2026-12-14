@@ -1895,6 +1895,18 @@ resource. A form cannot be sent without one, and nothing would put it back:
   Captcha - is written on, over their own deny too, where a tenant marked it
   non-essential.
 - a parked tag whose name reads so is freed even where no record names it.
+- v3's own autoblocker, `modules/autoblocker.js`, holds what its configuration
+  lists until every one of that entry's service ids is consented - the
+  tenant's own ids, and a tenant's reCAPTCHA need not be `Hko_qNsui-Q`: the
+  one captured runs it as `2wopwegpKV4eJV`. Since 1.9.25, once its
+  configuration is in (looked for for ten seconds), an entry whose `src` is a
+  captcha has its ids turned on in the record, the autoblocker is told as
+  their own `UC_CONSENT` handler tells it, and the scripts it held are let
+  go - proved in Chrome against their own autoblocker, where 1.9.24 left a
+  tenant-id reCAPTCHA and hCaptcha held under reject. Not an entry sharing an
+  id with any other script's entry, which would let that script go too: such
+  a captcha stays held. An inline entry, with no `src`, is the captcha's own
+  setup as often as not and does not count against it.
 
 So the record, `getServicesBaseInfo()`, `consent_status` and the details on
 `UC_CONSENT` name reCAPTCHA as consented on every visit, and a visitor coming
@@ -1906,7 +1918,8 @@ the page's CSP nonce where theirs finds it - their loader tag, then
 parked tag is inert text and usually carries none, so under a nonce CSP the
 copy would otherwise be blocked.
 A tag parked after that is freed when the page calls
-`enableScriptsForServicesWithConsent()`, or on the next save, as theirs.
+`UC_UI.enableScriptsForServicesWithConsent()` or, since 1.9.25, v3's
+`__ucCmp.refreshScripts()`, or on the next save, as theirs.
 
 It works in either position. Served in place of `loader.js` it runs after the
 blocker, and the write tells it. Injected as a scriptlet it runs first, and the

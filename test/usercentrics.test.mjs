@@ -3557,3 +3557,107 @@ describe('usercentrics, a captcha under either resource', ( ) => {
         assert.match(out[0], / revoked=none /);
     });
 });
+
+// v3's own autoblocker, modules/autoblocker.js: what its configuration lists
+// waits until every one of the node's serviceIds is consented - the tenant's
+// ids, fetched once the settings are named. Its blocking needs a browser
+// (proved against the real one in Chrome); here it is the object it leaves at
+// window.AutoblockerInstance, and the scripts it parks in its own form:
+// type text/plain, data-usercentrics = the ids, each followed by ~|UC|~.
+describe('usercentrics, a captcha under v3\'s own autoblocker', ( ) => {
+    const RC = 'https://www.google.com/recaptcha/api.js';
+    const held = (ids, mark) => '<script type="text/plain" data-usercentrics="' +
+        ids.map(id => id + '~|UC|~').join('') + '">window.ran.push("' + mark +
+        '" + ":" + (window.AutoblockerInstance.consent && window.AutoblockerInstance.consent["' +
+        ids[0] + '"] ? window.AutoblockerInstance.consent["' + ids[0] + '"].consent : "none"));</scr' + 'ipt>';
+    const open = (code, nodes, body, { after = 60, blocker = {} } = {}) => {
+        const html = '<!doctype html><html><head>' +
+            '<script>window.ran = []; window.heard = [];' +
+            ' addEventListener("UC_CONSENT", function(e) { heard.push(Object.keys(e.detail.services)); });' +
+            ' window.AutoblockerInstance = Object.assign({ waitingForSettings: false,' +
+            ' waitingForConfiguration: true, apiDisabled: false, consent: null,' +
+            ' configuration: { nodes: [] } }, ' + JSON.stringify(blocker) + ');' +
+            ' setTimeout(function() { AutoblockerInstance.configuration = { nodes: ' +
+            JSON.stringify(nodes) + ' }; AutoblockerInstance.waitingForConfiguration = false; }, ' +
+            after + ');</scr' + 'ipt>' +
+            '<script>' + code.replace(/<\/script/g, '<\\/script') + '</scr' + 'ipt>' +
+            TAG + '</head><body>' + body + '</body></html>';
+        return new JSDOM(html, {
+            url: URL, runScripts: 'dangerously', virtualConsole: new VirtualConsole(),
+        }).window;
+    };
+    const NODES = [
+        { src: RC, serviceIds: [ 'rcTenant' ] },
+        { hash: 'h1', serviceIds: [ 'rcTenant' ] },
+        { src: 'https://js.hcaptcha.com/1/api.js', serviceIds: [ 'hc', 'shared' ] },
+        { src: 'https://example.com/pixel.js', serviceIds: [ 'shared' ] },
+        { src: 'https://www.googletagmanager.com/gtag/js', serviceIds: [ 'HkocEodjb7' ] },
+        // An inline tracker, known by its hash alone, that no script shares.
+        { hash: 'h2', serviceIds: [ 'inlineTracker' ] },
+    ];
+    const BODY = held([ 'rcTenant' ], 'rc') + held([ 'hc', 'shared' ], 'hc') +
+        held([ 'shared' ], 'pixel') + held([ 'HkocEodjb7' ], 'ga') +
+        held([ 'inlineTracker' ], 'inline');
+
+    it('lets a captcha go by the tenant\'s own id, once its configuration is in', async ( ) => {
+        const w = open(reject, NODES, BODY);
+        await settle(20);
+        assert.deepEqual(Array.from(w.ran), [], 'not before the configuration');
+        await settle(200);
+        // Told before its scripts went back in, so it would not hold them again.
+        assert.deepEqual(Array.from(w.ran), [ 'rc:true' ]);
+        assert.equal(data(w).consent.services.rcTenant.consent, true);
+        // And told by the event their own handler reads, for an iframe.
+        assert.deepEqual(plain(w.heard.at(-1)).includes('rcTenant'), true);
+    });
+
+    it('turns on no id a tracker\'s script shares', async ( ) => {
+        const w = open(reject, NODES, BODY);
+        await settle(250);
+        assert.equal(data(w).consent.services.hc, undefined);
+        assert.equal(data(w).consent.services.shared, undefined);
+        assert.equal(data(w).consent.services.HkocEodjb7, undefined);
+        assert.equal(data(w).consent.services.inlineTracker, undefined);
+        const left = Array.from(w.document.querySelectorAll('script[data-usercentrics]'))
+            .map(node => node.getAttribute('data-usercentrics'));
+        assert.deepEqual(left, [ 'hc~|UC|~shared~|UC|~', 'shared~|UC|~', 'HkocEodjb7~|UC|~',
+            'inlineTracker~|UC|~' ]);
+    });
+
+    it('asks nothing of one that stood down, or of none', async ( ) => {
+        const off = open(reject, NODES, BODY, { blocker: { apiDisabled: true } });
+        const none = new JSDOM('<!doctype html><html><head><script>' +
+            reject.replace(/<\/script/g, '<\\/script') + '</scr' + 'ipt>' + TAG +
+            '</head><body></body></html>', {
+            url: URL, runScripts: 'dangerously', virtualConsole: new VirtualConsole(),
+        }).window;
+        await settle(250);
+        assert.deepEqual(Array.from(off.ran), []);
+        assert.equal(data(off).consent.services.rcTenant, undefined);
+        assert.equal(data(none).consent.services.rcTenant, undefined);
+    });
+
+    it('waits for a configuration that is slow to come', async ( ) => {
+        const w = open(reject, NODES, BODY, { after: 600 });
+        await settle(800);
+        assert.deepEqual(Array.from(w.ran), [ 'rc:true' ]);
+    });
+});
+
+describe('usercentrics, __ucCmp.refreshScripts', ( ) => {
+    // v3's unblockScriptsWithConsent: a page that parks tags after load asks
+    // for them here, as it asks UC_UI's enableScriptsForServicesWithConsent.
+    it('frees what came after, when the page asks', async ( ) => {
+        const w = new JSDOM('<!doctype html><html><head><script>window.ran = [];</scr' + 'ipt>' +
+            '<script>' + accept.replace(/<\/script/g, '<\\/script') + '</scr' + 'ipt>' + TAG +
+            '</head><body></body></html>', {
+            url: URL, runScripts: 'dangerously', virtualConsole: new VirtualConsole(),
+        }).window;
+        await settle(20);
+        w.document.body.insertAdjacentHTML('beforeend',
+            '<script type="text/plain" data-usercentrics="Maps">window.ran.push("late");</scr' + 'ipt>');
+        assert.deepEqual(Array.from(w.ran), []);
+        await w.__ucCmp.refreshScripts();
+        assert.deepEqual(Array.from(w.ran), [ 'late' ]);
+    });
+});
