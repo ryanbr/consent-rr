@@ -2138,6 +2138,38 @@ describe('usercentrics-reject, as a scriptlet and a redirect both', ( ) => {
         assert.deepEqual(plain(denials), [ { event: 'Google Analytics EXPLICIT_DENY' } ]);
     });
 
+    // The scriptlet cannot see the tag, and pushes v2's denials beside its
+    // consent_status. Where the redirect sees a v3 tag, or v2's
+    // data-block-data-layer-push, they are not the page's, and come out.
+    const DENIED_BEFORE = 'localStorage.setItem("ucData", JSON.stringify({ consent: { services: {' +
+        ' ga: { name: "Google Analytics", consent: true },' +
+        ' yt: { name: "YouTube Video", consent: true } } } }));';
+    const denialsIn = w => Array.from(w.dataLayer).filter(item => item &&
+        typeof item.event === 'string' && item.event.endsWith(' EXPLICIT_DENY')).length;
+
+    it('takes the scriptlet\'s EXPLICIT_DENY back out on a v3 page', async ( ) => {
+        const { w, out } = await both(TAG, LOADER_V3, { first: DENIED_BEFORE });
+        assert.equal(out.length, 2, 'both ran');
+        assert.equal(denialsIn(w), 0);
+        assert.equal(layerOf(w).filter(name => name === 'consent_status').length, 1);
+    });
+
+    it('takes them out under data-block-data-layer-push, and only theirs', async ( ) => {
+        const tag = TAG_V2.replace(' data-language', ' data-block-data-layer-push data-language');
+        const { w, out } = await both(tag, LOADER_V2, {
+            first: DENIED_BEFORE,
+            between: 'window.dataLayer.push({ event: "Page EXPLICIT_DENY" });',
+        });
+        assert.equal(out.length, 2, 'both ran');
+        assert.equal(denialsIn(w), 1, 'the page\'s own stays');
+        assert.equal(layerOf(w).filter(name => name === 'consent_status').length, 1);
+    });
+
+    it('keeps them where the redirect sees v2, once', async ( ) => {
+        const { w } = await both(TAG_V2, LOADER_V2, { first: DENIED_BEFORE });
+        assert.equal(denialsIn(w), 2);
+    });
+
     it('is heard from the scriptlet where no redirect follows', async ( ) => {
         const { w } = await both('', LOADER_V3, { between: LISTEN });
         await settle(20);

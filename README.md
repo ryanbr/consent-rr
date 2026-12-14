@@ -1975,6 +1975,11 @@ decision on load, not only when one is made - does more than `consent_status`:
   first visit names no service and pushes none; under the accept resource none
   is refused. A redirect that finds the scriptlet's `consent_status` still in
   the layer pushes neither again.
+- the scriptlet runs before the tag exists, so it cannot tell v3 or see
+  `data-block-data-layer-push`, and pushes the denials anyway. Since
+  usercentrics 1.9.21, a redirect that then sees a v3 tag, or that switch,
+  takes the scriptlet's own denial entries back out of the layer, leaving any
+  the page pushed itself. Until then a v3 page reached by both kept them.
 
 Its `developer_id.dOThhZD` - Usercentrics' own Google partner id - is left out,
 as CookieYes's is.

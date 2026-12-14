@@ -625,9 +625,14 @@ function consentRRUsercentrics(grant) {
     // data-block-data-layer-push, the one push that switch stops. v3 has
     // none, so it goes in where the page is not plainly v3. A first visit
     // names no service, and pushes none.
+    const denialsWanted = ( ) => isV3 === false &&
+        flagged('data-block-data-layer-push') === false;
+    // What this run pushed of them on load, so a run after it that can see
+    // the tag can take them back out - see the handover below.
+    const denialsPushed = [];
     const denials = details => {
         const out = [];
-        if ( isV3 || flagged('data-block-data-layer-push') ) { return out; }
+        if ( denialsWanted() === false ) { return out; }
         if ( details.consent.type !== 'EXPLICIT' ) { return out; }
         for ( const id of Object.keys(details.services) ) {
             const service = details.services[id];
@@ -651,6 +656,7 @@ function consentRRUsercentrics(grant) {
                 // still in the layer pushes neither again.
                 for ( const denial of denials(details) ) {
                     w[name].push(denial);
+                    denialsPushed.push(denial);
                 }
             }
             return pushed;
@@ -1299,8 +1305,24 @@ function consentRRUsercentrics(grant) {
     if ( stillIn(statusEntries) === false ) {
         statusEntries = pushConsentStatus();
         statusPushed = statusEntries !== null ? 'pushed' : 'refused';
+    } else if ( denialsWanted() === false && Array.isArray(before.denials) ) {
+        // The blind run could not see the tag, and pushed v2's EXPLICIT_DENY
+        // beside its consent_status. This one can: on a v3 page, or under
+        // data-block-data-layer-push, they are not theirs to send, and the
+        // ones still in the layer come back out.
+        try {
+            const layer = w.dataLayer;
+            for ( const denial of before.denials ) {
+                const at = layer.indexOf(denial);
+                if ( at !== -1 ) { layer.splice(at, 1); }
+            }
+        } catch(ex) {
+        }
     }
-    cmp.consentRRPushed = ui.consentRRPushed = { status: statusEntries };
+    cmp.consentRRPushed = ui.consentRRPushed = {
+        status: statusEntries,
+        denials: denialsPushed.slice(),
+    };
     // A blind run before this wrote the record this reads, so the change it
     // saw is the visitor's, and this one, announcing in its place, says so.
     try {
