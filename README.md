@@ -2998,7 +2998,12 @@ so everything it holds back is in the site's own markup, and the same freeing
 code lets it go. The record, Google consent mode and the IAB string are the
 same refusal as `cookiescript-reject.js`; a tenant's `googleconsentmap` that
 files a key under functionality still has it denied. What the page is told
-changes: `currentState()` answers `["functionality", "strict"]`, their
+changes, to what their own partial choice - functionality ticked, the rest
+not - tells it: `currentState()` answers `action: "accept"` with
+`["functionality", "strict"]`, and since cookiescript 1.1.1 a first visit
+gets their `onAccept({categories})` and `CookieScriptAccept` with the same
+categories rather than `onReject` and `CookieScriptReject`, which is what
+their save-selection handler fires; their
 `CookieScriptCategory-functionality` event goes out at the document and onto
 the data layer beside strict's, and the data layer's update reads
 `CookieScriptConsentUpdated[functionality,strict]`. Functionality is the one

@@ -1457,6 +1457,47 @@ describe('cookiescript-reject-unblock', ( ) => {
         });
     });
 
+    // Their own partial choice - functionality ticked - is action accept,
+    // with onAccept and CookieScriptAccept on the choice. The record stays a
+    // refusal.
+    const choice = (code, cookie) => run(code, w_ => {
+        if ( cookie !== undefined ) { w_.document.cookie = cookie; }
+        w_.eval('window.__seen = []; window.__accepted = [];' +
+            ' ["CookieScriptAccept", "CookieScriptReject"].forEach(function(name) {' +
+            ' document.addEventListener(name, function(ev) {' +
+            ' window.__seen.push([ name, ev.detail ]); }); });');
+    });
+
+    it('tells the page their partial choice, not a refusal', async ( ) => {
+        const w = choice(unblock);
+        w.CookieScript.instance.onAccept = detail => { w.__accepted.push(detail); };
+        w.CookieScript.instance.onReject = ( ) => { w.__accepted.push('rejected'); };
+        await settle(20);
+        assert.equal(w.CookieScript.instance.currentState().action, 'accept');
+        assert.deepEqual(plain(w.__accepted), [
+            { categories: [ 'functionality', 'strict' ] },
+        ]);
+        assert.deepEqual(plain(w.__seen), [
+            [ 'CookieScriptAccept', { categories: [ 'functionality', 'strict' ] } ],
+        ]);
+        assert.equal(record(w).action, 'reject', 'the record stays a refusal');
+    });
+
+    it('tells a returning visitor nothing new, as theirs does', async ( ) => {
+        const w = choice(unblock, 'CookieScriptConsent=' +
+            JSON.stringify({ action: 'reject', categories: [] }));
+        await settle(20);
+        assert.deepEqual(plain(w.__seen), []);
+        assert.equal(w.CookieScript.instance.currentState().action, 'accept');
+    });
+
+    it('leaves the reject resource telling a refusal', async ( ) => {
+        const w = choice(reject);
+        await settle(20);
+        assert.equal(w.CookieScript.instance.currentState().action, 'reject');
+        assert.deepEqual(plain(w.__seen), [ [ 'CookieScriptReject', null ] ]);
+    });
+
     // At document_start the parked tags are not there yet: they are let go as
     // the document arrives.
     it('lets go of them as the document arrives', async ( ) => {

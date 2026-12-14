@@ -909,8 +909,11 @@ function consentRRCookieScript(mode, installTcf) {
     // parses the stored string and then adds strict - so their state after a
     // refusal is ['strict'], not []. A page asking the instance what is
     // allowed has to be told the same thing.
+    // The unblock resource answers as their own partial choice does -
+    // functionality ticked, the rest not - which their g0() records as
+    // action accept. The record itself stays a refusal.
     const state = ( ) => {
-        const answer = { action: 'reject' };
+        const answer = { action: UNBLOCK ? 'accept' : 'reject' };
         const key = stored.record.key;
         if ( key ) { answer.key = key; }
         const categories = [];
@@ -1060,8 +1063,23 @@ function consentRRCookieScript(mode, installTcf) {
     // load says nothing of the kind, so it goes out only where this refusal
     // is the decision: no refusal stored before this ran. A returning
     // refusal is told only what theirs tells it on every load.
+    //
+    // The unblock resource tells the page what it tells it everywhere else,
+    // their partial choice: their P0(), onAccept and CookieScriptAccept with
+    // the categories chosen.
     const tellChoice = ( ) => {
         if ( decided ) { return; }
+        if ( UNBLOCK ) {
+            const chosen = { categories: TOLD.slice() };
+            try {
+                if ( typeof instance.onAccept === 'function' ) {
+                    instance.onAccept(chosen);
+                }
+            } catch(ex) {
+            }
+            fire('CookieScriptAccept', { categories: TOLD.slice() });
+            return;
+        }
         try {
             if ( typeof instance.onReject === 'function' ) {
                 instance.onReject();
