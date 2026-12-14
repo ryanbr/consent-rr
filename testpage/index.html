@@ -64,6 +64,7 @@
   details.about summary { cursor: pointer; font-weight: 700; }
   details.about p, details.about ul { color: var(--muted); margin: 8px 0; }
   details.about li { margin: 4px 0; }
+  details.about b code { font-weight: 700; }
   #frames { position: absolute; left: -10000px; top: 0; width: 1px; height: 1px; overflow: hidden; }
 </style>
 </head>
@@ -115,12 +116,12 @@ gets the same answer.</p>
   <li><b>The industry-standard APIs</b>, which ad and measurement tags call without knowing
   which consent manager a site uses:
     <ul>
-      <li><code>__tcfapi</code> - IAB TCF, the Transparency and Consent Framework, used
+      <li><b><code>__tcfapi</code></b> - IAB TCF, the Transparency and Consent Framework, used
       across Europe. Checked with <i>TCF ping</i> (is the consent manager loaded?) and
       <i>TCF data</i> (is there a consent string?).</li>
-      <li><code>__gpp</code> - GPP, the Global Privacy Platform, which carries the US
+      <li><b><code>__gpp</code></b> - GPP, the Global Privacy Platform, which carries the US
       state and other regional signals. Checked with <i>GPP ping</i>.</li>
-      <li><code>__uspapi</code> - US Privacy, the older California (CCPA) signal. Checked
+      <li><b><code>__uspapi</code></b> - US Privacy, the older California (CCPA) signal. Checked
       with <i>USP data</i> (is there a valid US Privacy string?).</li>
     </ul>
   Each resource puts up the ones its consent manager's pages rely on, and each one present
