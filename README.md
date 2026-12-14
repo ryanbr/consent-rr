@@ -1876,7 +1876,29 @@ the page is parsed:
   name the record carries that is taken for essential, a service the visitor
   clicked on in their blocker's placeholder - and nothing the record does not
   name, as `getServicesBaseInfo()` and their blocker read the same record. A
-  first visit names nothing, and frees nothing.
+  first visit names nothing but reCAPTCHA, and frees only a captcha - see
+  below.
+
+**A captcha is never refused**, since usercentrics 1.9.24, under either
+resource. A form cannot be sent without one, and nothing would put it back:
+
+- their blocker blocks reCAPTCHA, by template id `Hko_qNsui-Q`, unless the
+  record says it is consented, and until then cancels every click on a
+  `.g-recaptcha[data-sitekey]` button - which is how an invisible reCAPTCHA's
+  submit button is built - with an alert asking for consent. Until 1.9.24
+  that broke a protected form on every first visit, under accept too, since a
+  first visit's record named nothing for the blocker to let go. So both
+  records now always carry `Hko_qNsui-Q`, on, and the blocker whitelists it
+  from the start; nothing else it blocks changes.
+- a service the record names whose name reads as a captcha - `captcha` or
+  `turnstile`, any case: reCAPTCHA, hCaptcha, Cloudflare Turnstile, Friendly
+  Captcha - is written on, over their own deny too, where a tenant marked it
+  non-essential.
+- a parked tag whose name reads so is freed even where no record names it.
+
+So the record, `getServicesBaseInfo()`, `consent_status` and the details on
+`UC_CONSENT` name reCAPTCHA as consented on every visit, and a visitor coming
+from 1.9.23 or earlier hears `UC_CONSENT_CHANGED` once for it.
 
 The copy keeps the tag's attributes and runs as `text/javascript`. It takes
 the page's CSP nonce where theirs finds it - their loader tag, then
@@ -1999,8 +2021,8 @@ decision on load, not only when one is made - does more than `consent_status`:
 - on an explicit decision it pushes `{ event: "<service name> EXPLICIT_DENY" }`
   for each service refused, right after `consent_status` - unless the tag
   carries `data-block-data-layer-push`, which stops that push and no other. A
-  first visit names no service and pushes none; under the accept resource none
-  is refused. A redirect that finds the scriptlet's `consent_status` still in
+  first visit names no service but reCAPTCHA, which is on, and pushes none;
+  under the accept resource none is refused. A redirect that finds the scriptlet's `consent_status` still in
   the layer pushes neither again.
 - the scriptlet runs before the tag exists, so it cannot tell v3 or see
   `data-block-data-layer-push`, and pushes the denials anyway. Since
@@ -2255,9 +2277,9 @@ The IAB has retired US Privacy in favour of GPP, but some vendors still ask it.
 ### Deliberate gaps
 
 - **The service names are only known where the visitor had accepted**, since
-  that is the only place they appear. A first visit writes an empty map, so a
-  site driving a preference centre off `getServicesBaseInfo()` sees an empty
-  list rather than a list of refusals. Nothing is granted either way.
+  that is the only place they appear. A first visit writes a map holding
+  only reCAPTCHA, on, so a site driving a preference centre off
+  `getServicesBaseInfo()` sees that one rather than a list of refusals.
   **Tealium is the common case of it.** Their Usercentrics v2 consent
   integration (`usercentrics-1.1.0`, in Tealium's docs) decides off that list
   and the settings id: `getSettingsCore().id` as its lookup key, and a service
@@ -2266,9 +2288,10 @@ The IAB has retired US Privacy in favour of GPP, but some vendors still ask it.
   page naming only a ruleset reports an empty id, which Tealium takes as a
   mismatched vendor id and blocks every tag. Under **`-accept`** a returning
   visitor whose record names the services gets them all as consented groups,
-  but a first visit gets an empty list, which Tealium calls not well-formed
-  and treats as an opt-out: no Tealium tag fires on a page `-accept` was meant
-  to open. Closing it needs the site's services from their settings API, a
+  but a first visit gets reCAPTCHA alone - until 1.9.24 an empty list, which
+  Tealium calls not well-formed and treats as an opt-out - so only a tag in a
+  reCAPTCHA group fires, and none of the rest on a page `-accept` was meant to
+  open. Closing it needs the site's services from their settings API, a
   request this never makes. Until 1.9.12 the lookup key threw instead -
   `getSettingsCore()` answered `undefined` on a v2 page.
 - **No `ucString`.** That is their cross-domain record, lz-string-compressed,

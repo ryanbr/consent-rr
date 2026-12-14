@@ -40,6 +40,28 @@ const page = (head = TAG) => '<!doctype html><html lang="en"><head>' + head +
 //   setStatus returns early when the id is already in that state, which is
 //     what makes their own re-read on UC_UI_INITIALIZED a no-op
 //   UC_UI_INITIALIZED marks the CMP loaded too, and re-reads for v3
+// Every record carries reCAPTCHA, on, so their blocker never blocks a form's
+// captcha - see the captcha tests. The tests about everything else read the
+// rest without it.
+const CAPTCHA_ID = 'Hko_qNsui-Q';
+const sansCaptcha = value => {
+    if ( Array.isArray(value) ) {
+        return value.filter(item => item !== CAPTCHA_ID && item !== 'reCAPTCHA' &&
+            !(Array.isArray(item) && item[0] === CAPTCHA_ID) &&
+            !(item !== null && typeof item === 'object' && item.id === CAPTCHA_ID))
+            .map(sansCaptcha);
+    }
+    if ( value !== null && typeof value === 'object' ) {
+        const out = {};
+        for ( const key of Object.keys(value) ) {
+            if ( key === CAPTCHA_ID || key === 'reCAPTCHA' ) { continue; }
+            out[key] = sansCaptcha(value[key]);
+        }
+        return out;
+    }
+    return value;
+};
+
 const BLOCKER = `(function() {
     var w = window;
     var providers = [ 'HkocEodjb7', 'XYQZBUojc', 'SkPc5EjOsWm', 'BJz7qNsdj-7' ];
@@ -257,7 +279,7 @@ describe('usercentrics-reject', ( ) => {
         // Their own full refusal: no service consented. A first visit cannot
         // name the tenant's ids, and does not have to - the blocker blocks
         // every provider it was not told to whitelist.
-        assert.deepEqual(plain(record.consent.services), {});
+        assert.deepEqual(sansCaptcha(plain(record.consent.services)), {});
         assert.equal(w.uc.whitelisted.size, 0);
         assert.deepEqual(plain(w.uc.disabled()),
             [ 'HkocEodjb7', 'XYQZBUojc', 'SkPc5EjOsWm', 'BJz7qNsdj-7' ]);
@@ -273,12 +295,12 @@ describe('usercentrics-reject', ( ) => {
                 XYQZBUojc: { name: 'Facebook Social Plugins', consent: true },
             }),
         }).window;
-        assert.deepEqual(plain(data(w).consent.services), {
+        assert.deepEqual(sansCaptcha(plain(data(w).consent.services)), {
             HkocEodjb7: { name: 'Google Analytics', consent: false },
             XYQZBUojc: { name: 'Facebook Social Plugins', consent: false },
         });
         // Named, so their hook turned each one off.
-        assert.deepEqual(plain(w.uc.statusCalls),
+        assert.deepEqual(sansCaptcha(plain(w.uc.statusCalls)),
             [ [ 'HkocEodjb7', false ], [ 'XYQZBUojc', false ] ]);
         assert.equal(w.uc.whitelisted.size, 0);
         assert.equal(w.uc.disabled().length, 4);
@@ -298,7 +320,7 @@ describe('usercentrics-reject', ( ) => {
             },
         }).window;
         const legacy = JSON.parse(w.localStorage.getItem('uc_settings'));
-        assert.deepEqual(plain(legacy.services.map(s => [ s.id, s.status ])), [
+        assert.deepEqual(sansCaptcha(plain(legacy.services.map(s => [ s.id, s.status ]))), [
             [ 'HkIVcNiuoZX', true ],
             [ 'HkocEodjb7', false ],
         ]);
@@ -365,15 +387,15 @@ describe('usercentrics-reject', ( ) => {
             },
         }).window;
         const legacy = JSON.parse(w.localStorage.getItem('uc_settings'));
-        assert.deepEqual(plain(legacy.services.map(s => [ s.id, s.status ])), [
+        assert.deepEqual(sansCaptcha(plain(legacy.services.map(s => [ s.id, s.status ]))), [
             [ 'HkocEodjb7', false ],
             [ 'XYQZBUojc', false ],
         ]);
         // Their other fields are kept, not rewritten.
         assert.equal(legacy.controllerId, 'abc');
-        assert.equal(w.uc.whitelisted.size, 0);
+        assert.deepEqual(Array.from(w.uc.whitelisted), [ CAPTCHA_ID ]);
         // And the ids reached the v3 record too, which is what a v3 page reads.
-        assert.deepEqual(plain(Object.keys(data(w).consent.services)),
+        assert.deepEqual(sansCaptcha(plain(Object.keys(data(w).consent.services))),
             [ 'HkocEodjb7', 'XYQZBUojc' ]);
     });
 
@@ -391,7 +413,7 @@ describe('usercentrics-reject', ( ) => {
         }).window;
         // Their own mapSettings shape, with nothing consented.
         assert.deepEqual(
-            plain(JSON.parse(w.localStorage.getItem('uc_settings'))),
+            sansCaptcha(plain(JSON.parse(w.localStorage.getItem('uc_settings')))),
             {
                 controllerId: '',
                 id: 'sROYKApBP',
@@ -434,11 +456,11 @@ describe('usercentrics-reject', ( ) => {
         // Injected, so there is no tag of either kind to read - and the
         // blocker takes its v2 branch precisely then.
         assert.ok(out[0].includes(' cmp=unknown '), out[0]);
-        assert.deepEqual(plain(data(w).consent.services), {});
+        assert.deepEqual(sansCaptcha(plain(data(w).consent.services)), {});
         assert.deepEqual(
-            plain(JSON.parse(w.localStorage.getItem('uc_settings')).services), []
+            sansCaptcha(plain(JSON.parse(w.localStorage.getItem('uc_settings')).services)), []
         );
-        assert.equal(w.uc.whitelisted.size, 0);
+        assert.deepEqual(Array.from(w.uc.whitelisted), [ CAPTCHA_ID ]);
     });
 
     it('records that the question was answered, their way', ( ) => {
@@ -449,7 +471,7 @@ describe('usercentrics-reject', ( ) => {
         assert.equal(w.localStorage.getItem('uc_user_interaction'), 'true');
         assert.equal(w.localStorage.getItem('uc_interaction_type'), 'user');
         // Answered, not accepted: the record beside it consents to nothing.
-        assert.deepEqual(plain(data(w).consent.services), {});
+        assert.deepEqual(sansCaptcha(plain(data(w).consent.services)), {});
     });
 
     it('marks the CMP loaded by writing, as their own CMP does', ( ) => {
@@ -480,7 +502,7 @@ describe('usercentrics-reject', ( ) => {
         assert.equal(status.updatedBy, 'onDenyAllServices');
         assert.equal(status.type, 'EXPLICIT');
         // Keyed by name here, where consent.services is keyed by id.
-        assert.deepEqual(status.services, {
+        assert.deepEqual(sansCaptcha(status.services), {
             Cloudflare: true,
             'Google Analytics': false,
         });
@@ -504,14 +526,14 @@ describe('usercentrics-reject', ( ) => {
             HkocEodjb7: { name: 'Google Analytics', consent: true },
             '2wopwegpKV4eJV': { name: 'reCAPTCHA', consent: true },
         }) }).window;
-        assert.deepEqual(plain(data(w).consent.services), {
+        assert.deepEqual(sansCaptcha(plain(data(w).consent.services)), {
             HkIVcNiuoZX: { name: 'Cloudflare', consent: true },
             '6xMkafpaT1K_LK': { name: 'Adyen CDN for Checkout', consent: true },
             HkPBYFofN: { name: 'Google Fonts', consent: true },
             HkocEodjb7: { name: 'Google Analytics', consent: false },
-            // Their tenant marks it non-essential, so a guess here would be
-            // overriding their classification rather than reading it.
-            '2wopwegpKV4eJV': { name: 'reCAPTCHA', consent: false },
+            // Their tenant marks it non-essential, but a captcha is never
+            // refused: a form cannot be sent without it.
+            '2wopwegpKV4eJV': { name: 'reCAPTCHA', consent: true },
         });
     });
 
@@ -524,7 +546,7 @@ describe('usercentrics-reject', ( ) => {
             HkocEodjb7: { name: 'Google Analytics', consent: false },
             'S1kgcNo_j-m': { name: 'Hotjar', consent: true },
         }) }).window;
-        assert.deepEqual(plain(data(w).consent.services), {
+        assert.deepEqual(sansCaptcha(plain(data(w).consent.services)), {
             lr2r9zHdS37Tn7: { name: 'Cognigy', consent: true },
             spio8gI5aId4xB: { name: 'Dash0', consent: true },
             HkocEodjb7: { name: 'Google Analytics', consent: false },
@@ -571,7 +593,7 @@ describe('usercentrics-reject', ( ) => {
         // Their consent record, which is what their ucString carries.
         assert.equal(details.consent.status, 'ALL_DENIED');
         assert.equal(details.consent.updatedBy, 'onDenyAllServices');
-        assert.deepEqual(details.consent.serviceIds, []);
+        assert.deepEqual(sansCaptcha(details.consent.serviceIds), []);
         assert.equal(details.consent.fromUserAction, true);
         // Not invented: theirs to issue, out of a configuration never fetched.
         assert.equal(details.consent.hash, undefined);
@@ -588,7 +610,7 @@ describe('usercentrics-reject', ( ) => {
         // Still synchronous and still an array, which is what their blocker
         // checks for.
         assert.equal(Array.isArray(base), true);
-        assert.deepEqual(plain(base).map(e => [ e.id, e.consent.status, e.isEssential ]), [
+        assert.deepEqual(sansCaptcha(plain(base).map(e => [ e.id, e.consent.status, e.isEssential ])), [
             [ 'HkIVcNiuoZX', true, true ],
             [ 'HkocEodjb7', false, false ],
         ]);
@@ -631,7 +653,7 @@ describe('usercentrics-reject', ( ) => {
             // Their own facade resolves rather than returning: a page that
             // awaits it is not left hanging.
             assert.equal(await w.__ucCmp.isInitialized(), true);
-            assert.deepEqual(plain(await w.__ucCmp.getServicesBaseInfo()), []);
+            assert.deepEqual(sansCaptcha(plain(await w.__ucCmp.getServicesBaseInfo())), []);
             assert.equal(await w.__ucCmp.isConsentRequired(), false);
             assert.equal(await w.__ucCmp.areAllConsentsAccepted(), false);
             assert.equal(await w.__ucCmp.areAllRequiredConsentsAccepted(), true);
@@ -640,7 +662,7 @@ describe('usercentrics-reject', ( ) => {
             // The ones that would show a layer or save a decision do neither.
             assert.equal(await w.__ucCmp.showSecondLayer(), undefined);
             assert.equal(await w.__ucCmp.acceptAllConsents(), undefined);
-            assert.deepEqual(plain(data(w).consent.services), {});
+            assert.deepEqual(sansCaptcha(plain(data(w).consent.services)), {});
         }
     );
 
@@ -705,12 +727,14 @@ describe('usercentrics-reject', ( ) => {
             const d = t.decision();
             return { key: t.key(), wellFormed: t.wellFormed(d), groups: Array.from(t.groups(d)) };
         };
-        assert.deepEqual(await ask(reject, RECORD),
+        assert.deepEqual(sansCaptcha(await ask(reject, RECORD)),
             { key: 'sROYKApBP', wellFormed: true, groups: [] });
-        assert.deepEqual(await ask(accept, RECORD),
+        assert.deepEqual(sansCaptcha(await ask(accept, RECORD)),
             { key: 'sROYKApBP', wellFormed: true, groups: [ 'Google Analytics' ] });
+        // A first visit names only reCAPTCHA, which reads as a decision
+        // there; before, it named nothing and did not read at all.
         assert.deepEqual(await ask(accept, null),
-            { key: 'sROYKApBP', wellFormed: false, groups: [] }, 'the gap: a first visit');
+            { key: 'sROYKApBP', wellFormed: true, groups: [ 'reCAPTCHA' ] }, 'the gap: a first visit');
     });
 
     // A scriptlet runs before the loader tag is parsed; a v3 page is told
@@ -729,7 +753,7 @@ describe('usercentrics-reject', ( ) => {
         await settle(20);
         assert.equal(typeof w.UC_UI, 'object');
         assert.equal(w.UC_UI.isInitialized(), true);
-        assert.deepEqual(plain(w.UC_UI.getServicesBaseInfo()), []);
+        assert.deepEqual(sansCaptcha(plain(w.UC_UI.getServicesBaseInfo())), []);
         assert.equal(w.UC_UI.areAllConsentsAccepted(), false);
         // Their required consents are the essential services, which survive a
         // deny - so answering no here re-prompts a visitor who has answered.
@@ -789,7 +813,7 @@ describe('usercentrics-reject', ( ) => {
         await settle(20);
         assert.ok(atAnnounce !== null && atAnnounce !== undefined);
         assert.deepEqual(
-            plain(JSON.parse(atAnnounce).consent.services), {}
+            sansCaptcha(plain(JSON.parse(atAnnounce).consent.services)), {}
         );
     });
 
@@ -808,7 +832,7 @@ describe('usercentrics-reject', ( ) => {
         assert.deepEqual(plain(seen), []);
         assert.ok(out[0].includes(' settings=unknown'), out[0]);
         // The refusal still goes in.
-        assert.deepEqual(plain(data(w).consent.services), {});
+        assert.deepEqual(sansCaptcha(plain(data(w).consent.services)), {});
     });
 
     it('takes the language from their tag, then the document', ( ) => {
@@ -828,10 +852,10 @@ describe('usercentrics-reject', ( ) => {
     it('works injected before their blocker, which is the scriptlet order',
         ( ) => {
             const w = asScriptlet().window;
-            assert.deepEqual(plain(data(w).consent.services), {});
+            assert.deepEqual(sansCaptcha(plain(data(w).consent.services)), {});
             // It read the refusal out of storage at construction rather than
             // being told about it, so nothing is whitelisted.
-            assert.equal(w.uc.whitelisted.size, 0);
+            assert.deepEqual(Array.from(w.uc.whitelisted), [ CAPTCHA_ID ]);
             assert.equal(w.uc.disabled().length, 4);
         }
     );
@@ -880,7 +904,7 @@ describe('usercentrics-reject', ( ) => {
         thrown = w.__thrown;
         assert.equal(thrown, 1);
         // The record landed anyway.
-        assert.deepEqual(plain(data(w).consent.services), {});
+        assert.deepEqual(sansCaptcha(plain(data(w).consent.services)), {});
         assert.equal(w.localStorage.getItem('uc_user_interaction'), 'true');
     });
 
@@ -921,7 +945,7 @@ describe('usercentrics-reject', ( ) => {
         // signal; there is nothing here for it to change, because everything
         // is refused without it. The console says whether it was sent.
         assert.ok(out[0].includes(' gpc=on'), out[0]);
-        assert.deepEqual(plain(data(w).consent.services), {});
+        assert.deepEqual(sansCaptcha(plain(data(w).consent.services)), {});
         assert.equal(data(w).gcmStatus.gcmUpdate.adStorage, 'denied');
     });
 });
@@ -1504,7 +1528,7 @@ describe('usercentrics, what theirs announces on every load', ( ) => {
     // the decision, each category, and each service by name.
     it('pushes consent_status, after the consent-mode update', ( ) => {
         const w = asLoader({ before: theyAccepted }).window;
-        assert.deepEqual(statusOf(w), [ {
+        assert.deepEqual(sansCaptcha(statusOf(w)), [ {
             action: 'onDenyAllServices',
             event: 'consent_status',
             type: 'EXPLICIT',
@@ -1528,7 +1552,7 @@ describe('usercentrics, what theirs announces on every load', ( ) => {
 
     it('pushes one on a first visit too, with nothing to name', ( ) => {
         const w = asLoader().window;
-        assert.deepEqual(statusOf(w), [ {
+        assert.deepEqual(sansCaptcha(statusOf(w)), [ {
             action: 'onDenyAllServices', event: 'consent_status',
             type: 'EXPLICIT', ucCategory: {},
         } ]);
@@ -1736,7 +1760,9 @@ describe('usercentrics, what theirs announces on every load', ( ) => {
     it('tells it of a different decision over the same services', async ( ) => {
         const seen = await changes(w_ => {
             w_.localStorage.setItem('ucData', JSON.stringify({
-                consent: { services: { cfId: { name: 'Cloudflare', consent: true } } },
+                // reCAPTCHA too, which a refusal keeps on as well.
+                consent: { services: { cfId: { name: 'Cloudflare', consent: true },
+                    [CAPTCHA_ID]: { name: 'reCAPTCHA', consent: true } } },
                 gcmStatus: { consentStatus: { updatedBy: 'onAcceptAllServices' } },
             }));
         });
@@ -1804,7 +1830,7 @@ describe('usercentrics, what theirs announces on every load', ( ) => {
         } }).window;
         // Their deny-all wrote it, so what it kept is their essential set and
         // stays; the walk has to reach the id after the broken one to say so.
-        assert.deepEqual(plain(data(w).consent.services), {
+        assert.deepEqual(sansCaptcha(plain(data(w).consent.services)), {
             first: { name: 'A', consent: true },
             broken: { consent: false },
             last: { name: 'B', consent: true },
@@ -2024,7 +2050,7 @@ describe('usercentrics-accept', ( ) => {
                 ui: { language: 'en' },
             }));
         } }).window;
-        assert.deepEqual(plain(data(w).consent.services), {
+        assert.deepEqual(sansCaptcha(plain(data(w).consent.services)), {
             HkocEodjb7: { name: 'Google Analytics', consent: true },
             XYQZBUojc: { name: 'Facebook', consent: true },
         });
@@ -2032,7 +2058,7 @@ describe('usercentrics-accept', ( ) => {
         // given reads it.
         assert.equal(data(w).gcmStatus.consentStatus.updatedBy,
             'onAcceptAllServices');
-        assert.deepEqual(plain(data(w).gcmStatus.consentStatus.services), {
+        assert.deepEqual(sansCaptcha(plain(data(w).gcmStatus.consentStatus.services)), {
             'Google Analytics': true,
             Facebook: true,
         });
@@ -2079,7 +2105,7 @@ describe('usercentrics-accept', ( ) => {
         // their blocker blocks an id it was never told about - so this is the
         // one case a grant cannot deliver, and it says so rather than pretend.
         const w = asAccept().window;
-        assert.deepEqual(plain(data(w).consent.services), {});
+        assert.deepEqual(sansCaptcha(plain(data(w).consent.services)), {});
         assert.equal(w.uc.whitelisted.size, 0);
     });
 
@@ -2094,7 +2120,7 @@ describe('usercentrics-accept', ( ) => {
             w_.eval(BLOCKER);
         }).window;
         const legacy = JSON.parse(w.localStorage.getItem('uc_settings'));
-        assert.deepEqual(plain(legacy.services.map(s => [ s.id, s.status ])), [
+        assert.deepEqual(sansCaptcha(plain(legacy.services.map(s => [ s.id, s.status ]))), [
             [ 'HkocEodjb7', true ],
         ]);
     });
@@ -2338,7 +2364,7 @@ describe('usercentrics-reject, as a scriptlet and a redirect both', ( ) => {
             // and all, and still refuses.
             assert.equal(data(w).gcmStatus.consentStatus.settingsId, 'sROYKApBP');
             assert.equal(data(w).ui.language, 'de');
-            assert.deepEqual(plain(data(w).consent.services), {});
+            assert.deepEqual(sansCaptcha(plain(data(w).consent.services)), {});
         } finally {
             w.close();
         }
@@ -3123,10 +3149,10 @@ describe('usercentrics v2, what their own deny-all kept', ( ) => {
     it('leaves on what their deny kept, and refuses the rest', async ( ) => {
         const w = runDom(reject, URL, page(TAG_V2), seed(RECORD)).window;
         await settle(20);
-        assert.deepEqual(statuses(w), { pay: true, yt: false, ga: false, bare: false, cdnx: true, gone: false });
+        assert.deepEqual(sansCaptcha(statuses(w)), { pay: true, yt: false, ga: false, bare: false, cdnx: true, gone: false });
         const info = Object.fromEntries(w.UC_UI.getServicesBaseInfo()
             .map(service => [ service.id, service.consent.status ]));
-        assert.deepEqual(info, { pay: true, yt: false, ga: false, bare: false, cdnx: true, gone: false });
+        assert.deepEqual(sansCaptcha(info), { pay: true, yt: false, ga: false, bare: false, cdnx: true, gone: false });
     });
 
     it('reads the same on the next visit, off its own record', ( ) => {
@@ -3135,19 +3161,19 @@ describe('usercentrics v2, what their own deny-all kept', ( ) => {
         const w = runDom(reject, URL, page(TAG_V2), w_ => {
             w_.localStorage.setItem('uc_settings', kept);
         }).window;
-        assert.deepEqual(statuses(w), { pay: true, yt: false, ga: false, bare: false, cdnx: true, gone: false });
+        assert.deepEqual(sansCaptcha(statuses(w)), { pay: true, yt: false, ga: false, bare: false, cdnx: true, gone: false });
     });
 
     it('takes a deny entry that was off as no reason to keep it', ( ) => {
         const w = runDom(reject, URL, page(TAG_V2), seed([
             { id: 'odd', status: true, history: [ entry('onDenyAllServices', false) ] },
         ])).window;
-        assert.deepEqual(statuses(w), { odd: false });
+        assert.deepEqual(sansCaptcha(statuses(w)), { odd: false });
     });
 
     it('keeps it where the page is blind, on the v3 record as well', ( ) => {
         const w = runDom(reject, URL, page(''), seed(RECORD)).window;
-        assert.deepEqual(statuses(w), { pay: true, yt: false, ga: false, bare: false, cdnx: true, gone: false });
+        assert.deepEqual(sansCaptcha(statuses(w)), { pay: true, yt: false, ga: false, bare: false, cdnx: true, gone: false });
         const data = JSON.parse(w.localStorage.getItem('ucData'));
         assert.equal(data.consent.services.pay.consent, true);
         assert.equal(data.consent.services.ga.consent, false);
@@ -3211,7 +3237,7 @@ describe('usercentrics, the blocker placeholder\'s Accept', ( ) => {
         const heard = hear(w);
         await w.UC_UI.acceptService(YT);
         assert.equal(w.uc.whitelisted.has(YT), true);
-        assert.deepEqual(v2Status(w), { [GA]: false, [YT]: true });
+        assert.deepEqual(sansCaptcha(v2Status(w)), { [GA]: false, [YT]: true });
         assert.deepEqual(heard.map(([ name ]) => name), [ 'UC_SDK_EVENT' ]);
         assert.equal(heard[0][1]['YouTube Video'], true);
         assert.equal(heard[0][1]['Google Analytics'], false);
@@ -3222,7 +3248,7 @@ describe('usercentrics, the blocker placeholder\'s Accept', ( ) => {
         await settle(20);
         click(w, true);
         await w.UC_UI.acceptServices([ YT, null, 7, '' ]);
-        assert.deepEqual(v2Status(w), { [GA]: false, [YT]: true });
+        assert.deepEqual(sansCaptcha(v2Status(w)), { [GA]: false, [YT]: true });
     });
 
     it('tells the data layer, then the window, as their save does', async ( ) => {
@@ -3277,7 +3303,7 @@ describe('usercentrics, the blocker placeholder\'s Accept', ( ) => {
             w_.localStorage.setItem('uc_settings', kept[0]);
             w_.localStorage.setItem('ucData', kept[1]);
         } }).window;
-        assert.deepEqual(v2Status(w), { [GA]: false, [YT]: true });
+        assert.deepEqual(sansCaptcha(v2Status(w)), { [GA]: false, [YT]: true });
         assert.equal(data(w).consent.services[YT].consent, true);
         assert.equal(w.uc.whitelisted.has(YT), true);
     });
@@ -3334,11 +3360,37 @@ describe('usercentrics, the tags a page parks for it', ( ) => {
     });
 
     // A first visit names nothing, so nothing is on - as their blocker,
-    // reading the same record, keeps those blocked.
-    it('frees nothing on a first visit under reject', async ( ) => {
+    // reading the same record, keeps those blocked - but a captcha, which a
+    // form cannot be sent without.
+    it('frees only a captcha on a first visit under reject', async ( ) => {
         const w = open(reject, BODY);
         await settle(20);
-        assert.deepEqual(ran(w), []);
+        assert.deepEqual(ran(w), [ 'rc' ]);
+    });
+
+    it('frees every captcha a form is parked behind, under reject', async ( ) => {
+        const w = open(reject, parked('Google reCAPTCHA', 'g') + parked('hCaptcha', 'h') +
+            parked('Cloudflare Turnstile', 't') + parked('Friendly Captcha', 'f') +
+            parked('Hko_qNsui-Q~|UC|~', 'rc-id') + parked('Hko_qNsui-Q~|UC|~ga', 'rc-id+ga') +
+            parked('Google Analytics', 'ga') + parked('Cloudflare', 'cf'));
+        await settle(20);
+        assert.deepEqual(ran(w), [ 'f', 'g', 'h', 'rc-id', 't' ]);
+        // reCAPTCHA is on in the record too, so their blocker lets it go.
+        assert.deepEqual(plain(w.UC_UI.getServicesBaseInfo())
+            .map(entry => [ entry.id, entry.name, entry.consent.status ]),
+        [ [ CAPTCHA_ID, 'reCAPTCHA', true ] ]);
+    });
+
+    // Their deny refused it on this tenant, but the form still needs it.
+    it('frees a captcha their own deny refused', async ( ) => {
+        const w = open(reject, parked('reCAPTCHA', 'rc'), { first:
+            'localStorage.setItem("ucData", JSON.stringify({ consent: { services: {' +
+            ' rc: { name: "reCAPTCHA", consent: false } } },' +
+            ' gcmStatus: { consentStatus: { updatedBy: "onDenyAllServices" } } }));' });
+        await settle(20);
+        assert.deepEqual(ran(w), [ 'rc' ]);
+        // On in the record: their deny refused it, but the form needs it.
+        assert.equal(data(w).consent.services.rc.consent, true);
     });
 
     // A record from an accept names everything on: under reject only the
@@ -3349,7 +3401,7 @@ describe('usercentrics, the tags a page parks for it', ( ) => {
             ' gf: { name: "Google Fonts", consent: true },' +
             ' ga: { name: "Google Analytics", consent: true } } } }));' });
         await settle(20);
-        assert.deepEqual(ran(w), [ 'fonts' ]);
+        assert.deepEqual(ran(w), [ 'fonts', 'rc' ]);
     });
 
     it('keeps what the tag carried, and a src', async ( ) => {
@@ -3431,5 +3483,77 @@ describe('usercentrics, the tags a page parks for it', ( ) => {
         assert.deepEqual(ran(w), []);
         await w.UC_UI.enableScriptsForServicesWithConsent();
         assert.deepEqual(ran(w), [ 'late' ]);
+    });
+});
+
+// Their blocker blocks reCAPTCHA by its template id unless the record says it
+// is consented, and until then stops every click on a .g-recaptcha
+// [data-sitekey] button - an invisible reCAPTCHA's submit. So every record
+// carries it on, under both resources, and no form is left unsendable.
+describe('usercentrics, a captcha under either resource', ( ) => {
+    const legacyOf = w => JSON.parse(w.localStorage.getItem('uc_settings'));
+    for ( const [ label, code ] of [ [ 'reject', ( ) => reject ], [ 'accept', ( ) => accept ] ] ) {
+        it(label + ': writes reCAPTCHA on in both records, and their blocker lets it go', ( ) => {
+            for ( const head of [ TAG, TAG_V2, '' ] ) {
+                const dom = runDom(code(), URL, page(head));
+                const w = dom.window;
+                w.eval(BLOCKER);
+                assert.deepEqual(plain(data(w).consent.services[CAPTCHA_ID]),
+                    { name: 'reCAPTCHA', consent: true }, head);
+                assert.equal(data(w).gcmStatus.consentStatus.services.reCAPTCHA, true, head);
+                if ( head !== TAG ) {
+                    // A history too: v2 maps every stored entry's, unguarded.
+                    assert.deepEqual(plain(legacyOf(w).services.filter(s => s.id === CAPTCHA_ID)),
+                        [ { id: CAPTCHA_ID, name: 'reCAPTCHA', status: true, history: [] } ], head);
+                }
+                assert.equal(w.uc.whitelisted.has(CAPTCHA_ID), true, head);
+            }
+        });
+    }
+
+    it('turns on whatever the tenant calls its captcha, over their own deny', ( ) => {
+        const w = runDom(reject, URL, page(TAG_V2), w_ => {
+            w_.localStorage.setItem('ucData', JSON.stringify({
+                consent: { services: {
+                    hc: { name: 'hCaptcha', consent: false },
+                    ts: { name: 'Cloudflare Turnstile', consent: false },
+                    ga: { name: 'Google Analytics', consent: false },
+                } },
+                gcmStatus: { consentStatus: { updatedBy: 'onDenyAllServices' } },
+            }));
+            w_.localStorage.setItem('uc_settings', JSON.stringify({ services: [
+                { id: 'rcv2', name: 'Google reCAPTCHA', status: false,
+                    history: [ { action: 'onDenyAllServices', status: false } ] },
+                { id: CAPTCHA_ID, name: 'reCAPTCHA', status: false },
+            ] }));
+        }).window;
+        const services = data(w).consent.services;
+        assert.equal(services.hc.consent, true);
+        assert.equal(services.ts.consent, true);
+        assert.equal(services.ga.consent, false);
+        assert.equal(services.rcv2.consent, true);
+        assert.equal(services[CAPTCHA_ID].consent, true);
+        const legacy = Object.fromEntries(legacyOf(w).services.map(s => [ s.id, s.status ]));
+        assert.deepEqual(legacy, { rcv2: true, [CAPTCHA_ID]: true });
+    });
+
+    // Their blocker goes by the template id, whatever the entry is called.
+    it('turns reCAPTCHA on by its id, named or not', ( ) => {
+        const w = runDom(reject, URL, page(TAG), w_ => {
+            w_.localStorage.setItem('ucData', JSON.stringify({
+                consent: { services: { [CAPTCHA_ID]: { name: 'Bot check', consent: false } } },
+                gcmStatus: { consentStatus: { updatedBy: 'onDenyAllServices' } },
+            }));
+        }).window;
+        assert.deepEqual(plain(data(w).consent.services[CAPTCHA_ID]),
+            { name: 'Bot check', consent: true });
+    });
+
+    it('says on the console that reCAPTCHA is not revoked', ( ) => {
+        const out = [];
+        runDom(reject, URL, page(TAG), w_ => {
+            w_.console.info = line => { out.push(String(line)); };
+        });
+        assert.match(out[0], / revoked=none /);
     });
 });

@@ -351,6 +351,16 @@ function consentRRUsercentrics(grant) {
         return false;
     };
 
+    // A captcha is never refused, under either resource: a form cannot be
+    // sent without one. Whatever the tenant calls it, and whatever their own
+    // deny did with it. Their blocker blocks reCAPTCHA by this template id
+    // unless the record says it is consented - and while it is not, it also
+    // stops every click on a .g-recaptcha[data-sitekey] button, which is how
+    // an invisible reCAPTCHA submit button is built - so the record always
+    // carries it, on.
+    const CAPTCHA_NAME = /captcha|turnstile/i;
+    const CAPTCHA_ID = 'Hko_qNsui-Q';
+
     let previousRecord = null;
 
     const refuse = ( ) => {
@@ -399,6 +409,16 @@ function consentRRUsercentrics(grant) {
             }
         } catch(ex) {
         }
+        for ( const id of Object.keys(services) ) {
+            const name = services[id].name;
+            if ( typeof name === 'string' && CAPTCHA_NAME.test(name) ) {
+                services[id].consent = true;
+            }
+        }
+        const captcha = services[CAPTCHA_ID];
+        services[CAPTCHA_ID] = captcha !== undefined
+            ? Object.assign({}, captcha, { consent: true })
+            : { name: 'reCAPTCHA', consent: true };
         return { services, legacy };
     };
 
@@ -555,6 +575,14 @@ function consentRRUsercentrics(grant) {
                     });
                 })
                 : [];
+            // reCAPTCHA, on, where the list does not carry it - see refuse().
+            // With a history, as their mapSettings writes one: v2 reads
+            // every stored entry's history.map and history.length unguarded.
+            if ( services.some(service => service !== null &&
+                typeof service === 'object' && service.id === CAPTCHA_ID) === false )
+            {
+                services.push({ id: CAPTCHA_ID, name: 'reCAPTCHA', status: true, history: [] });
+            }
             const base = existing ? legacy : {
                 controllerId,
                 id: settingsId,
@@ -889,7 +917,9 @@ function consentRRUsercentrics(grant) {
             const service = refused.services[id];
             if ( service.name === name && service.consent === true ) { return true; }
         }
-        return false;
+        // A captcha the record does not name: a form cannot be sent without
+        // it, and a parked tag has no placeholder to click.
+        return CAPTCHA_NAME.test(name);
     };
     const idsOn = ids => ids.every(id => {
         if ( GRANT ) { return true; }
@@ -1739,7 +1769,10 @@ function consentRRUsercentrics(grant) {
             ' settings=' + (settingsId !== '' ? settingsId : 'unknown') +
             ' lang=' + record.ui.language +
             ' ' + (GRANT ? 'granted=' : 'revoked=') +
-            (Object.keys(refused.services).length || 'none') +
+            // What went the decision's way: a captcha, on under reject, and
+            // a service their deny kept are not revoked.
+            (Object.keys(refused.services).filter(id =>
+                (refused.services[id].consent === true) === GRANT).length || 'none') +
             ' gcm=' + (gtagSkipped ? 'skipped'
                 : (pushed ? (GRANT ? 'granted' : 'denied') : 'refused')) +
             ' status=' + statusPushed +
