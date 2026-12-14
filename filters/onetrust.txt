@@ -19,6 +19,12 @@
 ! cookiepro.com; and some sites proxy it first-party. Host-anchored rules on
 ! /scripttemplates/otSDKStub.js miss all three - checked against uBO's own
 ! filtering engine, not assumed.
+!
+! A redirect cannot run where the site's OneTrust tag carries an integrity
+! attribute: the browser refuses any bytes but OneTrust's own, and the stub
+! puts the hash from sri-hashes.json on otBannerSdk.js as well. The site is
+! then left with no OneTrust at all. Use the scriptlet form at the end of this
+! list for such a site - it is injected, not fetched, so nothing checks it.
 
 ! -----------------------------------------------------------------------------
 ! Reject all - C0001 only, everything else off, and IAB TCF vendors told no.

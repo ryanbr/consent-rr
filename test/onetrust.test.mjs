@@ -2205,3 +2205,91 @@ describe('onetrust, as their SDK does it', ( ) => {
         assert.equal(data.gvlVersion, 188);
     });
 });
+
+/******************************************************************************/
+
+// Their banner SDK's updateGCMTags: gtag('consent', 'update', ...) where the
+// tenant has Consent Mode on, never a default. The page's own default is the
+// sign it does. The resource inline in <head>, as at document_start, the
+// page's gtag snippet after it.
+describe('onetrust, Google Consent Mode', ( ) => {
+    const page = (code, { snippet = true, gtag = true, tag = '', command = 'default' } = {}) => {
+        // Their tag, carrying the data-dLayer settings, typed so jsdom does
+        // not fetch it; the resource run where it stands.
+        const head = '<script type="text/plain"' +
+            ' src="https://cdn.cookielaw.org/scripttemplates/otSDKStub.js"' +
+            ' data-domain-script="x"' + tag + '></script>' +
+            '<script>' + code + '</script>';
+        const gtm = !snippet ? '' : '<script>window.dataLayer = window.dataLayer || [];' +
+            (gtag
+                ? ' window.__calls = []; function gtag(){ window.__calls.push(Array.from(arguments)); dataLayer.push(arguments); }'
+                : ' (function(){ dataLayer.push(arguments); })') +
+            (gtag ? ' gtag("consent", "' + command + '", { ad_storage: "denied", analytics_storage: "granted" });' : '("consent", "' + command + '", { ad_storage: "granted" });') +
+            '</script>';
+        const dom = new JSDOM('<!doctype html><html><head>' + head + gtm +
+            '</head><body><p>x</p></body></html>', {
+            runScripts: 'dangerously', url: 'https://www.example.com/',
+            virtualConsole: new VirtualConsole(),
+        });
+        return new Promise(resolve => setTimeout(( ) => resolve(dom.window), 60));
+    };
+    const updates = w => Array.from(w.dataLayer || [])
+        .filter(e => e && e[0] === 'consent' && e[1] === 'update');
+    const DENIED = {
+        ad_storage: 'denied', analytics_storage: 'denied',
+        functionality_storage: 'denied', personalization_storage: 'denied',
+        ad_user_data: 'denied', ad_personalization: 'denied',
+    };
+
+    it('updates the page\'s consent mode with the refusal, through its gtag', async ( ) => {
+        for ( const code of [ reject, unblock ] ) {
+            const w = await page(code);
+            const calls = w.__calls.filter(c => c[1] === 'update');
+            assert.equal(calls.length, 1);
+            assert.deepEqual(JSON.parse(JSON.stringify(calls[0][2])), DENIED);
+            // Left to the tenant's own mapping, which is never refused.
+            assert.equal('security_storage' in calls[0][2], false);
+        }
+    });
+
+    it('updates it granted under accept', async ( ) => {
+        const w = await page(accept);
+        const calls = w.__calls.filter(c => c[1] === 'update');
+        assert.equal(calls.length, 1);
+        for ( const key of Object.keys(DENIED) ) {
+            assert.equal(calls[0][2][key], 'granted', key);
+        }
+    });
+
+    it('pushes it as gtag does where the page has no gtag', async ( ) => {
+        const w = await page(reject, { gtag: false });
+        assert.equal(typeof w.gtag, 'undefined', 'no gtag of its own put on the page');
+        const found = updates(w);
+        assert.equal(found.length, 1);
+        // An arguments object, which is what Google's tag reads - not an array.
+        assert.equal(Array.isArray(found[0]), false);
+        assert.equal(Object.prototype.toString.call(found[0]), '[object Arguments]');
+        assert.equal(found[0][2].ad_storage, 'denied');
+    });
+
+    it('sends nothing where the page has no consent default', async ( ) => {
+        const w = await page(reject, { snippet: false });
+        assert.ok(w.OneTrust, 'the resource ran');
+        assert.equal(updates(w).length, 0);
+        // A consent command that is not a default is not the sign either:
+        // the one update there is the page's own.
+        const own = await page(reject, { command: 'update' });
+        assert.ok(own.OneTrust, 'the resource ran');
+        assert.equal(own.__calls.filter(c => c[1] === 'update').length, 1);
+    });
+
+    it('follows their data-dLayer settings', async ( ) => {
+        const ignored = await page(reject, { tag: ' data-dLayer-ignore="true"' });
+        assert.ok(ignored.OneTrust, 'the resource ran');
+        assert.equal(ignored.__calls.filter(c => c[1] === 'update').length, 0);
+        // Named elsewhere: the page's default is not in that layer.
+        const named = await page(reject, { tag: ' data-dLayer-name="otLayer"' });
+        assert.ok(named.otLayer, 'their events went to the named layer');
+        assert.equal(named.__calls.filter(c => c[1] === 'update').length, 0);
+    });
+});

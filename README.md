@@ -233,6 +233,15 @@ Written without `.js`: uBO appends that itself when resolving a scriptlet token,
 so `+js(onetrust-reject.js)` looks for `onetrust-reject.js.js`, finds nothing and
 injects nothing at all. Only `$redirect=` takes the full resource name.
 
+The scriptlet is also the way in where the site's OneTrust tag carries an
+`integrity` attribute. Their stub then fetches the version's `sri-hashes.json`
+and puts the hash on the `otBannerSdk.js` tag it adds too, and the browser runs
+neither file unless its bytes match - so a redirect of either is refused, and
+the site is left with no OneTrust at all, as though the stub were blocked.
+Checked in Chrome 157, both for a response replaced in place and for one
+redirected elsewhere: "Failed to find a valid digest in the 'integrity'
+attribute". An injected scriptlet is not a fetched file, and is not checked.
+
 Check it took: each resource announces itself on load, so the console on a
 OneTrust site shows a line like
 
@@ -554,6 +563,20 @@ reproduced.
   read the moment it goes in, before it can run (since onetrust 1.6.11 and
   zdconsent 1.0.21); until then the scan's 100ms batch could come after it,
   and the cookie said what it said before.
+- **Google Consent Mode is updated where the page uses it** (since onetrust
+  1.6.12 and zdconsent 1.0.22). Where a tenant has it on, their banner SDK
+  sends `gtag('consent', 'update', ...)` on every load with a stored decision,
+  never a default. Which key follows which group is in the tenant's
+  configuration, which this never fetches, so the page's own `consent default`
+  in the data layer is taken as the sign: then `ad_storage`,
+  `analytics_storage`, `functionality_storage`, `personalization_storage`,
+  `ad_user_data` and `ad_personalization` go `denied` under reject and
+  reject-unblock, `granted` under accept - through the page's `gtag`, or
+  pushed as `gtag` pushes where it has none. `security_storage` is left to
+  the page: tenants map it to the strictly necessary group. `data-dLayer-name`
+  and `data-dLayer-ignore` are followed. Before, a page whose default was
+  `granted` kept it under reject, and one waiting on the update under accept
+  stayed denied.
 - **The TCF layer answers as their loaded `otTCF.js` does** (since onetrust
   1.6.7 and zdconsent 1.0.17): calls queued on the IAB's own `@iabtcf/stub`,
   which keeps its queue in a closure and hands it back from `__tcfapi()`, are

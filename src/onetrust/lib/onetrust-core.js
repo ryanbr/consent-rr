@@ -189,6 +189,55 @@ function consentRROneTrust(mode, installTcf, installGpp, named) {
         }
     };
 
+    // Google Consent Mode. Where the tenant has it on (GCEnable), their banner
+    // SDK's updateGCMTags sends gtag('consent', 'update', ...) on every load
+    // with a stored decision - through the page's gtag, or one of its own
+    // that pushes onto this same data layer - and never a default: that is
+    // the page's, or its GTM template's. Which key follows which group is
+    // the tenant's mapping, in the configuration this never fetches, so the
+    // page having pushed a default is taken as the sign the tenant uses it,
+    // and the keys go as the stored decision has them: granted under accept,
+    // denied otherwise - reject-unblock tells the page more, but stores and
+    // sends a refusal. security_storage is left out: tenants map it to the
+    // strictly necessary group, which is never refused, and a guess at it
+    // could only be wrong one way or the other.
+    const GCM_KEYS = [
+        'ad_storage', 'analytics_storage', 'functionality_storage',
+        'personalization_storage', 'ad_user_data', 'ad_personalization',
+    ];
+    const hasConsentDefault = ( ) => {
+        try {
+            const dl = w[dataLayer.name];
+            if ( Array.isArray(dl) === false ) { return false; }
+            for ( const entry of dl ) {
+                if ( entry === null || typeof entry !== 'object' ) { continue; }
+                if ( entry[0] === 'consent' && entry[1] === 'default' ) {
+                    return true;
+                }
+            }
+        } catch(ex) {
+        }
+        return false;
+    };
+    const updateConsentMode = ( ) => {
+        if ( dataLayer.ignore || hasConsentDefault() === false ) { return; }
+        const state = {};
+        for ( const key of GCM_KEYS ) {
+            state[key] = accept ? 'granted' : 'denied';
+        }
+        try {
+            if ( typeof w.gtag === 'function' ) {
+                w.gtag('consent', 'update', state);
+            } else {
+                // As gtag itself pushes: the arguments object, which is what
+                // Google's tag reads a consent command from - an array is not.
+                const dl = w[dataLayer.name];
+                (function() { dl.push(arguments); })('consent', 'update', state);
+            }
+        } catch(ex) {
+        }
+    };
+
     /**************************************************************************/
 
     const pushGroupsUpdated = active => {
@@ -1004,6 +1053,9 @@ function consentRROneTrust(mode, installTcf, installGpp, named) {
                 w.addEventListener('consent.onetrust', callback);
             }
         }
+        // Their banner SDK sends the consent-mode update as it sets the
+        // active groups, ahead of the events that announce them.
+        updateConsentMode();
         // Their stub tells the groups updated with consent.onetrust, and the
         // wrapper comes later, with the banner SDK.
         if ( stubAnnounced === false ) { pushGroupsUpdated(active); }
