@@ -3113,6 +3113,17 @@ print the told categories beside the stored action.
   to `consent.cookie-script.com/collect` along with the consent text. No
   request is made here, with or without the signal, and a test pins that the
   refusal is the same either way.
+- **The IAB layer goes in whether or not the tenant is an IAB one.** That is
+  built into their bundle, which is the thing replaced, so it cannot be read
+  from the page; both resources pass the layer unconditionally. A tenant
+  without it therefore gets a CMP it never had, and anything probing
+  `window.__tcfapi` - Google's ad stack, mostly - takes a refusal into
+  account: non-personalised or limited ads, the cautious direction. Leaving
+  it out fails worse on the tenants that have it: a page calling `__tcfapi`
+  throws, and every vendor finds no CMP. The geo rule widens this to the
+  visitors a geo-targeting tenant never asked - outside its regions, where
+  theirs granted everything, the page now answers `gdprApplies: true` and a
+  refusal like any other.
 
 ## Complianz
 
