@@ -632,6 +632,7 @@ describe('usercentrics-reject', ( ) => {
             assert.deepEqual(plain(await w.__ucCmp.getServicesBaseInfo()), []);
             assert.equal(await w.__ucCmp.isConsentRequired(), false);
             assert.equal(await w.__ucCmp.areAllConsentsAccepted(), false);
+            assert.equal(await w.__ucCmp.areAllRequiredConsentsAccepted(), true);
             assert.deepEqual(plain(await w.__ucCmp.getSettingsCore()),
                 { id: 'sROYKApBP' });
             // The ones that would show a layer or save a decision do neither.
@@ -1985,6 +1986,13 @@ describe('usercentrics-accept', ( ) => {
         const w = asAccept().window;
         assert.equal(w.UC_UI.areAllConsentsAccepted(), true);
         assert.equal(w.UC_UI.areAllRequiredConsentsAccepted(), true);
+    });
+
+    // Not on their __ucCmp, but where a page asks here it hears what UC_UI says.
+    it('answers the same on __ucCmp as on UC_UI', async ( ) => {
+        const w = asAccept().window;
+        assert.equal(await w.__ucCmp.areAllConsentsAccepted(), true);
+        assert.equal(await w.__ucCmp.areAllRequiredConsentsAccepted(), true);
     });
 
     it('grants their Google consent mode, redaction off', ( ) => {

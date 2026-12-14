@@ -44,6 +44,13 @@
     there means naming the purposes, special features and vendors in the
     tenant's own configuration, which is in the payload this never fetches. A
     wall gated on __tcfapi stays shut; one gated on their own record opens.
+    GPP carries the same TC string, and says the same.
+
+    US Privacy is the exception: where a page shows it is CCPA, it answers not
+    opted out, 1-N-. That string names no purpose or vendor - it is one yes or
+    no to the sale of data - so there is nothing in their configuration it
+    would need. Their CCPA lets an explicit decision stand over a browser's
+    Global Privacy Control, and this is one.
 
     It says nothing about Global Privacy Control either way. Where the browser
     sends it - Brave does by default - that signal is the browser's and stands;

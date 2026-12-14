@@ -892,8 +892,10 @@ function consentRRUsercentrics(grant) {
             ? undefined
             : { id: settingsId }),
         isConsentRequired: resolved(false),
-        areAllConsentsAccepted: resolved(false),
-        areAllRequiredConsentsAccepted: resolved(false),
+        // Not on their __ucCmp - only their UC_UI has these - but kept for a
+        // page that calls them here, and answering as UC_UI does below.
+        areAllConsentsAccepted: resolved(GRANT),
+        areAllRequiredConsentsAccepted: resolved(true),
         showFirstLayer: resolved(undefined),
         showSecondLayer: resolved(undefined),
         showServiceDetails: resolved(undefined),
