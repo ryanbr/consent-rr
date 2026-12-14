@@ -29,5 +29,5 @@
     'use strict';
     // @include lib/cookiescript-core.js
     // @include lib/cookiescript-tcf.js
-    consentRRCookieScript(consentRRCookieScriptTcf);
+    consentRRCookieScript('reject', consentRRCookieScriptTcf);
 })();

@@ -31,6 +31,7 @@ Control**, **Cookiebot**, **Securiti**, **Transcend**, **Usercentrics**,
 | `securiti-reject.js` | Securiti: a refusal recorded in their own `__privaci_cookie_consents`, with the API their loader parks answering instead of queueing for an SDK that never arrives. |
 | `transcend-reject.js` | Transcend: no banner, and the refusal recorded through airgap's own API - which leaves airgap itself in place, blocking by that refusal. |
 | `cookiescript-reject.js` | CookieScript: their own reject-all record in their cookie, their consent mode denied, and the tags their auto-blocker parked left parked. |
+| `cookiescript-reject-unblock.js` | CookieScript, for a site that withholds a video, a map or another embed: the same stored and sent refusal, while the page is told their functionality category is on, every parked iframe not filed under performance is let go, and YouTube, Vimeo and Google Maps go in any category and any form. Scripts and images behind performance, targeting and unclassified stay parked. |
 | `appconsent-reject.js` | AppConsent: nothing consented, `__tcfapi` answering instead of a stub nothing will replace, and the page's own callbacks told so. |
 | `appconsent-accept.js` | AppConsent, granting - for a consent-or-pay wall that keeps the page shut until the answer is yes. Every purpose and vendor consented, and a vendor handed that string may act on it. |
 | `ketch-reject.js` | Ketch: their 1.9MB SDK never fetched, their command queue answering a refusal, and a returning visitor's record revoked code by code. |
@@ -2989,6 +2990,33 @@ their accept-all event and is not fired: an earlier pass of this resource did
 fire it, which is page code being told the opposite of what was recorded.
 Their data layer is `window.dataLayer = window.dataLayer || []`, and a layer
 that is not an array is left to the page.
+
+**`cookiescript-reject-unblock.js`, since cookiescript 1.1.0, is for a site
+that withholds an embed.** Their blocker has no runtime part - no
+`MutationObserver`, no `createElement` override in either tenant's bundle -
+so everything it holds back is in the site's own markup, and the same freeing
+code lets it go. The record, Google consent mode and the IAB string are the
+same refusal as `cookiescript-reject.js`; a tenant's `googleconsentmap` that
+files a key under functionality still has it denied. What the page is told
+changes: `currentState()` answers `["functionality", "strict"]`, their
+`CookieScriptCategory-functionality` event goes out at the document and onto
+the data layer beside strict's, and the data layer's update reads
+`CookieScriptConsentUpdated[functionality,strict]`. Functionality is the one
+category of theirs that by its own definition tracks nothing, where sites put
+maps, players and chat.
+
+What it frees, as Cookie Information's unblock resource does:
+
+- everything parked behind strict and functionality alone, by their own
+  every-category rule, and the notices for those two hidden;
+- every parked iframe not filed under performance - an iframe a site files
+  under analytics is a measuring one far more often than content;
+- YouTube, Vimeo and Google Maps in any category and any form - the iframe,
+  the player or maps script, the `ytimg.com` thumbnail - matched by host.
+
+Scripts and images behind performance, targeting and unclassified stay
+parked, and so do their notices. Freeing a tag claims no consent, and uBlock
+Origin still blocks whatever it asks for.
 
 ### Deliberate gaps
 

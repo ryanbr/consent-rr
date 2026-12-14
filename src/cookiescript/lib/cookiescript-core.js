@@ -233,11 +233,14 @@
 // For the IAB lib, which answers framed vendors.
 // @include ../../shared/lib/relay.js
 
-function consentRRCookieScript(installTcf) {
+function consentRRCookieScript(mode, installTcf) {
     const w = window;
     const doc = w.document;
     const VERSION = '@@VERSION@@';
-    const NAME = 'cookiescript-reject';
+    const NAME = 'cookiescript-' + mode;
+    // The unblock resource stores and sends the same refusal, and tells the
+    // page more: see TOLD and mayFree below.
+    const UNBLOCK = mode === 'reject-unblock';
 
     // Their IAB layer, a refusal: see cookiescript-tcf.js.
     const iab = typeof installTcf === 'function' ? installTcf() : null;
@@ -319,6 +322,13 @@ function consentRRCookieScript(installTcf) {
     const TC_KEY = 'CookieScriptConsentString';
     const DAYS = 90;
     const STRICT = 'strict';
+    // What the page is told is on - their instance, their category events
+    // and the data layer's. The unblock resource adds functionality, the one
+    // category of theirs that by their own definition tracks nothing, where
+    // sites put maps, players and chat. Performance, targeting and
+    // unclassified stay off, and so do the tags behind them. In their U()'s
+    // order: the stored names, then strict.
+    const TOLD = UNBLOCK ? [ 'functionality', STRICT ] : [ STRICT ];
     const CATEGORIES = [
         'functionality', 'targeting', 'strict', 'performance', 'unclassified',
     ];
@@ -563,7 +573,46 @@ function consentRRCookieScript(installTcf) {
     // test: they strip the allowed names and skip anything left over.
     const allowed = value => {
         if ( value === null || value === '' ) { return true; }
-        return value.split(STRICT).join('').trim() === '';
+        let left = value;
+        for ( const name of TOLD ) { left = left.split(name).join(''); }
+        return left.trim() === '';
+    };
+
+    // The unblock resource also lets a parked iframe go in any category but
+    // performance - an iframe a site files under analytics is a measuring
+    // one far more often than content - and the embeds a site most often
+    // withholds, YouTube, Vimeo and Google Maps, in any category and any
+    // form: the iframe, the player or maps script, the thumbnail. Matched by
+    // host on the url their loader would load. What loads is still the
+    // network's to block, as anything else is. A parked script or image
+    // behind a category not told is a tag, and stays.
+    const EMBED_HOST = /(?:^|\.)(?:youtube\.com|youtube-nocookie\.com|youtu\.be|ytimg\.com|vimeo\.com|vimeocdn\.com)$/;
+    const MAPS_HOST = /^maps\.(?:googleapis\.com|gstatic\.com|google\.[a-z]{2,3}(?:\.[a-z]{2})?)$/;
+    const GOOGLE_HOST = /^(?:www\.)?google\.[a-z]{2,3}(?:\.[a-z]{2})?$/;
+    const isEmbed = value => {
+        if ( typeof value !== 'string' || value === '' ) { return false; }
+        try {
+            const url = new URL(value, doc.baseURI);
+            if ( url.protocol !== 'https:' && url.protocol !== 'http:' ) {
+                return false;
+            }
+            const host = url.hostname.toLowerCase();
+            if ( EMBED_HOST.test(host) || MAPS_HOST.test(host) ) { return true; }
+            return GOOGLE_HOST.test(host) && url.pathname.startsWith('/maps');
+        } catch(ex) {
+        }
+        return false;
+    };
+    const mayFree = element => {
+        const categories = element.getAttribute('data-cookiecategory');
+        if ( allowed(categories) ) { return true; }
+        if ( UNBLOCK === false ) { return false; }
+        const url = element.getAttribute('data-src') ||
+            element.getAttribute('data-data') ||
+            element.getAttribute('src');
+        if ( isEmbed(url) ) { return true; }
+        return element.tagName === 'IFRAME' &&
+            /(?:^|\s)performance(?:\s|$)/.test(categories || '') === false;
     };
 
     // Their Mt(), which runs on every load before they inject anything: the
@@ -639,8 +688,7 @@ function consentRRCookieScript(installTcf) {
         try {
             const parked = doc.querySelectorAll(PARKED);
             for ( const element of Array.from(parked) ) {
-                const categories = element.getAttribute('data-cookiecategory');
-                if ( allowed(categories) === false ) { continue; }
+                if ( mayFree(element) === false ) { continue; }
                 const asked = free(element);
                 if ( asked === null ) { continue; }
                 freed += 1;
@@ -735,9 +783,7 @@ function consentRRCookieScript(installTcf) {
         // asks for the ready event once.
         let askedReady = false;
         const take = element => {
-            if ( allowed(element.getAttribute('data-cookiecategory')) === false ) {
-                return;
-            }
+            if ( mayFree(element) === false ) { return; }
             const asked = free(element);
             if ( asked === null ) { return; }
             observed += 1;
@@ -839,7 +885,10 @@ function consentRRCookieScript(installTcf) {
             // Their y(): window.dataLayer = window.dataLayer || [] - a layer
             // that is not an array is the page's, and is left to it.
             w.dataLayer = w.dataLayer || [];
-            w.dataLayer.push({ event: 'CookieScriptConsentUpdated[strict]' });
+            // Their q(categories), the names joined.
+            w.dataLayer.push({
+                event: 'CookieScriptConsentUpdated[' + TOLD.join(',') + ']',
+            });
             if ( typeof w.gtag === 'function' ) {
                 w.gtag('consent', 'update', mode.state);
                 w.dataLayer.push({ event: 'CookieScriptGoogleConsentUpdated' });
@@ -880,7 +929,9 @@ function consentRRCookieScript(installTcf) {
             }
         } catch(ex) {
         }
-        if ( categories.indexOf(STRICT) === -1 ) { categories.push(STRICT); }
+        for ( const name of TOLD ) {
+            if ( categories.indexOf(name) === -1 ) { categories.push(name); }
+        }
         answer.categories = categories;
         return answer;
     };
@@ -1032,10 +1083,12 @@ function consentRRCookieScript(installTcf) {
         fire('CookieScriptLoaded');
         tellChoice();
         fire('CookieScriptCurrentState', instance.currentState());
-        // Their p(category), which their refusal calls for strict: the name
-        // goes on the instance, out as an event, and onto the data layer.
-        const name = 'CookieScriptCategory-' + STRICT;
-        if ( instance.dispatchEventNames.indexOf(name) === -1 ) {
+        // Their p(category), which their refusal calls for strict - and here
+        // for each category told: the name goes on the instance, out as an
+        // event, and onto the data layer.
+        for ( const category of TOLD ) {
+            const name = 'CookieScriptCategory-' + category;
+            if ( instance.dispatchEventNames.indexOf(name) !== -1 ) { continue; }
             instance.dispatchEventNames.push(name);
             fire(name);
             try {

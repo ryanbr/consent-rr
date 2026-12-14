@@ -35,9 +35,12 @@ const PAGE = '<!doctype html><html lang="en"><head>' +
     '<p id="content">x</p></body></html>';
 
 let reject;
+let unblock;
 
 before(async ( ) => {
-    reject = (await loadResources()).get('cookiescript-reject.js');
+    const resources = await loadResources();
+    reject = resources.get('cookiescript-reject.js');
+    unblock = resources.get('cookiescript-reject-unblock.js');
 });
 
 const plain = value => JSON.parse(JSON.stringify(value));
@@ -65,13 +68,17 @@ const node = (w, id) => w.document.getElementById(id);
 /******************************************************************************/
 
 describe('cookiescript-reject', ( ) => {
-    it('ships as one resource, in the format uBO parses', async ( ) => {
+    it('ships as two resources, in the format uBO parses', async ( ) => {
         const names = Array.from((await loadResources()).keys())
-            .filter(name => name.startsWith('cookiescript-'));
-        assert.deepEqual(names, [ 'cookiescript-reject.js' ]);
-        assert.equal(/^[ \t]*$/m.test(reject), false);
-        assert.equal(/[^\x20-\x7e\t\n]/.test(reject), false);
-        assert.ok(reject.includes("const VERSION = '" + versions.cookiescript + "'"));
+            .filter(name => name.startsWith('cookiescript-')).sort();
+        assert.deepEqual(names, [
+            'cookiescript-reject-unblock.js', 'cookiescript-reject.js',
+        ]);
+        for ( const code of [ reject, unblock ] ) {
+            assert.equal(/^[ \t]*$/m.test(code), false);
+            assert.equal(/[^\x20-\x7e\t\n]/.test(code), false);
+            assert.ok(code.includes("const VERSION = '" + versions.cookiescript + "'"));
+        }
     });
 
     it('writes the record their own refusal writes', ( ) => {
@@ -1302,6 +1309,167 @@ describe('cookiescript-reject, as a scriptlet and a redirect both', ( ) => {
         } finally {
             w.close();
         }
+    });
+});
+
+describe('cookiescript-reject-unblock', ( ) => {
+    // What a site withholds, filed every way a tenant files it.
+    const EMBEDS = '<!doctype html><html lang="en"><head>' +
+        '<script src="https://cdn.cookie-script.com/s/' +
+        'e879476f7846d0f3101e83b498791e52.js"></script>' +
+        '</head><body>' +
+        '<script id="fn" type="text/plain" data-cookiescript="accepted"' +
+        ' data-cookiecategory="functionality" data-src="https://f.test/chat.js"></script>' +
+        '<script id="ads" type="text/plain" data-cookiescript="accepted"' +
+        ' data-cookiecategory="targeting" data-src="https://t.test/t.js"></script>' +
+        '<script id="other" type="text/plain" data-cookiescript="accepted"' +
+        ' data-cookiecategory="unclassified" data-src="https://u.test/u.js"></script>' +
+        '<script id="maps" type="text/plain" data-cookiescript="accepted"' +
+        ' data-cookiecategory="targeting"' +
+        ' data-src="https://maps.googleapis.com/maps/api/js?key=k"></script>' +
+        '<img id="pixel" data-cookiescript="accepted" data-cookiecategory="targeting"' +
+        ' data-src="https://t.test/p.gif">' +
+        '<img id="thumb" data-cookiescript="accepted" data-cookiecategory="targeting"' +
+        ' data-src="https://i.ytimg.com/vi/x/0.jpg">' +
+        '<iframe id="video" data-cookiescript="accepted" data-cookiecategory="targeting"' +
+        ' data-src="https://www.example-video.test/embed/1"></iframe>' +
+        '<iframe id="stats" data-cookiescript="accepted" data-cookiecategory="performance"' +
+        ' data-src="https://s.test/frame"></iframe>' +
+        '<iframe id="yt" data-cookiescript="accepted" data-cookiecategory="performance"' +
+        ' data-src="https://www.youtube.com/embed/x"></iframe>' +
+        '<div id="fn-notice" data-cookienotice="functionality">turn it on</div>' +
+        '<div id="ads-notice" data-cookienotice="targeting">turn it on</div>' +
+        '<p id="content">x</p></body></html>';
+
+    const parked = (w, id) => {
+        const element = w.document.getElementById(id);
+        return element.getAttribute('data-cookiescript') === 'accepted';
+    };
+
+    const run = (code, before) => runDom(code, URL, EMBEDS, before).window;
+
+    it('lets go of what a site withholds, and not the tags', ( ) => {
+        const w = run(unblock);
+        for ( const id of [ 'fn', 'maps', 'thumb', 'video', 'yt' ] ) {
+            assert.equal(parked(w, id), false, id + ' freed');
+        }
+        for ( const id of [ 'ads', 'other', 'pixel', 'stats' ] ) {
+            assert.equal(parked(w, id), true, id + ' stays parked');
+        }
+        assert.equal(w.document.getElementById('yt').getAttribute('src'),
+            'https://www.youtube.com/embed/x');
+        assert.equal(w.document.getElementById('fn').getAttribute('src'),
+            'https://f.test/chat.js');
+        assert.equal(w.document.getElementById('fn-notice').style.display, 'none');
+        assert.equal(w.document.getElementById('ads-notice').style.display, '');
+    });
+
+    it('is not what the reject resource does', ( ) => {
+        const w = run(reject);
+        for ( const id of [ 'fn', 'maps', 'thumb', 'video', 'yt', 'ads', 'stats' ] ) {
+            assert.equal(parked(w, id), true, id + ' stays parked');
+        }
+        assert.deepEqual(plain(w.CookieScript.instance.currentState().categories),
+            [ 'strict' ]);
+        assert.equal(w.document.getElementById('fn-notice').style.display, '');
+    });
+
+    it('stores and sends the same refusal', ( ) => {
+        const w = run(unblock, w_ => {
+            w_.eval('window.dataLayer = []; window.__gtag = [];' +
+                'window.gtag = function() {' +
+                ' window.__gtag.push(Array.from(arguments)); };');
+        });
+        assert.equal(record(w).action, 'reject');
+        assert.deepEqual(record(w).categories, []);
+        assert.equal(w.__gtag[0][2].functionality_storage, 'denied');
+        assert.equal(w.__gtag[0][2].ad_storage, 'denied');
+        let data;
+        w.__tcfapi('getTCData', 2, value => { data = value; });
+        const tc = TCString.decode(data.tcString);
+        assert.equal(tc.purposeConsents.size, 0);
+        assert.equal(tc.vendorConsents.size, 0);
+    });
+
+    it('tells the page functionality is on, where theirs says so', async ( ) => {
+        let out;
+        const w = run(unblock, w_ => {
+            out = lines(w_);
+            w_.eval('window.dataLayer = []; window.__heard = [];' +
+                ' ["CookieScriptCategory-functionality", "CookieScriptCategory-strict",' +
+                ' "CookieScriptCategory-targeting"].forEach(function(name) {' +
+                ' document.addEventListener(name, function() {' +
+                ' window.__heard.push(name); }); });');
+        });
+        assert.deepEqual(plain(w.CookieScript.instance.currentState().categories),
+            [ 'functionality', 'strict' ]);
+        assert.deepEqual(plain(w.dataLayer)[0],
+            { event: 'CookieScriptConsentUpdated[functionality,strict]' });
+        await settle(20);
+        assert.deepEqual(plain(w.__heard), [
+            'CookieScriptCategory-functionality', 'CookieScriptCategory-strict',
+        ]);
+        assert.ok(w.dataLayer.some(entry =>
+            entry.event === 'CookieScriptCategory-functionality'));
+        assert.ok(/^\[consent-rr\] cookiescript-reject-unblock /.test(out[0]), out[0]);
+    });
+
+    // The watch, on its own: injected into a document already loaded, so no
+    // ready-event or load sweep is left to do it - see the reject test of the
+    // same shape for why one injected while loading proves nothing.
+    it('lets go of them the moment they appear, by the same rule', async ( ) => {
+        const dom = new JSDOM(
+            '<!doctype html><html><head></head><body></body></html>',
+            { runScripts: 'outside-only', url: URL }
+        );
+        const w = dom.window;
+        await settle(50);
+        assert.equal(w.document.readyState, 'complete');
+        lines(w);
+        w.eval(unblock);
+        w.document.body.insertAdjacentHTML('beforeend',
+            '<iframe id="yt" data-cookiescript="accepted"' +
+            ' data-cookiecategory="performance"' +
+            ' data-src="https://www.youtube.com/embed/x"></iframe>' +
+            '<iframe id="video" data-cookiescript="accepted"' +
+            ' data-cookiecategory="targeting" data-src="https://v.test/1"></iframe>' +
+            '<iframe id="stats" data-cookiescript="accepted"' +
+            ' data-cookiecategory="performance" data-src="https://s.test/f"></iframe>');
+        await Promise.resolve();
+        assert.equal(parked(w, 'yt'), false);
+        assert.equal(parked(w, 'video'), false);
+        assert.equal(parked(w, 'stats'), true);
+    });
+
+    // Their consent mode follows the record, not the page: a tenant mapping
+    // a key onto functionality still has it denied.
+    it('denies consent mode by their map, functionality included', ( ) => {
+        const w = run(unblock, w_ => {
+            w_.document.cookie = 'CookieScriptConsent=' + encodeURIComponent(
+                JSON.stringify({ action: 'reject', categories: [],
+                    googleconsentmap: { functionality_storage: 'functionality',
+                        security_storage: 'strict' } }));
+            w_.eval('window.__gtag = []; window.gtag = function() {' +
+                ' window.__gtag.push(Array.from(arguments)); };');
+        });
+        assert.deepEqual(plain(w.__gtag[0][2]), {
+            functionality_storage: 'denied', security_storage: 'granted',
+        });
+    });
+
+    // At document_start the parked tags are not there yet: they are let go as
+    // the document arrives.
+    it('lets go of them as the document arrives', async ( ) => {
+        const html = EMBEDS.replace('<head>', '<head><script>' + unblock + '</script>');
+        const dom = new JSDOM(html, {
+            runScripts: 'dangerously', url: URL, virtualConsole: new VirtualConsole(),
+        });
+        await settle(60);
+        const w = dom.window;
+        assert.equal(parked(w, 'yt'), false);
+        assert.equal(parked(w, 'video'), false);
+        assert.equal(parked(w, 'stats'), true);
+        assert.equal(parked(w, 'ads'), true);
     });
 });
 

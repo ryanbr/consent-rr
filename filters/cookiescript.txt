@@ -13,6 +13,10 @@
 ! One per-site bundle is the whole CMP - the banner, the auto-blocker, the
 ! tenant's configuration and the loader for their IAB SDK. The path carries a
 ! hash of the site's own configuration.
+!
+! Swap in cookiescript-reject-unblock.js on a site that withholds a video, a map
+! or another embed: same stored refusal, and the embeds their blocker parked in
+! the markup are let go. Their tracking tags stay parked.
 ! -----------------------------------------------------------------------------
 ||cdn.cookie-script.com/s/*.js$script,redirect=cookiescript-reject.js
 
