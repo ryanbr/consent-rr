@@ -668,6 +668,28 @@ describe('cookieinformation-reject-unblock', ( ) => {
             'https://player.vimeo.com/video/2?dnt=1');
     });
 
+    // Boxes inside boxes: each one hid before the embed arrived is shown again.
+    it('shows every box around an embed that comes late, not just the nearest', async ( ) => {
+        const { w } = early(unblock,
+            '<section id="outer" style="display: block" data-category-consent="cookie_cat_marketing">' +
+            '<div><div id="inner" style="display: flex" data-category-consent="cookie_cat_marketing">' +
+            '</div></div></section>' +
+            '<div id="other" data-category-consent="cookie_cat_marketing"></div>');
+        await settle(300);
+        assert.equal(hidden(w, 'outer'), true);
+        assert.equal(hidden(w, 'inner'), true);
+        const frame = w.document.createElement('iframe');
+        frame.setAttribute('data-category-consent', 'cookie_cat_marketing');
+        frame.setAttribute('data-consent-src', 'https://www.youtube.com/embed/late');
+        w.document.getElementById('inner').append(frame);
+        await settle(250);
+        assert.equal(w.document.getElementById('inner').style.display, 'flex');
+        assert.equal(w.document.getElementById('outer').style.display, 'block');
+        assert.equal(hidden(w, 'other'), true);
+        assert.equal(w.document.querySelector('#inner iframe').getAttribute('src'),
+            'https://www.youtube.com/embed/late');
+    });
+
     it('lets an iframe go that comes later', async ( ) => {
         const { w } = early(unblock, '<p>x</p>');
         await settle(100);

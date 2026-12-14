@@ -30,7 +30,7 @@
 !
 !   ||policy.app.cookieinformation.com/uc.js$script,redirect=cookieinformation-reject-unblock.js:10,domain=example.dk
 !
-!   [consent-rr] cookieinformation-reject-unblock 1.1.1 approved=cookie_cat_necessary
+!   [consent-rr] cookieinformation-reject-unblock 1.1.2 approved=cookie_cat_necessary
 !                denied=... told=cookie_cat_necessary,cookie_cat_functional ...
 ! -----------------------------------------------------------------------------
 

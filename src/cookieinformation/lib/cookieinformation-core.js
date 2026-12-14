@@ -463,10 +463,15 @@ function consentRRCookieInformation(mode = 'reject') {
             try {
                 const nodes = matching(root);
                 // An iframe arriving inside a box an earlier pass hid: the
-                // box is looked at again.
-                if ( UNBLOCK && root !== doc && root.parentElement !== null ) {
-                    const box = root.parentElement.closest(selector);
-                    if ( box !== null ) { nodes.unshift(box); }
+                // box is looked at again, and every marked box around it.
+                if ( UNBLOCK && root !== doc ) {
+                    let box = root.parentElement;
+                    while ( box !== null ) {
+                        box = box.closest(selector);
+                        if ( box === null ) { break; }
+                        nodes.unshift(box);
+                        box = box.parentElement;
+                    }
                 }
                 collectCategories(nodes);
                 activateTags(nodes);

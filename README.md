@@ -856,8 +856,9 @@ pointed at a site with `domain=`, keeps the refusal and lets the embeds go:
   matched.
 - **A box the page marked around an embed is left showing** (1.1.1), where it
   holds an iframe that goes - or shown again, with its own `display`, where an
-  earlier pass hid it before the iframe arrived. Their loader hides every
-  marked element it will not free, the box included.
+  earlier pass hid it before the iframe arrived, and every marked box around
+  it with it (1.1.2). Their loader hides every marked element it will not
+  free, the box included.
 - **A Vimeo player is asked not to track** (1.1.1): `dnt=1`, Vimeo's own switch,
   where the url does not already set it.
 - **Other parked scripts and images behind marketing, statistic or
@@ -875,7 +876,7 @@ more than this is the evidence for it.
 The console line adds what the page was told:
 
 ```
-[consent-rr] cookieinformation-reject-unblock 1.1.1 approved=cookie_cat_necessary denied=... told=cookie_cat_necessary,cookie_cat_functional cookie=written
+[consent-rr] cookieinformation-reject-unblock 1.1.2 approved=cookie_cat_necessary denied=... told=cookie_cat_necessary,cookie_cat_functional cookie=written
 ```
 
 ## InMobi Choice
