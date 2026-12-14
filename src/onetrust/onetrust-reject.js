@@ -18,7 +18,9 @@
 
     Home: https://github.com/ryanbr/consent-rr
 
-    Stands in for OneTrust's otSDKStub.js. The page sees a visitor who has
+    Stands in for OneTrust's otSDKStub.js - and, served for their tcf.stub.js
+    or gpp.stub.js, for that stub alone until otSDKStub.js comes; see
+    consentRROneTrustStubTag in lib/onetrust-core.js. The page sees a visitor who has
     already turned everything but C0001 down: no banner, no re-prompt, and
     tags parked behind a category stay parked.
 

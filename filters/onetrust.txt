@@ -6,9 +6,10 @@
 ! Homepage: https://github.com/ryanbr/consent-rr
 !
 ! These filters do nothing on their own: they name the resources
-! dist/onetrust-reject.js and dist/onetrust-accept.js, which have to be
-! installed through uBlock Origin's userResourcesLocation setting first -
-! either one on its own, or both. See the README.
+! dist/onetrust-reject.js, dist/onetrust-accept.js and
+! dist/onetrust-reject-unblock.js, which have to be installed through uBlock
+! Origin's userResourcesLocation setting first - reject is the one the rules
+! below use; the other two only for a per-site override. See the README.
 !
 ! uBlock Origin only (the MV2 extension). uBO Lite cannot load user resources.
 !
