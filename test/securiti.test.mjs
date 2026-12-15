@@ -64,6 +64,8 @@ const GCM = {
     personalization_storage: 'denied',
     security_storage: 'granted',
 };
+// The same, as their record keeps it: by place in their list, 1 or 0.
+const STORED_GCM = { 1: 0, 2: 0, 3: 0, 4: 0, 5: 0, 6: 0, 7: 1 };
 
 /******************************************************************************/
 
@@ -84,7 +86,8 @@ describe('securiti-reject', ( ) => {
         // category's id is set here, and none is.
         assert.deepEqual(saved.consents, {});
         assert.deepEqual(saved.st, {});
-        assert.deepEqual(saved.gcm, GCM);
+        // Keyed as theirs keys it, so their own getConsent reads it back.
+        assert.deepEqual(saved.gcm, STORED_GCM);
         assert.ok(Number.isInteger(saved.ts));
         // Their timestamp is in seconds, not milliseconds.
         assert.ok(saved.ts < 1e11 && saved.ts > 1e9);
@@ -151,6 +154,33 @@ describe('securiti-reject', ( ) => {
         assert.equal(w.loadConfigFile('x'), 'x');
     });
 
+    // Their fireOnConsentGiven goes on to onGCMConsentGiven with the
+    // consent's gcm, and a page may wire Google's update off that alone.
+    // Before 1.0.3 it never came.
+    it('fires onGCMConsentGiven after onConsentGiven, as theirs', async ( ) => {
+        const w = open({
+            before: w_ => {
+                w_.seen = [];
+                w_.SecuritiDataLayer = [
+                    [ 'onGCMConsentGiven', (sdk, value) => {
+                        w_.seen.push([ 'queued', value,
+                            typeof sdk.getConsent ]);
+                    } ],
+                    [ 'onConsentGiven', ( ) => { w_.seen.push('consent'); } ],
+                ];
+            },
+        }).window;
+        w.SecuritiSDK.registerEvent('onGCMConsentGiven', (sdk, value) => {
+            w.seen.push([ 'registered', value, typeof sdk.getConsent ]);
+        });
+        await tick(w);
+        assert.deepEqual(plain(w.seen), [
+            'consent',
+            [ 'queued', GCM, 'function' ],
+            [ 'registered', GCM, 'function' ],
+        ]);
+    });
+
     it('answers the events that describe a decision already made', async ( ) => {
         const w = open().window;
         const seen = [];
@@ -176,6 +206,8 @@ describe('securiti-reject', ( ) => {
             'onLoad', 'viaLoader', 'onReady', 'onConsentGiven',
         ]);
         assert.deepEqual(plain(detail), { category: {}, gcm: GCM });
+        // The getter hands the names back, not the stored numbers.
+        assert.deepEqual(plain(given.getConsent().gcm), GCM);
         for ( const name of API_METHODS ) {
             assert.equal(typeof given[name], 'function', name);
         }

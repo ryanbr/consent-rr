@@ -157,12 +157,22 @@ function consentRRSecuriti() {
         gcm[key] = key === 'security_storage' ? 'granted' : 'denied';
     }
 
+    // The record keeps it as theirs does: by the type's place in
+    // consentTypeIdMap, counting from 1, and 1 or 0 - their Yt() writes
+    // t[indexOf + 1], and their getConsent maps those back through the
+    // same list. Keyed by name, as earlier versions wrote it, their reader
+    // dropped every key.
+    const storedGcm = {};
+    GCM_KEYS.forEach((key, at) => {
+        storedGcm[at + 1] = gcm[key] === 'granted' ? 1 : 0;
+    });
+
     // Their own record shape. An empty consents map is the refusal: their
     // readers ask whether a category's id is set in it, and none is.
     const record = {
         consents: {},
         st: {},
-        gcm,
+        gcm: storedGcm,
         ts: Math.floor(Date.now() / 1000),
     };
     if ( previous !== null && typeof previous.ts === 'number' ) {
@@ -280,15 +290,23 @@ function consentRRSecuriti() {
 
     // The events a decided visit raises, in the order theirs raises them on
     // load, and what each callback is handed. onConsentGiven is theirs on a
-    // decision, and the decision is this load's. The rest wait for a click
-    // that never comes.
+    // decision, and the decision is this load's; their fireOnConsentGiven
+    // then fires onGCMConsentGiven with the consent's gcm, which this
+    // consent carries - "o.gcm && t.fireOnGCMConsentGiven(o.gcm)". The rest
+    // wait for a click that never comes.
     const ORDER = [
         'beforeLoad', 'onConfigLoad', 'onLoad', 'onReady', 'onConsentGiven',
+        'onGCMConsentGiven',
     ];
-    const argsFor = name =>
-        name === 'onConfigLoad' || name === 'onConsentGiven'
-        ? [ api, consentDetail() ]
-        : [ api ];
+    const argsFor = name => {
+        if ( name === 'onConfigLoad' || name === 'onConsentGiven' ) {
+            return [ api, consentDetail() ];
+        }
+        if ( name === 'onGCMConsentGiven' ) {
+            return [ api, consentDetail().gcm ];
+        }
+        return [ api ];
+    };
 
     const callSafely = (entry, args) => {
         try {

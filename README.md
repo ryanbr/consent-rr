@@ -1388,7 +1388,10 @@ page has not, drains it, then watches it; `SecuritiSDK.registerEvent` is a push
 onto it too. 1.0.0 never read it, so none of those callbacks ran. Now the
 events a decided visit raises are answered, in the order theirs raises them -
 `beforeLoad`, `onConfigLoad`, `onLoad`, `onReady` - and `onConsentGiven`, as
-the decision is this load's. The ones that wait on a click never come.
+the decision is this load's, then `onGCMConsentGiven` with the denied Google
+consent types, which their `fireOnConsentGiven` raises next for a consent that
+carries them (1.0.3; before that it never came, and a page wiring Google's
+update off it waited). The ones that wait on a click never come.
 
 Each callback is handed **their API object**, not `SecuritiSDK`:
 `isConsentGiven` (yes), `getConsent` (`{category: {}, gcm}`),
@@ -1429,8 +1432,14 @@ in the record's `consents` map, so a record whose map is empty refuses all of
 them, whatever they turn out to be called:
 
 ```json
-{"consents":{},"st":{},"gcm":{"…":"…","security_storage":"granted"},"ts":1790666096}
+{"consents":{},"st":{},"gcm":{"1":0,"2":0,"3":0,"4":0,"5":0,"6":0,"7":1},"ts":1790666096}
 ```
+
+`gcm` is kept as theirs keeps it (1.0.3): by each type's place in their list,
+`ad_storage` first and `security_storage` seventh, counting from 1, with `1`
+for granted - their `Yt()` writes it that way and their `getConsent` maps it
+back. Before 1.0.3 it was keyed by name, which their reader drops. The API and
+the `dataLayer` update carry the names, as theirs do.
 
 That goes in `__privaci_cookie_consents` with `__privaci_cookie_consent_uuid`
 beside it, and `__privaci_cookie_no_action` - the marker that says nobody has
@@ -1472,6 +1481,9 @@ the old cookie before this takes over.
   events - `onCategoryConsented`, `onCategoryDeclined`, `onCategoryChange` -
   never fire, as theirs fire them per category on a click. Nothing is granted
   either way.
+- **No `onGpcDetected`.** Theirs raises it on load where the tenant turned
+  GPC handling on and the browser sends the signal; that setting is in the
+  configuration this never fetches.
 - **No location is claimed.** `__isTcfEnabledForLocation` is `false` and
   `getUserLocationAndLanguage()` answers `null`; theirs come back from the
   lookup this never makes.
