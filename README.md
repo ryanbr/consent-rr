@@ -4,7 +4,7 @@
 
 # consent-rr
 
-Cookie-consent **r**esource **r**eplacements for uBlock Origin.
+Cookie-consent **r**esource **r**eplacements for uBlock Origin and Brave.
 
 A consent manager is normally dealt with by hiding its banner and clicking its
 buttons (`trusted-click-element`), which means the banner has to render first,
