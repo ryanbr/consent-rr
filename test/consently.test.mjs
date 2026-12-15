@@ -427,6 +427,109 @@ describe('the page\'s parked tags', ( ) => {
 
 /******************************************************************************/
 
+// Their __gpp, measured on their script after Reject all, call for call - it
+// keeps nothing between calls and takes its callback last. These are its
+// answers, byte for byte.
+describe('their __gpp', ( ) => {
+    const calls = w => {
+        const out = [];
+        const rec = label => (...args) => { out.push([ label, plain(args) ]); };
+        w.__gpp('addEventListener', rec('add1'));
+        w.__gpp('addEventListener', rec('add2'));
+        w.__gpp('removeEventListener', rec('remove-std'), 1);
+        w.__gpp('removeEventListener', 1, rec('remove'));
+        w.__gpp('getSection', 8, rec('getSection'));
+        w.__gpp('getSection', rec('getSection-std'), 'usca');
+        w.__gpp('getField', { section: 8, field: 'SaleOptOut' }, rec('getField'));
+        w.__gpp('getField', rec('getField-std'), 'usca.SaleOptOut');
+        w.__gpp('setSection', 8, { SaleOptOut: 2 }, rec('setSection'));
+        w.__gpp('getField', { section: 8, field: 'SaleOptOut' }, rec('after-set'));
+        w.__gpp('getGPPData', rec('getGPPData'));
+        return out;
+    };
+    const SECTION = {
+        SaleOptOutNotice: 1, SharingOptOutNotice: 1, SaleOptOut: 1,
+        SharingOptOut: 1, Gpc: false,
+    };
+    const PING = {
+        gppVersion: '1.1', cmpStatus: 'loaded', cmpDisplayStatus: 'enabled',
+        signalStatus: 'ready', supportedAPIs: [ '8:usca' ], cmpId: 472,
+        sectionList: [ 8 ], applicableSections: [ 8 ], gppString: '',
+        parsedSections: { 8: SECTION },
+    };
+
+    it('pings as theirs does after Reject all, in both modes', ( ) => {
+        for ( const code of [ reject, unblock ] ) {
+            const w = runDom(code, URL_PAGE, PAGE).window;
+            let got;
+            w.__gpp('ping', (data, ok) => { got = [ plain(data), ok ]; });
+            assert.deepEqual(got, [ PING, true ]);
+        }
+    });
+
+    it('answers every command as theirs does, and some not at all', ( ) => {
+        const w = runDom(reject, URL_PAGE, PAGE).window;
+        const event = (name, id, data) => [ { eventName: name, listenerId: id,
+            data: data, pingData: PING }, true ];
+        assert.deepEqual(calls(w), [
+            [ 'add1', event('listenerRegistered', 1, true) ],
+            [ 'add2', event('listenerRegistered', 1, true) ],
+            [ 'remove', event('listenerRemoved', 1, false) ],
+            [ 'getSection', [ SECTION, true ] ],
+            [ 'getField', [ 1, true ] ],
+            [ 'setSection', [ Object.assign({}, SECTION, { SaleOptOut: 2 }), true ] ],
+            [ 'after-set', [ 1, true ] ],
+            [ 'getGPPData', [ { gppString: '', applicableSections: [ 8 ],
+                sections: { 8: SECTION } }, true ] ],
+        ]);
+    });
+
+    it('says an unknown command is unknown, as theirs does', ( ) => {
+        const warned = [];
+        const virtualConsole = new VirtualConsole();
+        virtualConsole.on('warn', (...a) => { warned.push(a.join(' ')); });
+        const dom = new JSDOM(PAGE, { url: URL_PAGE, runScripts: 'outside-only',
+            virtualConsole });
+        dom.window.eval(reject);
+        let got;
+        dom.window.__gpp('hasSection', 'usca', (...a) => { got = plain(a); });
+        assert.deepEqual(got, [ null, false ]);
+        assert.deepEqual(warned, [ 'Unknown __gpp command: hasSection' ]);
+    });
+
+    it('carries the browser GPC signal', ( ) => {
+        const w = runDom(reject, URL_PAGE, PAGE, w_ => {
+            Object.defineProperty(w_.navigator, 'globalPrivacyControl',
+                { value: true, configurable: true });
+        }).window;
+        let got;
+        w.__gpp('getField', { section: 8, field: 'Gpc' }, v => { got = v; });
+        assert.equal(got, true);
+    });
+
+    it('goes up over a __gpp the page had, as theirs does', ( ) => {
+        const w = runDom(reject, URL_PAGE, PAGE, w_ => {
+            w_.__gpp = function() {};
+        }).window;
+        let got;
+        w.__gpp('ping', d => { got = d.cmpId; });
+        assert.equal(got, 472);
+    });
+
+    // Theirs reads a string their consent log handed back; a stale one is
+    // not answered over a refusal.
+    it('answers no string, whatever their localStorage holds', ( ) => {
+        const w = runDom(reject, URL_PAGE, PAGE, w_ => {
+            w_.localStorage.setItem('consently-gpp-string', 'DBABLA~BVQqAAAAAgA.QA');
+        }).window;
+        let got;
+        w.__gpp('ping', d => { got = d.gppString; });
+        assert.equal(got, '');
+    });
+});
+
+/******************************************************************************/
+
 describe('their api', ( ) => {
     it('is the three functions their blocker puts up, and their marker', ( ) => {
         const w = runDom(reject, URL_PAGE, PAGE).window;
@@ -464,7 +567,7 @@ describe('their api', ( ) => {
             '[consent-rr] consently-reject-unblock ' + versions.consently +
             ' store=cookie id=new' +
             ' categories=advertising,analytics,essential,performance,social,unclassified' +
-            ' gcm=denied freed=1 parked=0 banner=none',
+            ' gcm=denied gpp=refused freed=1 parked=0 banner=none',
         ]);
     });
 });

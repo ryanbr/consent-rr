@@ -86,6 +86,23 @@ read the older copy before the new one.
   same object goes on `window.__consentlyLibraryLoaded`, their own marker for
   a second copy. A page calling `Consently.unblockAll()` gets its parked tags
   freed.
+- **`__gpp`, as theirs** (since consently 1.0.1). Their script puts it up on
+  every tenant as it loads, GDPR ones with TCF off included, over any `__gpp`
+  the page had. It is their own implementation, not the IAB's, and it is
+  copied as measured, call for call:
+  - One section, `usca` (8), whose two opt-outs say `1` after their Reject all,
+    here in both modes.
+  - `Gpc` is the browser's own signal. Theirs is whether the tenant honours
+    it, which neither tenant does: a setting this never fetches.
+  - It keeps nothing between calls. Every listener is number 1, a removal
+    answers `false`, and a `setSection` is answered and then forgotten.
+  - The callback is the last argument or there is none, and `getField` takes
+    `{section, field}`. So a call in GPP's own shape (command, callback,
+    parameter) to `getSection`, `getField` or `removeEventListener` gets no
+    answer, from theirs or from this.
+  - An unknown command, `hasSection` among them, logs their
+    `Unknown __gpp command:` warning.
+  - There is no `__gppLocator` frame and no relay, as theirs has none.
 - `showConsentPreferences`, `showConsentUI` and `hideConsentUI` are no-ops, so
   a "Cookie settings" link doesn't throw a `ReferenceError`.
 - **Google consent mode** follows what their own script does when it can't load
@@ -116,10 +133,15 @@ read the older copy before the new one.
 
 ## Deliberate gaps
 
-- **No TCF, GPP or US Privacy answer.** Their strings come from their consent
-  log, which also decides whether a visitor is under GDPR or CCPA. Neither
-  tenant read has TCF on. A page asking `__tcfapi`, `__gpp` or `__uspapi` finds
-  no CMP, which ad stacks take as no consent.
+- **No TCF or US Privacy answer.** Their TC string comes from their consent
+  log, and their `__tcfapi` goes up only where a tenant has TCF on, which
+  neither tenant read has. Their `__uspapi` didn't go up on either, even for a
+  US visitor. A page asking for either finds no CMP, which ad stacks take as no
+  consent.
+- **No GPP string.** Theirs comes from their consent log too, so `__gpp`
+  answers an empty one, as theirs does with that request blocked. A stale
+  string of theirs in localStorage (`consently-gpp-string`) isn't answered over
+  the refusal.
 - **Their CCPA mode isn't reproduced.** For a US visitor, a tenant with it on
   shows a do-not-sell banner instead. The record written here is the GDPR
   refusal; with their script gone, nothing reads the difference.

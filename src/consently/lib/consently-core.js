@@ -50,6 +50,10 @@
     where Google's tag manager is already running - unless the page has a
     __consentlyCallback of its own or a consent default already.
 
+    THEIR __gpp is put up on every tenant, as theirs is, and refuses: one
+    usca section with both opt-outs, their own stateless implementation
+    copied call for call - see gppSection below.
+
     THEIR API. window.Consently is, for a site like these, the three
     functions their script blocker puts there - updateConsentFromCookie,
     unblockAll, getBlockingStats - and the same object goes on
@@ -363,6 +367,107 @@ function consentRRConsently(mode) {
 
     /**************************************************************************/
 
+    // Their __gpp, which their script puts up on every tenant - GDPR ones,
+    // with TCF off, included - as it loads, over whatever __gpp the page had.
+    // It is their own, and it keeps nothing between calls: the state is made
+    // afresh inside every call, so every listener is number 1, a removal
+    // answers false and a setSection is answered and forgotten. The callback
+    // is the last argument or there is none, so a call in GPP's own shape -
+    // command, callback, parameter - to getSection, getField or
+    // removeEventListener is never answered. Measured, all of it.
+    //
+    // One section, usca, whose two opt-outs say 1 after their Reject all -
+    // here in both modes, as the stored record refuses in both. The string
+    // comes from their consent log, so it is empty, as theirs is with that
+    // request blocked; a stale one of theirs in localStorage is not
+    // answered over a refusal. Gpc is the browser's own signal: theirs is
+    // whether the tenant honours it, a setting this never fetches.
+    const gpc = (( ) => {
+        try {
+            return w.navigator.globalPrivacyControl === true;
+        } catch ( ex ) {
+        }
+        return false;
+    })();
+    const gppSection = ( ) => ({
+        SaleOptOutNotice: 1,
+        SharingOptOutNotice: 1,
+        SaleOptOut: 1,
+        SharingOptOut: 1,
+        Gpc: gpc,
+    });
+    const gppPing = ( ) => ({
+        gppVersion: '1.1',
+        cmpStatus: 'loaded',
+        cmpDisplayStatus: 'enabled',
+        signalStatus: 'ready',
+        supportedAPIs: [ '8:usca' ],
+        cmpId: 472,
+        sectionList: [ 8 ],
+        applicableSections: [ 8 ],
+        gppString: '',
+        parsedSections: { 8: gppSection() },
+    });
+    const gpp = function(command, ...args) {
+        const callback = typeof args[args.length - 1] === 'function'
+            ? args.pop()
+            : function() {};
+        const section = gppSection();
+        switch ( command ) {
+        case 'ping':
+            callback(gppPing(), true);
+            break;
+        case 'addEventListener':
+            callback({
+                eventName: 'listenerRegistered', listenerId: 1, data: true,
+                pingData: gppPing(),
+            }, true);
+            break;
+        case 'removeEventListener':
+            callback({
+                eventName: 'listenerRemoved', listenerId: args[0], data: false,
+                pingData: gppPing(),
+            }, true);
+            break;
+        case 'getSection':
+            if ( args[0] === 8 ) {
+                callback(section, true);
+            } else {
+                callback(null, false);
+            }
+            break;
+        case 'getField': {
+            const query = args[0] || {};
+            if ( query.section === 8 ) {
+                const value = section[query.field];
+                callback(value === undefined ? null : value, true);
+            } else {
+                callback(null, false);
+            }
+            break;
+        }
+        case 'setSection':
+            if ( args[0] === 8 ) {
+                callback(Object.assign(section, args[1] || {}), true);
+            } else {
+                callback(null, false);
+            }
+            break;
+        case 'getGPPData':
+            callback({
+                gppString: '', applicableSections: [ 8 ],
+                sections: { 8: section },
+            }, true);
+            break;
+        default:
+            if ( typeof console === 'object' &&
+                typeof console.warn === 'function' ) {
+                console.warn('Unknown __gpp command:', command);
+            }
+            callback(null, false);
+        }
+    };
+
     const api = {
         updateConsentFromCookie: function() {
         },
@@ -384,6 +489,7 @@ function consentRRConsently(mode) {
     try {
         w.Consently = api;
         w.__consentlyLibraryLoaded = api;
+        w.__gpp = gpp;
         w.showConsentPreferences = function() {
         };
         w.showConsentUI = function() {
@@ -421,6 +527,7 @@ function consentRRConsently(mode) {
                 ? reported.categories.join(',')
                 : 'none') +
             ' gcm=' + gcm +
+            ' gpp=refused' +
             ' freed=' + freed +
             ' parked=' + parked +
             ' banner=none'

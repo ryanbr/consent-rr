@@ -135,8 +135,8 @@ fixture: `onetrust-accept`, `onetrust-reject-unblock`, `inmobi-accept`, `civic-r
 | `complianz-accept` | 21.9 KB | `cmplz_get_cookie`, `cmplz_set_cookie`, `cmplz_has_consent`, `cmplz_in_array`, `cmplz_get_banner_status`, `cmplz_set_banner_status` +13 more |
 | `zdconsent-reject` | 68.9 KB | `Optanon`, `OneTrust`, `OnetrustActiveGroups`, `OptanonActiveGroups`, `__tcfapi`, `__gpp` +2 more |
 | `zdconsent-accept` | 68.9 KB | `Optanon`, `OneTrust`, `OnetrustActiveGroups`, `OptanonActiveGroups`, `__tcfapi`, `__gpp` +2 more |
-| `consently-reject` | 13.3 KB | `Consently`, `__consentlyLibraryLoaded`, `showConsentPreferences`, `showConsentUI`, `hideConsentUI` |
-| `consently-reject-unblock` | 13.3 KB | `Consently`, `__consentlyLibraryLoaded`, `showConsentPreferences`, `showConsentUI`, `hideConsentUI` |
+| `consently-reject` | 15.9 KB | `Consently`, `__consentlyLibraryLoaded`, `__gpp`, `showConsentPreferences`, `showConsentUI`, `hideConsentUI` |
+| `consently-reject-unblock` | 15.9 KB | `Consently`, `__consentlyLibraryLoaded`, `__gpp`, `showConsentPreferences`, `showConsentUI`, `hideConsentUI` |
 | `consentmanager-reject` | 39.5 KB | `cmpmngr`, `__cmp`, `__cmapi`, `__uspapi`, `__tcfapi`, `cmp_dataLayer` +5 more |
 | `consentmanager-reject-unblock` | 39.5 KB | `cmpmngr`, `__cmp`, `__cmapi`, `__uspapi`, `__tcfapi`, `cmp_dataLayer` +5 more |
 | `ampconsent-reject` | 18.6 KB | `AMP` |
@@ -198,8 +198,8 @@ fixture: `onetrust-accept`, `onetrust-reject-unblock`, `inmobi-accept`, `civic-r
 | `complianz-accept` | `cmplz_functional`, `cmplz_preferences`, `cmplz_statistics`, `cmplz_marketing`, `cmplz_policy_id`, `cmplz_banner-status`, `cmplz_saved_categories`, `cmplz_consented_services`, `cmplz_saved_services` | - | - | - | no |
 | `zdconsent-reject` | `OptanonConsent`, `OptanonAlertBoxClosed`, `OTAdditionalConsentString`, `eupubconsent-v2`, `zdconsent`, `opt_out`, `zd_core_lialready`, `usprivacy` | `cookieChoiceMade` | - | `__tcfapi`, `__gpp`, `__uspapi` | yes |
 | `zdconsent-accept` | `OptanonConsent`, `OptanonAlertBoxClosed`, `OTAdditionalConsentString`, `eupubconsent-v2`, `zdconsent` | `cookieChoiceMade` | - | `__tcfapi`, `__gpp`, `__uspapi` | yes |
-| `consently-reject` | `consently` | - | default: granted functionality_storage, security_storage | - | yes |
-| `consently-reject-unblock` | `consently` | - | default: granted functionality_storage, security_storage | - | yes |
+| `consently-reject` | `consently` | - | default: granted functionality_storage, security_storage | `__gpp` | yes |
+| `consently-reject-unblock` | `consently` | - | default: granted functionality_storage, security_storage | `__gpp` | yes |
 | `consentmanager-reject` | `euconsent-v2` ×2 | - | default: granted nothing | `__tcfapi`, `__uspapi` | no |
 | `consentmanager-reject-unblock` | `euconsent-v2` ×2 | - | default: granted nothing | `__tcfapi`, `__uspapi` | no |
 | `ampconsent-reject` | - | - | - | - | no |
@@ -302,8 +302,8 @@ uBlock Origin does the blocking.
 [consent-rr] complianz-accept 1.3.1 categories=all cookies=4 services=2 revived=2 told=15 prefix=cmplz_ policy=kept consenttype=optin tcf=off
 [consent-rr] zdconsent-reject/onetrust 1.0.24 groups=,C0001, tcf=refused gpp=refused
 [consent-rr] zdconsent-accept/onetrust 1.0.24 groups=,C0001,C0002,C0003,C0004,C0005,V2STACK42, tcf=granted gpp=granted
-[consent-rr] consently-reject 1.0.0 store=cookie id=new categories=none gcm=denied freed=0 parked=1 banner=none
-[consent-rr] consently-reject-unblock 1.0.0 store=cookie id=new categories=advertising,analytics,essential,performance,social,unclassified gcm=denied freed=1 parked=0 banner=none
+[consent-rr] consently-reject 1.0.1 store=cookie id=new categories=none gcm=denied gpp=refused freed=0 parked=1 banner=none
+[consent-rr] consently-reject-unblock 1.0.1 store=cookie id=new categories=advertising,analytics,essential,performance,social,unclassified gcm=denied gpp=refused freed=1 parked=0 banner=none
 [consent-rr] consentmanager-reject 1.2.2 purposes=none vendors=none api=__cmp+__uspapi tcf=refused gpp=absent gcm=denied signals=uet+hubspot+etracker freed=0 events=1 told=waiting banner=none crossdomain=none
 [consent-rr] consentmanager-reject-unblock 1.2.2 purposes=none vendors=none api=__cmp+__uspapi tcf=refused gpp=absent gcm=denied signals=uet+hubspot+etracker freed=1 events=1 told=waiting banner=none crossdomain=none
 [consent-rr] iubenda-reject 1.0.15 cookie=_iub_cs-7654321 stored=cookie mode=per-purpose accepted=necessary surface=denied tcf=refused told=2 banner=none sent=none
