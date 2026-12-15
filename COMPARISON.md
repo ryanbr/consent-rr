@@ -298,8 +298,8 @@ uBlock Origin does the blocking.
 [consent-rr] complianz-accept 1.3.0 categories=all cookies=4 services=2 revived=2 told=15 prefix=cmplz_ policy=kept consenttype=optin tcf=off
 [consent-rr] zdconsent-reject/onetrust 1.0.23 groups=,C0001, tcf=refused gpp=refused
 [consent-rr] zdconsent-accept/onetrust 1.0.23 groups=,C0001,C0002,C0003,C0004,C0005,V2STACK42, tcf=granted gpp=granted
-[consent-rr] consentmanager-reject 1.2.1 purposes=none vendors=none api=__cmp+__uspapi tcf=refused gpp=absent gcm=denied signals=uet+hubspot+etracker freed=0 events=1 told=waiting banner=none crossdomain=none
-[consent-rr] consentmanager-reject-unblock 1.2.1 purposes=none vendors=none api=__cmp+__uspapi tcf=refused gpp=absent gcm=denied signals=uet+hubspot+etracker freed=1 events=1 told=waiting banner=none crossdomain=none
+[consent-rr] consentmanager-reject 1.2.2 purposes=none vendors=none api=__cmp+__uspapi tcf=refused gpp=absent gcm=denied signals=uet+hubspot+etracker freed=0 events=1 told=waiting banner=none crossdomain=none
+[consent-rr] consentmanager-reject-unblock 1.2.2 purposes=none vendors=none api=__cmp+__uspapi tcf=refused gpp=absent gcm=denied signals=uet+hubspot+etracker freed=1 events=1 told=waiting banner=none crossdomain=none
 [consent-rr] iubenda-reject 1.0.15 cookie=_iub_cs-7654321 stored=cookie mode=per-purpose accepted=necessary surface=denied tcf=refused told=2 banner=none sent=none
 [consent-rr] iubenda-reject-unblock 1.0.15 cookie=_iub_cs-7654321 stored=cookie mode=per-purpose accepted=necessary surface=granted tcf=refused told=2 banner=none sent=none
 [consent-rr] iubenda-accept 1.0.15 cookie=_iub_cs-7654321 stored=cookie mode=per-purpose accepted=necessary,functionality,experience,measurement,marketing surface=granted tcf=granted told=2 banner=none sent=none

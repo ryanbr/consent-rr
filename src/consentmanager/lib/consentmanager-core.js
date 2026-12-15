@@ -81,9 +81,10 @@
                          __cmpcdframe iframe, which is how a choice is shared
                          between a customer's domains through their server.
                          Nothing is shared from here.
-      no tracking        theirs calls out to Microsoft Clarity, Microsoft UET
-                         and Xandr, and pushes a data layer event, when a
-                         decision is made.
+      no tracking        theirs reports a decision to Microsoft Clarity,
+                         Microsoft UET and Xandr, and pushes a data layer
+                         event. Only the refusal is sent, as theirs sends
+                         one: see consent mode and the signals below.
       no cookie purge    theirs deletes the cookies of non-consented vendors
                          from a per-tenant list in the replaced file. uBlock
                          Origin blocks the requests that would set them.
@@ -108,7 +109,9 @@ function consentRRConsentManager(mode, installTcf) {
     // blocks whatever it then asks for.
     const reviveAll = mode === 'reject-unblock';
 
-    const standing = typeof w.cmpmngr === 'object' && w.cmpmngr !== null
+    // A plain object only: an element with the id cmpmngr is a named
+    // property of the window too, and the API hung on it would be a DOM node.
+    const standing = Object.prototype.toString.call(w.cmpmngr) === '[object Object]'
         ? w.cmpmngr
         : null;
     if ( standing !== null && standing.consentRR !== undefined ) { return; }

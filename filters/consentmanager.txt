@@ -61,7 +61,7 @@
 !
 ! EVERYTHING PAGE-FACING HANGS OFF cmpmngr.api, which is their own layout:
 ! window.__cmp is a thin delegate to window.cmpmngr.api.__cmp, and __tcfapi,
-! __gpp and __dsa are the same. Their thirty-command table is answered, and
+! __gpp and __dsa are the same. Their 33-command table is answered, and
 ! each command answers ITS OWN payload - getCMPData has 34 keys, getConsentData
 ! has three, getVendorConsents carries a custom pair getCMPData does not,
 ! getVendorList answers {}, and a ping of any version but 2 answers false.
@@ -88,9 +88,12 @@
 !   their cross-domain frame theirs posts cmpcd:set:<key>=<value> into a
 !                            __cmpcdframe iframe to share a choice between a
 !                            customer's domains. Nothing is shared from here.
-!   their tracking           theirs calls Microsoft Clarity, Microsoft UET and
-!                            Xandr, and pushes a data layer event, on a
-!                            decision. None of it is sent.
+!   their tracking           theirs reports a decision to Microsoft Clarity,
+!                            Microsoft UET and Xandr, and pushes a data layer
+!                            event. None of that is sent. What is sent is the
+!                            refusal itself, where theirs sends one too:
+!                            Google consent mode and UET denied, Clarity told
+!                            no, HubSpot doNotTrack, etracker's cookies off.
 !
 !
 ! THE PASS THAT FREES PARKED TAGS RUNS AGAIN, because at document_start the
@@ -100,11 +103,15 @@
 ! The boot line below therefore says freed=0 on a real page, and a later pass
 ! that frees something says so on its own line:
 !
-!   [consent-rr] consentmanager-reject-unblock 1.1.0 freed=1 deferred
+!   [consent-rr] consentmanager-reject-unblock <version> freed=1 deferred
 !
 ! To see it work:
 !
-!   [consent-rr] consentmanager-reject 1.0.0 purposes=none vendors=none
-!                api=__cmp+__uspapi tcf=refused freed=0 events=5 told=5
-!                banner=none crossdomain=none tracking=none
+!   [consent-rr] consentmanager-reject <version> purposes=none vendors=none
+!                api=__cmp+__uspapi tcf=refused gpp=absent gcm=denied
+!                signals=uet+hubspot+etracker freed=0 events=1 told=waiting
+!                banner=none crossdomain=none
+!
+! told=waiting means WordPress's consent API had not arrived yet; a second
+! line says told=5 deferred when it does.
 ! -----------------------------------------------------------------------------

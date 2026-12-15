@@ -281,6 +281,28 @@ describe('consentmanager-reject', ( ) => {
         assert.equal(reached, true);
     });
 
+    it('keeps a cmpmngr the page already made, and not an element', ( ) => {
+        const own = runDom(reject, URL, PAGE, w => {
+            w.cmpmngr = { mine: 1 };
+            w.__made = w.cmpmngr;
+        }).window;
+        assert.equal(own.cmpmngr, own.__made);
+        assert.equal(own.cmpmngr.mine, 1);
+        assert.equal(typeof own.cmpmngr.api.__cmp, 'function');
+        // An element with that id is window.cmpmngr as well; the API goes on
+        // an object of its own, and the element is left as the page wrote it.
+        const html = PAGE.replace('<p id="content">', '<div id="cmpmngr"></div><p id="content">');
+        const w = boot(reject, { html });
+        const element = w.document.getElementById('cmpmngr');
+        assert.notEqual(w.cmpmngr, element);
+        assert.equal(Object.prototype.toString.call(w.cmpmngr), '[object Object]');
+        assert.equal(element.api, undefined);
+        assert.equal(element.consentRR, undefined);
+        let answer;
+        w.__cmp('getCMPData', null, data => { answer = data; });
+        assert.equal(answer.cmpDataObject, true);
+    });
+
     it('carries only the methods their own manager carries', ( ) => {
         const w = boot(reject);
         for ( const real of [

@@ -74,7 +74,7 @@ listen on both targets so a dispatch at the wrong one cannot pass unnoticed.
 `window.__cmp` is a thin delegate to it, and `__tcfapi`, `__gpp` and `__dsa`
 are the same (theirs only replaces a stub a page already installed; this one
 puts `__tcfapi` up regardless, because a page waiting on it would otherwise
-wait forever). Their **30-command table** is answered, and **each command gets
+wait forever). Their **33-command table** is answered, and **each command gets
 its own payload**, not one for all:
 
 | command | answers |
@@ -118,6 +118,11 @@ before this arrived was never answered. The queue is now taken first and
 answered as their `takeoverStub` answers it: a `2` in second place is an IAB
 call, anything else theirs. `__uspapi` is left to their stub, as their bundle
 leaves it, answering from their own cookie.
+
+**An element named `cmpmngr`** (1.2.2). A `window.cmpmngr` the page already
+made is kept and the API put on it, but only a plain object: an element with
+`id="cmpmngr"` is `window.cmpmngr` too, and up to 1.2.1 the API was hung on
+that DOM node. It now gets an object of its own, and the element is left alone.
 
 **GPP** (1.2.0). The same inline code puts up a GPP stub, and their bundle
 takes it over - answers its queue, keeps its listeners under their ids - and
