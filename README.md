@@ -2712,9 +2712,18 @@ it, then replaces `semaphore.push` with its own router and sets
 `semaphore.ketch` and `semaphore.loaded`. All of that happens here too, with
 the router answering a refusal - including their argument convention, where
 trailing functions are the resolve and reject callbacks, so
-`ketch("getConsent", fn)` works. The command names are theirs, read off that
-router: `showConsent` and `showPreferences` rather than the longer spellings
-their SDK object uses, and no `emit` or `once`, which it does not route. Each
+`ketch("getConsent", fn)` works. Which trailing functions are callbacks is
+counted their way too, by how many arguments each command takes, read off
+their class - `registerPlugin`'s plugin is an argument, not a callback, and a
+lone function after `rejectAllConsent` is their reload flag - and `trigger` by
+their own rule, up to its first function. The command names are theirs, read
+off that router: `showConsent` and `showPreferences` rather than the longer
+spellings their SDK object uses, and the emitter's own `on`, `once`, `off` and
+`emit`. All fifty-three are routed since 1.4.5; before that fourteen were
+dropped without a word - `showConsentGate`, `setSubscriptions`, `setProfile`,
+`trigger` and the rest - and a page waiting on one of their callbacks waited
+for ever. The ones that would show or store something resolve without doing
+either. Each
 answer is built fresh per call, because a page that mutated the object it was
 handed would otherwise be mutating what every later caller reads. `getConsent()` answers the shape their own
 `retrieveConsent()` returns when nothing is recorded:
@@ -2776,7 +2785,8 @@ before, so the trade is only ever narrower.
 
 Their `acceptAllConsent` and `rejectAllConsent`, which a site's own buttons
 call, resolve without recording anything or reloading the page, in either
-mode.
+mode. Their two arguments - whether to reload, and a flag - come before any
+callback: `ketch("rejectAllConsent", false, false, done)`.
 
 The site's own gate decides what has to be answered, and theirs reads a single
 purpose code:
@@ -2828,6 +2838,12 @@ is told no rather than being sent down an iterate path that throws.
 - **A property that loads the SDK without the loader** gets no stub from the
   redirect, since there is no `boot.js` request to replace. The scriptlet form
   covers it, and `filters/ketch.txt` says so.
+- **Only the consent event is answered late.** Their SDK keeps six values
+  and hands each to a listener that arrives after it is known: `consent`,
+  `jurisdiction`, `environment`, `regionInfo`, `identities` and `geoip`. The
+  last five come from the configuration and the geo lookup this never makes,
+  so a listener for one of them waits, as it does when the request is simply
+  blocked; answering it would mean inventing a jurisdiction.
 - **GPC changes their side, not this one.** They read it strictly -
   `navigator.globalPrivacyControl === true` **and** a `gpcsignal` cookie - and
   then only in a jurisdiction their `gpc` plugin lists, where it maps to a set

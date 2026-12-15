@@ -117,6 +117,57 @@ describe('ketch-reject', ( ) => {
         assert.deepEqual(plain(w.__got), [ 'event:0', 0 ]);
     });
 
+    // Their router reads trailing functions as resolve and reject by each
+    // method's own argument count. Before 1.4.5 fourteen of their commands
+    // were dropped without a word, and eleven routed ones counted none, so
+    // a plugin was called as a callback and a reject ran on success.
+    it('reads callbacks after their arguments, command for command', async ( ) => {
+        const w = boot().window;
+        w.eval('window.__got = [];' +
+            'var ok = function(n) { return function() { __got.push(n); }; };' +
+            'var bad = function(n) { return function() { __got.push("x" + n); }; };' +
+            // One argument each, then a resolve.
+            '["showConsentGate", "showProgressiveExperience", "setEnvironment",' +
+            ' "setGeoIP", "setJurisdiction", "setRegionInfo",' +
+            ' "registerExperienceServer", "showExperience", "setIdentities"]' +
+            ' .forEach(function(c) { ketch(c, {}, ok(c)); });' +
+            // Two arguments each, then a resolve and a reject.
+            '["setSubscriptions", "setProfile", "registerIdentityProvider",' +
+            ' "registerStorageProvider", "setConsent", "acceptAllConsent"]' +
+            ' .forEach(function(c) { ketch(c, {}, false, ok(c), bad(c)); });' +
+            // A plugin is an argument, not a callback.
+            'ketch("registerPlugin", "p", bad("plugin"));' +
+            // Their trigger counts to its first function.
+            'ketch("trigger", "t", ok("trigger"));' +
+            'ketch("trigger", "t", {}, "f", ok("trigger3"));' +
+            // Both callbacks: theirs counts to the first function, so the
+            // resolve is the resolve, and at most three arguments come first.
+            'ketch("trigger", "t", ok("trigger2cb"), bad("trigger2cb"));' +
+            'ketch("trigger", "t", {}, "f", ok("trigger3cb"), bad("trigger3cb"));' +
+            // The deprecated spellings register, as on does.
+            'ketch("onHideExperience", bad("hide"));' +
+            'ketch("onGeoIP", bad("geo"));' +
+            'ketch("onWillShowExperience", bad("show"));' +
+            // Their emit takes a name and then any number of values, so a
+            // function straight after the name is its resolve.
+            'ketch("on", "ping", function(v) { __got.push(typeof v); });' +
+            'ketch("emit", "ping", ok("emit"));');
+        await settle(10);
+        assert.deepEqual(plain(w.__got).sort(), [
+            'acceptAllConsent', 'emit', 'registerExperienceServer',
+            'registerIdentityProvider', 'registerStorageProvider',
+            'setConsent', 'setEnvironment', 'setGeoIP', 'setIdentities',
+            'setJurisdiction', 'setProfile', 'setRegionInfo',
+            'setSubscriptions', 'showConsentGate', 'showExperience',
+            'showProgressiveExperience', 'trigger', 'trigger2cb', 'trigger3',
+            'trigger3cb', 'undefined',
+        ]);
+        // And they are listeners, kept like any other.
+        w.eval('ketch("emit", "geoip", {});');
+        await settle(10);
+        assert.ok(plain(w.__got).includes('xgeo'));
+    });
+
     it('answers their consent shape, with nothing in it', async ( ) => {
         const w = boot().window;
         const consent = await w.semaphore.ketch.getConsent();
@@ -307,6 +358,12 @@ describe('ketch-reject', ( ) => {
             // Their router routes the emitter's own names as well.
             'once', 'addListener', 'removeListener', 'removeAllListeners',
             'emit',
+            // And the rest of their v2.12 router, routed since 1.4.5.
+            'setEnvironment', 'setGeoIP', 'setJurisdiction', 'setRegionInfo',
+            'showConsentGate', 'showProgressiveExperience', 'trigger',
+            'setSubscriptions', 'setProfile', 'registerIdentityProvider',
+            'registerStorageProvider', 'registerExperienceServer',
+            'onGeoIP', 'onHideExperience', 'onWillShowExperience',
         ] ) {
             assert.equal(typeof router[name], 'function', name);
         }
@@ -314,8 +371,9 @@ describe('ketch-reject', ( ) => {
         // that object in their world.
         assert.equal(typeof router.showConsentExperience, 'function');
         assert.equal(typeof router.showPreferenceExperience, 'function');
-        // Not theirs, so not invented here.
-        assert.equal(router.setEnvironment, undefined);
+        // Not theirs, so not invented here. (setEnvironment stood here once,
+        // read off an older SDK; their v2.12 router routes it.)
+        assert.equal(router.acceptAll, undefined);
     });
 
     it('grants nothing when the page asks it to show or save', async ( ) => {
@@ -492,8 +550,13 @@ describe('ketch-reject-unblock', ( ) => {
     it('resolves their accept-all and reject-all without a reload', ( ) => {
         const w = onSite(unblock).window;
         const done = [];
-        w.ketch('rejectAllConsent', ( ) => { done.push('reject'); });
-        w.ketch('acceptAllConsent', ( ) => { done.push('accept'); });
+        // Their two take two arguments - whether to reload, and a flag -
+        // so a resolve callback comes after both.
+        w.ketch('rejectAllConsent', false, false, ( ) => { done.push('reject'); });
+        w.ketch('acceptAllConsent', false, false, ( ) => { done.push('accept'); });
+        // A lone function is their first argument, not a callback: theirs
+        // takes it for the reload flag and reloads, and never calls it.
+        w.ketch('rejectAllConsent', ( ) => { done.push('lone'); });
         return settle(10).then(( ) => {
             assert.deepEqual(done, [ 'reject', 'accept' ]);
             // Recorded nothing: still refused.

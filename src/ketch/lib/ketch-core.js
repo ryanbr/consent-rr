@@ -555,6 +555,59 @@ function consentRRKetch(unblockAll) {
         onJurisdiction: callback => commands.on('jurisdiction', callback),
         onIdentities: callback => commands.on('identities', callback),
         onRegionInfo: callback => commands.on('regionInfo', callback),
+        onGeoIP: callback => commands.on('geoip', callback),
+        onHideExperience: callback => commands.on('hideExperience', callback),
+        onWillShowExperience: callback =>
+            commands.on('willShowExperience', callback),
+        // The rest of their router, each resolving without showing,
+        // storing or registering anything. A page waiting on a callback
+        // from one of these waited for ever before 1.4.5, when an unknown
+        // name was dropped without a word.
+        showConsentGate: resolved(undefined),
+        showProgressiveExperience: resolved(undefined),
+        trigger: resolved(undefined),
+        setSubscriptions: resolved(undefined),
+        setProfile: resolved(undefined),
+        setEnvironment: resolved(undefined),
+        setGeoIP: resolved(undefined),
+        setJurisdiction: resolved(undefined),
+        setRegionInfo: resolved(undefined),
+        registerIdentityProvider: resolved(undefined),
+        registerStorageProvider: resolved(undefined),
+        registerExperienceServer: resolved(undefined),
+    };
+
+    // How many arguments each of their router's methods takes, read off
+    // their class: their route() counts on it to tell an argument from the
+    // resolve and reject callbacks after it, so a command that took fewer
+    // here read a call differently - registerPlugin's plugin was taken for
+    // a resolve callback and called, and setConsent given its two arguments
+    // and both callbacks ran the reject one on success. Not listed is the
+    // length of this one's own function, which agrees with theirs.
+    const ARITY = {
+        setProfilePreferences: 1, getJurisdictionForRegion: 1,
+        setIdentities: 1, setUserAttributes: 1, showConsent: 1,
+        showPreferences: 1, showExperience: 1, handleKeyboardEvent: 1,
+        registerPlugin: 2, setConsent: 2, acceptAllConsent: 2,
+        rejectAllConsent: 2, onGeoIP: 1, onHideExperience: 1,
+        onWillShowExperience: 1, setEnvironment: 1, setGeoIP: 1,
+        setJurisdiction: 1, setRegionInfo: 1, showConsentGate: 1,
+        showProgressiveExperience: 1, registerIdentityProvider: 2,
+        registerExperienceServer: 1, registerStorageProvider: 2,
+        setSubscriptions: 2, setProfile: 2,
+        // Theirs is emit(name, ...args), which counts one.
+        emit: 1,
+    };
+    // Their trigger counts differently: up to its first function argument,
+    // and no more than three.
+    const arityOf = (name, command, args) => {
+        if ( name === 'trigger' ) {
+            const first = args.findIndex(arg => typeof arg === 'function');
+            return Math.min(first === -1 ? args.length : first, 3);
+        }
+        return Object.prototype.hasOwnProperty.call(ARITY, name)
+            ? ARITY[name]
+            : command.length;
     };
 
     // Their push(): a string, or an array-like whose head is the command, with
@@ -572,13 +625,14 @@ function consentRRKetch(unblockAll) {
         }
         const command = commands[name];
         if ( typeof command !== 'function' ) { return; }
+        const arity = arityOf(name, command, args);
         let reject;
         let resolve;
-        if ( args.length > command.length ) {
+        if ( args.length > arity ) {
             const last = args[args.length - 1];
             const second = args.length > 1 ? args[args.length - 2] : undefined;
             if ( typeof last === 'function' && typeof second === 'function' &&
-                args.length === command.length + 2 ) {
+                args.length === arity + 2 ) {
                 reject = args.pop();
                 resolve = args.pop();
             } else if ( typeof last === 'function' ) {
