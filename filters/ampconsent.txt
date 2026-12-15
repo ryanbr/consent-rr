@@ -154,7 +154,7 @@
 !
 ! To see it work:
 !
-!   [consent-rr] ampconsent-reject 1.0.0 runtime=2608131752000 state=rejected
+!   [consent-rr] ampconsent-reject <version> runtime=2608131752000 state=rejected
 !                policy=2 unblock=theirs banner=none sent=none
 !
 ! policy=2 is their INSUFFICIENT. unblock=theirs means the gate is answered
