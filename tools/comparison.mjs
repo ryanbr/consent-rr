@@ -238,6 +238,7 @@ const FIXTURES = [
                 '{ "publisherCountryCode": "IT", "lang_": "it" } });');
         },
     },
+    { resource: 'inmobi-accept.js', cmp: 'InMobi Choice', sameAs: 'inmobi-reject.js' },
     {
         resource: 'osano-reject.js',
         cmp: 'Osano',
@@ -674,6 +675,7 @@ const FIXTURES = [
             '<script id="stat" type="text/plain" data-cookiescript="accepted" data-cookiecategory="performance" data-src="https://s.example/s.js"></' + 'script>' +
             '<p>x</p></body></html>',
     },
+    { resource: 'cookiescript-reject-unblock.js', cmp: 'CookieScript', sameAs: 'cookiescript-reject.js' },
     {
         resource: 'appconsent-reject.js',
         cmp: 'AppConsent',
@@ -727,6 +729,21 @@ const FIXTURES = [
             '<script id="usercentrics-cmp" data-settings-id="sROYKApBP" data-language="de" src="https://web.eu1.cmp.usercentrics.eu/ui/loader.js"></' + 'script>' +
             '<script id="stat" type="text/plain" data-usercentrics="Google Analytics" src="https://s.example/s.js"></' + 'script>' +
             '</head><body><p>x</p></body></html>',
+    },
+    { resource: 'usercentrics-accept.js', cmp: 'Usercentrics', sameAs: 'usercentrics-reject.js' },
+    {
+        resource: 'sourcepoint-reject.js',
+        cmp: 'Sourcepoint',
+        page: '<html lang="de"><head>' +
+            '<script async src="https://cdn.privacy-mgmt.com/unified/wrapperMessagingWithoutDetection.js"></' + 'script>' +
+            '</head><body><p>x</p></body></html>',
+        // Their publisher snippet: the config object first, then the tag
+        // this stands in for - the same shape test/sourcepoint.test.mjs uses.
+        drive: w => {
+            w.eval('window._sp_ = { config: { accountId: 1234,' +
+                ' baseEndpoint: "https://cdn.privacy-mgmt.com",' +
+                ' propertyHref: "https://www.example.com", gdpr: {} } };');
+        },
     },
 ];
 
@@ -970,9 +987,9 @@ Sizes: ${MODES.map(m => '`' + m + '` ' +
 
 ${new Set(crossRows.map(row => row.fixture.cmp)).size} consent managers, ${crossRows.length} resources. Each one was booted on a page its own
 consent manager would recognise, and the rows below are what it did there - the
-globals it defined, the cookies it wrote, the signals it sent. A resource that
-shares a page with another (the OneTrust three, the Civic two) was measured on
-the same fixture as its sibling.
+globals it defined, the cookies it wrote, the signals it sent. ${crossRows.filter(row => row.fixture.sameAs !== undefined).length} of them share a
+page with a sibling of the same consent manager, and were measured on its
+fixture: ${crossRows.filter(row => row.fixture.sameAs !== undefined).map(row => '`' + row.fixture.resource.replace('.js', '') + '`').join(', ')}.
 
 | Resource | Size | What it defines |
 | --- | --- | --- |
@@ -995,7 +1012,10 @@ ${crossRows.map(row =>
 ${crossRows.map(row =>
     '| `' + row.fixture.resource.replace('.js', '') + '` | ' +
     (row.plain.cookies.length !== 0
-        ? row.plain.cookies.map(n => '`' + n + '`').join(', ')
+        ? [ ...new Set(row.plain.cookies) ].map(n => {
+            const times = row.plain.cookies.filter(m => m === n).length;
+            return '`' + n + '`' + (times > 1 ? ' \u00d7' + times : '');
+        }).join(', ')
         : '-') + ' | ' +
     (row.plain.stored.length !== 0
         ? row.plain.stored.slice(0, 4).map(n => '`' + n + '`').join(', ') +
@@ -1013,15 +1033,18 @@ ${crossRows.map(row =>
     ' |'
 ).join('\n')}
 
-Every one of them refuses; what differs is what each consent manager gives a
-page to read, and therefore what a refusal has to answer.
+${crossRows.filter(row => /-accept\.js$/.test(row.fixture.resource)).length} of them grant - the \`-accept\` ones - and the other ${crossRows.filter(row => /-accept\.js$/.test(row.fixture.resource) === false).length} refuse; what
+differs is what each consent manager gives a page to read, and therefore what
+an answer has to cover. A cookie marked \u00d72 is one name written twice -
+once for the host alone and once for the site's domain - so a page on either
+reads it.
 
 The last column is measured by booting each one twice, with the clock and the
 randomness pinned so the two runs differ in nothing but the signal, and then
 comparing what the visitor is left carrying. The ${crossRows.filter(row => row.gpcChanges).length} it changes carry a
 field for it to change - OneTrust's own \`browserGpcFlag\`, InMobi's
 legitimate interest, Osano's opt-out. The ${crossRows.filter(row => row.gpcChanges === false).length} it does not have nowhere to
-put it: every category is refused with or without the signal either way.
+put it: the answer is the same with or without the signal.
 
 ## What each one does to a parked tag
 

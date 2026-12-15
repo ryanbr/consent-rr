@@ -109,11 +109,11 @@ Sizes: `reject` 56.2 KB, `reject-unblock` 56.2 KB, `accept` 56.2 KB.
 
 # Every resource, side by side
 
-30 consent managers, 52 resources. Each one was booted on a page its own
+31 consent managers, 56 resources. Each one was booted on a page its own
 consent manager would recognise, and the rows below are what it did there - the
-globals it defined, the cookies it wrote, the signals it sent. A resource that
-shares a page with another (the OneTrust three, the Civic two) was measured on
-the same fixture as its sibling.
+globals it defined, the cookies it wrote, the signals it sent. 12 of them share a
+page with a sibling of the same consent manager, and were measured on its
+fixture: `onetrust-accept`, `onetrust-reject-unblock`, `inmobi-accept`, `civic-reject-unblock`, `webtoffee-reject-unblock`, `webtoffee-wcc-reject-unblock`, `cookieyes-wp-reject-unblock`, `cookiescript-reject-unblock`, `appconsent-accept`, `ketch-reject-unblock`, `chcookieconsent-reject-unblock`, `usercentrics-accept`.
 
 | Resource | Size | What it defines |
 | --- | --- | --- |
@@ -124,6 +124,7 @@ the same fixture as its sibling.
 | `cookieinformation-reject` | 17.0 KB | `CookieInformation`, `CookieConsent`, `CookieConsentDialog`, `cicc`, `cicl`, `isCookieInformationAPIReady` +1 more |
 | `cookieinformation-reject-unblock` | 17.0 KB | `CookieInformation`, `CookieConsent`, `CookieConsentDialog`, `cicc`, `cicl`, `isCookieInformationAPIReady` +1 more |
 | `inmobi-reject` | 29.0 KB | `__gpp`, `__uspapi`, `__tcfapiui` |
+| `inmobi-accept` | 29.0 KB | `__gpp`, `__uspapi`, `__tcfapiui` |
 | `osano-reject` | 36.3 KB | `Osano`, `uetq`, `__uspapi`, `__tcfapi`, `__gpp` |
 | `civic-reject` | 28.0 KB | `CookieControl` |
 | `civic-reject-unblock` | 28.0 KB | `CookieControl` |
@@ -161,6 +162,7 @@ the same fixture as its sibling.
 | `didomi-reject` | 30.0 KB | `Didomi`, `didomiState`, `didomiEventListeners`, `didomiOnReady` |
 | `didomi-accept` | 30.0 KB | `Didomi`, `didomiState`, `didomiEventListeners`, `didomiOnReady` |
 | `cookiescript-reject` | 36.7 KB | `__tcfapi`, `uetq`, `CookieScriptData`, `CookieScript` |
+| `cookiescript-reject-unblock` | 36.7 KB | `__tcfapi`, `uetq`, `CookieScriptData`, `CookieScript` |
 | `appconsent-reject` | 18.2 KB | `__tcfapi`, `appconsent` |
 | `appconsent-accept` | 18.2 KB | `__tcfapi`, `appconsent` |
 | `ketch-reject` | 37.1 KB | - |
@@ -169,6 +171,8 @@ the same fixture as its sibling.
 | `termly-reject` | 18.4 KB | `TERMLY_RESOURCE_BLOCKER_LOADED`, `displayPreferenceModal`, `Termly`, `wp_consent_type` |
 | `pubtech-reject` | 18.6 KB | `__tcfapi`, `__pub_tech_cmp_on_consent_queue__pre`, `__pub_tech_cmp_on_consent_queue`, `__pub_tech_cmp_consent_rr` |
 | `usercentrics-reject` | 68.1 KB | `__ucCmp`, `UC_UI` |
+| `usercentrics-accept` | 68.1 KB | `__ucCmp`, `UC_UI` |
+| `sourcepoint-reject` | 52.8 KB | `__tcfapi`, `_sp_ccpa`, `_sp_queue` |
 
 ## What each one stores and sends
 
@@ -181,6 +185,7 @@ the same fixture as its sibling.
 | `cookieinformation-reject` | `CookieInformationConsent` | - | update: granted security_storage | - | no |
 | `cookieinformation-reject-unblock` | `CookieInformationConsent` | - | update: granted security_storage | - | no |
 | `inmobi-reject` | `euconsent-v2`, `IABGPP_HDR_GppString` | - | - | `__tcfapi`, `__gpp`, `__uspapi` | yes |
+| `inmobi-accept` | `euconsent-v2`, `IABGPP_HDR_GppString` | - | - | `__tcfapi`, `__gpp`, `__uspapi` | yes |
 | `osano-reject` | `osano_consentmanager`, `osano_consentmanager_uuid` | `osano_consentmanager`, `osano_consentmanager_uuid` | default: granted security_storage, functionality_storage | `__tcfapi`, `__gpp`, `__uspapi` | yes |
 | `civic-reject` | `CookieControl` | - | - | - | no |
 | `civic-reject-unblock` | `CookieControl` | - | - | - | no |
@@ -191,8 +196,8 @@ the same fixture as its sibling.
 | `complianz-accept` | `cmplz_functional`, `cmplz_preferences`, `cmplz_statistics`, `cmplz_marketing`, `cmplz_policy_id`, `cmplz_banner-status`, `cmplz_saved_categories`, `cmplz_consented_services`, `cmplz_saved_services` | - | - | - | no |
 | `zdconsent-reject` | `OptanonConsent`, `OptanonAlertBoxClosed`, `OTAdditionalConsentString`, `eupubconsent-v2`, `zdconsent`, `opt_out`, `zd_core_lialready`, `usprivacy` | `cookieChoiceMade` | - | `__tcfapi`, `__gpp`, `__uspapi` | yes |
 | `zdconsent-accept` | `OptanonConsent`, `OptanonAlertBoxClosed`, `OTAdditionalConsentString`, `eupubconsent-v2`, `zdconsent` | `cookieChoiceMade` | - | `__tcfapi`, `__gpp`, `__uspapi` | yes |
-| `consentmanager-reject` | `euconsent-v2`, `euconsent-v2` | - | default: granted nothing | `__tcfapi`, `__uspapi` | no |
-| `consentmanager-reject-unblock` | `euconsent-v2`, `euconsent-v2` | - | default: granted nothing | `__tcfapi`, `__uspapi` | no |
+| `consentmanager-reject` | `euconsent-v2` ×2 | - | default: granted nothing | `__tcfapi`, `__uspapi` | no |
+| `consentmanager-reject-unblock` | `euconsent-v2` ×2 | - | default: granted nothing | `__tcfapi`, `__uspapi` | no |
 | `ampconsent-reject` | - | - | - | - | no |
 | `ampconsent-reject-unblock` | - | - | - | - | no |
 | `iubenda-reject` | `_iub_cs-7654321`, `euconsent-v2` | - | default: granted nothing | `__tcfapi` | no |
@@ -204,20 +209,21 @@ the same fixture as its sibling.
 | `cookielawinfo-reject` | `viewed_cookie_policy` | - | - | - | no |
 | `webtoffee-reject` | `viewed_cookie_policy`, `cookielawinfo-checkbox-necessary`, `cli_user_preference`, `CookieLawInfoConsent` | - | - | - | no |
 | `webtoffee-reject-unblock` | `viewed_cookie_policy`, `cookielawinfo-checkbox-necessary`, `cli_user_preference`, `CookieLawInfoConsent` | - | - | - | no |
-| `webtoffee-wcc-reject` | `wt_consent`, `wt_consent` | - | - | - | no |
-| `webtoffee-wcc-reject-unblock` | `wt_consent`, `wt_consent` | - | - | - | no |
+| `webtoffee-wcc-reject` | `wt_consent` ×2 | - | - | - | no |
+| `webtoffee-wcc-reject-unblock` | `wt_consent` ×2 | - | - | - | no |
 | `cookiez-reject` | `cookiez-user-consent` | - | update: granted nothing | - | no |
 | `cookiez-reject-unblock` | `cookiez-user-consent` | - | update: granted nothing | - | no |
-| `cookieyes-reject` | `cookieyes-consent`, `cookieyes-consent` | - | update: granted security_storage | `__tcfapi` | no |
-| `cookieyes-reject-unblock` | `cookieyes-consent`, `cookieyes-consent` | - | update: granted security_storage | `__tcfapi` | no |
-| `cookieyes-wp-reject` | `cookieyes-consent`, `cookieyes-consent` | - | - | - | no |
-| `cookieyes-wp-reject-unblock` | `cookieyes-consent`, `cookieyes-consent` | - | - | - | no |
+| `cookieyes-reject` | `cookieyes-consent` ×2 | - | update: granted security_storage | `__tcfapi` | no |
+| `cookieyes-reject-unblock` | `cookieyes-consent` ×2 | - | update: granted security_storage | `__tcfapi` | no |
+| `cookieyes-wp-reject` | `cookieyes-consent` ×2 | - | - | - | no |
+| `cookieyes-wp-reject-unblock` | `cookieyes-consent` ×2 | - | - | - | no |
 | `tarteaucitron-reject` | `tarteaucitron` | - | default: granted nothing | - | no |
 | `tarteaucitron-reject-unblock` | `tarteaucitron` | - | default: granted nothing | - | no |
 | `fundingchoices-reject` | - | - | - | `__tcfapi`, `__uspapi` | no |
 | `didomi-reject` | `euconsent-v2`, `didomi_token` | `didomi_token`, `euconsent-v2` | - | `__tcfapi` | no |
 | `didomi-accept` | `euconsent-v2`, `didomi_token` | `didomi_token`, `euconsent-v2` | - | `__tcfapi` | no |
 | `cookiescript-reject` | `CookieScriptConsent` | `CookieScriptConsentString` | update: granted security_storage | `__tcfapi` | no |
+| `cookiescript-reject-unblock` | `CookieScriptConsent` | `CookieScriptConsentString` | update: granted security_storage | `__tcfapi` | no |
 | `appconsent-reject` | - | - | - | `__tcfapi` | no |
 | `appconsent-accept` | - | - | - | `__tcfapi` | no |
 | `ketch-reject` | `_ketch_consent_v1_` | - | update: granted security_storage | - | no |
@@ -226,16 +232,21 @@ the same fixture as its sibling.
 | `termly-reject` | - | `TERMLY_API_CACHE` | default: granted security_storage | - | no |
 | `pubtech-reject` | `pubtech-cmp-pcstring`, `euconsent-v2`, `ac_euconsent-v2` | `ac_euconsent-v2` | - | `__tcfapi` | no |
 | `usercentrics-reject` | - | `ucData`, `uc_interaction_type`, `uc_user_interaction` | update: granted nothing | - | no |
+| `usercentrics-accept` | - | `ucData`, `uc_interaction_type`, `uc_user_interaction` | update: granted ad_storage, ad_personalization, ad_user_data, analytics_storage | - | no |
+| `sourcepoint-reject` | `euconsent-v2` ×2 | - | - | `__tcfapi` | no |
 
-Every one of them refuses; what differs is what each consent manager gives a
-page to read, and therefore what a refusal has to answer.
+9 of them grant - the `-accept` ones - and the other 47 refuse; what
+differs is what each consent manager gives a page to read, and therefore what
+an answer has to cover. A cookie marked ×2 is one name written twice -
+once for the host alone and once for the site's domain - so a page on either
+reads it.
 
 The last column is measured by booting each one twice, with the clock and the
 randomness pinned so the two runs differ in nothing but the signal, and then
-comparing what the visitor is left carrying. The 10 it changes carry a
+comparing what the visitor is left carrying. The 11 it changes carry a
 field for it to change - OneTrust's own `browserGpcFlag`, InMobi's
-legitimate interest, Osano's opt-out. The 42 it does not have nowhere to
-put it: every category is refused with or without the signal either way.
+legitimate interest, Osano's opt-out. The 45 it does not have nowhere to
+put it: the answer is the same with or without the signal.
 
 ## What each one does to a parked tag
 
@@ -255,8 +266,10 @@ its necessary category, on the fixtures that have them.
 | `complianz-reject` | `stat: parked` |
 | `complianz-accept` | `stat: freed` |
 | `cookiescript-reject` | `nec: freed`, `stat: parked` |
+| `cookiescript-reject-unblock` | `nec: freed`, `stat: parked` |
 | `termly-reject` | `nec: freed`, `stat: parked` |
 | `usercentrics-reject` | `stat: parked` |
+| `usercentrics-accept` | `stat: freed` |
 
 Where a consent manager parks tags in the markup, a refusal leaves them parked -
 except the ones gated on nothing but a necessary category, which its own script
@@ -274,6 +287,7 @@ uBlock Origin does the blocking.
 [consent-rr] cookieinformation-reject 1.1.2 approved=cookie_cat_necessary denied=cookie_cat_functional,cookie_cat_statistic,cookie_cat_marketing,cookie_cat_unclassified cookie=written
 [consent-rr] cookieinformation-reject-unblock 1.1.2 approved=cookie_cat_necessary denied=cookie_cat_functional,cookie_cat_statistic,cookie_cat_marketing,cookie_cat_unclassified told=cookie_cat_necessary,cookie_cat_functional cookie=written
 [consent-rr] inmobi-reject 1.2.6 config=read cc=IT lang=IT tcf=refused li=kept gpp=refused usp=1--- cookie=written gppcookie=written
+[consent-rr] inmobi-reject 1.2.6 config=read cc=IT lang=IT tcf=granted li=kept gpp=refused usp=1--- cookie=written gppcookie=written
 [consent-rr] osano-reject 1.2.4 consent=ESSENTIAL denied=STORAGE,MARKETING,PERSONALIZATION,ANALYTICS,OPT_OUT tcf=refused li=kept gpp=refused usp=1--- consentmode=gtag uet=told cookie=written
 [consent-rr] civic-reject 1.4.5 mode=gdpr revoked=analytics,embedded iab=off cookie=written
 [consent-rr] civic-reject-unblock 1.4.5 mode=gdpr revoked=analytics accepted=embedded iab=off cookie=written
@@ -309,6 +323,7 @@ uBlock Origin does the blocking.
 [consent-rr] didomi-reject 1.0.7 purposes=none token=written ready=0 listeners=0 decision=new tcf=on
 [consent-rr] didomi-accept 1.0.7 purposes=all token=written ready=0 listeners=0 decision=new tcf=on
 [consent-rr] cookiescript-reject 1.1.4 action=reject categories=strict cookie=written freed=1 removed=0 gcm=denied/default uet=denied tcf=refused api=ready watch=watching reload=reloading
+[consent-rr] cookiescript-reject-unblock 1.1.4 action=reject categories=strict told=functionality,strict cookie=written freed=1 removed=0 gcm=denied/default uet=denied tcf=refused api=ready watch=watching reload=reloading
 [consent-rr] appconsent-reject 1.0.11 tcf=refused cmp=2/10/default cc=FR state=absent drained=0
 [consent-rr] appconsent-accept 1.0.11 tcf=granted cmp=2/10/default cc=FR state=absent drained=0
 [consent-rr] ketch-reject 1.4.5 purposes=2 denied record=revoked gcm=denied usprivacy=none tcf=waiting gpp=waiting queue=ready drained=0
@@ -317,4 +332,6 @@ uBlock Origin does the blocking.
 [consent-rr] termly-reject 1.3.1 consented=essential denied=advertising,analytics,performance,social_networking,unclassified dns=true gcm=denied freed=1 api=ready tcf=off wp=waiting cache=written
 [consent-rr] pubtech-reject 1.0.6 pc=0-000 tcf=refused cc=AA/default ac=empty queues=drained gtm=sent
 [consent-rr] usercentrics-reject 1.9.26 settings=sROYKApBP lang=de revoked=none gcm=denied status=pushed gpc=off cmp=v3 answered=true iab=off gpp=off usp=off data=written clarity=denied
+[consent-rr] usercentrics-accept 1.9.26 settings=sROYKApBP lang=de granted=1 gcm=granted status=pushed gpc=off cmp=v3 answered=true iab=off gpp=off usp=off data=written
+[consent-rr] sourcepoint-reject 1.2.3 campaigns=gdpr tcf=refused us=off written=1 cleared=0 events=0 queued=0 banner=none
 ```
