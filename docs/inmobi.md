@@ -36,4 +36,7 @@ restrictions, which cannot be derived; and its disclosed-vendors segment lists
 altogether, as it does for OneTrust. `addtl_consent` is deliberately not written:
 with nothing consented to, `cmp2.js` deletes that cookie rather than writing one.
 `__uspapi` answers `1---`, no notice and no opt-out applicable, because where in
-the world the visitor is is not something a page can tell.
+the world the visitor is is not something a page can tell - and `1-Y-` where the
+browser sends Global Privacy Control (since inmobi 1.2.0), in both modes, since
+that signal is an opt-out by itself wherever the visitor is. Brave sends it by
+default.
