@@ -2518,7 +2518,16 @@ r[e].push = async function(cb) { cb(...r[e].latestArgs); Array.prototype.push.ca
 
 Page code gated on consent is waiting on exactly that, so it is reproduced
 rather than left hanging - both that queue and the `__pre` one - along with
-their two GTM events.
+their two GTM events, pushed once the callbacks have run, as theirs are.
+
+A callback gets their four arguments, in their shapes. The second is their
+IAB TC model, and pages read it as theirs is read: gds.it's own callback opens
+with `consentObject.purposeConsents.has(id)`. So every one of its eleven sets
+is there and empty, with `has`, `forEach`, `size`, `maxId` and an iterator, as
+the TC string beside it says. The fourth is their seven Google consent types,
+`{ googleConsents: { adConsentGranted, ..., securityConsentGranted } }`, all
+`false`. Before 1.0.6 the model was a plain object, `.has` threw, and nothing
+after it in the page's callback ran.
 
 ### Deliberate gaps
 
@@ -2535,6 +2544,18 @@ their two GTM events.
   module script may be declined by the browser, and a user resource is served
   as one, so on a module tenant the scriptlet form is the reliable shape -
   `filters/pubtech.txt` says so. The classic build has no such question.
+- **Their tag un-locker is not here.** Once the DOM is ready their bundle frees
+  tags parked with the classes `_js_pt_activate` and `_js_pt_activate__inline`,
+  each gated by `data-js-pt-purposes` or `data-js-pt-categories`. Level 1 is
+  always granted, so a refusal still frees necessary tags, and a tag with
+  neither attribute too. None of the six pages checked parks a tag that way,
+  gds.it included, so it waits for one that does: it needs the document-start
+  re-pass in `src/shared/lib/deferred.js`, which is not worth building blind.
+- **No Google Consent Mode.** A tenant with `googleConsentModeWebTcfFlag` on -
+  312 has it, 466 does not - gets `consent default` with all four types
+  denied as their bundle boots, and `consent update` for `analytics_storage`
+  on a decision. The flag was in the file this replaces, so whether to send
+  them cannot be known; Google's tags still read the refusal from `__tcfapi`.
 - **The asset host is left alone**: the vendor lists and the publisher-cookie
   declarations are fetched by the CMP this replaces, so nothing asks for them,
   and a rule for them would only break a banner on a page where their CMP is

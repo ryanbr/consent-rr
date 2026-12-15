@@ -172,16 +172,15 @@ function consentRRPubTech() {
     // visitor consented to, and this one consented to none. Their own writer
     // puts it in both places when the compact cookie is on, and nothing here
     // knows whether it is, so both get the same empty answer.
-    let wroteAc = writeCookie(AC_KEY, '', 365);
+    const wroteAc = writeCookie(AC_KEY, '', 365);
     try {
         w.localStorage.setItem(AC_KEY, '');
     } catch(ex) {
-        wroteAc = wroteAc;
     }
 
     const installed = tcf.install();
 
-    // Their GTM events, in their order.
+    // Their GTM events, in their order, and after the queues, as theirs.
     const pushEvents = ( ) => {
         try {
             if ( Array.isArray(w.dataLayer) === false ) { w.dataLayer = []; }
@@ -193,27 +192,63 @@ function consentRRPubTech() {
         }
         return false;
     };
-    const pushed = pushEvents();
+    // Their TC model's sets - IAB Vectors - every one empty, which is what
+    // the TC string beside it says: nothing consented, nothing disclosed.
+    // Pages read it as theirs is read, purposeConsents.has(id); a plain
+    // object threw there, and nothing after it in the page's callback ran.
+    const emptySet = ( ) => ({
+        has: ( ) => false,
+        forEach: ( ) => undefined,
+        values: ( ) => [].values(),
+        [Symbol.iterator]: ( ) => [][Symbol.iterator](),
+        size: 0,
+        maxId: 0,
+    });
+    const tcModel = { tcString: tcf.tcString };
+    for ( const name of [
+        'purposeConsents', 'purposeLegitimateInterests',
+        'specialFeatureOptins', 'vendorConsents', 'vendorLegitimateInterests',
+        'publisherConsents', 'publisherLegitimateInterests',
+        'publisherCustomConsents', 'publisherCustomLegitimateInterests',
+        'vendorsAllowed', 'vendorsDisclosed',
+    ] ) {
+        tcModel[name] = emptySet();
+    }
 
-    // What their drainer hands a callback: the consent event merged with its
+    // What their drainer hands a callback: the consent event spread with its
     // data, then the TC model, then the publisher-cookie map, then the Google
-    // consents. Only the parts a refusal can state are filled in.
+    // consents. Their event's cmpType and consentUpdate are getters, which a
+    // spread does not copy, so theirs carries the underscored fields; the
+    // plain names are kept here too, as earlier versions passed them.
     const pcModelMap = {
         featureCookiesChoice: false,
         userExperienceCookiesChoice: false,
         measurementCookiesChoice: false,
     };
+    const data = { tcString: tcf.tcString, acString: '', pcString, tcModel };
+    // Their Fn(): Google's consent types from the TC model and the
+    // publisher-cookie map, all of them refused here.
+    const googleConsents = {
+        adConsentGranted: false,
+        adUserDataGranted: false,
+        adPersonalizationGranted: false,
+        analyticsConsentGranted: false,
+        functionalityConsentGranted: false,
+        personalizationConsentGranted: false,
+        securityConsentGranted: false,
+    };
     const payload = ( ) => [
-        {
-            tcString: tcf.tcString,
-            acString: '',
-            pcString,
+        Object.assign({
+            EVENT_NAME: 'ConsentReady',
+            _data: data,
+            _cmpType: 'TCF-V2-GDPR',
+            _consentUpdate: false,
             consentUpdate: false,
             cmpType: 'tcf',
-        },
-        { tcString: tcf.tcString, purposeConsents: {}, vendorConsents: {} },
+        }, data),
+        tcModel,
         pcModelMap,
-        { googleConsents: [ 1 ] },
+        { googleConsents },
     ];
 
     // Their lt(): call what is already queued, remember the arguments, then
@@ -260,6 +295,7 @@ function consentRRPubTech() {
 
     const drainedPre = drain(PRE_QUEUE);
     const drained = drain(QUEUE);
+    const pushed = pushEvents();
 
     try {
         w.__pub_tech_cmp_consent_rr = VERSION;

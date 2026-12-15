@@ -167,7 +167,7 @@ the same fixture as its sibling.
 | `ketch-reject-unblock` | 35.3 KB | - |
 | `chcookieconsent-reject-unblock` | 20.7 KB | `serializeForm` |
 | `termly-reject` | 17.9 KB | `TERMLY_RESOURCE_BLOCKER_LOADED`, `displayPreferenceModal`, `Termly`, `wp_consent_type` |
-| `pubtech-reject` | 17.6 KB | `__tcfapi`, `__pub_tech_cmp_on_consent_queue__pre`, `__pub_tech_cmp_on_consent_queue`, `__pub_tech_cmp_consent_rr` |
+| `pubtech-reject` | 18.6 KB | `__tcfapi`, `__pub_tech_cmp_on_consent_queue__pre`, `__pub_tech_cmp_on_consent_queue`, `__pub_tech_cmp_consent_rr` |
 | `usercentrics-reject` | 68.1 KB | `__ucCmp`, `UC_UI` |
 
 ## What each one stores and sends
@@ -315,6 +315,6 @@ uBlock Origin does the blocking.
 [consent-rr] ketch-reject 1.4.4 purposes=2 denied surface=untracked stored=denied record=revoked gcm=denied usprivacy=none tcf=waiting gpp=waiting queue=ready drained=0
 [consent-rr] chcookieconsent-reject-unblock 1.2.2 cookie=Cookie_Consent written=4 blocked=0 refused=analytics,tracking allowed=none removed=1 told=1 banner=none parked=none posted=none logged=none
 [consent-rr] termly-reject 1.3.0 consented=essential denied=advertising,analytics,performance,social_networking,unclassified dns=true gcm=denied freed=1 api=ready tcf=off wp=waiting cache=written
-[consent-rr] pubtech-reject 1.0.5 pc=0-000 tcf=refused cc=AA/default ac=empty queues=drained gtm=sent
+[consent-rr] pubtech-reject 1.0.6 pc=0-000 tcf=refused cc=AA/default ac=empty queues=drained gtm=sent
 [consent-rr] usercentrics-reject 1.9.26 settings=sROYKApBP lang=de revoked=none gcm=denied status=pushed gpc=off cmp=v3 answered=true iab=off gpp=off usp=off data=written clarity=denied
 ```

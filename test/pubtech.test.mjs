@@ -248,12 +248,55 @@ describe('pubtech-reject', ( ) => {
                     ' function(consent, tcModel, pcMap, google) {' +
                     '  window.__seen.push([ consent.pcString,' +
                     '   consent.tcString !== "", pcMap.measurementCookiesChoice,' +
-                    '   google.googleConsents.length ]); } ];');
+                    '   google.googleConsents.analyticsConsentGranted ]); } ];');
             },
         }).window;
         // Page code gated on consent is waiting on exactly this.
-        assert.deepEqual(plain(seen), [ [ '0-000', true, false, 1 ] ]);
+        assert.deepEqual(plain(seen), [ [ '0-000', true, false, false ] ]);
         assert.equal(w.__pub_tech_cmp_on_consent_queue.proxyEnabled, true);
+    });
+
+    // gds.it's own callback opens with consentObject.purposeConsents.has(id):
+    // their second argument is the IAB TC model. Before 1.0.6 that was a
+    // plain object, .has threw, and nothing after it in the callback ran.
+    it('hands a callback their TC model and Google consents, as theirs', ( ) => {
+        const w = boot({
+            before: w_ => {
+                w_.eval('window.__got = [];' +
+                    'window.__pub_tech_cmp_on_consent_queue = [' +
+                    ' function(consent, model, pcMap, google) {' +
+                    '  var all = [2, 7, 9, 10].every(function(id) {' +
+                    '   return model.purposeConsents.has(id); });' +
+                    '  __got.push(all, model.vendorConsents.has(755),' +
+                    '   model.specialFeatureOptins.size, model.vendorsDisclosed.maxId,' +
+                    '   [].concat([...model.purposeLegitimateInterests]).length);' +
+                    '  var n = 0; model.purposeConsents.forEach(function() { n++; });' +
+                    '  __got.push(n, consent._cmpType, consent._consentUpdate,' +
+                    '   consent.tcModel === model, Object.keys(google.googleConsents).length,' +
+                    '   Object.keys(google.googleConsents).some(function(k) {' +
+                    '    return google.googleConsents[k] !== false; }));' +
+                    '  __got.push("after"); } ];');
+            },
+        }).window;
+        assert.deepEqual(plain(w.__got), [
+            false, false, 0, 0, 0,
+            0, 'TCF-V2-GDPR', false, true, 7, false,
+            'after',
+        ]);
+    });
+
+    // Theirs pushes the GTM events once the queue callbacks have run, so a
+    // tag on either event finds what a callback set.
+    it('pushes the GTM events after the queue callbacks, as theirs', ( ) => {
+        const w = boot({
+            before: w_ => {
+                w_.eval('window.__layer = [];' +
+                    'window.__pub_tech_cmp_on_consent_queue = [' +
+                    ' function() { __layer.push((window.dataLayer || []).length); } ];');
+            },
+        }).window;
+        assert.deepEqual(plain(w.__layer), [ 0 ]);
+        assert.equal(w.dataLayer.length, 2);
     });
 
     it('fires a callback registered after the fact, as their drainer does',
