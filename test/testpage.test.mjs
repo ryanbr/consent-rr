@@ -165,8 +165,27 @@ describe('testpage, its cases', ( ) => {
 
     it('names only rules that are in their list', async ( ) => {
         const wanted = new Set((await listRules()).map(r => r.family + '\t' + r.rule));
-        const stale = cases.filter(c => wanted.has(c.family + '\t' + c.rule) === false);
+        const stale = cases.filter(c => c.external === undefined &&
+            wanted.has(c.family + '\t' + c.rule) === false);
         assert.deepEqual(stale.map(c => c.rule), []);
+    });
+
+    // A row for a rule another list carries - EasyList Cookie blocks
+    // otBannerSdk.js, Brave's list redirects it - says so, and is never one
+    // of ours: a rule that moves into filters/ loses the mark.
+    it('marks a rule from another list, and only one not in filters/', async ( ) => {
+        const external = cases.filter(c => c.external !== undefined);
+        assert.ok(external.length >= 1, 'found the external rows at all');
+        const dir = path.join(root, 'filters');
+        const lines = (await Promise.all((await fs.readdir(dir))
+            .filter(n => n.endsWith('.txt'))
+            .map(n => fs.readFile(path.join(dir, n), 'utf8'))))
+            .join('\n').split('\n').map(l => l.trim());
+        for ( const c of external ) {
+            assert.equal(typeof c.external, 'string', c.rule);
+            assert.ok(c.external.length > 0, c.rule);
+            assert.equal(lines.includes(c.rule), false, c.rule + ' is in filters/');
+        }
     });
 
     it('tests a url its own rule matches', ( ) => {
@@ -216,7 +235,8 @@ describe('testpage, its cases', ( ) => {
             }
         }
         const losing = [];
-        for ( const c of cases ) {
+        // An external row's rule is ranked by the list that carries it, not ours.
+        for ( const c of cases.filter(c => c.external === undefined) ) {
             const url = new URL(c.url, PAGE).href;
             const ours = rankOf(c.rule);
             for ( const other of generic ) {

@@ -271,6 +271,11 @@ resource - so a <code>redirect=</code> to a consent-rr resource fails there, and
       if (c.local) { url.appendChild(text('span', 'self-hosted stand-in', 'tag')); }
       if (c.live === false) { url.appendChild(text('span', 'no live copy', 'tag')); }
       if (typeof c.idle === 'string') { url.appendChild(text('span', 'idle on a bare page', 'tag')); }
+      if (typeof c.external === 'string') {
+        var ext = text('span', 'not in consent-rr\'s lists', 'tag');
+        ext.title = c.external;
+        url.appendChild(ext);
+      }
       tr.appendChild(url);
       var st = document.createElement('td');
       st.className = 'status';

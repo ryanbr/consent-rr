@@ -1,5 +1,5 @@
 {
-  "_note": "One case per generic consent-rr redirect rule in filters/. test/testpage.test.mjs holds the two in step: every such rule must have a case, and every case url must match its rule.",
+  "_note": "One case per generic consent-rr redirect rule in filters/. test/testpage.test.mjs holds the two in step: every such rule must have a case, and every case url must match its rule. A case marked external checks a rule another list carries - not consent-rr's - and must not be in filters/.",
   "cases": [
     {
       "family": "ampconsent",
@@ -230,6 +230,12 @@
       "family": "onetrust",
       "rule": "||onetrust.com^*/gpp.stub.js$script,redirect=onetrust-reject.js",
       "url": "https://cdn-ukwest.onetrust.com/scripttemplates/gpp.stub.js"
+    },
+    {
+      "family": "onetrust",
+      "rule": "/otBannerSdk.js$script,redirect=onetrust-reject-unblock.js",
+      "url": "https://cdn.cookielaw.org/scripttemplates/202611.1.0/otBannerSdk.js",
+      "external": "EasyList Cookie blocks otBannerSdk.js; Brave's list redirects it here"
     },
     {
       "family": "osano",
