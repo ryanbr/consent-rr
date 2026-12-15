@@ -464,10 +464,6 @@ function consentRRDidomi(mode, tcfLayer) {
         action: accept ? 'agreeToAll' : 'disagreeToAll',
     });
 
-    // Their order, from sendEvents(): the two internal names first, then the
-    // public one. A page listening for any of the three hears it.
-    // Their GTM integration listens for internal.consent.changed, so its
-    // push lands between that and the public event.
     // Whether this page load is where the decision was made, and whether it
     // has been announced yet. Only a listener that arrives after that hears
     // it again: one that arrived before heard the announcement itself, and on
@@ -475,6 +471,25 @@ function consentRRDidomi(mode, tcfLayer) {
     let decidedHere = false;
     let announced = false;
 
+    // The three their sendEvents() emits on a decision, and the only ones
+    // a late listener is answered for, however it was added. Their other
+    // consent.* names carry other payloads and come from their UI or their
+    // signature feature, neither of which is here: consent.pendingchanged
+    // is {pendingConsents} while switches are toggled.
+    const DECISION_EVENTS = [
+        'internal.consent.updated',
+        'internal.consent.changed',
+        'consent.changed',
+    ];
+    const lateDecision = (name, listener) => {
+        if ( decidedHere === false || announced === false ) { return; }
+        if ( DECISION_EVENTS.includes(name) === false ) { return; }
+        callListener({ event: name, listener }, consentPayload());
+    };
+
+    // Their order, from sendEvents(): the two internal names first, then the
+    // public one. Their GTM integration listens for internal.consent.changed,
+    // so its push lands between that and the public event.
     const announce = ( ) => {
         emit('internal.consent.updated', consentPayload());
         emit('internal.consent.changed', consentPayload());
@@ -482,8 +497,6 @@ function consentRRDidomi(mode, tcfLayer) {
         emit('consent.changed', consentPayload());
         announced = true;
     };
-
-
 
     /**************************************************************************/
 
@@ -498,11 +511,8 @@ function consentRRDidomi(mode, tcfLayer) {
         // ready or consent events is answered rather than parked for ever.
         if ( name === 'ready' ) {
             callListener({ event: name, listener }, api);
-        } else if ( decidedHere && announced && (name === 'consent.changed' ||
-            name === 'internal.consent.changed' ||
-            name === 'internal.consent.updated') )
-        {
-            callListener({ event: name, listener }, consentPayload());
+        } else {
+            lateDecision(name, listener);
         }
         return api;
     };
@@ -675,10 +685,7 @@ function consentRRDidomi(mode, tcfLayer) {
             if ( entry !== null && typeof entry === 'object' ) {
                 kept.push(entry);
                 if ( entry.event === 'ready' ) { callListener(entry, api); }
-                else if ( decidedHere && announced &&
-                    String(entry.event || '').indexOf('consent.') !== -1 ) {
-                    callListener(entry, consentPayload());
-                }
+                else { lateDecision(entry.event, entry.listener); }
             }
             return 1;
         };

@@ -172,6 +172,31 @@ describe('didomi-reject', ( ) => {
         assert.equal(hits, 2);
     });
 
+    // Only the three names their sendEvents() emits are answered late, by
+    // either way of adding a listener. Their other consent.* names carry
+    // other payloads - consent.pendingchanged is {pendingConsents}, from
+    // their UI - so before 1.0.7 a pushed listener for one got the wrong one.
+    it('answers a late listener only for the events a decision fires', ( ) => {
+        const w = boot(reject);
+        const heard = [];
+        const names = [
+            'internal.consent.updated', 'internal.consent.changed',
+            'consent.changed', 'consent.pendingchanged',
+            'consent.changedwithsignature', 'consent.asked',
+        ];
+        for ( const name of names ) {
+            w.Didomi.on(name, ( ) => { heard.push('on ' + name); });
+            w.didomiEventListeners.push({
+                event: name, listener: ( ) => { heard.push('push ' + name); },
+            });
+        }
+        assert.deepEqual(heard, [
+            'on internal.consent.updated', 'push internal.consent.updated',
+            'on internal.consent.changed', 'push internal.consent.changed',
+            'on consent.changed', 'push consent.changed',
+        ]);
+    });
+
     // Theirs: isConsentRequired is whether a regulation applies, which GDPR
     // does here - a page that reads false loads every vendor. Whether to
     // collect is the other question, and the answer to that is no.
