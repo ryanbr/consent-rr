@@ -18,7 +18,17 @@
 !
 ! Replace it and nothing asks for the other two.
 !
-! Swap in didomi-accept.js on a site that breaks under a refusal.
+! Swap in didomi-accept.js on a site that breaks under a refusal, or on a
+! consent-or-pay wall that keeps the page shut until the answer is yes -
+! 9gag's is one: didomi-reject leaves it up, didomi-accept opens it. uBlock
+! Origin still filters what the consented vendors request.
+!
+! It applies wherever you are: the resource answers as under GDPR, so outside
+! the EU it grants what 9gag's own setup there turns on by default.
+!
+! Per site, and never globally:
+!
+! ||sdk.privacy-center.org/*/loader.js$script,redirect=didomi-accept.js:10,domain=9gag.com
 ! -----------------------------------------------------------------------------
 ||sdk.privacy-center.org/*/loader.js$script,redirect=didomi-reject.js
 
