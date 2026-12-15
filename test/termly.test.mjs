@@ -693,3 +693,53 @@ describe('termly-reject, as a page meets it', ( ) => {
         assert.equal(w.__stopped, true);
     });
 });
+
+/******************************************************************************/
+
+describe('termly-reject, a captcha', ( ) => {
+    // As a page meets it: the resource in <head> where their tag is, the
+    // parked tags in the body below, filed as a site's scan files them.
+    const open_ = ( ) => new Promise(resolve => {
+        const dom = new JSDOM('<!doctype html><html lang="en"><head>' +
+            '<script>' + reject + '</script>' +
+            '</head><body><form>' +
+            '<script id="hcap" type="text/plain" data-categories="advertising"' +
+            ' data-src="https://js.hcaptcha.com/1/api.js" data-autoblocked="1"></script>' +
+            '<script id="turn" type="text/plain" data-categories="unclassified"' +
+            ' data-src="https://challenges.cloudflare.com/turnstile/v0/api.js"' +
+            ' data-autoblocked="1"></script>' +
+            '<script id="mt" type="text/plain" data-categories="analytics"' +
+            ' src="https://service.mtcaptcha.com/mtcv1/client/mtcaptcha.min.js"></script>' +
+            '<script id="ads" type="text/plain" data-categories="advertising"' +
+            ' data-src="https://a.test/a.js" data-autoblocked="1"></script>' +
+            '<script id="query" type="text/plain" data-categories="analytics"' +
+            ' data-src="https://t.test/t.js?from=captcha" data-autoblocked="1"></script>' +
+            '</form></body></html>', {
+            url: URL,
+            runScripts: 'dangerously',
+            virtualConsole: new VirtualConsole(),
+        });
+        dom.window.addEventListener('load', ( ) => resolve(dom.window));
+    });
+
+    it('is released whatever category it was parked under, and nothing else is', async ( ) => {
+        const w = await open_();
+        try {
+            const src = url => w.document.querySelector('script[src="' + url + '"]');
+            assert.equal(src('https://js.hcaptcha.com/1/api.js').type, 'text/javascript');
+            assert.equal(
+                src('https://challenges.cloudflare.com/turnstile/v0/api.js').type,
+                'text/javascript');
+            assert.equal(
+                src('https://service.mtcaptcha.com/mtcv1/client/mtcaptcha.min.js').type,
+                'text/javascript', 'parked with its src, only retyped');
+            assert.equal(node(w, 'ads').getAttribute('type'), 'text/plain');
+            assert.equal(node(w, 'ads').hasAttribute('src'), false);
+            assert.equal(node(w, 'query').getAttribute('type'), 'text/plain',
+                'a query naming a captcha is not one');
+            assert.deepEqual(plain(record(w).value).advertising, false);
+        } finally {
+            w.close();
+        }
+    });
+});

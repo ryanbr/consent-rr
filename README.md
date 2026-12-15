@@ -2619,6 +2619,17 @@ their filter is `some()`, so a tag marked `essential,analytics` goes in on that
 path too - which is exactly what their own code does where the CMP is off for a
 region and the visitor sends GPC.
 
+**A captcha is released whatever it was parked under** (1.3.1). A site files a
+tag by hand, and an hCaptcha or a Turnstile filed as `advertising` or
+`unclassified` stayed parked under a refusal - a form nobody could send, with
+no banner here to change it. A parked tag whose url - `data-src`,
+`data-href`, or a `src` left in place with only the type changed - reads in its host or path
+`captcha` or `turnstile`, any case, goes in as an essential one does: reCAPTCHA,
+hCaptcha, Turnstile, MTCaptcha, Friendly Captcha. Its query is not read, so
+`t.js?from=captcha` stays parked. Their own auto-blocker never blocks
+`www.google.com/recaptcha/api` and files `recaptcha.net` as essential; that
+list went with their file, so this is what stands in for it.
+
 Google consent mode is derived rather than invented: their keys map to
 categories (`ad_*` to advertising, `analytics_storage` to analytics,
 `functionality_storage` and `personalization_storage` to performance,

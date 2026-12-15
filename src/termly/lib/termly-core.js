@@ -43,7 +43,9 @@
       their essentials path   where their CMP is disabled for a region and the
                               visitor sends GPC, they release the elements
                               whose categories include essential and leave the
-                              rest parked. That is what a refusal does here.
+                              rest parked. That is what a refusal does here -
+                              and a captcha goes too, whatever its category
+                              (CAPTCHA below).
       window.Termly           consentAll, getConsentState, checkConsentLoadOrder,
                               isGCMConsentLate, on, off and initialize. Their
                               emitter knows two events, consent and
@@ -265,6 +267,28 @@ function consentRRTermly() {
         return false;
     };
 
+    // A captcha is released whatever category it was parked under. Their
+    // own list never blocks www.google.com/recaptcha/api and files
+    // recaptcha.net as essential, but hCaptcha, Turnstile and the rest are
+    // filed by the site's scan - as advertising or unclassified, often - and
+    // a refusal then leaves a form nobody can send, with no banner here to
+    // change it. By the parked url's host and path, not its query.
+    const CAPTCHA = /captcha|turnstile/i;
+    const isCaptcha = element => {
+        // src too: release() keeps it on the clone, so a tag parked by hand
+        // with only its type changed goes in on the essentials path.
+        const raw = element.getAttribute('data-src') ||
+            element.getAttribute('data-href') ||
+            element.getAttribute('src') || '';
+        if ( raw === '' ) { return false; }
+        try {
+            const url = new URL(raw, doc.baseURI);
+            return CAPTCHA.test(url.hostname + url.pathname);
+        } catch(ex) {
+        }
+        return false;
+    };
+
     const releaseEssentials = added => {
         let freed = 0;
         try {
@@ -277,7 +301,8 @@ function consentRRTermly() {
                     .map(entry => entry.trim());
                 // Their filter is some(), so an element naming essential
                 // among others is released by their essentials path too.
-                if ( categories.indexOf(ESSENTIAL) === -1 ) { continue; }
+                if ( categories.indexOf(ESSENTIAL) === -1 &&
+                    isCaptcha(element) === false ) { continue; }
                 if ( release(element) ) { freed += 1; }
             }
         } catch(ex) {
