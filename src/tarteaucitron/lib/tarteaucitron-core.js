@@ -76,8 +76,8 @@
                          external CSS to fetch.
       no reload          their respondAll sets tarteaucitron.reloadThePage when
                          a refusal revokes a service that had already launched.
-                         Nothing launches here, so there is nothing to undo and
-                         the page is left alone.
+                         Nothing a refusal covers launches here, so there is
+                         nothing to undo and the page is left alone.
       no pro() beacon    theirs accumulates a status string and posts it to
                          logs.tarteaucitron.io/collect with the site's uuid and
                          domain, through sendBeacon. It is a report of the
@@ -99,8 +99,9 @@
 
     so video and social are consented and launched, and ads, analytic, google,
     api, support, other and comment are refused. comment is disqus and
-    facebookcomment, which are a tracker wearing a comment box; api is maps
-    and captchas, which is the next thing worth arguing about.
+    facebookcomment, which are a tracker wearing a comment box; api is maps,
+    and their reCAPTCHA - which, with hCaptcha typed other, is the exception
+    in both variants: a captcha is consented and launched (CAPTCHA below).
 
     HOW IT LAUNCHES ONE, which is the part that cannot be faked: a service's
     launcher is tarteaucitron.services[key].js(), and it builds its embed
@@ -175,6 +176,12 @@ function consentRRTarteaucitron(mode) {
     // advertising and measurement either way. One name, named, with the
     // disagreement written down.
     const REFUSED_ANYWAY = [ 'acast' ];
+    // A captcha is never refused, in either mode: their reCAPTCHA is typed
+    // api and their hCaptcha other, both refused here, so a form a site
+    // guards with one through them could not be sent - there is no Allow
+    // button in a placeholder to click, as their banner has. By key or by
+    // the name their registry gives, as the usercentrics resource does.
+    const CAPTCHA = /captcha|turnstile/i;
     const BUNDLE = 'https://cdn.tarteaucitron.io/tarteaucitron.services.min.js';
 
     const standing = typeof w.tarteaucitron === 'object' && w.tarteaucitron !== null
@@ -740,8 +747,14 @@ function consentRRTarteaucitron(mode) {
     // paths, because the reconsider path once checked the type alone - and a
     // service pushed before the registry arrived, which is the usual order
     // with the site's own build replaced, then got past REFUSED_ANYWAY.
+    const isCaptcha = key => {
+        if ( CAPTCHA.test(key) ) { return true; }
+        const service = services[key];
+        return service !== undefined && typeof service.name === 'string' &&
+            CAPTCHA.test(service.name);
+    };
     const grants = (key, type) =>
-        allowedTypes().indexOf(type) !== -1 &&
+        (isCaptcha(key) || allowedTypes().indexOf(type) !== -1) &&
         REFUSED_ANYWAY.indexOf(key) === -1;
 
     const decide = name => {
@@ -749,7 +762,7 @@ function consentRRTarteaucitron(mode) {
         if ( key === '' ) { return; }
         noteAdded(key);
         const allowed = allowedTypes();
-        if ( allowed.length === 0 ) {
+        if ( allowed.length === 0 && isCaptcha(key) === false ) {
             refuse(key);
             return;
         }
@@ -801,9 +814,9 @@ function consentRRTarteaucitron(mode) {
         reconsider();
     };
     const fetchRegistry = ( ) => {
-        // pending is only filled where a type was allowed to matter, so it is
-        // empty under reject and no test can tell an ALLOWED check here from
-        // this one. One condition, in one place.
+        // pending is only filled where a type was allowed to matter - under
+        // reject, only by a captcha pushed before the registry it launches
+        // from. One condition, in one place.
         if ( asked || pending.length === 0 ) { return; }
         asked = true;
         // Not through addScript, which is theirs and wires onload alone: a
@@ -922,8 +935,12 @@ function consentRRTarteaucitron(mode) {
         user: standing !== null && typeof standing.user === 'object' &&
             standing.user !== null ? standing.user : {},
         lang: lang(),
+        // Theirs starts as two no-ops a page fills in; calling one of them
+        // must not throw.
         events: standing !== null && typeof standing.events === 'object' &&
-            standing.events !== null ? standing.events : {},
+            standing.events !== null
+            ? standing.events
+            : { init: noopfn, load: noopfn },
         cookie: {
             read: readCookie,
             create: (key, status) => { writeCookie(key, String(status)); },
@@ -981,6 +998,10 @@ function consentRRTarteaucitron(mode) {
                 out.orientation = String(parameters.orientation || 'middle');
             }
             settle();
+            // Theirs ends every init() with events.init(). The boot pass has
+            // called it once already, before a self-hosted page - which sets
+            // the hook and then calls init - could have set anything.
+            hook('init');
         },
         load: noopfn,
         launchGlobal: noopfn,

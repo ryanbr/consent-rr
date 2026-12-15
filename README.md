@@ -3663,13 +3663,23 @@ on. Over the 247 services in 1.35.0:
 | --- | --- | --- |
 | `analytic` | 67 | refused |
 | `ads` | 51 | refused |
-| `api` | 29 | refused - maps and captchas, the next thing worth arguing about |
+| `api` | 29 | refused - maps; their captcha among them is not, below |
 | `video` | 26 | **consented, and started** |
 | `support` | 23 | refused |
 | `other` | 22 | refused |
 | `social` | 21 | **consented, and started** |
 | `google` | 6 | refused |
 | `comment` | 2 | refused - disqus and facebookcomment, a tracker wearing a comment box |
+
+**A captcha is never refused**, since 1.2.2, under either resource. Their
+`recaptcha` is typed `api` and their `hcaptcha` `other`, both refused by type,
+so a contact, login or comment form a site guards with one through them
+could not be sent - and with no banner there is no "allow" box in its
+placeholder to click, as theirs has. A service whose key or name reads as a
+captcha - `captcha` or `turnstile`, any case: reCAPTCHA, hCaptcha, MTCaptcha -
+is consented to and started, `<key>=true`, as the usercentrics resource does.
+Under the plain refusal that is the one thing that can make it ask for their
+services bundle: a captcha pushed before it, by a key that says so.
 
 One name is refused despite its type, and it is there because **two of their
 own bundles disagree**: `acast` is `type: "other"` in info.gouv.fr's
@@ -3737,10 +3747,14 @@ A page cannot argue its way past the cut either: `respondAll(true)` and
   `#tarteaucitronRoot`**, put up at their load step: their `tac.root_available` means the markup is there
   to reach, and pages hook it to put their own button inside the root, so
   firing it over a null throws inside the page's own handler. One empty
-  container is not a banner.
+  container is not a banner. Their own two hooks run too, since 1.2.2:
+  `tarteaucitron.events.init()` at the end of every `init()` and
+  `events.load()` at that load step, starting as their two no-ops so a page
+  calling one does not throw. On a hosted page, whose `init()` went with
+  their file, `events.init()` runs once as this loads.
 - **no reload.** Their `respondAll` sets `tarteaucitron.reloadThePage` when a
-  refusal revokes a service that had already launched. Nothing launches under
-  a refusal here, so there is nothing to undo.
+  refusal revokes a service that had already launched. Nothing a refusal
+  covers launches here, so there is nothing to undo.
 - **no beacon.** Their `pro()` accumulates a status string and posts it to
   `logs.tarteaucitron.io/collect` with the site's uuid and domain through
   `sendBeacon`. It is a report of the visitor's choice to a third party, and it

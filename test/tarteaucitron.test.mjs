@@ -1324,3 +1324,81 @@ describe('tarteaucitron, their record', ( ) => {
         assert.equal(entry.sameSite, 'lax');
     });
 });
+
+describe('tarteaucitron, a captcha', ( ) => {
+    // Their own shapes: reCAPTCHA typed api, hCaptcha typed other - both
+    // types this resource refuses - each loading its widget through addScript.
+    const CAPTCHAS = 'window.tarteaucitron.services.recaptcha = {' +
+        ' key: "recaptcha", type: "api", name: "reCAPTCHA", js: function() {' +
+        '   tarteaucitron.addScript("https://www.google.com/recaptcha/api.js");' +
+        ' } };' +
+        'window.tarteaucitron.services.fcap = {' +
+        ' key: "fcap", type: "other", name: "Friendly Captcha", js: function() {' +
+        '   window.friendlyLaunched = true;' +
+        ' } };';
+    const scripts = w => [ ...w.document.querySelectorAll('script[src]') ]
+        .map(node => node.src);
+
+    for ( const [ label, which ] of [ [ 'reject', ( ) => reject ], [ 'reject-unblock', ( ) => unblock ] ] ) {
+        it('is consented to and launched under ' + label + ', by key or by name', async ( ) => {
+            const w = withRegistry(which());
+            w.eval(CAPTCHAS);
+            w.eval('tarteaucitron.job.push("recaptcha", "fcap", "googleads", "xiti")');
+            await settle(40);
+            assert.ok(scripts(w).includes('https://www.google.com/recaptcha/api.js'));
+            assert.equal(w.friendlyLaunched, true);
+            assert.equal(w.tarteaucitron.state.recaptcha, true);
+            assert.equal(w.tarteaucitron.state.fcap, true);
+            assert.equal(w.adsLaunched, undefined);
+            assert.equal(w.analyticsLaunched, undefined);
+            const listed = entries(record(w));
+            assert.ok(listed.includes('recaptcha=true'));
+            assert.ok(listed.includes('fcap=true'));
+            assert.ok(listed.includes('googleads=false'));
+            assert.ok(listed.includes('xiti=false'));
+        });
+    }
+
+    it('pushed before their registry under reject, waits for it and is launched', async ( ) => {
+        const w = boot(reject);
+        w.eval('tarteaucitron.job.push("recaptcha", "googleads")');
+        assert.ok(registryNode(w) !== undefined, 'the registry is asked for');
+        assert.ok(entries(record(w)).includes('recaptcha=wait'));
+        assert.ok(entries(record(w)).includes('googleads=false'));
+        w.eval(CAPTCHAS);
+        answerRegistry(w);
+        await settle(40);
+        assert.equal(w.tarteaucitron.state.recaptcha, true);
+        assert.ok(scripts(w).includes('https://www.google.com/recaptcha/api.js'));
+    });
+});
+
+describe('tarteaucitron, their page hooks', ( ) => {
+    const open_ = code => new Promise(resolve => {
+        const dom = new JSDOM('<!doctype html><html lang="fr"><head>' +
+            '<script>' + code + '</script>' +
+            // A self-hosted page: hooks set, then init called.
+            '<script>window.__calls = [];' +
+            ' tarteaucitron.events.load();' +
+            ' tarteaucitron.events.init = function() { __calls.push("init:" + document.readyState); };' +
+            ' tarteaucitron.events.load = function() { __calls.push("load:" + document.readyState); };' +
+            ' tarteaucitron.init({ cookieName: "tac" });' +
+            '</script>' +
+            '</head><body></body></html>', {
+            url: URL,
+            runScripts: 'dangerously',
+            virtualConsole: new VirtualConsole(),
+        });
+        const w = dom.window;
+        w.addEventListener('load', ( ) => resolve(w));
+    });
+
+    it('starts as their two no-ops, and runs init at init() and load once loaded', async ( ) => {
+        const w = await open_(reject);
+        try {
+            assert.deepEqual([ ...w.__calls ], [ 'init:loading', 'load:complete' ]);
+        } finally {
+            w.close();
+        }
+    });
+});
