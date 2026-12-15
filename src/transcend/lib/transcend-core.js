@@ -29,9 +29,12 @@
                   the tcm cookie. Leave it alone - with a refusal recorded it is
                   the thing enforcing it, and replacing it would mean dropping
                   its blocking and reimplementing the API it exposes.
-      ui.js       the banner, 390kB of Preact, loaded only when airgap decides
-                  to prompt. Nothing is expected back from it, so a stub that
-                  renders nothing is a banner that never appears.
+      ui.js       the banner, 390kB of Preact, which airgap loads on every
+                  page unless a site turns that off - not only when it is
+                  about to prompt. What is expected back from it is the
+                  self.transcend API, which pages and airgap itself call; the
+                  stand-in below installs that, renders nothing, and shows
+                  nothing.
 
     Read off airgap.js and off a site's own UI built on it rather than from
     documentation:
@@ -76,9 +79,17 @@ function consentRRTranscend() {
     // reads tcm-<partition> and would never look at a plain tcm.
     const BASE_COOKIE = 'tcm';
 
-    const existing = w.airgap;
-    if ( existing !== null && typeof existing === 'object' ) {
-        if ( existing.consentRR !== undefined ) { return; }
+    // A copy already ran - the scriptlet, on a site whose filters carry both
+    // installs - and the refusal is its. Only the banner API is left to do,
+    // which installBanner() does only for a copy served in place of their
+    // banner; every other copy ends there (at the bottom).
+    let earlier;
+    try {
+        const existing = w.airgap;
+        if ( existing !== null && typeof existing === 'object' ) {
+            earlier = existing.consentRR;
+        }
+    } catch(ex) {
     }
 
     // Whether this was served in place of a file rather than injected as a
@@ -263,7 +274,9 @@ function consentRRTranscend() {
     // this run, which version, and did it take". One object, kept here: their
     // engine replaces self.airgap with an object of its own when it boots, so
     // refuse() carries this over to that one - see there.
-    const marker = { mode: 'reject', version: VERSION };
+    const marker = earlier !== null && typeof earlier === 'object'
+        ? earlier
+        : { mode: 'reject', version: VERSION, banner: 'off' };
 
     // WHERE THEIR RECORD ACTUALLY LIVES. Their persister writes two places,
     // and the cookie is the conditional one:
@@ -459,7 +472,111 @@ function consentRRTranscend() {
     // Where it is already there - which is the $redirect= case, since their
     // loader only asks for the banner once the engine is up - this runs at
     // once, as it always did.
+    // THEIR BANNER'S API, self.transcend, which their banner file installs
+    // and this one stands in for. airgap.js leaves a placeholder that only
+    // queues -
+    //
+    //   self.transcend = Object.assign({ readyQueue: [], ready(c) {
+    //       this.readyQueue.push(c) }, showConsentManager() {...} },
+    //       self.transcend);
+    //
+    // - so without this, a page's transcend.ready(cb) never runs, and the
+    // promise from airgap.showConsentManager(), doNotSell() and the rest
+    // never settles, since airgap waits on transcend.ready to answer them.
+    // Under a rule that takes airgap.js as well, there is not even the
+    // placeholder, and a footer link's transcend.showConsentManager()
+    // throws. The parts of their API a page or airgap calls, by its names in
+    // ui.js (Rl) and uiV2.js: everything that would show something resolves
+    // and shows nothing, every setter resolves, and every getter answers
+    // empty. ready() calls back at once,
+    // as uiV2's does, and the queue is drained in order, each callback
+    // awaited, as uiV2's is. Only where this was served in place of a file:
+    // as a scriptlet their real banner may still arrive, and then it is
+    // theirs to install.
+    // How it went, on the marker rather than the console line:
+    // airgap.consentRR.banner - off, or ready+<callbacks drained>.
+    const installBanner = ( ) => {
+        if ( SERVED_AS_FILE === false ) { return; }
+        let previous;
+        try {
+            previous = w.transcend;
+        } catch(ex) {
+        }
+        // A page element with id="transcend" is a named property of the
+        // window and an object too; merged below, nothing of it is copied.
+        const plain = previous !== null && typeof previous === 'object';
+        // A second copy, where a rule answers more than one of their files.
+        if ( plain && previous.consentRR !== undefined ) { return; }
+        let queued = [];
+        try {
+            if ( plain && Array.isArray(previous.readyQueue) ) {
+                queued = previous.readyQueue.slice();
+            }
+        } catch(ex) {
+        }
+        const resolved = ( ) => Promise.resolve();
+        const nothing = ( ) => undefined;
+        const api = {
+            consentRR: marker,
+            readyQueue: [],
+            getActiveLocale: ( ) => 'en',
+            getPolicies: ( ) => Promise.resolve([]),
+            getUiVariables: ( ) => ({}),
+            getViewState: ( ) => 'Hidden',
+            viewStates: new Set([ 'Hidden' ]),
+            dispatchEvent: ( ) => true,
+        };
+        for ( const name of [
+            'showConsentManager', 'hideConsentManager', 'toggleConsentManager',
+            'autoShowConsentManager', 'doNotSell', 'optOutNotice',
+            'setActiveLocale', 'setPrivacyPolicy', 'setSecondaryPolicy',
+            'setUiVariables',
+        ] ) {
+            api[name] = resolved;
+        }
+        // Nothing here ever fires one of their events, so a listener is
+        // taken and never called.
+        for ( const name of [
+            'setAuth', 'setConfig', 'getVariant',
+            'addEventListener', 'removeEventListener',
+        ] ) {
+            api[name] = nothing;
+        }
+        // What their prelude put there - country, countryRegion, xdi - stays.
+        // Merging reads every property of the page's object, and a getter
+        // there can throw - which start() catches, so it costs the API and
+        // never the refusal.
+        const out = plain ? Object.assign({}, previous, api) : api;
+        out.ready = callback => {
+            if ( typeof callback !== 'function' ) { return; }
+            try {
+                callback(out);
+            } catch(ex) {
+            }
+        };
+        try {
+            w.transcend = out;
+        } catch(ex) {
+            return;
+        }
+        marker.banner = 'ready+' + queued.length;
+        (async ( ) => {
+            for ( const callback of queued ) {
+                if ( typeof callback !== 'function' ) { continue; }
+                try {
+                    await callback(out);
+                } catch(ex) {
+                }
+            }
+        })();
+    };
+
     const start = ( ) => {
+        // Guarded here as well: nothing in it may cost the refusal below.
+        try {
+            installBanner();
+        } catch(ex) {
+        }
         try {
             w.airgap.consentRR = marker;
         } catch(ex) {
@@ -672,5 +789,12 @@ function consentRRTranscend() {
 
     // Last, because start() runs at once where their airgap is already
     // there and everything above has to exist by then.
+    if ( earlier !== undefined ) {
+        try {
+            installBanner();
+        } catch(ex) {
+        }
+        return;
+    }
     consentRRWhenPresent(w, { globals: [ 'airgap' ] }, start);
 }

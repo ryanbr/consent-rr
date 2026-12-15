@@ -1503,8 +1503,9 @@ the old cookie before this takes over.
 page loads the engine first: `airgap.js` is the init script, and it carries the
 tenant's whole configuration - the purposes, the cookie-to-purpose table, the
 allowed hosts - and blocks requests and cookies itself, by consent. `ui.js` is
-the banner, 390 kB of Preact, which airgap fetches only when it decides to
-prompt.
+the banner, 390 kB of Preact, which airgap fetches on every page unless a site
+turns that off - its boot ends `r && !ed && !NR && !yd() && lC(r)`, with `r`
+the banner's url - not only when it is about to prompt.
 
 So this stands in for `ui.js`: nothing is rendered, and the refusal is recorded
 through airgap's own API, which leaves the engine in place as the thing
@@ -1539,10 +1540,37 @@ lands on the current page. Where a tenant does set `requireAuth: "off"`, `null`
 is proof enough and no waiting is needed; asking `loadOptions` first keeps their
 own *Authorization proof is untrusted* out of the console everywhere else.
 
-Because airgap only fetches `ui.js` when it wants to prompt, the timing works
-out: a visitor with nothing recorded gets the prompt, which is this, which
-records the refusal; a visitor who already has it recorded never triggers the
-fetch, and there is nothing to do.
+Because airgap fetches `ui.js` on every page, this runs on every page: a
+visitor with nothing recorded has the refusal recorded, and one who already
+has it has the same refusal recorded again, unchanged but for its timestamp.
+
+**Their banner's API is stood in for too** (1.5.6). `ui.js` is what installs
+`self.transcend` - `showConsentManager`, `ready(cb)`, `doNotSell` and the rest
+- and airgap leaves only a placeholder that queues. Replacing the banner left
+a page's `transcend.ready(cb)` never called, and the promises airgap's own
+`showConsentManager()`, `doNotSell()` and the like return never settled, since
+airgap answers them through `transcend.ready`; under a rule that takes
+`airgap.js` too there was no `transcend` at all, and a footer link's
+`transcend.showConsentManager()` threw. Served in place of a file, this now
+installs their API over their placeholder, keeping what their prelude put
+there (`country`, `countryRegion`, `xdi`):
+
+| | |
+| --- | --- |
+| `ready(cb)` | calls back at once with the API, as uiV2's does; the queued callbacks run in order, each awaited, as uiV2 drains them |
+| `show`/`hide`/`toggle`/`autoShowConsentManager`, `doNotSell`, `optOutNotice` | resolve, and show nothing |
+| `setActiveLocale`, `setPrivacyPolicy`, `setSecondaryPolicy`, `setUiVariables` | resolve |
+| `setAuth`, `setConfig`, `getVariant` | nothing |
+| `getViewState()` | `'Hidden'`, and `viewStates` a `Set` of that alone |
+| `getActiveLocale()` | `'en'` |
+| `getPolicies()`, `getUiVariables()` | `[]` and `{}` |
+| `addEventListener`, `removeEventListener`, `dispatchEvent` | taken and never fired: nothing here has an event to fire |
+
+As a scriptlet it is left alone - their real banner may still arrive, and
+then `transcend` is theirs. Where a site's filters carry both installs, the
+scriptlet runs first and records the refusal, and the copy served for their
+banner then puts up this API and nothing else - one refusal, one line. How it went is on the marker,
+`airgap.consentRR.banner`: `off`, or `ready+<callbacks drained>`.
 
 Two names and two paths, because their builds differ. An older one points at
 one UI for the whole tenant, `ui: "/cm/<id>/ui.js"`; a newer one names it per

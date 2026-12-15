@@ -1124,3 +1124,129 @@ describe('filters, transcend', ( ) => {
         }
     });
 });
+
+/******************************************************************************/
+
+describe('transcend-reject, their banner API', ( ) => {
+    // airgap.js's own placeholder, which only queues, with their prelude's
+    // geo beside it - and a page that has queued two callbacks on it, the
+    // first async, so the drain has to await it before the second runs.
+    const PLACEHOLDER =
+        'self.transcend = Object.assign({ country: "NZ" }, self.transcend);' +
+        'self.transcend = Object.assign({ readyQueue: [], ready(c) {' +
+        ' this.readyQueue.push(c) }, showConsentManager() {' +
+        ' this.ready((t) => { t.showConsentManager() }) } }, self.transcend);' +
+        'window.__order = [];' +
+        'transcend.ready(async function(t) {' +
+        ' await new Promise(r => setTimeout(r, 20));' +
+        ' window.__order.push("first:" + t.getViewState()); });' +
+        'transcend.ready(function(t) { window.__order.push("second"); });';
+
+    it('stands in for theirs where served as their file, and drains their queue', async ( ) => {
+        const w = asUi({ before: ww => { ww.eval(PLACEHOLDER); } }).window;
+        await settle(80);
+        const t = w.transcend;
+        assert.deepEqual([ ...w.__order ], [ 'first:Hidden', 'second' ]);
+        assert.equal(t.country, 'NZ', 'their prelude stays');
+        assert.deepEqual([ ...t.readyQueue ], []);
+        assert.equal(w.airgap.consentRR.banner, 'ready+2');
+        assert.equal(t.consentRR, w.airgap.consentRR);
+        let got;
+        t.ready(api => { got = api; });
+        assert.equal(got, t, 'ready calls back at once, with the API');
+        for ( const name of [ 'showConsentManager', 'hideConsentManager',
+            'toggleConsentManager', 'autoShowConsentManager', 'doNotSell',
+            'optOutNotice', 'setActiveLocale', 'setUiVariables' ] ) {
+            assert.equal(await t[name](), undefined, name);
+        }
+        assert.deepEqual(plain(await t.getPolicies()), []);
+        assert.equal(t.viewStates.has('Hidden'), true);
+        // Taken, and never fired: nothing here has an event to fire.
+        t.addEventListener('view-state-change', ( ) => {});
+        t.removeEventListener('view-state-change', ( ) => {});
+        // The refusal is what it was.
+        assert.equal(Object.values(w.__purposes).every(v => v === false), true);
+    });
+
+    it('leaves their placeholder alone as a scriptlet, for their banner to take', async ( ) => {
+        const w = runDom(reject, URL, '<html><body></body></html>', ww => {
+            ww.eval(PLACEHOLDER);
+            ww.eval(AIRGAP + READY_NOW);
+        }).window;
+        await settle(80);
+        assert.equal(w.transcend.readyQueue.length, 2);
+        assert.deepEqual([ ...w.__order ], []);
+        assert.equal(w.airgap.consentRR.banner, 'off');
+    });
+
+    it('answers a page calling it where a rule took their engine too', async ( ) => {
+        const w = runDom(reject, URL,
+            '<html><body><a id="transcend" href="#">x</a></body></html>', ww => {
+                const served = ww.document.createElement('script');
+                served.src = 'https://transcend-cdn.com/cm/x/airgap.js';
+                Object.defineProperty(ww.document, 'currentScript', {
+                    get: ( ) => served,
+                    configurable: true,
+                });
+            }).window;
+        // Their API, not the page's element of that id.
+        assert.equal(typeof w.transcend.showConsentManager, 'function');
+        assert.equal(w.transcend.id, undefined);
+        assert.equal(await w.transcend.showConsentManager(), undefined);
+        assert.equal(w.transcend.getActiveLocale(), 'en');
+        await settle(1300);
+    });
+
+    // A site whose filters carry both installs gets the scriptlet first, and
+    // it marks their engine's object - so the copy served for their banner
+    // stopped at the top, and the API never went in. That copy now puts up
+    // the API and nothing else: the refusal stays the scriptlet's.
+    it('puts up the API where the scriptlet ran first, and refuses once', async ( ) => {
+        let out;
+        const w = runDom(reject, URL, '<html><body></body></html>', ww => {
+            out = lines(ww);
+            ww.eval(PLACEHOLDER);
+            ww.eval(AIRGAP + READY_NOW);
+        }).window;
+        // A second scriptlet copy leaves their placeholder alone.
+        w.eval(reject);
+        assert.equal(w.transcend.readyQueue.length, 2);
+        servedAsUi(w);
+        w.eval(reject);
+        await settle(80);
+        assert.deepEqual([ ...w.__order ], [ 'first:Hidden', 'second' ]);
+        assert.equal(w.airgap.consentRR.banner, 'ready+2');
+        assert.equal(w.__calls.length, 1, 'one refusal');
+        assert.equal(out.length, 1, out.join(' | '));
+    });
+
+    // Merging reads every property of the page's object, and a getter there
+    // threw out of the whole resource - before the refusal was queued.
+    it('still refuses where the page object throws', async ( ) => {
+        const w = asUi({ before: ww => {
+            ww.eval('self.transcend = {}; Object.defineProperty(self.transcend,' +
+                ' "boom", { enumerable: true, get() { throw new Error("x"); } });');
+        } }).window;
+        await settle(20);
+        assert.equal(w.__calls.length, 1, 'the refusal went in');
+    });
+
+    // A rule that takes every script on their CDN answers more than one
+    // request with this, and with no airgap there is no marker to stop the
+    // second copy early: it has to keep the API the first one put up.
+    it('keeps the API a first copy put up, where a second is served', async ( ) => {
+        const dom = runDom(reject, URL, '<html><body></body></html>', ww => {
+            const served = ww.document.createElement('script');
+            served.src = 'https://transcend-cdn.com/cm/x/airgap.js';
+            Object.defineProperty(ww.document, 'currentScript', {
+                get: ( ) => served,
+                configurable: true,
+            });
+        });
+        const w = dom.window;
+        const first = w.transcend;
+        w.eval(reject);
+        assert.equal(w.transcend, first);
+        await settle(1300);
+    });
+});
