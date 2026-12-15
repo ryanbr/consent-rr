@@ -141,9 +141,9 @@ the same fixture as its sibling.
 | `iubenda-reject` | 47.2 KB | `__tcfapi`, `_cmp` |
 | `iubenda-reject-unblock` | 47.2 KB | `__tcfapi`, `_cmp` |
 | `iubenda-accept` | 47.2 KB | `__tcfapi`, `_cmp` |
-| `cookieconsent-reject` | 27.2 KB | `CookieConsent`, `_ccRun` |
-| `cookieconsent-reject-unblock` | 27.2 KB | `CookieConsent`, `_ccRun` |
-| `cookieconsent-accept` | 27.2 KB | `CookieConsent`, `_ccRun` |
+| `cookieconsent-reject` | 27.3 KB | `CookieConsent`, `_ccRun` |
+| `cookieconsent-reject-unblock` | 27.3 KB | `CookieConsent`, `_ccRun` |
+| `cookieconsent-accept` | 27.3 KB | `CookieConsent`, `_ccRun` |
 | `cookielawinfo-reject` | 9.2 KB | `cli_show_cookiebar`, `l1hs` |
 | `webtoffee-reject` | 30.2 KB | `CLI_ACCEPT_COOKIE_NAME`, `CLI_PREFERNCE_COOKIE`, `CLI_ACCEPT_COOKIE_EXPIRE`, `CLI_COOKIEBAR_AS_POPUP`, `CLI`, `CLI_Cookie` +1 more |
 | `webtoffee-reject-unblock` | 30.2 KB | `CLI_ACCEPT_COOKIE_NAME`, `CLI_PREFERNCE_COOKIE`, `CLI_ACCEPT_COOKIE_EXPIRE`, `CLI_COOKIEBAR_AS_POPUP`, `CLI`, `CLI_Cookie` +1 more |
@@ -289,9 +289,9 @@ uBlock Origin does the blocking.
 [consent-rr] iubenda-reject 1.0.15 cookie=_iub_cs-7654321 stored=cookie mode=per-purpose accepted=necessary surface=denied tcf=refused told=2 banner=none sent=none
 [consent-rr] iubenda-reject-unblock 1.0.15 cookie=_iub_cs-7654321 stored=cookie mode=per-purpose accepted=necessary surface=granted tcf=refused told=2 banner=none sent=none
 [consent-rr] iubenda-accept 1.0.15 cookie=_iub_cs-7654321 stored=cookie mode=per-purpose accepted=necessary,functionality,experience,measurement,marketing surface=granted tcf=granted told=2 banner=none sent=none
-[consent-rr] cookieconsent-reject 1.0.2 store=cookie name=cc_cookie accepted=necessary type=necessary surface=necessary parked=1 freed=0 cleared=0 told=2 banner=none
-[consent-rr] cookieconsent-reject-unblock 1.0.2 store=cookie name=cc_cookie accepted=necessary type=necessary surface=all parked=1 freed=1 cleared=0 told=2 banner=none
-[consent-rr] cookieconsent-accept 1.0.2 store=cookie name=cc_cookie accepted=necessary,analytics type=all surface=all parked=1 freed=1 cleared=0 told=2 banner=none
+[consent-rr] cookieconsent-reject 1.0.3 store=cookie name=cc_cookie accepted=necessary type=necessary surface=necessary parked=1 freed=0 cleared=0 told=2 banner=none
+[consent-rr] cookieconsent-reject-unblock 1.0.3 store=cookie name=cc_cookie accepted=necessary type=necessary surface=all parked=1 freed=1 cleared=0 told=2 banner=none
+[consent-rr] cookieconsent-accept 1.0.3 store=cookie name=cc_cookie accepted=necessary,analytics type=all surface=all parked=1 freed=1 cleared=0 told=2 banner=none
 [consent-rr] cookielawinfo-reject 1.0.4 cookie=viewed_cookie_policy=no stored=yes was=absent removed=2 banner=none blocked=none sent=none
 [consent-rr] webtoffee-reject 1.1.13 cookie=viewed_cookie_policy=no written=4 erased=0 categories=necessary,analytics surface=necessary removed=3 parked=1 freed=0 told=1 banner=none logged=none
 [consent-rr] webtoffee-reject-unblock 1.1.13 cookie=viewed_cookie_policy=no written=4 erased=0 categories=necessary,analytics surface=all removed=3 parked=1 freed=0 told=1 banner=none logged=none

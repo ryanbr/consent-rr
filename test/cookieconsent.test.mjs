@@ -489,6 +489,26 @@ describe('cookieconsent, what their config can be', ( ) => {
 /******************************************************************************/
 
 describe('cookieconsent, their callbacks and events', ( ) => {
+    // Theirs is async in every version, so run hands back a promise - on a
+    // second call too - and a page that chains on it, run(config).then(...),
+    // threw on undefined before 1.0.3, and what it chained never ran.
+    it('hands back a promise from run, as their async run does', async ( ) => {
+        for ( const which of [ reject, unblock, accept ] ) {
+            const w = win(which, { run: false });
+            const chained = [];
+            const first = w.CookieConsent.run(Object.assign({}, CONFIG));
+            assert.equal(typeof first.then, 'function');
+            first.then(value => { chained.push([ 'first', value ]); });
+            const second = w.CookieConsent.run(Object.assign({}, CONFIG));
+            assert.equal(typeof second.then, 'function', 'the second call too');
+            second.then(value => { chained.push([ 'second', value ]); });
+            // The work is done before it returns, as it was.
+            assert.notEqual(record(w), null);
+            await settle(5);
+            assert.deepEqual(chained, [ [ 'first', undefined ], [ 'second', undefined ] ]);
+        }
+    });
+
     it('fires their first-consent pair, to both places', ( ) => {
         const w = win(reject);
         assert.deepEqual(w.__order, [ 'onFirstConsent', 'onConsent' ]);
@@ -900,7 +920,7 @@ describe('cookieconsent, the console line and the lists', ( ) => {
     });
 
     it('is pinned at the version the package names', ( ) => {
-        assert.equal(versions.cookieconsent, '1.0.2');
+        assert.equal(versions.cookieconsent, '1.0.3');
     });
 
     // One rule, because the filename is the same wherever it is served from -

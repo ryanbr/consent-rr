@@ -781,7 +781,13 @@ function consentRRCookieConsent(mode) {
 
     // Their api, method for method.
     const api = {
-        run: run,
+        // Theirs is async, so it hands back a promise - on a second call
+        // too - and a page may chain on it: run(config).then(...). The work
+        // is still done here and now; a throw rejects it, as theirs would.
+        run: given => new Promise(resolve => {
+            run(given);
+            resolve();
+        }),
         // There is no banner and no preferences modal, so their show and hide
         // are no-ops rather than lies: nothing is built to show.
         show: ( ) => {},
