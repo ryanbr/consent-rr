@@ -123,8 +123,8 @@ fixture: `onetrust-accept`, `onetrust-reject-unblock`, `inmobi-accept`, `civic-r
 | `chcookieconsent-reject` | 20.7 KB | `serializeForm` |
 | `cookieinformation-reject` | 17.0 KB | `CookieInformation`, `CookieConsent`, `CookieConsentDialog`, `cicc`, `cicl`, `isCookieInformationAPIReady` +1 more |
 | `cookieinformation-reject-unblock` | 17.0 KB | `CookieInformation`, `CookieConsent`, `CookieConsentDialog`, `cicc`, `cicl`, `isCookieInformationAPIReady` +1 more |
-| `inmobi-reject` | 29.0 KB | `__gpp`, `__uspapi`, `__tcfapiui` |
-| `inmobi-accept` | 29.0 KB | `__gpp`, `__uspapi`, `__tcfapiui` |
+| `inmobi-reject` | 29.1 KB | `__gpp`, `__uspapi`, `__tcfapiui` |
+| `inmobi-accept` | 29.1 KB | `__gpp`, `__uspapi`, `__tcfapiui` |
 | `osano-reject` | 36.3 KB | `Osano`, `uetq`, `__uspapi`, `__tcfapi`, `__gpp` |
 | `civic-reject` | 28.0 KB | `CookieControl` |
 | `civic-reject-unblock` | 28.0 KB | `CookieControl` |
@@ -286,8 +286,8 @@ uBlock Origin does the blocking.
 [consent-rr] chcookieconsent-reject 1.2.2 cookie=Cookie_Consent written=4 blocked=0 refused=analytics,tracking allowed=none removed=1 told=1 banner=none parked=none posted=none logged=none
 [consent-rr] cookieinformation-reject 1.1.2 approved=cookie_cat_necessary denied=cookie_cat_functional,cookie_cat_statistic,cookie_cat_marketing,cookie_cat_unclassified cookie=written
 [consent-rr] cookieinformation-reject-unblock 1.1.2 approved=cookie_cat_necessary denied=cookie_cat_functional,cookie_cat_statistic,cookie_cat_marketing,cookie_cat_unclassified told=cookie_cat_necessary,cookie_cat_functional cookie=written
-[consent-rr] inmobi-reject 1.2.6 config=read cc=IT lang=IT tcf=refused li=kept gpp=refused usp=1--- cookie=written gppcookie=written
-[consent-rr] inmobi-reject 1.2.6 config=read cc=IT lang=IT tcf=granted li=kept gpp=refused usp=1--- cookie=written gppcookie=written
+[consent-rr] inmobi-reject 1.2.7 config=read cc=IT lang=IT tcf=refused li=kept gpp=refused usp=1--- cookie=written gppcookie=written
+[consent-rr] inmobi-accept 1.2.7 config=read cc=IT lang=IT tcf=granted li=kept gpp=refused usp=1--- cookie=written gppcookie=written
 [consent-rr] osano-reject 1.2.4 consent=ESSENTIAL denied=STORAGE,MARKETING,PERSONALIZATION,ANALYTICS,OPT_OUT tcf=refused li=kept gpp=refused usp=1--- consentmode=gtag uet=told cookie=written
 [consent-rr] civic-reject 1.4.5 mode=gdpr revoked=analytics,embedded iab=off cookie=written
 [consent-rr] civic-reject-unblock 1.4.5 mode=gdpr revoked=analytics accepted=embedded iab=off cookie=written
@@ -326,8 +326,8 @@ uBlock Origin does the blocking.
 [consent-rr] cookiescript-reject-unblock 1.1.4 action=reject categories=strict told=functionality,strict cookie=written freed=1 removed=0 gcm=denied/default uet=denied tcf=refused api=ready watch=watching reload=reloading
 [consent-rr] appconsent-reject 1.0.11 tcf=refused cmp=2/10/default cc=FR state=absent drained=0
 [consent-rr] appconsent-accept 1.0.11 tcf=granted cmp=2/10/default cc=FR state=absent drained=0
-[consent-rr] ketch-reject 1.4.5 purposes=2 denied record=revoked gcm=denied usprivacy=none tcf=waiting gpp=waiting queue=ready drained=0
-[consent-rr] ketch-reject 1.4.5 purposes=2 denied surface=untracked stored=denied record=revoked gcm=denied usprivacy=none tcf=waiting gpp=waiting queue=ready drained=0
+[consent-rr] ketch-reject 1.4.6 purposes=2 denied record=revoked gcm=denied usprivacy=none tcf=waiting gpp=waiting queue=ready drained=0
+[consent-rr] ketch-reject-unblock 1.4.6 purposes=2 denied surface=untracked stored=denied record=revoked gcm=denied usprivacy=none tcf=waiting gpp=waiting queue=ready drained=0
 [consent-rr] chcookieconsent-reject-unblock 1.2.2 cookie=Cookie_Consent written=4 blocked=0 refused=analytics,tracking allowed=none removed=1 told=1 banner=none parked=none posted=none logged=none
 [consent-rr] termly-reject 1.3.1 consented=essential denied=advertising,analytics,performance,social_networking,unclassified dns=true gcm=denied freed=1 api=ready tcf=off wp=waiting cache=written
 [consent-rr] pubtech-reject 1.0.6 pc=0-000 tcf=refused cc=AA/default ac=empty queues=drained gtm=sent

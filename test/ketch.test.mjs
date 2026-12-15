@@ -454,6 +454,14 @@ describe('ketch-reject-unblock', ( ) => {
         }
     );
 
+    it('says its own name on the console', ( ) => {
+        let out;
+        onSite(unblock, { before: w_ => { out = lines(w_); } });
+        assert.equal(out.length, 1, out.join(' | '));
+        assert.ok(out[0].startsWith('[consent-rr] ketch-reject-unblock ' +
+            versions.ketch + ' '), out[0]);
+    });
+
     it('releases what the site withheld', ( ) => {
         const w = onSite(unblock).window;
         // Their gate reads a purpose code this cannot know the name of, so

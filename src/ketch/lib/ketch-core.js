@@ -86,7 +86,7 @@ function consentRRKetch(unblockAll) {
     const w = window;
     const doc = w.document;
     const VERSION = '@@VERSION@@';
-    const NAME = 'ketch-reject';
+    const NAME = unblockAll === true ? 'ketch-reject-unblock' : 'ketch-reject';
 
     if ( w.semaphore !== undefined && w.semaphore !== null ) {
         if ( w.semaphore.consentRR !== undefined ) { return; }

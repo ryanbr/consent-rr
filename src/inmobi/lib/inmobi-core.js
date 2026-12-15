@@ -54,7 +54,7 @@ function consentRRInMobi(installTcf, installGpp, grantAll) {
     const w = window;
     const doc = w.document;
     const VERSION = '@@VERSION@@';
-    const NAME = 'inmobi-reject';
+    const NAME = grantAll === true ? 'inmobi-accept' : 'inmobi-reject';
 
     // cmp2.js' own COOKIE_MAX_AGE, 390 days.
     const COOKIE_MAX_AGE = 33696000;
@@ -184,7 +184,7 @@ function consentRRInMobi(installTcf, installGpp, grantAll) {
     const tcf = installTcf(core, readCookie(CONSENT_COOKIE), grantAll);
     const tcString = tcf.tcString;
     w.__tcfapi.consentRR = {
-        mode: 'reject',
+        mode: grantAll === true ? 'accept' : 'reject',
         version: VERSION,
         config: sawConfig ? 'read' : 'default',
     };

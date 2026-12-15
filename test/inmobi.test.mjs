@@ -782,7 +782,10 @@ describe('inmobi-accept', ( ) => {
         const w = bootAccept({ before: ww => { out = lines(ww); } }).window;
         assert.equal(out.length, 1, out.join(' | '));
         assert.ok(out[0].includes(' tcf=granted'), out[0]);
-        assert.ok(out[0].includes('inmobi-accept') === false, 'one name');
+        // Its own name, so the line says which of the two ran.
+        assert.ok(out[0].startsWith(
+            '[consent-rr] inmobi-accept ' + versions.inmobi + ' '), out[0]);
+        assert.equal(w.__tcfapi.consentRR.mode, 'accept');
         assert.ok(cookies(w).get('euconsent-v2'), 'their consent cookie');
         assert.ok(
             cookies(w).get('IABGPP_HDR_GppString').startsWith('DBABMA~'),
