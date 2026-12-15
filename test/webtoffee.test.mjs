@@ -583,7 +583,7 @@ describe('webtoffee, the console line and the lists', ( ) => {
     });
 
     it('is pinned at the version the package names', ( ) => {
-        assert.equal(versions.webtoffee, '1.1.13');
+        assert.equal(versions.webtoffee, '1.1.14');
     });
 
     // One rule by path: the file name is the same under both plugin slugs,
@@ -732,6 +732,47 @@ describe('webtoffee, their blocker after a refusal', ( ) => {
         doc.body.appendChild(doc.createElement('span'));
         await settle(200);
         assert.deepEqual(JSON.parse(JSON.stringify(whole)), []);
+    });
+
+    // Theirs assigns its chain callback and then copies the tag's
+    // attributes, so an onload="..." the page wrote replaces it: the page's
+    // handler runs and nothing after that tag is freed. Here both happen.
+    it('keeps an onload or onerror the page wrote, and goes on after it', async ( ) => {
+        const { JSDOM, VirtualConsole } = await import('jsdom');
+        // Scripts run, so the attribute handler can; nothing is fetched,
+        // so lib.js loads only when the test says it has.
+        const w = new JSDOM('<!doctype html><html lang="en"><head><script>' +
+            'window.Cli_Data = ' + JSON.stringify(CLI_DATA) + ';' +
+            '</script><script>' + unblock + '</script></head><body>' +
+            parked('lib', 'analytics', 'true', ' onload="window.hits = (window.hits || 0) + 1"') +
+            parked('after', 'analytics', 'true', ' onerror="window.fails = (window.fails || 0) + 1"') +
+            parked('last', 'analytics', 'true') + '</body></html>', {
+            url: URL_PAGE, runScripts: 'dangerously',
+            virtualConsole: new VirtualConsole(),
+        }).window;
+        await settle(150);
+        const doc = w.document;
+        const live = name => doc.querySelectorAll(
+            'script[type="text/javascript"][src="https://n.example/' + name + '.js"]').length;
+        assert.equal(live('lib'), 1);
+        assert.equal(live('after'), 0, 'held behind lib.js');
+        doc.querySelector('script[src="https://n.example/lib.js"]')
+            .dispatchEvent(new w.Event('load'));
+        await settle(50);
+        assert.equal(w.hits, 1);
+        assert.equal(live('after'), 1);
+        // A load dispatched at lib.js again - page code can - does not
+        // count for after.js, which has not loaded.
+        doc.querySelector('script[src="https://n.example/lib.js"]')
+            .dispatchEvent(new w.Event('load'));
+        await settle(50);
+        assert.equal(live('last'), 0, 'held behind after.js');
+        // after.js fails: its own onerror runs, and the queue goes on.
+        doc.querySelector('script[src="https://n.example/after.js"]')
+            .dispatchEvent(new w.Event('error'));
+        await settle(50);
+        assert.equal(w.fails, 1);
+        assert.equal(live('last'), 1);
     });
 
     it('takes a parked script from its own src', async ( ) => {

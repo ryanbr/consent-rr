@@ -157,6 +157,13 @@ from their jQuery ready handler:
   pass went past a slow script, and anything over about 90ms let the script
   below it run first. Iframes and images do not
   wait, as theirs do not.
+- An `onload` or `onerror` the page wrote on a parked tag runs, and the
+  queue still goes on after it (1.1.14). Their `insertScript` sets its own callback
+  and then copies the tag's attributes, so the page's handler replaces it:
+  the handler runs and nothing after that tag is freed. Until 1.1.14 this
+  assigned its callback after the copy, so the queue went on but the page's
+  handler never ran. The CookieYes (wcc) resources have no such queue and
+  are unchanged.
 - A tag's `data-cli-id` becomes the copy's id, ahead of an id of its own, as
   their `insertScript` sets it - a loader that finds its own tag by id, as
   HubSpot's `hs-script-loader` does, finds it.

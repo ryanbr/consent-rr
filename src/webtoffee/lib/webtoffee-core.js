@@ -811,11 +811,18 @@ function consentRRWebToffeeInstall(mode) {
             }
             if ( copy === null || copy.isConnected === false ) { continue; }
             holding = copy;
-            copy.onload = copy.onerror = ( ) => {
+            // Listened for, not assigned: the copy carries any onload or
+            // onerror the page wrote, and each property is that slot. Theirs
+            // assigns its callback first and copies the attributes after,
+            // so the page's handler wins and their chain stops at that tag;
+            // this runs the page's handler and goes on.
+            const next = ( ) => {
                 if ( holding !== copy ) { return; }
                 holding = null;
                 pump();
             };
+            copy.addEventListener('load', next);
+            copy.addEventListener('error', next);
         }
         if ( holding === null ) { settled(); }
     };
