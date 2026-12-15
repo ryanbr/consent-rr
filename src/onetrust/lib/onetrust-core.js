@@ -559,9 +559,16 @@ function consentRROneTrust(mode, installTcf, installGpp, named, deferred) {
             groups.push(id + ':' + (consented.has(id) ? '1' : '0'));
         }
         const now = new Date();
+        // Both GPC fields follow the browser in every mode, as their SDK's
+        // populateGPCSignal and populateGPCBrowserSignal write them on every
+        // load whatever the decision - Allow All never touches them. Theirs
+        // has isGpcEnabled also need a group the tenant set to honour GPC, a
+        // setting in the configuration this never fetches, so the signal is
+        // taken as honoured. A 0 under accept would read, to their SDK on a
+        // later load, as GPC newly turned on.
         const gpc = w.navigator.globalPrivacyControl === true ? '1' : '0';
         const params = new URLSearchParams();
-        params.set('isGpcEnabled', accept ? '0' : gpc);
+        params.set('isGpcEnabled', gpc);
         params.set('datestamp', now.toString());
         params.set('version', previous.get('version') || '202612.1.0');
         params.set('browserGpcFlag', gpc);

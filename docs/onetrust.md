@@ -107,6 +107,17 @@ reproduced.
   and `data-dLayer-ignore` are followed. Before, a page whose default was
   `granted` kept it under reject, and one waiting on the update under accept
   stayed denied.
+- **Both GPC fields in `OptanonConsent` follow the browser in every mode**
+  (since onetrust 1.6.14 and zdconsent 1.0.24). Their SDK writes
+  `isGpcEnabled` and `browserGpcFlag` on every load from
+  `navigator.globalPrivacyControl` - `populateGPCSignal` and
+  `populateGPCBrowserSignal` - whatever the decision; Allow All never touches
+  them. Accept used to write `isGpcEnabled=0` on a GPC browser, which their SDK,
+  on any later load where it ran, would read as GPC newly turned on: it would
+  revoke the groups set to honour GPC and log a "GPC value changed"
+  transaction. Theirs also needs a group the tenant set to honour GPC before it
+  writes `1`; that setting is in the configuration this never fetches, so the
+  signal is taken as honoured.
 - **The TCF layer answers as their loaded `otTCF.js` does** (since onetrust
   1.6.7 and zdconsent 1.0.17): calls queued on the IAB's own `@iabtcf/stub`,
   which keeps its queue in a closure and hands it back from `__tcfapi()`, are
@@ -279,14 +290,35 @@ reproduced.
   it: two `OptanonConsent` cookies, and a site taking the first match reads
   whichever is older. Seen happening on a live site.
 - **Their do-not-track flag is not reproduced.** Theirs reads it -
-  `this.DNTEnabled = "yes" === navigator.doNotTrack || "1" === navigator.doNotTrack`
-  - and gives a group the status `dnt` where the group's own `IsDntEnabled` is
+  `this.DNTEnabled = "yes" === navigator.doNotTrack || "1" === navigator.doNotTrack`,
+  and gives a group the status `dnt` where the group's own `IsDntEnabled` is
   set, which their `checkIfGroupHasConsent` then treats as not consented. A
   refusal writes every group off anyway, so this only shows up in
   `onetrust-accept.js`, which grants a group their own code would have left
   alone. Which groups carry `IsDntEnabled` is tenant configuration that is not
-  on the page, so nothing here can tell them apart; GPC is honoured instead
-  because the flag is per-visitor rather than per-group.
+  on the page, so nothing here can tell them apart. Their GPC handling is per
+  group in the same way, and not reproduced per group either (the two entries
+  below); where GPC does not hang on a group setting it is carried - the
+  cookie's two GPC fields, GPP's `Gpc` bit, and a refusal's TC string, which
+  drops legitimate interest under it.
+- **reject-unblock tells the page every group is on, GPC or not.** Without a
+  decision, their SDK leaves a group the tenant set to honour GPC
+  (`IsGpcEnabled`) out of `OptanonActiveGroups` on a GPC browser
+  (`applyGpcStatusOverride`). Which groups those are is tenant configuration
+  that is not on the page, and the only way to honour it blind would be to
+  report what reject does - which would end reject-unblock for every GPC
+  browser, Brave's included, since Brave sends GPC by default. So the page's
+  own scripts and its tag manager are told every group, as without GPC; the
+  cookie, the TC string, GPP (with its `Gpc` bit set) and consent mode still
+  refuse.
+- **Accept grants on every load, so GPC turned on later does not revoke it.**
+  For a returning visitor whose browser newly sends GPC, their SDK turns the
+  groups set to honour it off again (`gpcValueChanged`). Accept is written as
+  an Allow All on every load, so there is never a change for it to see - and
+  their own Allow All grants those groups too, where only a banner that closes
+  itself (`shouldApplyGpcOverride`, around their implicit `allowAll`) keeps
+  them off. Accept is a per-site choice; the GPC fields in the cookie and the
+  GPP `Gpc` bit still carry the signal.
 - **A page whose CSP omits `data:` for scripts silently refuses a redirected
   resource.** User resources have no extension URL, so uBO serves them as a
   `data:` URI, and `script-src-elem`/`script-src`/`default-src` without `data:`

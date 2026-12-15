@@ -60,6 +60,9 @@ it: outside GDPR, where their own code reads it, a page that asked for accept
 keeps the refusal, both layers stand down together, and the console line says
 `gpc=set skipped=accept want=gpc`. Under GDPR their gate is `!gdprApplies`, so
 the EU build never reads GPC and neither does this.
+Underneath, OneTrust's own `OptanonConsent` records the browser's GPC in
+`isGpcEnabled` and `browserGpcFlag` in both modes, as their SDK does (since
+zdconsent 1.0.24; accept used to write `isGpcEnabled=0`).
 
 **Is an accept resource needed at all?** For the sites sampled, no - `reject`
 is the default and leaves them working. The consent-gated queues on

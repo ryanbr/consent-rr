@@ -1414,6 +1414,20 @@ describe('gpp', ( ) => {
         );
     });
 
+    // Their SDK writes both fields on every load from the browser, whatever
+    // the decision; their stub compares browserGpcFlag with the browser.
+    it('records the browser GPC signal in their cookie, in every mode', ( ) => {
+        for ( const [ name, code ] of [ [ 'reject', reject ], [ 'unblock', unblock ],
+            [ 'accept', accept ] ] ) {
+            const off = consentParams(run(code));
+            assert.equal(off.get('isGpcEnabled'), '0', name);
+            assert.equal(off.get('browserGpcFlag'), '0', name);
+            const on = consentParams(run(code, fixture, withGpc));
+            assert.equal(on.get('isGpcEnabled'), '1', name);
+            assert.equal(on.get('browserGpcFlag'), '1', name);
+        }
+    });
+
     it('carries the browser GPC signal either way', ( ) => {
         for ( const code of [ reject, accept ] ) {
             assert.equal(ping(run(code)).parsedSections.usnat.Gpc, false);
