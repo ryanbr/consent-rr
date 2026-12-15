@@ -1,0 +1,288 @@
+# ConnectHolland CookieConsentBundle (Symfony)
+
+Part of [consent-rr](../README.md).
+
+`/bundles/chcookieconsent/js/cookie_consent.js` (the rule matches from
+`/chcookieconsent/` on, for a theme's own copy deeper in, such as expodom.hu's
+`/bundles/_themes/expodom/hu/chcookieconsent/...`) - composer package
+`connectholland/cookie-consent-bundle`. Every Symfony app publishes a bundle's
+assets under the same path, so one rule by path covers every site that uses it.
+
+**Their server writes the consent**, which makes this family a different shape
+from every other one here. Their script stores nothing at all: it POSTs the
+banner's form over XHR, and the `Set-Cookie` headers on that response are the
+record. Their Twig helper then decides server-side, at render time, whether a
+tracker goes into the page:
+
+```twig
+{% if cookie_consent_is_category_allowed('analytics') %}
+```
+
+So there is nothing parked in the page for an un-block to free, and the refusal
+has to be in their cookies before the next render.
+
+**Their record**, from their own `Cookie/CookieHandler.php` and
+`Enum/CookieNameEnum.php`:
+
+```php
+Cookie_Consent              date('r')
+Cookie_Consent_Key          the visitor's existing key, else uniqid()
+Cookie_Category_<category>  the string true or false
+```
+
+A year out, `path=/`, host-only, `SameSite=Lax` - and **no `Secure` flag**,
+even on an https page. That last one is measured rather than read: their
+Symfony `Cookie` is built with a null secure flag, which resolves to
+`Response::prepare`'s secure default, which is the request as the *app* sees
+it, and behind a proxy without `trusted_proxies` that is not secure. What
+their server actually sets on the live page:
+
+| Name | Value | Path | HttpOnly | Secure | SameSite |
+| --- | --- | --- | --- | --- | --- |
+| `Cookie_Category_analytics` | `false` | `/` | yes | - | Lax |
+| `Cookie_Category_marketing` | `false` | `/` | yes | - | Lax |
+| `Cookie_Category_tracking` | `false` | `/` | yes | - | Lax |
+| `Cookie_Consent` | `Tue, 06 Oct 2026 08:00:20 +0000` | `/` | yes | - | Lax |
+| `Cookie_Consent_Key` | `6ac4aa94b9c7f` | `/` | yes | - | Lax |
+
+So no `Secure` here either - which is also what a refusal wants, because a
+cookie without it is sent on both schemes and their server reads it either
+way.
+
+Their stamp is their **server's** clock, so its offset is per deployment and
+not knowable from a page - `+0000` on trapicheos.net, `+0200` on
+zoo-frankfurt.de. This writes UTC: their server only checks that the cookie is
+there, and the visitor's own zone is the one offset worth not writing, because
+it would hand their server a timezone it is not otherwise given.
+
+Their gate is an exact compare:
+
+```php
+return $request->cookies->get(CookieNameEnum::getCookieCategoryName($category))
+    === 'true';
+```
+
+and their banner shows on `Cookie_Consent` being *absent* rather than on its
+value, so writing it is what stops the banner coming back.
+
+## The oracle is what their own button posts
+
+Their file stores nothing, so there is nothing of theirs to compare cookies
+with - but their click handler posts the answer, and their server turns that
+body into exactly those cookies. Their real `cookie_consent.js` was loaded onto
+the live banner markup with `XMLHttpRequest` stubbed and their refusal button
+clicked:
+
+```
+POST /cookies/save
+cookie_consent[analytics]=false&cookie_consent[tracking]=false
+&cookie_consent[marketing]=false&cookie_consent[_token]=...
+&cookie_consent[use_only_functional_cookies]=
+```
+
+which is what the three category cookies are written from, and what pins
+`serializeForm` in the tests.
+
+## Their categories come off their form
+
+`categories` is a config list - `Enum/CategoryEnum.php` names `analytics`,
+`tracking`, `marketing` and `social_media`, their default config names the last
+three, and a tenant can name one that no enum of theirs has. So the page's own
+form is the authority:
+
+```html
+<input type="radio" name="cookie_consent[analytics]" value="true">
+<input type="radio" name="cookie_consent[analytics]" value="false">
+```
+
+with their buttons and their CSRF token, which live in the same namespace,
+skipped. Their banner renders only until `Cookie_Consent` exists, so from a
+visitor's second page on there is no form; the `Cookie_Category_` cookies
+already readable are the list then, so a category a filter names later is
+still found and allowed. The four names are only the fallback for a page with
+neither, on a first visit - their form with no category in it (teigundzeug.de)
+means the site has none - and that fallback waits for the document to finish,
+because their banner is parsed *after* their script tag and a fallback at that
+point would refuse a category the site does not have.
+
+A category their form will not let anyone refuse - its `false` radio
+`disabled`, measured on lookandfin.com for `functional` - is written `true`,
+which is what their own refusal posts. On a later page, with no form to say
+so, a category named `functional`, `necessary`, `essential`, `required` or
+`technical` is left as their server set it rather than refused.
+
+## It cannot be blocked instead
+
+Their own template puts the script tag inside the banner:
+
+```twig
+{% block script %}
+    <script src="{{ asset('bundles/chcookieconsent/js/cookie_consent.js') }}"></script>
+{% endblock %}
+<div class="ch-cookie-consent ...">
+```
+
+and their own form theme renders both buttons through Symfony's
+`button_widget`, which is `type="button"`, not `type="submit"` - measured on the
+live page. Their click handler is the only thing that submits anything, so with
+the file blocked the banner **cannot be dismissed at all**; and their stylesheet
+gives `.ch-cookie-consent` a `z-index` of 99999 with no `position` and no
+`display:none`, so it sits in the middle of the document. Their banner is
+removed here, and the margins their own positioning puts on `<body>` are
+cleared, as their own submit clears them - and where their banner is left,
+those margins are left too, because the space the page reserved for it is
+still wanted.
+
+## Their http_only default is the one thing this cannot answer
+
+The bundle's `http_only` option defaults to `true`, and no page is allowed to
+replace an `HttpOnly` cookie. A visitor who accepted *before* installing this
+cannot be walked back from the page - clearing the site's cookies is the only
+way. The resource detects it (a cookie it wrote is readable, so one that reads
+back as something else is theirs) and says so rather than reporting a refusal it
+did not store:
+
+```
+[consent-rr] chcookieconsent-reject 1.2.1 cookie=Cookie_Consent written=0 blocked=5 ...
+```
+
+Where a site sets `http_only: false`, a stored acceptance is overwritten
+normally.
+
+**And in that state their banner is left alone.** If not one of their cookies
+could be written, their own form is the only place the visitor can change the
+answer, so removing it would strand them with the answer they already have.
+This replaces their script, so a banner it leaves is wired as their script
+wires it, once the document is parsed as theirs is: positioned, its details
+toggle working, and its buttons posting their form - only on the visitor's own
+click. A banner once left stays left, so a settings panel the site opens is
+not taken out by a later pass. The line says which happened:
+
+```
+... written=0 blocked=5 refused=analytics,tracking,marketing allowed=none removed=0 told=0 banner=left parked=none posted=onclick ...
+```
+
+Their `cookie-consent-form-submit-successful` event stands for their click,
+and their README hands it to sites to act on - a reload is the usual use - so
+it fires only on the pass that answers a banner and takes it out: never on a
+page with no banner, nor beside one left standing.
+
+## A banner nobody can see is a settings panel
+
+Measured on zoo-frankfurt.de: once a record exists, they serve the whole
+banner *again*, inside the site's own
+
+```html
+<div class="cookie-consent-div" style="position: fixed; display: none;">
+```
+
+with the radios pre-set from the stored record - `open_street_map`, `podigee`
+and `youtube` checked `true`, `matomo` and `kulturkurier` `false`. That is
+their form kept back as a settings panel to re-open, not a banner in anyone's
+way, so a banner under an inline `display: none` is left where it is. The
+refusal is still written; only the markup is left.
+
+## A banner the page adds later is the visitor's, too
+
+Their banner is rendered by their server into the page as it is first sent,
+so the first pass once the document is parsed - at the latest the one run
+straight off `DOMContentLoaded` - has seen every one of those. A banner of theirs that
+turns up after that was put there by the page's own script: their show route
+fetched behind a "cookie settings" link, the only place left to change an
+answer. Until 1.2.2 it was taken out as soon as it arrived, and their
+`cookie-consent-form-submit-successful` went out with it, so a page that
+reloads on that event reloaded when the visitor only opened its settings.
+
+Such a banner is now left exactly as it came: not taken out, not answered,
+and not wired - their own file wires once, at `DOMContentLoaded`, and never
+touches one that comes later, so the site that adds it wires it, and wiring
+it here as well would post its form twice.
+
+## Their year is not always a year
+
+Their `CookieHandler` asks for `P1Y` in every released version, and that is
+what this asks for too - but a browser may cap what a *page* writes harder
+than what a server writes. Brave caps a cookie set from JavaScript at 7 days
+and one set by a response header at 6 months, which is why the live
+screenshot's `Expires` reads April 2027 rather than October 2027 for their own
+server-set cookies. Nothing in a resource can change that: `HttpOnly` and
+header-set lifetimes are not a page's to use, so in a browser that caps, their
+banner comes back when the cap runs out and this writes the refusal again.
+
+## Allowing the categories that carry content
+
+Their categories are content categories as often as tracking ones - a site
+puts its videos, its maps and its podcast player behind them, and the gating
+is server-side, so nothing is rendered in their place until the category reads
+`true`. Name those categories in the filter and they go in as `true`, with
+everything else still refused:
+
+```
+zoo-frankfurt.de##+js(chcookieconsent-reject, youtube, open_street_map, podigee)
+```
+
+Up to three names, `*` for all of them, case-insensitive on both sides -
+their `getCookieCategoryName` pastes the site's own spelling onto the cookie,
+so the cookie keeps it while the filter need not. A name the site does not use
+writes nothing, and the line prints both lists so a typo shows up as a name in
+neither:
+
+```
+[consent-rr] chcookieconsent-reject 1.2.1 cookie=Cookie_Consent written=5 blocked=0 refused=matomo allowed=youtube,open_street_map,podigee removed=1 told=1 ...
+```
+
+The event then carries their `save` button rather than their
+`use_only_functional_cookies` one, because `save` is the button of theirs that
+posts a mixed answer.
+
+**Both lines are this same resource**, which is why it runs once: the
+scriptlet carries the names at `document_start`, the generic redirect rule
+keeps their real file from loading, and whichever gets there first wins while
+the second copy leaves its work alone. Arguments only reach the scriptlet form
+- a `$redirect=` takes none, and then the placeholders match no category and
+everything is refused.
+
+**There is no guessing from the names here.** `matomo` is an analytics tool
+and reads like none of the words that would give it away, so the kind of
+word list `civic-reject-unblock.js` uses would have allowed it. Name them.
+
+## For a redirect: chcookieconsent-reject-unblock.js
+
+A redirect carries no arguments, so where the scriptlet line is not wanted,
+`chcookieconsent-reject-unblock.js` stands in for their file on the sites it is
+pointed at, above the plain rule:
+
+```
+/chcookieconsent/js/cookie_consent.js$script,redirect=chcookieconsent-reject-unblock.js:10,domain=zoo-frankfurt.de
+```
+
+It is the same refusal, except that a category whose **whole name** is on a
+short list of the names sites give their embeds is written `true`: `youtube`,
+`youtube_nocookie`, `vimeo`, `dailymotion`, `video(s)`, `podigee`,
+`podcast(s)`, `spotify`, `soundcloud`, `audio`, `open_street_map`,
+`openstreetmap`, `google_maps`, `googlemaps`, `map(s)`, `media`,
+`external_media`. It is a list of what to let through rather than of what to
+keep out, for the reason above - so `matomo`, `kulturkurier` and any name a
+site makes up stay refused, and `social_media` is not `media`. On
+zoo-frankfurt.de:
+
+```
+[consent-rr] chcookieconsent-reject-unblock 1.2.1 cookie=Cookie_Consent written=7 blocked=0 refused=kulturkurier,matomo allowed=podigee,youtube,open_street_map removed=1 told=1 ...
+```
+
+A scriptlet line naming categories on the same site wins, because it runs
+first and this runs once.
+
+## Deliberate gaps
+
+- **No separate accept variant.** Their gating is server-side, so nothing in
+  the page is parked for an un-block to free, and `*` already writes `true`
+  for every category their form names, which is simply consenting.
+- **Nothing is posted on its own**, so their `CookieLogger` writes no
+  `cookie_consent_log` row and stores no IP. The one post is the visitor's own
+  click on a banner this leaves standing, as their script would send it. Their form's action is left alone in the filter list -
+  on the site sampled it is `/cookies/save`, a route of the site's own.
+- **Their `CustomEvent` polyfill is not reinstalled.** It is for browsers
+  uBlock Origin does not run in.
+- **Their stylesheet is left alone.** It styles a banner that is no longer
+  there.

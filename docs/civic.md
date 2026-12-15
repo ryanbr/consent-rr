@@ -1,0 +1,149 @@
+# Civic Cookie Control
+
+Part of [consent-rr](../README.md).
+
+```
+||cc.cdn.civiccomputing.com/9/cookieControl-9*.js$script,redirect=civic-reject.js
+```
+
+The page drives this one. It loads the script and then calls
+`CookieControl.load({...})` with its whole configuration inline - the categories,
+their `onAccept` and `onRevoke` callbacks, the cookie settings, and whether the
+IAB module is on - so everything the stub answers with is the site's own, and
+none of it has to be guessed at.
+
+`CookieControl` is in place before that call and carries their method set:
+`load`, `update`, `config`, `info`, `getCategoryConsent`, `changeCategory`,
+`toggleCategory`, `open`, `hide`, `notify`, `acceptAll`, `rejectAll`, the
+`getCookie` / `getAllCookies` / `saveCookie` / `delete` helpers, `geoInfo` and
+`geoTest`. The decision goes into their `CookieControl` cookie as URL-encoded
+JSON - `necessaryCookies`, `optionalCookies` keyed by their own
+`_validCookieName` (the name with separators stripped, so `marketing (social)`
+becomes `marketingsocial`), `statement`, `consentDate`, `consentExpiry`,
+`interactedWith` and `user` - scoped to the registered domain, `SameSite=Lax`,
+for the site's `consentCookieExpiry` or 90 days. An existing record's `user` and
+`consentDate` are kept, so a site does not see a decision made afresh each load.
+
+`interactedWith: true` is what does the work: their `finaliseSetup` only builds a
+notification when it is false.
+
+One difference from what their own script writes, and it is deliberate: a real
+refusal leaves `optionalCookies` **empty**, where this names every category as
+`revoked`. Their code accepts anything that is *not* revoked - a `ccpa`-mode site
+does that to every category on load, and a `gdpr`-mode one to any category whose
+`lawfulBasis` is legitimate interest - so an empty map hands those straight back.
+Everything else matches field for field, down to the uuid shape.
+
+The record goes in as **plain JSON, not percent-encoded** - their `saveConsent`
+passes `configuration.encodeCookie` as the encode flag and it is false by
+default. That is not a detail: sites read this cookie back with their own
+helpers, and those do not decode. Goldsmiths runs `JSON.parse` straight over the
+raw value and asks whether a category is accepted, so an encoded record throws
+there and the site concludes nothing was consented to - which is exactly what an
+earlier version of this resource caused. Where a site sets `encodeCookie`,
+theirs encodes and so does this. (Osano's cookie is the other way round: theirs
+is encrypted, so the plain JSON written there is percent-encoded to keep a
+`Cookie` header well formed. The rule is the CMP's own format, not a preference.)
+
+## The IAB layer
+
+Unlike the other consent managers here, this one needs no guessing: the IAB
+module is a paid option and the page declares it as `iabCMP: true`. With it off
+their script installs no `__tcfapi` at all, and neither does this. With it on,
+`__tcfapi` goes in with cmpId 259 and cmpVersion 9, their `update` / `ping` /
+`getTCData` / `addEventListener` / `removeEventListener` set, the
+`__tcfapiLocator` frame and the `postMessage` bridge - and the TC string goes
+where theirs goes, into `iabConsent` inside the same cookie, which their reader
+takes verbatim when no compressed `addtlConsent` sits beside it. The separate
+`CookieControlTC` cookie follows `setCookieControlTC`, as theirs does.
+
+A refusal here turns **legitimate interest off as well**, which is where this
+differs from the OneTrust and InMobi resources: their `_defaultStore` has every
+purpose consent and legitimate interest false, and their reject-all leaves them
+that way.
+
+## Sites that withhold content
+
+Refusing is the point, but a site may gate its videos, maps or embeds on one of
+its own categories and show a placeholder until that category's `onAccept` has
+run. Goldsmiths does exactly that, from the configuration on its own page:
+
+```js
+{ name: "embedded", label: "Embedded content", …
+  onAccept: function() {
+      dataLayer.push({ civic_cookies_embedded: "consent_given", … });
+      document.dispatchEvent(new Event("embeddedConsentGiven"));   // the page listens for this
+  } }
+```
+
+The category is the site's own, so no resource can know its name. Name it in
+the filter instead, alongside the redirect:
+
+```
+gold.ac.uk##+js(civic-reject, embedded)
+```
+
+That category is then recorded as `accepted`, its `onAccept` runs, and anything
+parked for it with `data-cc-category` gets its `data-src` back - their own accept
+path, for that one category. Everything else stays refused. Up to three names,
+and `*` for all of them; the console line prints the names a site uses.
+
+Both lines are needed: the scriptlet supplies the stub with its argument at
+`document_start`, and the redirect keeps the real script from replacing it.
+
+Arguments only reach the scriptlet form - a `$redirect=` takes none. Where one
+line is wanted instead, `civic-reject-unblock.js` decides for itself:
+
+```
+||cc.cdn.civiccomputing.com/9/cookieControl-9*.js$script,redirect=civic-reject-unblock.js:10,domain=example.com
+```
+
+The `:10` raises its priority above the plain `civic-reject.js` rule, which
+matches the same request.
+
+It accepts the categories whose name and label do not read as tracking, and
+refuses the ones that do - `analyt`, `statistic`, `performance`, `advertis`,
+`marketing`, `targeting`, `tracking`, `remarket`, `personali[sz]`. On
+Goldsmiths that is `embedded` accepted, `analytics` and `advertising` refused,
+so the videos play while the two `gtag("consent", "update", …)` calls their
+other categories make are never run.
+
+**This is the one thing in the repo that is guessed at rather than read off
+somebody's code**, so the console line prints both lists:
+
+```
+[consent-rr] civic-reject-unblock 1.4.0 mode=gdpr revoked=analytics,advertising accepted=embedded iab=off cookie=written
+```
+
+Plenty of sites park their embeds under a category called `marketing`, where
+that guess refuses the thing you wanted. Name it instead - an argument overrules
+the guess, in either direction. Either way the IAB layer still refuses:
+unblocking a site's own content is no reason to consent for a vendor list.
+
+## Deliberate gaps
+
+- **Nothing is freed and nothing is deleted.** A tag parked for a category
+  carries `data-cc-category` and `data-src`, and their script frees it by copying
+  `data-src` into `src` when that category is accepted. None is, so parked tags
+  stay parked. Their `deleteAll` - which removes every cookie outside the
+  consented set on each load - answers `false` here: that is the blocking half
+  of this CMP, uBlock Origin is doing it, and deleting a visitor's cookies is not
+  a consent stub's to do.
+- **The category callbacks are not called.** Their own load calls `onAccept`
+  only for accepted categories, and `onRevoke` only when somebody changes one.
+  Nothing is accepted and nobody changed anything, so neither fires. `onLoad`
+  does, a second later, as theirs does.
+- **The decision cannot be changed from the page.** `changeCategory`,
+  `toggleCategory`, `acceptAll` and `rejectAll` answer without doing anything -
+  theirs re-render a panel that was never built. A site whose own preferences
+  page is built on those calls will find them inert, so a category that has to
+  be on is named in the filter instead.
+- **`tcfPolicyVersion` is answered as 4 while the string carries 5.** That is
+  their inconsistency - their API hardcodes 4, their encoder takes 5 from the
+  vendor list they fetch - kept rather than tidied up, so a vendor branching on
+  either gets what their script would have given it.
+- **No API key check, and no claimed location.** Theirs will not start without
+  validating the key against `apikeys.civiccomputing.com`, which also returns
+  the visitor's country. `geo` is `null` and `geoInfo()` answers `false`.
+- **Version 9 only.** Version 8 is a different, much smaller build and the
+  filter deliberately does not match it.

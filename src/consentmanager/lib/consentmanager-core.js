@@ -301,7 +301,7 @@ function consentRRConsentManager(mode, installTcf) {
             // too, and data-cmp-ab keeps it from being freed again. That
             // skips what cookieblock.min.js parked as well, which marks its
             // copies the same way: theirs frees those, by data-cmp-done, and
-            // this does not - see "Not done" in the README.
+            // this does not - see "Not done" in docs/consentmanager.md.
             if ( node.hasAttribute('data-cmp-ab') ) { continue; }
             if ( seen.has(node) ) { continue; }
             seen.add(node);

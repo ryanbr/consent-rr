@@ -1103,7 +1103,7 @@ describe('filters, transcend', ( ) => {
             'https://transcend-cdn.com/cm/ef49a3f1-d8c1-47d6-88fc-50e41130631f/ui.js',
             // The TCF banner, which a tenant with the IAB layer on serves
             // beside the other. * spans the path separator, so the rules
-            // reach it - deliberately, and the README says what that trades:
+            // reach it - deliberately, and docs/transcend.md says what that trades:
             // no TCF modal, and no __tcfapi or tcmTcf either, that file being
             // the one that owns them.
             'https://transcend-cdn.com/cm/ef49a3f1-d8c1-47d6-88fc-50e41130631f/tcf/ui.js',

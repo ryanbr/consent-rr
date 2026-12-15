@@ -1,0 +1,121 @@
+# Didomi
+
+Part of [consent-rr](../README.md).
+
+```
+||sdk.privacy-center.org/*/loader.js$script,redirect=didomi-reject.js
+||sdk.privacy-center.org/sdk/*/modern/sdk.*.js$script,redirect=noopjs
+||sdk.privacy-center.org/sdk/*/modern/ui-web-*.js$script,redirect=noopjs
+```
+
+**The loader is the whole CMP.** Its first line sets
+`window.didomiVendorListCore` - the IAB vendor list, inlined - and it carries
+the tenant's configuration and fetches both the SDK and the UI bundle. Replace
+it and neither of the others is asked for; the two `noopjs` rules are for a
+tenant that references them directly.
+
+Their record, from the function in their SDK that builds a fresh one:
+
+```js
+{ user_id, created, updated,
+  vendors:     { enabled: [], disabled: [] },
+  purposes:    { enabled: [], disabled: [] },
+  vendors_li:  { enabled: [], disabled: [] },
+  purposes_li: { enabled: [], disabled: [] },
+  version: null }
+```
+
+base64 in a `didomi_token` cookie **and** in localStorage under the same name,
+because their `setTokenToStorages` writes both - or under the name a page's
+`didomiConfig.cookies.didomiTokenCookieName` gives, which theirs takes too. An
+empty `enabled` *is* the refusal.
+
+**Writing the record is not the end of their path**, which is the mistake this
+repo has made before. After storing the token their own code emits, in order:
+
+```
+internal.consent.updated
+internal.consent.changed
+consent.changed   { consentToken, fromEUConsent, action }
+```
+
+Those come from their `sendEvents()`, which runs on a decision and nothing
+else, so they go out on the visit where the answer is new - no token, or one
+that said the opposite - and not on every load: a page that reloads on
+`consent.changed` would otherwise reload for ever. A returning visitor's page
+hears only that the SDK is ready, as with theirs.
+
+Both of their queues have to be drained and then kept working -
+`didomiOnReady` (plain functions) and `didomiEventListeners`
+(`{ event, listener }`). A page that pushes to either after the SDK would have
+loaded is a page still waiting, so each is replaced with a pushable that
+answers immediately.
+
+It also publishes `didomiState`, with their own twenty field names, and pushes
+it into the data layer the way their tag-manager integration does: under
+`didomi-consent` and then `didomi-ready` as it comes up, and under
+`didomi-consent` and `didomi-consent-changed` where the decision is new. A
+container's triggers wait on those event names. `didomiPurposesConsent` is the
+field sites gate their players on - the `OptanonActiveGroups` of this CMP.
+
+`isConsentRequired()` answers yes, as theirs does wherever a regulation
+applies - a page reading no would load every vendor it has - while
+`shouldConsentBeCollected()` answers no, because the answer is already in.
+
+**Their public surface, measured on their SDK** (1.0.4). Their SDK was booted
+in a page with a tenant's own configuration - marmiton.org's loader - and
+driven through their own refusal and acceptance. Three things came of it:
+
+- `getCurrentUserStatus()` is not `getUserStatus()` under another name. Theirs
+  keys purposes and vendors by id - `{cookies: {id: "cookies", enabled: false}}`
+  - beside `regulation: "gdpr"`. This returned the other shape, so a page
+  reading `.purposes.cookies.enabled`, their documented way, threw.
+- Their `window.Didomi` carries 97 members; their API reference documents
+  about thirty. Of those, `shouldUserStatusBeCollected` and
+  `isUserStatusPartial` (false), `getExperiment` (null),
+  `addVendorStatusListener` (-1, as theirs for a vendor it does not know),
+  `setUser` and `clearUser` were missing here, so a page calling one threw;
+  they now answer as theirs does. The undocumented rest is left out, and so
+  are the documented numeric-id lookups, `openCurrentUserStatusTransaction`,
+  `syncUser` and `getRemoteConsentsFromAPI`, which no page seen calls.
+- **No DOM event.** Earlier versions fired `didomi-ready` at the window as
+  theirs; their SDK and loader dispatch none. `didomi-ready` is only a type
+  their tag-manager integrations pass, and it goes to the data layer as above.
+
+**An accept resource is possible here, which is not true of every CMP.**
+Didomi's purpose ids are a fixed vocabulary - `cookies`,
+`create_ads_profile`, `select_personalized_ads`, `measure_ad_performance` and
+the rest - rather than per-tenant strings, so granting them needs no knowledge
+of the tenant. OneTrust's category ids have to be harvested from the page's
+own parked nodes; these do not. A tenant's own additions are read from
+`didomiConfig.app.customPurposes`, the only place they can be known from.
+
+**IAB TCF wherever no other CMP has it up.** A tenant with IAB vendors
+serves Didomi's snippet, which puts up the standard `__tcfapi` stub before
+their loader and queues every call into `__tcfapiBuffer`; with the loader
+replaced nothing would ever replay that queue, and every ad tag waits. So the
+resource answers in place of that stub, drains the buffer, and stores the TC
+string as theirs does - `euconsent-v2`, or `cookies.iabCookieName` - with
+`getUserStatus().consent_string`, `didomiState.didomiIABConsent` and
+`getTCFVersion()` reporting it. Reject refuses consent and legitimate interest
+both, as the token beside it does; accept grants. cmpId 7, theirs - or a
+tenant's own `vendors.iab.cmpId`, where the page's `didomiConfig` has one.
+
+Their stub's buffer labels its fields by position rather than meaning, so a
+page's `__tcfapi('removeEventListener', 2, cb, id)` is parked as
+`{ parameter: 2, version: id }` while a call their listener forwarded is
+parked as named. Their SDK tells the two apart by whether the callback
+mentions `postMessage`, and so does this.
+
+A page with no `__tcfapi` at all is answered the same way (since didomi
+1.0.6). Until then no stub meant no TCF, on the reading that such a
+tenant has no IAB vendors - and opodo.co.uk disproved it: eDreams ODIGEO's own
+bundle injects the loader of a tenant listing 28 IAB vendors with no stub
+before it, and their SDK puts `__tcfapi` up itself. There TCF vendors found
+no CMP at all, where theirs answers a refusal, and their bundle - which takes
+an `euconsent-v2` cookie as the sign a decision exists - never told its own
+listeners about one on a return visit. A refusal where nothing asked tells a
+vendor nothing it would act on. A `__tcfapi` that is not their stub belongs
+to another CMP and is left alone.
+No `addtl_consent` either way - theirs writes one only where Google's list is
+switched on, which is in the loader this replaces.

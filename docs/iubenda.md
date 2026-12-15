@@ -1,0 +1,156 @@
+# iubenda
+
+Part of [consent-rr](../README.md).
+
+`cdn.iubenda.com/cs/iubenda_cs.js`, which is a 4KB loader: it reads
+`_iub.csConfiguration`, installs `window._cmp.pubSub`, sets a few `_iub`
+fields and fetches the real thing -
+
+```js
+"https://cdn.iubenda.com/cookie_solution/iubenda_cs/1.111.1/core-" + o.lang + ".js"
+```
+
+— 450KB of it. Replace the loader and neither arrives.
+
+**Their record**, which is what stops the banner coming back, built the way
+their own `getConsentObj` builds it and written where theirs is: a cookie named
+`_iub_cs-` plus their storage id, URL-encoded because their own converter
+encodes a value that looks like JSON for a cookie and leaves it decoded for
+`localStorage`.
+
+```json
+{"timestamp":"2026-10-06T00:00:00.000Z","version":"1.111.1",
+ "purposes":{"1":true,"2":false,"3":false,"4":false,"5":false}}
+```
+
+Their five purposes, from their own `per_purpose` table: 1 necessary,
+2 functionality, 3 experience, 4 measurement, 5 marketing. Purpose 1 is true in
+every mode because their own `storeConsent` forces it, and a tenant without
+`perPurposeConsent` gets their simple form, `"consent": false`, instead. The
+storage id is `"s" + siteId` where `storage.useSiteId` is on and the
+`cookiePolicyId` otherwise, and `storage.type` - per item, with a group default
+behind it - picks between the cookie and `localStorage`, read as their core
+reads it since 1.0.15: `"cookie"`, `"local_storage"`, or `"all"` for both, in
+any case. Where a record already
+sits in the other one it is overwritten there too, because with their
+`autoSync` on the one left behind would be read back.
+
+Their preference id is **not** minted: `cons.rand` comes from their consent-log
+server, and a record without it simply has no preference id, which is a shape
+their own `getPreferenceId` handles. An existing one is carried over.
+
+**Their callbacks** fire in the order their own code fires them for a stored
+decision, including the two quirks worth copying: `onReady` is called with
+`consent.consent` as its argument, and `onConsentRead` falls back to
+`onConsentGiven` where consent was given and no `onConsentRead` is defined -
+which is how a page's `onConsentGiven` fires on a return visit.
+
+**Google consent mode** is theirs as well, mapping and sender both: `gtag`
+where the page has one, their `template` pair at `_iub.gtmDataLayer` and
+`_iub.gtmDataLayerV2` where the tenant asked for it, and the data layer their
+`googleConsentModeDataLayerName` names otherwise.
+
+| signal | purpose |
+| --- | --- |
+| `analytics_storage` | 4 |
+| `ad_storage`, `ad_personalization`, `ad_user_data` | 5 |
+| `functionality_storage`, `security_storage` | 2 |
+| `personalization_storage` | 3 |
+
+## Their auto-blocker stays
+
+`cs.iubenda.com/autoblocking/<siteId>.js` is the file parking the trackers: it
+rewrites a tag's `src` into `data-suppressedsrc` and marks it
+`_iub_cs_activate` before anything runs. **Blocking it would let every tracker
+load unparked**, so nothing here touches it, and the reject resource leaves
+what it parked exactly where it is.
+
+`iubenda-reject-unblock.js` frees those tags by their own markers, and the pass
+runs again as the document arrives because this resource stands in for a script
+in `<head>` and the parked tags are below it. Their suppressed reader is
+`data-suppressed<attr>` → `suppressed<attr>` → `<attr>`, and their own
+activators call it with **`href`** for a link, **`poster`** for a video and
+**`data`** for an object as well as `src` - all four are restored, and every
+marker comes off the freed node.
+
+Since 1.0.12 the rest of their activator is followed too. Only a script is
+rebuilt, and the copy gets the type their blocker kept (`suppressedtype`, then
+`data-iub-type`), so a parked module runs as one, and the nonce the element
+holds, because a browser empties the attribute once the page is parsed and a
+CSP refuses a copy without it. Everything else is freed where it stands: a
+`<picture>` with its image and its sources' `srcset`, a video or audio with
+the sources and tracks inside it, and an element carrying `suppressedcontent`
+with that markup put back inside it. A freed inline snippet runs with
+`document.write` caught, as theirs runs it: what it writes goes after it,
+where a write left to the browser once the page is parsed opens the document
+again and wipes it.
+
+## The consent wall
+
+Theirs is often run as a wall, and a wall answers to the record rather than to
+the tags - freeing the parked scripts does not take it down. `iubenda-accept.js`
+is the one for that case: every purpose true in their record, consent mode told
+granted, and the IAB string consenting to every vendor id in the list their
+loader names (`_iub.GVL3`, 189): 1 to 1679, its highest. The publisher segment
+- the site's own purposes - grants only what the tenant's `tcfPublisher` names,
+`"consent"` and `"li"`, as their TCF module fills it: by default nothing, so
+since 1.0.14 an acceptance no longer grants the site more than theirs would. Their
+`_iub.vendorsCountGVL3`, 1247, counts the vendors rather than bounding their
+ids; until iubenda 1.0.8 it was taken for the ceiling, and list 179's 1223
+left every vendor from 1224 up without consent. It consents on your behalf;
+`iubenda-reject.js` is the default everywhere else.
+
+## The IAB layer
+
+Installed only where their tenant sets `"enableTcf": true`, and every constant
+read off something of theirs: cmp id **123** from the IAB's published list
+(their own bundle reads `_iub.IUBENDA_CMP_ID`, which arrives with the per-tenant
+configuration) - or, since 1.0.11, the tenant's own `cmpId.tcf` where it sets
+one, as their TCF module (`cs/tcf/versions/tcf-v2-0.31.15.js`) puts it first -
+cmp version **397**, that module's own default behind the tenant's
+`cmpVersion.tcf` (1.0.13; until then 1, which no iubenda page writes), vendor
+list **189** from their
+loader's `_iub.GVL3`, policy version **5** from their own TCF module, publisher
+country `AA` because `tcfPublisherCC` is per tenant. The cookie goes under the
+name their `preferenceCookie.tcfV2Name` gives it, read as their core reads it
+(1.0.11): trimmed, every `%{cookie_policy_id}` in it the tenant's id, and
+`euconsent-v2` where it is blank - so a stored acceptance cannot outlive the
+refusal.
+
+Their own `cs/tcf/stub-v2.js` and `cs/gpp/stub.js` are dropped by the list: each
+installs a window-level API that queues every call until their core arrives, and
+a stub that loads *after* this resource would overwrite a working `__tcfapi`
+with one that answers nothing. Their safe mode, `cs/tcf/safe-tcf-v2.js`, is
+redirected to the resource instead (1.0.11): it answers `__tcfapi` straight
+from a stored string - an earlier acceptance included - before their core
+arrives, and a page loads it after its configuration and ahead of the loader.
+The resource lands there first, and the loader's redirect finds it installed.
+
+## It waits for their configuration
+
+Their loader reads `_iub.csConfiguration` synchronously and cannot work without
+it, so a page always sets it above their script tag - which is where a redirect
+lands. A scriptlet runs earlier than that, at document_start, before the page
+has run anything. Measured before this waited: a record named `_iub_cs-` with no
+tenant id, in their simple form on a per-purpose tenant, and not one of the
+page's callbacks fired. Nothing is written until the configuration exists, and
+an empty configuration object is not the same thing as none.
+
+Injected twice - the network rule and the scriptlet both landing - it installs
+once: the marker is the guard, and without it the page's own callbacks fired
+twice and the consent-mode signals went out twice.
+
+## Deliberate gaps
+
+- **`__gpp` and `usprivacy`.** Their US flow writes `_iub_cs-uspr` and
+  `usprivacy` and answers `__gpp` through a module of its own. Nothing here
+  writes or answers either, so a US page gets the refusal above and no US
+  signal.
+- **Their CCPA opt-out.** `isCcpaAcknowledged` and `isCcpaOptedOut` answer
+  false, which is their own default for a visitor who was never asked.
+- **Global Privacy Control.** Their own `getPreferences` applies a GPC signal to
+  the US purposes `s`, `sh` and `adv`. A refusal here is already stronger than
+  that, and accept is an explicit choice that overrides it.
+- **A granting additional-consent string.** It would need the tenant's own
+  Google vendor list, which is not on the page. The refusal carries `2~~dv`, the
+  shape their `gacVersion` 2 gives for consenting to nothing.

@@ -1,0 +1,39 @@
+# InMobi Choice
+
+Part of [consent-rr](../README.md).
+
+Two files make up this CMP, and **the replacement goes on the second one**:
+
+```
+||cmp.inmobi.com/tcfv2/cmp2.js$script,redirect=inmobi-reject.js
+```
+
+`choice.js` is a per-site loader. It inserts `cmp2.js`, injects the banner's CSS,
+and calls `__tcfapi('init', 2, fn, config)` with the tenant's entire
+configuration inline. `cmp2.js` reads that config back out of the page's IAB
+stub - `window.__tcfapi()` with no arguments returns the stub's queue, and the
+argument list whose first entry is `init` carries it. So leaving `choice.js` alone
+is what gets the tenant's own publisher country, consent language and
+legitimate-interest purposes into the answer; replacing `choice.js` instead works
+too, on defaults.
+
+The stub then installs what `cmp2.js` installs: `window.__tcfapi` (the built-in
+commands plus the custom ones the page itself calls, `init`, `getConfig` and the
+`displayConsentUi` behind a privacy-settings button), `window.__gpp` with a
+`tcfeuv2` section, `window.__uspapi`, `window.__tcfapiui`, both locator frames and
+both `postMessage` bridges, and a `gtag` shim on `dataLayer` where the page has
+none. Anything the page parked before the redirect landed is replayed. The TC
+string goes into `euconsent-v2` and the GPP string into `IABGPP_HDR_GppString`,
+with the attributes and the 390-day life `cmp2.js` uses - scoped to the hostname,
+as its own writer scopes it, rather than to the registered domain.
+
+Its refusal was measured against a real one on the same tenant, and differs in
+three places, all documented in the source: a real refusal keeps legitimate
+interest for 212 *named* vendors where this keeps it as one range (which 212 is a
+fact about the vendor list, not about the page); it carries five publisher
+restrictions, which cannot be derived; and its disclosed-vendors segment lists
+1015 named vendors where this discloses the same range it grants anything to. Global Privacy Control withdraws legitimate interest
+altogether, as it does for OneTrust. `addtl_consent` is deliberately not written:
+with nothing consented to, `cmp2.js` deletes that cookie rather than writing one.
+`__uspapi` answers `1---`, no notice and no opt-out applicable, because where in
+the world the visitor is is not something a page can tell.

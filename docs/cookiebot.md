@@ -1,0 +1,127 @@
+# Cookiebot
+
+Part of [consent-rr](../README.md).
+
+```
+||consent.cookiebot.com/uc.js$script,redirect=cookiebot-reject.js
+||consent.cookiebot.eu/uc.js$script,redirect=cookiebot-reject.js
+```
+
+`uc.js` is the engine - it defines the API, blocks the tags, writes the cookie
+and fires the events. `cc.js` beside it is the dialog and the site's own
+configuration, and is never asked for once `uc.js` is replaced.
+
+`window.CookieConsent` and `window.Cookiebot` are one object, as theirs are, and
+it carries their default state, which is already a refusal: `necessary` true,
+`preferences`, `statistics` and `marketing` false, `consented` false, `declined`
+true, and **`hasResponse` true**, which is what stops their banner being built.
+The site's configuration is read off their own script tag - `data-cbid`,
+`data-framework`, `data-user-country` - so `Cookiebot.serial` answers with the
+site's id rather than an empty string.
+
+The cookie is written the way theirs is, with the quotes and commas already
+percent-escaped inside the value, which their own reader unescapes:
+
+```
+CookieConsent={stamp:%270%27%2Cnecessary:true%2Cpreferences:false%2Cstatistics:false%2Cmarketing:false%2Cmethod:%27explicit%27%2Cver:1%2Cutc:…}
+```
+
+Run through their own parser that yields `declined`. A `stamp` already issued is
+kept; where there is none their placeholder `0` stands in, because the real one
+is a hash their server issues and nothing here can compute it. The region is
+named only where the site's tag says which it is.
+
+**The US Privacy API answers, as theirs does on every page** (since cookiebot
+1.0.3). Their `uc.js` installs `window.__uspapi`, the `__uspapiLocator`
+frame and a `postMessage` handler whatever the tenant configured, and answers
+`getUSPData` from the record: marketing refused is an opt-out of sale, `1YYY`.
+Without it a US ad stack - Prebid's USP module, say - found no CMP and went
+ahead with no opt-out at all. Theirs answers `1---` only where the visitor's
+country is known and not on their CCPA list, `["us-06"]`; the country here
+comes only off `data-user-country`, and where there is none theirs answers as
+applying, and so does this. Version `1` is compared strictly, as theirs does;
+a framed call is answered only from an `https` origin, to that origin, and
+once where the page's own relay answered first.
+
+Their events fire in their order - `CookiebotOnLoad`, then the declined half,
+then `CookiebotOnTagsExecuted`, then `CookiebotOnConsentReady` a tick later -
+each with its `CookieConsent…` twin and its `CookiebotCallback_…` global. The
+consent-mode signals are theirs too, values and all: Google's seven keys with
+`security_storage` granted and the rest denied, their developer id,
+`ads_data_redaction`, Microsoft's `uetq` and Clarity.
+
+**On every load, as theirs does.** Read again against `uc.js` 2.152.0: their
+`triggerOnloadEvents` fires `OnLoad` and then the accepted or declined half for
+a stored decision on every page, and their `init` sends the consent modes for
+one on every page - so a site's `CookiebotOnDecline` handler and the
+`cookie_consent_update` trigger hear a refusal each time, with theirs as with
+this.
+
+**Into the data layer theirs uses.** Their `dataLayerName` is the tag's
+`data-layer-name`, else the data layer of a GTM container already on the page,
+else `dataLayer`; Google's signals go there, so a site on a renamed layer gets
+the denied update where its GTM reads. A layer that is not an array is left
+alone, as theirs leaves it, and so is UET's queue once its tag has replaced the
+array - theirs is `window.uetq = window.uetq || []`. Before cookiebot 1.0.2
+the signals went to `dataLayer` whatever the tag said, and either value was
+replaced with an empty array.
+
+**`Cookiebot.loaded`** is false until the events start, and true by the time
+`onload` runs, as their `triggerOnloadEvents` sets it - so a page that checks
+it before listening for `CookiebotOnLoad` is not left waiting for an event
+that has already gone.
+
+## Deliberate gaps
+
+- **A tag marked `necessary` runs; everything else stays parked.** Their own
+  check tests a tag's categories against `preferences`, `statistics` and
+  `marketing` only, so a tag naming none of those is freed - by this as by them.
+  `script[type="text/plain"][data-cookieconsent]` and the `data-src` /
+  `data-cookieblock-src` forms on `iframe`, `img`, `embed`, `video`, `audio`,
+  `picture` and `source` are all handled, `ignore` is left alone, and the
+  `cookieconsent-optin-…` classes go on either way.
+- **No IAB TCF layer.** Where a site sets `data-framework` to one of the IAB
+  values, `uc.js` installs the IAB stub and then loads a separate module that
+  implements `__tcfapi`. That module is in neither file, so its identity cannot
+  be read off anything and a TC string is not something to invent. Such a site
+  is named on the console line - `iab=IAB` rather than `iab=off` - so it is
+  visible rather than silent. Tell me if you hit one and it can be built from
+  that site's own module.
+- **No auto-blocking.** Under `data-blockingmode="auto"` - their standard
+  install - a site leaves its tags unmarked and `uc.js` blocks them as they
+  are added, watching every script and iframe and wrapping their `src`
+  setters, against the tracking domains of the site's own configuration. That
+  configuration comes from their server, which this never asks, so on such a
+  site Cookiebot blocks nothing: tags the site parked by hand stay parked, and
+  the rest run. Their built-in fallback, for before the configuration
+  arrives, is seventeen of the largest trackers and embed hosts; the trackers
+  among them the filter lists block already, and the embeds - YouTube,
+  Dailymotion - load where their refusal would have held them. Such a site is
+  named on the console line, `blocking=auto` rather than `blocking=manual`.
+- **Their regulations are answered from the country, as theirs are.**
+  `Cookiebot.regulations` stands at their default - all three applying -
+  until a country is known, off the tag's `data-user-country` or the `region`
+  their own stored record carries, which is where theirs takes it on a return
+  visit. Then each comes off their `regulationRegions`: GDPR for the EEA and
+  the UK, CCPA for `us-06`, LGPD for `br` (1.0.4; it said `ccpaApplies: false`
+  everywhere before, while `__uspapi` answered as applying). The same country
+  answers `__uspapi`. A country is taken only in their own shape - `de`, `gb`,
+  `us-06` - because it goes back into their cookie as written.
+- **Their consent-mode switches are not followed.** Theirs sends nothing to
+  Google under `data-consentmode="disabled"`, nothing to UET under
+  `data-ms-consent-mode="disabled"`, and no `ads_data_redaction` unless
+  redaction is `dynamic`. Every signal this sends is a refusal, so it sends
+  them whatever the tag says rather than leave a site's default standing.
+- **No Amazon consent signal.** A site can switch theirs on with
+  `data-amazon-consent-signal="enabled"` on the tag, or
+  `amazonConsentSignal=enabled` in its url; it is off by default, and an IAB
+  framework turns it off. Where it is on, `uc.js` defines `window.amznConsent`,
+  writes an `amzn_consent` cookie - `amznAdStorage` and `amznUserData` both
+  `DENIED`, 28 days, `SameSite=Strict` - on load where there is none, writes it
+  again from the decision, and fires `amznConsentChange` at the window. None of
+  that is done here, so on such a site Amazon's ad tags find no signal at all
+  where theirs would find a refusal. It is not built because no site seen so
+  far switches it on; tell me if you hit one.
+- **The decision cannot be changed from the page.** `show`, `renew`, `withdraw`
+  and `submitCustomConsent` answer without doing anything: theirs re-render a
+  dialog that was never built.
