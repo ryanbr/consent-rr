@@ -483,7 +483,9 @@ function consentRRComplianz(mode) {
             }
             // Their own attribute names, which differ per element: a link
             // carries data-href, an image or a frame data-src-cmplz, and a
-            // script data-src with its real type parked alongside it.
+            // script data-cmplz-src - their blocker's str_replace of src= -
+            // with its real type parked alongside it. data-src is read after
+            // it, for a parked script that carries that instead.
             try {
                 if ( tag === 'LINK' ) {
                     const href = attr('data-href');
@@ -505,7 +507,7 @@ function consentRRComplianz(mode) {
                     copy.type = type !== null && type !== 'text/plain'
                         ? type
                         : 'text/javascript';
-                    const src = attr('data-src');
+                    const src = attr('data-cmplz-src') || attr('data-src');
                     if ( src !== null ) {
                         copy.src = src;
                         copy.async = false;
@@ -559,6 +561,18 @@ function consentRRComplianz(mode) {
 
     /**************************************************************************/
 
+    // Whether their consented_services record names a service, as theirs
+    // parses it.
+    const listed = service => {
+        try {
+            const map = JSON.parse(readCookie('consented_services'));
+            return map !== null && typeof map === 'object' &&
+                Object.prototype.hasOwnProperty.call(map, service);
+        } catch(ex) {
+        }
+        return false;
+    };
+
     // Their public surface, which other scripts on the page call. Every name
     // here is one theirs puts on the window.
     const install = ( ) => {
@@ -586,16 +600,33 @@ function consentRRComplianz(mode) {
             },
             // Theirs falls back to functional, not to nothing.
             cmplz_highest_accepted_category: highest,
-            cmplz_is_service_denied: ( ) => accept === false,
-            cmplz_has_service_consent: ( ) => accept,
+            // Theirs, off the services record: a service it does not name is
+            // not denied, and answers for its category. One it names answers
+            // the mode, which is what this wrote there - a page that writes a
+            // yes into that record is arguing with the filter, as below.
+            cmplz_is_service_denied: service => {
+                if ( listed(service) === false ) { return false; }
+                return accept === false;
+            },
+            cmplz_has_service_consent: (service, category) => {
+                if ( listed(service) === false ) {
+                    return api.cmplz_has_consent(category);
+                }
+                return accept;
+            },
             cmplz_set_consent: (category, value) => {
                 // A page may drive the decision. Honour it only where it
                 // agrees with the mode: a refusal asked to allow marketing is
                 // a page arguing with the filter, and the filter wins.
+                const name = String(category);
                 const want = String(value) === 'allow';
-                if ( want !== accept && String(category) !== 'functional' ) {
+                if ( want !== accept && name !== 'functional' ) {
                     return false;
                 }
+                // Theirs does nothing at all where the value is already the
+                // stored one: no cookie, no WordPress call, no event.
+                const stored = consentedFor(name) ? 'allow' : 'deny';
+                if ( readCookie(name) === stored ) { return true; }
                 writeRecord();
                 tellChoice(String(category));
                 return true;
@@ -603,6 +634,37 @@ function consentRRComplianz(mode) {
             cmplz_accept_all: ( ) => accept,
             cmplz_deny_all: ( ) => accept === false,
             cmplzScriptLoaded: true,
+            // Three of their page-level functions their own integrations call
+            // from inline scripts: Beaver Builder PowerPack's every two
+            // seconds, Elementor's on every popup. Nothing here builds their
+            // placeholder containers, so the first has nothing to do.
+            cmplz_set_blocked_content_container: ( ) => {},
+            cmplz_remove_placeholder: obj => {
+                try {
+                    const box = obj.closest('.cmplz-blocked-content-container');
+                    if ( box ) {
+                        box.classList.remove('cmplz-blocked-content-container',
+                            'cmplz-placeholder-' +
+                            box.getAttribute('data-placeholder_class_index'));
+                    }
+                    obj.classList.remove('cmplz-iframe-styles', 'cmplz-iframe',
+                        'video-wrap');
+                } catch(ex) {
+                }
+            },
+            cmplz_get_services_on_page: ( ) => {
+                const out = [];
+                try {
+                    for ( const node of doc.querySelectorAll('[data-service]') ) {
+                        out.push({
+                            category: node.getAttribute('data-category'),
+                            service: node.getAttribute('data-service'),
+                        });
+                    }
+                } catch(ex) {
+                }
+                return out;
+            },
         };
         // What a second copy looks for, to say it was this and not theirs.
         api.cmplz_set_consent.consentRR = VERSION;

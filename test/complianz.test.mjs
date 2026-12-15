@@ -30,16 +30,18 @@ const CONFIG = 'window.complianz = { prefix: "cmplz_", cookie_expiry: 365,' +
     ' cookie_domain: "", cookie_path: "/", clean_cookies: 0,' +
     ' tm_categories: 0 };';
 
+// Parked as their class-cookie-blocker.php parks them (7.5.9): src= turned
+// into data-cmplz-src=, the type into text/plain.
 const PAGE = '<!doctype html><html lang="en"><head>' +
     '<script src="' + SCRIPT + '"></script>' +
     '</head><body>' +
     '<script id="stat" type="text/plain" data-category="statistics"' +
     ' data-service="google-analytics" data-script-type="text/javascript"' +
-    ' data-src="https://s.example/s.js"></script>' +
+    ' data-cmplz-src="https://s.example/s.js"></script>' +
     '<script id="mkt" type="text/plain" data-category="marketing"' +
-    ' data-service="facebook" data-src="https://m.example/m.js"></script>' +
+    ' data-service="facebook" data-cmplz-src="https://m.example/m.js"></script>' +
     '<script id="fun" type="text/plain" data-category="functional"' +
-    ' data-src="https://f.example/f.js"></script>' +
+    ' data-cmplz-src="https://f.example/f.js"></script>' +
     '<iframe id="embed" data-category="marketing" data-service="youtube"' +
     ' data-src-cmplz="https://www.youtube.com/embed/x"></iframe>' +
     '<div class="cmplz-blocked-content-notice">click to accept</div>' +
@@ -159,9 +161,16 @@ describe('complianz-reject', ( ) => {
                 });
             },
         });
+        // Theirs returns at once where the value is the stored one: the
+        // refusal is stored, so the page's own deny says nothing.
+        assert.equal(w.cmplz_set_consent('marketing', 'deny'), true);
+        assert.deepEqual(seen, []);
+        // A record the page lost is a change, and is told as one.
+        w.document.cookie = 'cmplz_marketing=; path=/; expires=Thu, 01 Jan 1970 00:00:00 GMT';
         assert.equal(w.cmplz_set_consent('marketing', 'deny'), true);
         assert.deepEqual(seen, [ { category: 'marketing', value: 'deny',
             region: 'eu', categories: [ 'functional' ] } ]);
+        assert.equal(cookies(w).get('cmplz_marketing'), 'deny');
     });
 
     it('dispatches at the document, where theirs does', ( ) => {
@@ -307,12 +316,41 @@ describe('complianz-reject', ( ) => {
         assert.equal(w.cmplz_highest_accepted_category(), 'functional');
         assert.equal(w.cmplz_is_service_denied('facebook'), true);
         assert.equal(w.cmplz_has_service_consent('facebook', 'marketing'), false);
+        // Theirs reads the services record: one it does not name is not
+        // denied, and answers for its category - functional is consented.
+        assert.equal(w.cmplz_is_service_denied('recaptcha'), false);
+        assert.equal(w.cmplz_has_service_consent('recaptcha', 'functional'), true);
+        assert.equal(w.cmplz_has_service_consent('recaptcha', 'marketing'), false);
+        // A yes the page writes into that record does not overturn the refusal.
+        w.cmplz_set_cookie('consented_services', '{"vimeo":true}');
+        assert.equal(w.cmplz_is_service_denied('vimeo'), true);
+        assert.equal(w.cmplz_has_service_consent('vimeo', 'marketing'), false);
         assert.equal(w.cmplz_deny_all(), true);
         assert.equal(w.cmplz_accept_all(), false);
         assert.equal(w.cmplz_get_cookie('marketing'), 'deny');
         assert.deepEqual(Array.from(w.cmplz_categories), [
             'functional', 'preferences', 'statistics', 'marketing',
         ]);
+    });
+
+    // Their own integrations call these from inline scripts: Beaver Builder
+    // PowerPack every two seconds, Elementor on every popup.
+    it('answers the page-level functions their integrations call', ( ) => {
+        const html = PAGE.replace('<p id="content">',
+            '<div id="box" class="cmplz-blocked-content-container cmplz-placeholder-2"' +
+            ' data-placeholder_class_index="2"><iframe id="inner" class="cmplz-iframe' +
+            ' cmplz-iframe-styles video-wrap keep"></iframe></div><p id="content">');
+        const w = boot(reject, { html });
+        assert.equal(w.eval('cmplz_set_blocked_content_container()'), undefined);
+        const services = w.eval('cmplz_get_services_on_page()');
+        assert.deepEqual(JSON.parse(JSON.stringify(services)), [
+            { category: 'statistics', service: 'google-analytics' },
+            { category: 'marketing', service: 'facebook' },
+            { category: 'marketing', service: 'youtube' },
+        ]);
+        w.eval('cmplz_remove_placeholder(document.getElementById("inner"))');
+        assert.equal(w.document.getElementById('box').className, '');
+        assert.equal(w.document.getElementById('inner').className, 'keep');
     });
 
     it('refuses a page that asks it to allow a category', ( ) => {
@@ -334,7 +372,11 @@ describe('complianz-reject', ( ) => {
         });
         assert.deepEqual(seen, [ 'functional=allow', 'preferences=deny',
             'statistics=deny', 'statistics-anonymous=allow', 'marketing=deny' ]);
+        // Unchanged, so theirs makes no call at all.
         seen.length = 0;
+        w.cmplz_set_consent('statistics', 'deny');
+        assert.deepEqual(seen, []);
+        w.document.cookie = 'cmplz_statistics=; path=/; expires=Thu, 01 Jan 1970 00:00:00 GMT';
         w.cmplz_set_consent('statistics', 'deny');
         assert.deepEqual(seen, [ 'statistics=deny', 'statistics-anonymous=allow' ]);
     });

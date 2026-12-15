@@ -59,11 +59,29 @@ Their four categories are fixed - `functional`, `preferences`, `statistics`,
 `cmplz_has_consent` returns true for it unconditionally.
 
 **The accept resource revives the tags their blocker parked.** Complianz
-rewrites a blocked element's `src` to `data-src-cmplz` and leaves a
+moves a blocked frame's or image's `src` to `data-src-cmplz`, a script's to
+`data-cmplz-src`, and a stylesheet's to `data-href`, and leaves a
 `.cmplz-blocked-content-notice` over it; accept walks those back for LINK, IMG,
 IFRAME and SCRIPT using their own attribute names, marks each `cmplz-activated`
 and removes the notice. A reject leaves all of it exactly as it is, which is
 the blocking the plugin is for.
+
+Up to 1.3.0 a parked script was read from `data-src`, which their blocker
+never writes - so accept put an empty script beside each one and the real
+file never loaded. 1.3.1 reads `data-cmplz-src`, with `data-src` after it.
+
+**1.3.1 also follows three more of theirs.** `cmplz_set_consent` does nothing
+where the value is the stored one - no cookie, no WordPress call, no
+`cmplz_status_change` - as theirs returns at once; it used to tell a page's own
+agreeing call as a change. `cmplz_is_service_denied` and
+`cmplz_has_service_consent` read their `consented_services` record: a service
+it does not name is not denied and answers for its category, so a service
+filed as functional is consented, as in theirs. One it names answers the
+mode - a yes the page writes there does not overturn the refusal. And three
+page-level functions their own integrations call from inline scripts are put
+up: `cmplz_set_blocked_content_container` (Beaver Builder PowerPack, every two
+seconds), `cmplz_get_services_on_page` and `cmplz_remove_placeholder`
+(Elementor popups). Without them each call threw.
 
 **What a page load says is their `conditionally_show_banner`, in its order**,
 read off their 7.5.9 `cookiebanner/js/complianz.js`:

@@ -297,7 +297,7 @@ const FIXTURES = [
         page: '<html lang="en"><head>' +
             '<script src="https://example.com/wp-content/plugins/complianz-gdpr/cookiebanner/js/complianz.min.js"></' + 'script>' +
             '</head><body>' +
-            '<script id="stat" type="text/plain" data-category="statistics" data-service="google-analytics" data-src="https://s.example/s.js"></' + 'script>' +
+            '<script id="stat" type="text/plain" data-category="statistics" data-service="google-analytics" data-cmplz-src="https://s.example/s.js"></' + 'script>' +
             '<iframe id="embed" data-category="marketing" data-service="youtube" data-src-cmplz="https://y.example/e"></iframe>' +
             '<p>x</p></body></html>',
         drive: w => {
@@ -313,7 +313,7 @@ const FIXTURES = [
         page: '<html lang="en"><head>' +
             '<script src="https://example.com/wp-content/plugins/complianz-gdpr/cookiebanner/js/complianz.min.js"></' + 'script>' +
             '</head><body>' +
-            '<script id="stat" type="text/plain" data-category="statistics" data-service="google-analytics" data-src="https://s.example/s.js"></' + 'script>' +
+            '<script id="stat" type="text/plain" data-category="statistics" data-service="google-analytics" data-cmplz-src="https://s.example/s.js"></' + 'script>' +
             '<iframe id="embed" data-category="marketing" data-service="youtube" data-src-cmplz="https://y.example/e"></iframe>' +
             '<p>x</p></body></html>',
         drive: w => {
@@ -809,7 +809,8 @@ const bootResource = async (fixture, source, gpc) => {
             url: el.getAttribute('src') ||
                 el.getAttribute('data-src') ||
                 el.getAttribute('data-consent-src') ||
-                el.getAttribute('data-cookieblock-src') || '',
+                el.getAttribute('data-cookieblock-src') ||
+                el.getAttribute('data-cmplz-src') || '',
         };
     }
     const before = new Set(Object.keys(w));
