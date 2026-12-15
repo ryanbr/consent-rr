@@ -1,0 +1,36 @@
+! Title: consent-rr - Consently
+! Description: Replaces Consently with a stub that records their own refusal,
+!              answers their api and leaves the page's parked script tags
+!              parked.
+! Expires: 7 days
+! Homepage: https://github.com/ryanbr/consent-rr
+!
+! These filters do nothing on their own: the resources they name have to be
+! installed through uBlock Origin's userResourcesLocation setting first. See the
+! README.
+
+! -----------------------------------------------------------------------------
+! Consently - a fork of CookieConsent 3.0.1 that loads its settings from its
+! own server. Sites put one tag in <head>, as their install guide gives it:
+!
+!   <script src="https://app.consently.net/consently.js"
+!           data-bannerid="<banner id>"></script>
+!
+! Both live deployments read for this, consently.net's and dorik.com's, use
+! exactly that url, and the WordPress plugin loads the same file.
+! -----------------------------------------------------------------------------
+||app.consently.net/consently.js$script,redirect=consently-reject.js
+
+! -----------------------------------------------------------------------------
+! For a site that withholds something until a category is on.
+!
+! Same stored refusal, while the page is told every category is accepted and
+! its own tags parked with data-category are freed:
+!
+! example.com##+js(consently-reject-unblock)
+!
+! On a site of your own choosing, pair it with the redirect, which keeps their
+! script out:
+!
+! ||app.consently.net/consently.js$script,redirect=consently-reject-unblock.js:10,domain=example.com
+! -----------------------------------------------------------------------------

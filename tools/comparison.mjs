@@ -340,6 +340,24 @@ const FIXTURES = [
             '</head><body><p>x</p></body></html>',
     },
     {
+        resource: 'consently-reject.js',
+        cmp: 'Consently',
+        page: '<html lang="en"><head>' +
+            '<script src="https://app.consently.net/consently.js" data-bannerid="69674b7868d6c5d75ea3816c"></' + 'script>' +
+            '</head><body>' +
+            '<script type="text/plain" data-category="analytics" data-src="https://a.example/ga.js"></' + 'script>' +
+            '<p>x</p></body></html>',
+    },
+    {
+        resource: 'consently-reject-unblock.js',
+        cmp: 'Consently',
+        page: '<html lang="en"><head>' +
+            '<script src="https://app.consently.net/consently.js" data-bannerid="69674b7868d6c5d75ea3816c"></' + 'script>' +
+            '</head><body>' +
+            '<script type="text/plain" data-category="analytics" data-src="https://a.example/ga.js"></' + 'script>' +
+            '<p>x</p></body></html>',
+    },
+    {
         resource: 'consentmanager-reject.js',
         cmp: 'consentmanager.net',
         page: '<html lang="en"><head>' +

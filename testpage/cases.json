@@ -69,6 +69,11 @@
       "local": true
     },
     {
+      "family": "consently",
+      "rule": "||app.consently.net/consently.js$script,redirect=consently-reject.js",
+      "url": "https://app.consently.net/consently.js"
+    },
+    {
       "family": "consentmanager",
       "rule": "||consentmanager.net/delivery/js/semiautomatic.min.js$script,redirect=consentmanager-reject.js",
       "url": "https://cdn.consentmanager.net/delivery/js/semiautomatic.min.js"
