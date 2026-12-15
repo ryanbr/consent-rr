@@ -61,13 +61,16 @@
     showConsentPreferences, showConsentUI and hideConsentUI are put up as
     they put them up, so a "Cookie settings" link is not a ReferenceError.
 
-    PARKED TAGS. Their blocker keeps the page's own
+    PARKED TAGS. Their blocker keeps the page's own inline
     <script type="text/plain" data-category="..."> parked until that
     category is accepted - their selector, exactly: measured, Reject all
     left analytics and advertising tags parked and Accept all ran them, an
     inverted "!analytics" and an unknown name among them. It frees an
     "essential" one, in any case, on load whatever the decision, so that one
-    is freed here in every mode.
+    is freed here in every mode. Their blocker also frees, at load and after
+    their Reject all, an EXTERNAL parked tag whose url is not on their own
+    tracker list - measured, a parked Facebook pixel ran after Reject all.
+    That is not copied: a refusal here keeps every parked tag parked.
 
     A copy of their script that loads after this - the scriptlet form, with
     their file not blocked - takes __consentlyLibraryLoaded for a copy of
@@ -324,24 +327,61 @@ function consentRRConsently(mode) {
             .toLowerCase() === ALWAYS;
     };
 
+    // Their release, _c(): a new script carrying every attribute but type and
+    // data-category, as text/javascript, with the tag's own src and code.
+    // data-src and data-type are CookieConsent's, not theirs: they ride
+    // along on the copy and are not acted on - so a data-src tag never
+    // loads, under their Accept all or here.
     const release = node => {
-        const type = node.getAttribute('data-type');
-        if ( type !== null ) {
-            node.removeAttribute('data-type');
-        } else {
-            node.removeAttribute('type');
-        }
-        node.removeAttribute('data-category');
-        const src = node.getAttribute('data-src');
-        if ( src !== null ) { node.removeAttribute('data-src'); }
         const copy = doc.createElement('script');
-        copy.textContent = node.textContent;
         for ( const attribute of Array.from(node.attributes) ) {
+            if ( attribute.name === 'type' ) { continue; }
+            if ( attribute.name === 'data-category' ) { continue; }
             copy.setAttribute(attribute.name, attribute.value);
         }
-        if ( type !== null ) { copy.type = type; }
-        if ( src !== null ) { copy.src = src; }
+        copy.type = 'text/javascript';
+        copy.textContent = node.textContent;
         node.replaceWith(copy);
+        return copy;
+    };
+
+    // One at a time, in document order, the next only once an external one
+    // has loaded or failed - so a library comes before the inline tag that
+    // uses it. Theirs gets that order by freeing an external tag at load,
+    // ahead of any decision; this keeps it parked and gets the order here.
+    // A tag can be queued twice while an earlier one loads, by a later
+    // pass; the first release replaces it, and the second finds it gone.
+    const queue = [];
+    let waiting = false;
+
+    const drain = ( ) => {
+        while ( waiting === false && queue.length !== 0 ) {
+            const node = queue.shift();
+            // Gone - released already, or taken out by the page. Its copy
+            // would never load, and the chain would wait for ever.
+            if ( node.isConnected === false ) { continue; }
+            let copy;
+            try {
+                copy = release(node);
+                freed += 1;
+            } catch ( ex ) {
+                continue;
+            }
+            // Listened for, not assigned: the onload property is the same
+            // slot as an onload="..." the page wrote on its tag. A nomodule
+            // one is neither fetched nor answered where modules work, so
+            // it is not waited for.
+            if ( copy.hasAttribute('src') && copy.hasAttribute('nomodule') === false ) {
+                waiting = true;
+                // A script fires one of the two, never both.
+                const next = ( ) => {
+                    waiting = false;
+                    drain();
+                };
+                copy.addEventListener('load', next);
+                copy.addEventListener('error', next);
+            }
+        }
     };
 
     const pass = added => {
@@ -355,13 +395,10 @@ function consentRRConsently(mode) {
         }
         for ( const node of nodes ) {
             if ( wanted(node) === false ) { continue; }
-            try {
-                release(node);
-                count += 1;
-            } catch ( ex ) {
-            }
+            queue.push(node);
+            count += 1;
         }
-        freed += count;
+        drain();
         return count;
     };
 

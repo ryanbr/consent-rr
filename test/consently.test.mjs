@@ -17,7 +17,7 @@
 
 import { strict as assert } from 'node:assert';
 import { before, describe, it } from 'node:test';
-import { JSDOM, VirtualConsole } from 'jsdom';
+import { JSDOM, VirtualConsole, requestInterceptor } from 'jsdom';
 import {
     cookies, cookiesInJar, filtersText, loadResources, runDom, settle,
     versions,
@@ -379,21 +379,108 @@ describe('the page\'s parked tags', ( ) => {
         await settle();
         const holder = w.document.createElement('div');
         holder.innerHTML = '<script type="text/plain" data-category="social"' +
-            ' data-src="https://s.example/s.js"></' + 'script>';
+            ' src="https://s.example/s.js"></' + 'script>';
         w.document.body.append(holder);
         // The deferred pass batches what is added for 100ms.
         await settle(250);
         const freed = w.document.querySelector('script[src="https://s.example/s.js"]');
         assert.ok(freed !== null);
-        assert.equal(freed.hasAttribute('type'), false);
+        assert.equal(freed.type, 'text/javascript');
         assert.equal(freed.hasAttribute('data-category'), false);
     });
 
-    it('keep their data-type where they name one', async ( ) => {
-        const w = page(unblock, tag('analytics', ' data-type="module"'));
+    // Their release, _c(), sets text/javascript and the tag's own src, and
+    // carries CookieConsent's data-src and data-type along unread: under
+    // their Accept all a data-src tag never loads, and a data-type one runs
+    // as a classic script. Measured.
+    it('leave data-src and data-type unread, as theirs does', async ( ) => {
+        const w = page(unblock,
+            '<script type="text/plain" data-category="analytics"' +
+            ' data-src="https://d.example/d.js"></' + 'script>' +
+            tag('analytics', ' data-type="module"'));
         await settle();
-        assert.equal(w.document.querySelector('script[type="module"]') !== null,
-            true);
+        const [ first, second ] = Array.from(w.document.body.querySelectorAll('script'));
+        assert.equal(first.hasAttribute('src'), false);
+        assert.equal(first.getAttribute('data-src'), 'https://d.example/d.js');
+        assert.equal(second.type, 'text/javascript');
+        assert.deepEqual(plain(w.ran), [ 'analytics' ]);
+    });
+
+    // A parked library before the inline tag that uses it: the inline one
+    // waits for the library, loaded or failed, as their Accept all's order
+    // has it - one at a time, in document order.
+    const loading = async (code, body, failing = '') => {
+        const loads = requestInterceptor(request => new Promise(resolve => {
+            const name = request.url.split('/').pop();
+            // One the browser never fetches - a nomodule tag where modules
+            // work - answers nothing at all.
+            if ( name.startsWith('never') ) { return; }
+            setTimeout(( ) => {
+                resolve(request.url.includes(failing || '#')
+                    ? new Response('', { status: 404 })
+                    : new Response('(window.ran = window.ran || []).push("' +
+                        name + '")', {
+                        headers: { 'Content-Type': 'application/javascript' },
+                    }));
+            }, name.startsWith('slow') ? 150 : 5);
+        }));
+        const dom = new JSDOM('<!DOCTYPE html><html><head><script>' + code +
+            '</' + 'script></head><body>' + body + '</body></html>', {
+            url: URL_PAGE, runScripts: 'dangerously',
+            resources: { interceptors: [ loads ] },
+            virtualConsole: new VirtualConsole(),
+        });
+        await settle(500);
+        return dom.window;
+    };
+    const external = (category, name) =>
+        '<script type="text/plain" data-category="' + category + '"' +
+        ' src="https://x.example/' + name + '"></' + 'script>';
+
+    it('run one at a time, an external one loaded before the next', async ( ) => {
+        const w = await loading(unblock, external('analytics', 'slow-lib.js') +
+            tag('analytics') + external('advertising', 'fast.js') +
+            tag('advertising'));
+        assert.deepEqual(plain(w.ran),
+            [ 'slow-lib.js', 'analytics', 'fast.js', 'advertising' ]);
+    });
+
+    it('go on past one that fails to load', async ( ) => {
+        const w = await loading(unblock, external('analytics', 'slow-gone.js') +
+            tag('analytics'), 'slow-gone');
+        assert.deepEqual(plain(w.ran), [ 'analytics' ]);
+    });
+
+    it('go on past one the page took out before its turn', async ( ) => {
+        const w = await loading(unblock, external('analytics', 'slow-lib.js') +
+            external('analytics', 'gone.js').replace('<script ', '<script id="gone" ') +
+            tag('analytics') +
+            '<script>setTimeout(function() {' +
+            ' document.getElementById("gone").remove(); }, 40);</' + 'script>');
+        assert.deepEqual(plain(w.ran), [ 'slow-lib.js', 'analytics' ]);
+    });
+
+    it('keep an onload the page wrote on its tag', async ( ) => {
+        const w = await loading(unblock, external('analytics', 'lib.js')
+            .replace('<script ', '<script onload="window.ran.push(\'page onload\')" ') +
+            tag('analytics'));
+        assert.deepEqual(plain(w.ran), [ 'lib.js', 'page onload', 'analytics' ]);
+    });
+
+    it('do not wait on a nomodule one, which is never fetched where modules work', async ( ) => {
+        const w = await loading(unblock, external('analytics', 'never.js')
+            .replace('<script ', '<script nomodule ') + tag('analytics'));
+        assert.deepEqual(plain(w.ran), [ 'analytics' ]);
+    });
+
+    // Their blocker frees an external parked tag at load, after their
+    // Reject all too, where its url is not on their tracker list - a parked
+    // Facebook pixel ran. A refusal here keeps it parked.
+    it('keep an external one parked under reject, which theirs does not', async ( ) => {
+        const w = await loading(reject, external('analytics', 'fbevents.js') +
+            external('essential', 'needed.js'));
+        assert.deepEqual(plain(w.ran), [ 'needed.js' ]);
+        assert.equal(w.document.querySelectorAll('script[type="text/plain"]').length, 1);
     });
 
     // Their blocker files an inverted name, as any name it does not know,

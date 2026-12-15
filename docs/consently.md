@@ -112,10 +112,12 @@ read the older copy before the new one.
   `security_storage`. It is pushed last instead where Google's tag manager is
   already running. Nothing is pushed where the page has a
   `__consentlyCallback` or a consent default of its own.
-- **The page's own parked tags.** Their blocker keeps a
+- **The page's own parked tags.** Their blocker keeps an inline
   `<script type="text/plain" data-category="...">` parked until its category is
-  accepted. The selector here is theirs, exactly. As measured, their Reject all
-  left analytics and advertising tags parked, and Accept all ran them. Their
+  accepted. An external one it goes by url instead; see the gaps below. This
+  resource keeps both kinds parked. The selector here is theirs, exactly. As
+  measured, their Reject all left inline analytics and advertising tags parked,
+  and Accept all ran them. Their
   blocker lowercases the name and frees an `essential` one, in any case, on
   every load whatever the decision, so this resource does too.
   - **reject-unblock** frees every one, in document order, as their Accept all
@@ -124,7 +126,21 @@ read the older copy before the new one.
   - Their blocker doesn't read CookieConsent's inverted `!category`: it files
     one, as it files any name it doesn't know, under `unclassified`. So their
     Reject all leaves it parked and their Accept all runs it, and so does this.
-  - `data-src` and `data-type` are honoured.
+  - They are freed one at a time, in document order, and each external one
+    must load or fail before the next is freed. So a parked library comes
+    before the inline tag that uses it, as under their Accept all. That order
+    comes from their blocker having freed the external one already, at load
+    (since consently 1.0.2; before, they were all put back at once, and an
+    inline tag could run ahead of a library still loading).
+    A `nomodule` tag isn't waited for, because browsers with modules neither
+    fetch it nor report on it. An `onload="..."` the page wrote on a tag still
+    runs.
+  - Their release (`_c`) gives the tag `type="text/javascript"` and its own
+    `src`, and carries CookieConsent's `data-src` and `data-type` along
+    without reading them. Under their Accept all, a `data-src` tag never
+    loads and a `data-type="module"` one runs as a classic script, and so it
+    is here (since consently 1.0.2; before, both were honoured, so
+    reject-unblock loaded scripts their own Accept all never would).
 - **A copy of their script that loads after this one** takes
   `window.__consentlyLibraryLoaded` for a copy of itself, and does nothing at
   all. As measured: no request, no banner, and `window.Consently` left as this
@@ -157,6 +173,13 @@ read the older copy before the new one.
 - **Not gated for a global scriptlet.** Their settings are only on the script
   tag, with no global of the page's own to wait for, so these are on the list
   in `test/global-inject.test.mjs` with most families.
+- **Their blocker frees external parked tags at load, even after their Reject
+  all.** It goes by the url, not the page's `data-category`. An external
+  parked tag whose url isn't on their own tracker list is put back on every
+  load, with no decision at all. Measured: after their Reject all, a parked
+  Facebook pixel and an unknown script both ran, and only Google's tag stayed
+  parked. That is a privacy bug of theirs, and it isn't copied. A refusal here
+  keeps every parked tag parked, inline or external, but for an essential one.
 - An inline tag that their blocker frees comes out empty: it keeps the
   attributes and loses the code. That is a bug of theirs, and isn't copied.
 
