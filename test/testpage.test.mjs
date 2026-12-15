@@ -143,6 +143,10 @@ const script = body => ( ) => new Response(body, {
 const OFF_PAGE = new Set([
     // The hashed-build regex: kept in the list, taken off the page.
     'tarteaucitron\t/\\/tarteaucitron\\.[0-9a-f]{6,}\\.(min\\.)?js/$script,redirect=tarteaucitron-reject.js',
+    // OneTrust's stub: kept in the list, and checked one step later on the
+    // page instead - at otBannerSdk.js, the rule EasyList Cookie and Brave's
+    // list rely on, where a setup without our stub rule still shows replaced.
+    'onetrust\t/otSDKStub.js$script,redirect=onetrust-reject.js',
 ]);
 
 describe('testpage, its cases', ( ) => {

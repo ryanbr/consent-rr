@@ -198,8 +198,9 @@
     },
     {
       "family": "onetrust",
-      "rule": "/otSDKStub.js$script,redirect=onetrust-reject.js",
-      "url": "https://cdn.cookielaw.org/scripttemplates/otSDKStub.js"
+      "rule": "/otBannerSdk.js$script,redirect=onetrust-reject-unblock.js",
+      "url": "https://cdn.cookielaw.org/scripttemplates/202611.1.0/otBannerSdk.js",
+      "external": "EasyList Cookie blocks otBannerSdk.js; Brave's list redirects it here"
     },
     {
       "family": "onetrust",
@@ -230,12 +231,6 @@
       "family": "onetrust",
       "rule": "||onetrust.com^*/gpp.stub.js$script,redirect=onetrust-reject.js",
       "url": "https://cdn-ukwest.onetrust.com/scripttemplates/gpp.stub.js"
-    },
-    {
-      "family": "onetrust",
-      "rule": "/otBannerSdk.js$script,redirect=onetrust-reject-unblock.js",
-      "url": "https://cdn.cookielaw.org/scripttemplates/202611.1.0/otBannerSdk.js",
-      "external": "EasyList Cookie blocks otBannerSdk.js; Brave's list redirects it here"
     },
     {
       "family": "osano",
