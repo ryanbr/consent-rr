@@ -75,16 +75,14 @@
 
     NOT DONE HERE, deliberately:
 
-      callbackQueue       A publisher's googlefc.callbackQueue is left exactly
-                          as it is, because their own inactive path leaves it:
-                          pushed two callbacks before booting their script and
-                          neither ran, the queue still two long afterwards.
-                          Running them would be this resource inventing a
-                          behaviour the CMP does not have on this path, and
-                          the key names it answers to cannot be measured - the
-                          script that drains them is the messaging one, served
-                          from a token-bound url that answers 403 to anything
-                          but the page it was minted for.
+      callbackQueue       Not here: lib/fundingchoices-page.js runs it, and
+                          says why. The note that stood here - their inactive
+                          path leaves the queue alone, so this did too - was
+                          measured off the small script their loader serves
+                          when there is nothing to show, which never releases
+                          a key. A site that gates content on the queue is one
+                          where Funding Choices is active, and there the
+                          callbacks run.
 
       the loader's markers
                           Their script stamps two window properties, named

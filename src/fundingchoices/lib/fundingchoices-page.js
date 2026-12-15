@@ -38,17 +38,18 @@
     argument for the callbacks. A queue object already standing is left as it
     is and an array is drained into the new one, which is their _.Po.
 
-    FOUR KEYS ARE RELEASED HERE, the ones whose getters this resource has.
-    Theirs installs the getters and then releases the key - _.ep for
-    consentData and legacyNoData with getConsentStatus and
-    getConsentedProviderIds, _.fp for adBlockData with the three status
-    getters, and lU for consentApi on the same boot path that makes the
-    googlefcInactive and googlefcLoaded iframes, which is the path this
-    resource reproduces. The other four stay parked, exactly as today:
+    FOUR KEYS ARE RELEASED HERE, and the bare-function form with them: the
+    ones whose getters this resource has. Theirs installs the getters and
+    then releases the key - _.ep for consentData and legacyNoData with
+    getConsentStatus and getConsentedProviderIds, _.fp for adBlockData with
+    the three status getters, _.Zu for consentModeData with
+    getGoogleConsentModeValues (below), and lU for consentApi on the same boot
+    path that makes the googlefcInactive and googlefcLoaded iframes, which is
+    the path this resource reproduces. The other four stay parked:
     initialCcpaData, initialUsStatesData and initialUsStatesOptOutData come
-    with US flow getters this resource does not have, consentModeData with
-    getGoogleConsentModeValues, and releasing a callback into a getter that is
-    not there trades a wait for a TypeError.
+    with US flow getters this resource does not have, and
+    manualDeploymentApi with an API it does not have either - and releasing a
+    callback into a getter that is not there trades a wait for a TypeError.
 
     CONSENT MODE v2 IS DENIED, over the four keys their own getter answers
     with, which a publisher reads in a CONSENT_MODE_DATA_READY callback and

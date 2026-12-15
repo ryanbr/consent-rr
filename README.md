@@ -3462,19 +3462,53 @@ at all.
 **There is no accept resource.** There is nothing a page needs consent for
 here that blocking the request would not already have taken away.
 
+**`__uspapi` answers beside it**: `1-Y-` where the browser sends Global
+Privacy Control and `1---` otherwise, which is the string their own US flow
+would have put up - and which `gpt.js` and `adsbygoogle.js` both ask for.
+
+**The page-facing side is answered too, because that is what a site gates its
+content on.** A publisher parks callbacks on `googlefc.callbackQueue`, keyed
+`CONSENT_DATA_READY`, `AD_BLOCK_DATA_READY`, `CONSENT_MODE_DATA_READY` and so
+on, and their queue runs a key's callbacks once its getters are installed.
+This installs the getters and releases those keys, in their order:
+
+| key | getters | answer |
+| --- | --- | --- |
+| `consentData`, and a bare function | `getConsentStatus`, `getConsentedProviderIds` | `NO_CONSENT`, `[]` |
+| `adBlockData` | `getAdBlockerStatus`, `getWhitelistStatus`, `getAllowAdsStatus` | `UNKNOWN`, their own value before detection |
+| `consentModeData` | `getGoogleConsentModeValues` | all four types `2`, DENIED in their own mapping |
+| `consentApi` | `showRevocationMessage` | does nothing |
+
+The US-state, CCPA and manual-deployment keys stay parked, because their
+getters are not here and a callback released into a missing getter trades a
+wait for a `TypeError`. The ad-block getters claim nothing either way:
+`NO_AD_BLOCKER` or `WHITELISTED` would be defeating detection, which is a list's
+job, not a consent resource's. `getConsentStatus` differs from theirs on
+purpose - theirs answers `UNKNOWN` - because a refusal is what happened, and a
+page that polls until the status settles would spin on `UNKNOWN`. The two
+Consent Mode differences are below.
+
+The queue runs once the body exists rather than at document_start, so a
+callback doing DOM work has a document to do it in.
+
+An earlier version left the queue alone, because their small inactive script
+does. That was the wrong path to copy: a site that gates content on the queue
+is one where Funding Choices is active, and there the callbacks run.
+
 **Not done, deliberately:**
 
-- **`googlefc.callbackQueue` is left exactly as it is**, because their own
-  inactive path leaves it: two callbacks pushed before booting their script
-  both stayed unrun and the queue stayed two long. Running them would be this
-  resource inventing a behaviour the CMP does not have on this path - and the
-  key names it answers to cannot be measured either, because the script that
-  drains them is the messaging one, served from a token-bound URL that answers
-  403 to anything but the page it was minted for.
+- **Consent Mode is answered where theirs might not be.** Theirs installs
+  `getGoogleConsentModeValues` only for a publisher who configured Consent
+  Mode, and under one of the two modes answers "not configured" for
+  analytics. That configuration came in the blocked response, so here the
+  getter is always installed and analytics is denied with the rest. Both
+  differences lean towards refusal, and neither can be seen once the response
+  is blocked.
 - **the loader's markers.** Their script stamps two window properties named
-  `btoa(id + "loader_js")` and `btoa(id + "cached_js")`, where the id is minted
-  inside the script body rather than carried in the URL, so it cannot be known
-  from outside. Only their own loader reads them.
+  `btoa(id + "loader_js")` and `btoa(id + "cached_js")`. On this path the id
+  is the empty string, so the names are `bG9hZGVyX2pz` and `Y2FjaGVkX2pz` -
+  but only their own loader reads them, and it is served from the host this
+  resource stands in for, so it never runs.
 - **the adblock side.** Nothing here reports a blocker, counts one, or helps
   anything else do so.
 
