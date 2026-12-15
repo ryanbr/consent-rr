@@ -4554,6 +4554,17 @@ where theirs sends them. Their opt-in `respectGpc` refuses a first visit that
 sends GPC, which the reject resource does anyway. A closer pass then found six
 things their 3.2.0 to 3.3.1 do that this did not - see below; 1.0.2 does them.
 
+**Older builds agree too.** Their 3.0.0-rc.17, 3.0.0 and 3.0.1 were run the
+same way (December 2026), against the reject and reject-unblock resources: the
+same nineteen-function API, `cc_cookie`, `data-category` / `data-service` and
+`cc:` events, and on a first refusal, a returning one and a stored acceptance
+refused, the same preferences, parked tags, auto-clear and callbacks; what
+reject-unblock frees is what each frees for accept-all. The one difference is
+the record's fields - 3.0.x writes no `languageCode`, and rc.17 no
+`expirationTime` either - and each of them reads the fuller one written here
+as a valid refusal, with no banner and `onConsent` alone. A one-off run, not
+pinned: the suite pins 3.1.0 and 3.3.1.
+
 **Their record**, and their own gate on it:
 
 ```js

@@ -17,7 +17,11 @@
     established.
 
     Re-run against 3.3.1 in December 2026, theirs and this still agree on all
-    of it - reject and accept, first, returning and changed.
+    of it - reject and accept, first, returning and changed. Their 3.0.0-rc.17,
+    3.0.0 and 3.0.1 were run the same way once, against reject and
+    reject-unblock, and agree too, but for the record carrying fields theirs
+    did not yet write - which each of them reads as valid. That run is not
+    pinned here.
 
 */
 
