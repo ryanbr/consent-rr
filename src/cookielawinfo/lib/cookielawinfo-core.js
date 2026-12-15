@@ -171,35 +171,11 @@ function consentRRCookieLawInfo() {
 
     /**************************************************************************/
 
-    // Their own default ids, from their settings on every version sampled.
-    const DEFAULT_IDS = [ '#cookie-law-info-bar', '#cookie-law-info-again' ];
-
-    // Their settings name the ids as the site configured them, with or
-    // without the leading #, as their own l1hs allows.
-    const selectorOf = given => {
-        const text = String(given || '').trim();
-        if ( text === '' ) { return ''; }
-        return text.charAt(0) === '#' || text.charAt(0) === '.'
-            ? text
-            : '#' + text;
-    };
+    // Their own default ids, from their settings on every version sampled -
+    // ids, as every bar their PHP prints is, so taken by id like the rest.
+    const DEFAULT_IDS = [ 'cookie-law-info-bar', 'cookie-law-info-again' ];
 
     let removed = 0;
-    const remove = selector => {
-        if ( selector === '' ) { return; }
-        let nodes = [];
-        try {
-            nodes = Array.from(doc.querySelectorAll(selector));
-        } catch ( ex ) {
-            return;
-        }
-        for ( const node of nodes ) {
-            if ( node.parentNode === null ) { continue; }
-            node.parentNode.removeChild(node);
-            removed += 1;
-        }
-    };
-    const drop = given => { remove(selectorOf(given)); };
 
     // The ids a site renamed its bar and tab to, learnt from their call:
     // their PHP prints the bar under the site's own notify_div_id, and the
@@ -221,15 +197,16 @@ function consentRRCookieLawInfo() {
     //       return cookielawinfo_remove_hash($str);
     //   }
     //
-    // - so the bar is always an id, never a class -
-    // a value starting with . names no bar, and as a selector would take
-    // whatever the page has under that class, on every pass. And an id with
-    // a . or a space in it is not the same id read as CSS.
+    // - so the bar is always an id, never a class, whatever it holds: a
+    // value of .promo is printed as id=".promo", and bar.x as id="bar.x".
+    // Read as CSS, the first took the page's own .promo elements and left
+    // the bar, and the second took an element #bar of class x as well -
+    // both before 1.0.5, when the call itself removed by selector.
     const learnt = [];
     const learn = given => {
         const id = String(given || '').trim().replace(/^#+/, '');
-        if ( id === '' || id.charAt(0) === '.' ) { return; }
-        if ( DEFAULT_IDS.indexOf('#' + id) !== -1 ) { return; }
+        if ( id === '' ) { return; }
+        if ( DEFAULT_IDS.indexOf(id) !== -1 ) { return; }
         if ( learnt.indexOf(id) !== -1 ) { return; }
         learnt.push(id);
     };
@@ -251,7 +228,7 @@ function consentRRCookieLawInfo() {
     };
 
     const sweep = ( ) => {
-        for ( const id of DEFAULT_IDS ) { drop(id); }
+        for ( const id of DEFAULT_IDS ) { removeId(id); }
         for ( const id of learnt ) { removeId(id); }
         return 0;
     };
@@ -275,13 +252,12 @@ function consentRRCookieLawInfo() {
         } catch ( ex ) {
             settings = null;
         }
+        // Learnt as the ids their PHP printed, then taken by the sweep with
+        // their own defaults, in case a site's settings name neither.
         if ( settings !== null && typeof settings === 'object' ) {
             learn(settings.notify_div_id);
             learn(settings.showagain_div_id);
-            drop(settings.notify_div_id);
-            drop(settings.showagain_div_id);
         }
-        // Their own ids as well, in case a tenant's settings name neither.
         // This sweep is the fast path rather than the guarantee: the
         // pass-again below is what catches a bar that is still being parsed,
         // and in a harness the document is already built, so no test can

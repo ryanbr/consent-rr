@@ -4794,10 +4794,11 @@ names are now added to the watch - exactly as their PHP prints them, every
 leading `#` stripped (their `cookielawinfo_remove_hash` recurses, which 1.0.4
 follows) and nothing else, and looked up with `getElementById`, which answers
 from the document's id map where an `[id="..."]` selector would walk the whole
-page on every pass. The watch runs for the
-life of the page, so `my.bar` is that id and not `#my` with a class, and a value
-starting with `.` names no bar and is not kept, rather than taking the page's
-own class on every pass. The moment before their call cannot be
+page on every pass. Since 1.0.5 the call itself takes them the same way, as
+does the sweep for their two defaults: `my.bar` is that id and not `#my` with
+a class, and `.promo` is printed by their PHP as `id=".promo"`, so that is the
+bar taken - not the page's own `.promo` elements, which 1.0.4 removed at the
+call while leaving the bar. The moment before their call cannot be
 closed without reading their inline script, and is not: their stylesheet styles
 the default id, so a renamed bar is an unstyled block in the footer, not an
 overlay.

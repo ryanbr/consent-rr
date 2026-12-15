@@ -260,6 +260,24 @@ describe('cookielawinfo, their server-rendered bar', ( ) => {
         assert.equal(named.isConnected, true, 'and nothing learnt from one');
     });
 
+    // The same rule when the page calls in, with the elements already there:
+    // their PHP prints whatever the setting holds as the id, so .promo is
+    // id=".promo" and bar.x is id="bar.x". Before 1.0.5 the call read them
+    // as CSS - it took the page's own .promo and left the bar, and took a
+    // #bar of class x beside the real one.
+    it('takes the id their PHP printed when called, and nothing it matches as CSS', ( ) => {
+        const w = win({ html: '<!doctype html><html><head></head><body>' +
+            '<div id=".promo">bar</div><div class="promo">site</div>' +
+            '<div id="tab.x">tab</div><div id="tab" class="x">site</div>' +
+            '</body></html>' });
+        callIn(w, { notify_div_id: '.promo', showagain_div_id: '#tab.x' });
+        const has = sel => w.document.querySelector(sel) !== null;
+        assert.equal(w.document.getElementById('.promo'), null, 'their bar');
+        assert.equal(w.document.getElementById('tab.x'), null, 'their tab');
+        assert.equal(has('div.promo'), true, 'the page\'s own .promo');
+        assert.equal(has('#tab.x'), true, 'the page\'s #tab of class x');
+    });
+
     it('survives being called with nothing of theirs', ( ) => {
         const w = win();
         for ( const given of [ undefined, null, {}, { settings: 'not json' },
@@ -317,7 +335,7 @@ describe('cookielawinfo, the console line and the list', ( ) => {
     });
 
     it('is pinned at the version the package names', ( ) => {
-        assert.equal(versions.cookielawinfo, '1.0.4');
+        assert.equal(versions.cookielawinfo, '1.0.5');
     });
 
     // One rule by path: every copy is served by the site itself, so there is
