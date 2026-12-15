@@ -134,6 +134,10 @@ pointed at it. The notes below are the things that have actually gone wrong.
   check that a new row does something unblocked before adding one.
 - `dist/` is committed, because that is what uBO fetches. CI fails when it does
   not match `src/`.
+- `docs/<family>.md` - each family's notes: how it was read off the CMP, what
+  it answers, its deliberate gaps and its filters. A new family gets a page
+  there and a row in the README's "Per-family notes" table; the README itself
+  stays an overview, with install and the version pins the build checks.
 
 ## The resources format will bite you
 
