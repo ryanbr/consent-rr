@@ -109,7 +109,7 @@ Sizes: `reject` 56.2 KB, `reject-unblock` 56.2 KB, `accept` 56.2 KB.
 
 # Every resource, side by side
 
-33 consent managers, 60 resources. Each one was booted on a page its own
+34 consent managers, 61 resources. Each one was booted on a page its own
 consent manager would recognise, and the rows below are what it did there - the
 globals it defined, the cookies it wrote, the signals it sent. 12 of them share a
 page with a sibling of the same consent manager, and were measured on its
@@ -130,6 +130,7 @@ fixture: `onetrust-accept`, `onetrust-reject-unblock`, `inmobi-accept`, `civic-r
 | `civic-reject-unblock` | 28.0 KB | `CookieControl` |
 | `cookiebot-reject` | 21.5 KB | `CookieConsent`, `Cookiebot`, `__uspapi`, `uetq`, `CB_OnTagsExecuted_Processed` |
 | `securiti-reject` | 11.7 KB | `SecuritiDataLayer`, `SecuritiSDK`, `__ScrtSdkApiOps`, `initCmp`, `setConsentBannerParams`, `showConsentPreferencesPopup` +5 more |
+| `trustarc-reject` | 11.9 KB | `truste`, `PrivacyManagerAPI` |
 | `transcend-reject` | 15.3 KB | - |
 | `complianz-reject` | 33.7 KB | `cmplz_get_cookie`, `cmplz_set_cookie`, `cmplz_has_consent`, `cmplz_in_array`, `cmplz_get_banner_status`, `cmplz_set_banner_status` +13 more |
 | `complianz-accept` | 23.4 KB | `cmplz_get_cookie`, `cmplz_set_cookie`, `cmplz_has_consent`, `cmplz_in_array`, `cmplz_get_banner_status`, `cmplz_set_banner_status` +13 more |
@@ -195,6 +196,7 @@ fixture: `onetrust-accept`, `onetrust-reject-unblock`, `inmobi-accept`, `civic-r
 | `civic-reject-unblock` | `CookieControl` | - | - | - | no |
 | `cookiebot-reject` | `CookieConsent` | - | update: granted security_storage | `__uspapi` | no |
 | `securiti-reject` | `__privaci_cookie_consents`, `__privaci_cookie_consent_uuid` | - | update: granted security_storage | - | no |
+| `trustarc-reject` | `notice_preferences`, `notice_gdpr_prefs`, `cmapi_gtm_bl`, `cmapi_cookie_privacy`, `TAconsentID`, `optout_domains_pc` | `truste.eu.cookie.TAconsentID`, `truste.eu.cookie.cmapi_cookie_privacy`, `truste.eu.cookie.cmapi_gtm_bl`, `truste.eu.cookie.notice_gdpr_prefs` +1 more | - | - | no |
 | `transcend-reject` | - | - | - | - | no |
 | `complianz-reject` | `cmplz_functional`, `cmplz_preferences`, `cmplz_statistics`, `cmplz_marketing`, `cmplz_policy_id`, `cmplz_banner-status`, `cmplz_saved_categories`, `cmplz_consented_services`, `cmplz_saved_services` | - | - | - | no |
 | `complianz-accept` | `cmplz_functional`, `cmplz_preferences`, `cmplz_statistics`, `cmplz_marketing`, `cmplz_policy_id`, `cmplz_banner-status`, `cmplz_saved_categories`, `cmplz_consented_services`, `cmplz_saved_services` | - | - | - | no |
@@ -243,7 +245,7 @@ fixture: `onetrust-accept`, `onetrust-reject-unblock`, `inmobi-accept`, `civic-r
 | `usercentrics-accept` | - | `ucData`, `uc_interaction_type`, `uc_user_interaction` | update: granted ad_storage, ad_personalization, ad_user_data, analytics_storage | - | no |
 | `sourcepoint-reject` | `euconsent-v2` ×2 | - | - | `__tcfapi` | no |
 
-9 of them grant - the `-accept` ones - and the other 51 refuse; what
+9 of them grant - the `-accept` ones - and the other 52 refuse; what
 differs is what each consent manager gives a page to read, and therefore what
 an answer has to cover. A cookie marked ×2 is one name written twice -
 once for the host alone and once for the site's domain - so a page on either
@@ -253,7 +255,7 @@ The last column is measured by booting each one twice, with the clock and the
 randomness pinned so the two runs differ in nothing but the signal, and then
 comparing what the visitor is left carrying. The 13 it changes carry a
 field for it to change - OneTrust's own `browserGpcFlag`, InMobi's
-legitimate interest, Osano's opt-out. The 47 it does not have nowhere to
+legitimate interest, Osano's opt-out. The 48 it does not have nowhere to
 put it: the answer is the same with or without the signal.
 
 ## What each one does to a parked tag
@@ -301,6 +303,7 @@ uBlock Origin does the blocking.
 [consent-rr] civic-reject-unblock 1.4.5 mode=gdpr revoked=analytics accepted=embedded iab=off cookie=written
 [consent-rr] cookiebot-reject 1.0.6 necessary=true denied=preferences,statistics,marketing iab=off blocking=manual cookie=written
 [consent-rr] securiti-reject 1.0.3 consents=none tenant=read gcm=denied cookie=written
+[consent-rr] trustarc-reject 1.0.0 domain=mindbodyonline-business.com store=top id=new consent=required banner=none
 [consent-rr] transcend-reject 1.5.6 refused=Advertising,Analytics,Functional,SaleOfInfo via=setConsent
 [consent-rr] complianz-reject 1.3.2 categories=functional cookies=4 services=2 revived=0 told=8 prefix=cmplz_ policy=kept consenttype=optin tcf=off
 [consent-rr] complianz-accept 1.3.2 categories=all cookies=4 services=2 revived=2 told=15 prefix=cmplz_ policy=kept consenttype=optin tcf=off

@@ -1,0 +1,24 @@
+! Title: consent-rr - TrustArc
+! Description: Replaces TrustArc's notice with a stub that records their own
+!              refusal and answers their api.
+! Expires: 7 days
+! Homepage: https://github.com/ryanbr/consent-rr
+!
+! These filters do nothing on their own: the resources they name have to be
+! installed through uBlock Origin's userResourcesLocation setting first. See the
+! README.
+
+! -----------------------------------------------------------------------------
+! TrustArc (formerly TRUSTe) - a site loads the notice for its own domain:
+!
+!   <script src="https://consent.trustarc.com/notice?domain=<domain>&c=teconsent&...">
+!
+! hard-coded or from a tag manager. Their server answers it per visitor
+! location, and it loads the rest - asset/notice.js, their consent manager,
+! their consent log. Replacing the notice means none of that is asked for.
+!
+! Their parameters come in any order, so the rule matches the path alone.
+! The legacy consent.truste.com/notice answers 404 for the sites EasyList
+! still lets it through on, and is not redirected.
+! -----------------------------------------------------------------------------
+||consent.trustarc.com/notice$script,redirect=trustarc-reject.js

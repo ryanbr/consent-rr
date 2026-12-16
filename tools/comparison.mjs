@@ -276,6 +276,13 @@ const FIXTURES = [
             '</head><body><p>x</p></body></html>',
     },
     {
+        resource: 'trustarc-reject.js',
+        cmp: 'TrustArc',
+        page: '<html lang="en"><head>' +
+            '<script src="https://consent.trustarc.com/notice?domain=mindbodyonline-business.com&c=teconsent&js=nj&noticeType=bb&text=true&gtm=1&pcookie"></' + 'script>' +
+            '</head><body><div id="teconsent"></div><p>x</p></body></html>',
+    },
+    {
         resource: 'transcend-reject.js',
         cmp: 'Transcend',
         page: '<html lang="en"><body><p>x</p></body></html>',
