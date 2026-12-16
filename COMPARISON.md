@@ -109,7 +109,7 @@ Sizes: `reject` 56.2 KB, `reject-unblock` 56.2 KB, `accept` 56.2 KB.
 
 # Every resource, side by side
 
-32 consent managers, 58 resources. Each one was booted on a page its own
+33 consent managers, 60 resources. Each one was booted on a page its own
 consent manager would recognise, and the rows below are what it did there - the
 globals it defined, the cookies it wrote, the signals it sent. 12 of them share a
 page with a sibling of the same consent manager, and were measured on its
@@ -137,6 +137,8 @@ fixture: `onetrust-accept`, `onetrust-reject-unblock`, `inmobi-accept`, `civic-r
 | `zdconsent-accept` | 68.9 KB | `Optanon`, `OneTrust`, `OnetrustActiveGroups`, `OptanonActiveGroups`, `__tcfapi`, `__gpp` +2 more |
 | `consently-reject` | 16.6 KB | `Consently`, `__consentlyLibraryLoaded`, `__gpp`, `showConsentPreferences`, `showConsentUI`, `hideConsentUI` |
 | `consently-reject-unblock` | 16.6 KB | `Consently`, `__consentlyLibraryLoaded`, `__gpp`, `showConsentPreferences`, `showConsentUI`, `hideConsentUI` |
+| `cookiefirst-reject` | 18.2 KB | `CookieFirst`, `cookiefirst_show_settings`, `addCFGTMConsentListener`, `initCookieFirstBannerInstance`, `CF_CUSTOM_INIT_BANNER`, `__CF_PREVENT_AUTO_BANNER_INIT` |
+| `cookiefirst-reject-unblock` | 18.3 KB | `CookieFirst`, `cookiefirst_show_settings`, `addCFGTMConsentListener`, `initCookieFirstBannerInstance`, `CF_CUSTOM_INIT_BANNER`, `__CF_PREVENT_AUTO_BANNER_INIT` |
 | `consentmanager-reject` | 39.5 KB | `cmpmngr`, `__cmp`, `__cmapi`, `__uspapi`, `__tcfapi`, `cmp_dataLayer` +5 more |
 | `consentmanager-reject-unblock` | 39.5 KB | `cmpmngr`, `__cmp`, `__cmapi`, `__uspapi`, `__tcfapi`, `cmp_dataLayer` +5 more |
 | `ampconsent-reject` | 18.6 KB | `AMP` |
@@ -200,6 +202,8 @@ fixture: `onetrust-accept`, `onetrust-reject-unblock`, `inmobi-accept`, `civic-r
 | `zdconsent-accept` | `OptanonConsent`, `OptanonAlertBoxClosed`, `OTAdditionalConsentString`, `eupubconsent-v2`, `zdconsent` | `cookieChoiceMade` | - | `__tcfapi`, `__gpp`, `__uspapi` | yes |
 | `consently-reject` | `consently` | - | default: granted functionality_storage, security_storage | `__gpp` | yes |
 | `consently-reject-unblock` | `consently` | - | default: granted functionality_storage, security_storage | `__gpp` | yes |
+| `cookiefirst-reject` | `cookiefirst-consent` | `cookiefirst-consent` | default: granted nothing | - | no |
+| `cookiefirst-reject-unblock` | `cookiefirst-consent` | `cookiefirst-consent` | default: granted nothing | - | no |
 | `consentmanager-reject` | `euconsent-v2` ×2 | - | default: granted nothing | `__tcfapi`, `__uspapi` | no |
 | `consentmanager-reject-unblock` | `euconsent-v2` ×2 | - | default: granted nothing | `__tcfapi`, `__uspapi` | no |
 | `ampconsent-reject` | - | - | - | - | no |
@@ -239,7 +243,7 @@ fixture: `onetrust-accept`, `onetrust-reject-unblock`, `inmobi-accept`, `civic-r
 | `usercentrics-accept` | - | `ucData`, `uc_interaction_type`, `uc_user_interaction` | update: granted ad_storage, ad_personalization, ad_user_data, analytics_storage | - | no |
 | `sourcepoint-reject` | `euconsent-v2` ×2 | - | - | `__tcfapi` | no |
 
-9 of them grant - the `-accept` ones - and the other 49 refuse; what
+9 of them grant - the `-accept` ones - and the other 51 refuse; what
 differs is what each consent manager gives a page to read, and therefore what
 an answer has to cover. A cookie marked ×2 is one name written twice -
 once for the host alone and once for the site's domain - so a page on either
@@ -249,7 +253,7 @@ The last column is measured by booting each one twice, with the clock and the
 randomness pinned so the two runs differ in nothing but the signal, and then
 comparing what the visitor is left carrying. The 13 it changes carry a
 field for it to change - OneTrust's own `browserGpcFlag`, InMobi's
-legitimate interest, Osano's opt-out. The 45 it does not have nowhere to
+legitimate interest, Osano's opt-out. The 47 it does not have nowhere to
 put it: the answer is the same with or without the signal.
 
 ## What each one does to a parked tag
@@ -304,6 +308,8 @@ uBlock Origin does the blocking.
 [consent-rr] zdconsent-accept/onetrust 1.0.24 groups=,C0001,C0002,C0003,C0004,C0005,V2STACK42, tcf=granted gpp=granted
 [consent-rr] consently-reject 1.0.3 store=cookie id=new categories=none gcm=denied gpp=refused freed=0 queued=0 parked=1 banner=none
 [consent-rr] consently-reject-unblock 1.0.3 store=cookie id=new categories=advertising,analytics,essential,performance,social,unclassified gcm=denied gpp=refused freed=1 queued=0 parked=0 banner=none
+[consent-rr] cookiefirst-reject 1.0.0 settings=none store=cookie+local categories=necessary gcm=denied/update freed=0 parked=1 banner=none
+[consent-rr] cookiefirst-reject-unblock 1.0.0 settings=none store=cookie+local categories=necessary,performance,functional,advertising gcm=denied/update freed=1 parked=0 banner=none
 [consent-rr] consentmanager-reject 1.2.2 purposes=none vendors=none api=__cmp+__uspapi tcf=refused gpp=absent gcm=denied signals=uet+hubspot+etracker freed=0 events=1 told=waiting banner=none crossdomain=none
 [consent-rr] consentmanager-reject-unblock 1.2.2 purposes=none vendors=none api=__cmp+__uspapi tcf=refused gpp=absent gcm=denied signals=uet+hubspot+etracker freed=1 events=1 told=waiting banner=none crossdomain=none
 [consent-rr] iubenda-reject 1.0.16 cookie=_iub_cs-7654321 stored=cookie mode=per-purpose accepted=necessary surface=denied tcf=refused told=2 banner=none sent=none

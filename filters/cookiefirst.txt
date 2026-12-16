@@ -1,0 +1,56 @@
+! Title: consent-rr - CookieFirst
+! Description: Replaces CookieFirst with a stub that records their own refusal,
+!              answers their api and leaves the page's parked tags parked but
+!              for necessary ones.
+! Expires: 7 days
+! Homepage: https://github.com/ryanbr/consent-rr
+!
+! These filters do nothing on their own: the resources they name have to be
+! installed through uBlock Origin's userResourcesLocation setting first. See the
+! README.
+
+! -----------------------------------------------------------------------------
+! CookieFirst - a site puts its own settings file in <head>:
+!
+!   <script src="https://consent.cookiefirst.com/sites/<host>-<key>/consent.js">
+!
+! Their deprecated banner.js writes the same tag. The settings file is an
+! ordinary script; the banner it adds is a module. Replacing the settings file
+! means the banner is never asked for at all.
+!
+! Where a tenant has their auto-blocker on, the settings file adds
+! consentBanner.js instead, and that is not loaded either - so tags the site
+! left for it to hold run, as they do where the file is simply blocked.
+! -----------------------------------------------------------------------------
+||consent.cookiefirst.com/sites/*/consent.js$script,redirect=cookiefirst-reject.js
+
+! -----------------------------------------------------------------------------
+! Their banner, for a page where the settings file is let through. It is added
+! as <script type="module">, and a user resource is served as a data: URI, which
+! a browser may decline to run as a module - then their banner is simply
+! blocked. Their auto-blocking build, consentBanner.js, is left alone.
+! -----------------------------------------------------------------------------
+||consent.cookiefirst.com/consentBanner.no-autoblock.js$script,redirect=cookiefirst-reject.js
+
+! -----------------------------------------------------------------------------
+! For a site that withholds something until a category is on.
+!
+! Same stored refusal and the same denied Google consent mode update, while the
+! page is told every category is accepted and its own parked tags are freed:
+!
+! example.com##+js(cookiefirst-reject-unblock)
+!
+! As a scriptlet it runs ahead of their settings file, and sets their own
+! __CF_PREVENT_AUTO_BANNER_INIT, so the settings file keeps their banner to
+! itself rather than loading it. Measured: without that, their banner loaded,
+! sent every event and push a second time, and took back the yes.
+!
+! What a scriptlet does not have is the tenant's settings, which arrive after
+! it: the tenant's own snippets and service tags are not run. See
+! docs/cookiefirst.md for that and the other gaps of this form.
+!
+! On a site of your own choosing, pair it with the redirect, which keeps their
+! files out:
+!
+! ||consent.cookiefirst.com/sites/*/consent.js$script,redirect=cookiefirst-reject-unblock.js:10,domain=example.com
+! -----------------------------------------------------------------------------

@@ -74,6 +74,16 @@
       "url": "https://app.consently.net/consently.js"
     },
     {
+      "family": "cookiefirst",
+      "rule": "||consent.cookiefirst.com/sites/*/consent.js$script,redirect=cookiefirst-reject.js",
+      "url": "https://consent.cookiefirst.com/sites/aboutgjirafa.com-dbdb6685-5e06-4327-bd47-54df46dc9428/consent.js"
+    },
+    {
+      "family": "cookiefirst",
+      "rule": "||consent.cookiefirst.com/consentBanner.no-autoblock.js$script,redirect=cookiefirst-reject.js",
+      "url": "https://consent.cookiefirst.com/consentBanner.no-autoblock.js"
+    },
+    {
       "family": "consentmanager",
       "rule": "||consentmanager.net/delivery/js/semiautomatic.min.js$script,redirect=consentmanager-reject.js",
       "url": "https://cdn.consentmanager.net/delivery/js/semiautomatic.min.js"

@@ -358,6 +358,24 @@ const FIXTURES = [
             '<p>x</p></body></html>',
     },
     {
+        resource: 'cookiefirst-reject.js',
+        cmp: 'CookieFirst',
+        page: '<html lang="en"><head>' +
+            '<script src="https://consent.cookiefirst.com/sites/aboutgjirafa.com-dbdb6685-5e06-4327-bd47-54df46dc9428/consent.js"></' + 'script>' +
+            '</head><body>' +
+            '<script type="text/plain" data-cookiefirst-category="performance" data-src="https://a.example/ga.js"></' + 'script>' +
+            '<p>x</p></body></html>',
+    },
+    {
+        resource: 'cookiefirst-reject-unblock.js',
+        cmp: 'CookieFirst',
+        page: '<html lang="en"><head>' +
+            '<script src="https://consent.cookiefirst.com/sites/aboutgjirafa.com-dbdb6685-5e06-4327-bd47-54df46dc9428/consent.js"></' + 'script>' +
+            '</head><body>' +
+            '<script type="text/plain" data-cookiefirst-category="performance" data-src="https://a.example/ga.js"></' + 'script>' +
+            '<p>x</p></body></html>',
+    },
+    {
         resource: 'consentmanager-reject.js',
         cmp: 'consentmanager.net',
         page: '<html lang="en"><head>' +
