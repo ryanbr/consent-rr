@@ -45,8 +45,14 @@
     restrictions; this discloses nobody, as a vendor not disclosed has no
     basis at all, and has nothing to restrict.
 
-    Nothing is written: no euconsent-v2, no pubconsent-v2 and none of their
-    cpmt cookies, as nothing of theirs is left on the page to read them.
+    The string is also written as euconsent-v2, where theirs writes it: the
+    site's two-label domain, a year, SameSite=None and Secure. Their video
+    manager builds no player without that cookie on corriere.it and
+    gazzetta.it - "Euconsent not available: no player." - and their own
+    refusal writes it, so a refusal here plays video as theirs does. Any
+    string already there is replaced, an accept from their own CMP
+    included. Their pubconsent-v2 and cpmt cookies are not written: what
+    reads them is their wall code, which does not run.
 
 */
 
@@ -74,6 +80,7 @@ function consentRRRcs() {
     const VENDOR_LIST_VERSION = 187;
     const POLICY_VERSION = 5;
     const PUBLISHER_CC = 'IT';
+    const YEAR = 365 * 864e5;
 
     const language = String(w.navigator.language || '').slice(0, 2);
     const consentLanguage = language === 'it' ? 'IT' : 'EN';
@@ -144,6 +151,20 @@ function consentRRRcs() {
     };
 
     const tcString = encodeCore() + '.' + encodeDisclosed();
+
+    // Their cookie helper's domain: the last two labels, so style.corriere.it
+    // shares corriere.it's.
+    const writeCookie = ( ) => {
+        const domain = '; domain=.' +
+            w.location.hostname.split('.').slice(-2).join('.');
+        const secure = w.location.protocol === 'https:'
+            ? '; SameSite=None; Secure'
+            : '';
+        doc.cookie = 'euconsent-v2=' + tcString +
+            '; expires=' + new Date(Date.now() + YEAR).toUTCString() +
+            '; path=/' + domain + secure;
+    };
+    writeCookie();
 
     // Their getTCData, field for field. Their maps carry only what is set,
     // so a refusal's are empty.
@@ -299,7 +320,7 @@ function consentRRRcs() {
             '[consent-rr] ' + NAME + ' ' + VERSION +
             ' cmpId=' + CMP_ID +
             ' purposes=0 vendors=0 lang=' + consentLanguage +
-            ' replayed=' + queued.length +
+            ' replayed=' + queued.length + ' stored=euconsent-v2' +
             ' cmp=absent banner=none'
         );
     }

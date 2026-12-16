@@ -96,13 +96,41 @@ Their own refusal discloses all 1039 vendors in their list and adds six
 publisher restrictions. This one discloses no vendor and restricts nothing:
 a vendor not disclosed has no basis at all.
 
-## Nothing stored
+## euconsent-v2, and nothing else
 
 Their refusal writes `euconsent-v2` and `pubconsent-v2` on the parent domain
 for a year, plus their `cpmt` cookies (`__chkVLST`, `__GDPR<site>`,
-`__CP<site>`, `_pc_cpwall`, and later `__ric`/`cpmt_xa`). The resource
-writes none of them. Nothing of theirs is left on the page to read them,
-and the wall doesn't depend on them while `window.cmp` is absent.
+`__CP<site>`, `_pc_cpwall`, and later `__ric`/`cpmt_xa`).
+
+The resource writes `euconsent-v2` only, holding the refusal it answers
+with. It goes where theirs goes: the site's last two labels as the domain
+(so `style.corriere.it` shares `corriere.it`'s), path `/`, a year, and
+`SameSite=None; Secure` on https. Any string already there is replaced,
+including an accept left by their own CMP.
+
+It's needed because their video manager (`rcs_video-manager/v3`) builds no
+player without the cookie: "Euconsent not available: no player." That
+applies on corriere.it and gazzetta.it, not on their smaller titles
+(youreporter, oggi, iodonna, amica, abitare and others). Measured in Chrome
+on a video.corriere.it clip: without the cookie the poster stays and
+nothing plays; with it the clip plays.
+
+The cookie's presence turns on what their own refusal turns on:
+
+- their tag manager loads Prebid (Rubicon), which then reads the refusal
+  from `__tcfapi`;
+- their orchestrator's SpeedCurve performance monitoring runs;
+- Piano's mobile showcase runs;
+- on their smaller titles, their anti-adblock script (`rcs_anti-adblocker-verticali`)
+  loads. It isn't tested against a blocker here.
+
+`pubconsent-v2` and the `cpmt` cookies are not written. What reads them is
+their wall code, which doesn't run, plus Tealium's `privacyok` check, which
+then stays false, and labels their data layer copies.
+
+Their Adobe chunk pushes a Google consent mode default only when
+`__cmpAcceptedPurposes` is non-empty. Their own refusal writes it empty, so
+neither theirs nor this pushes one.
 
 ## Measured
 

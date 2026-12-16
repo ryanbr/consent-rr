@@ -13,7 +13,8 @@
     No pay-or-accept wall: window.CmpRcs and window.cmp stay undefined, so
     the page's own code that builds the wall never starts. __tcfapi answers
     with a refusal, in their shape and under their cmpId, and what the page's
-    stub queued before it is answered too.
+    stub queued before it is answered too. The refusal is stored as
+    euconsent-v2, where theirs stores it, as their video player needs it.
 
 */
 

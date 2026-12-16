@@ -9,7 +9,7 @@
 import { strict as assert } from 'node:assert';
 import { before, describe, it } from 'node:test';
 import { TCString } from '@iabtcf/core';
-import { filtersText, loadResources, runDom, versions } from './helpers.mjs';
+import { cookies, cookiesInJar, filtersText, loadResources, runDom, versions } from './helpers.mjs';
 import { assertDisclosure } from './helpers.mjs';
 
 const URL = 'https://www.corriere.it/';
@@ -297,10 +297,42 @@ describe('rcs-reject', ( ) => {
         assert.equal(second.__tcfapiReturn.success, true);
     });
 
-    it('writes no cookie and nothing to storage', ( ) => {
-        const w = boot().window;
-        assert.equal(w.document.cookie, '');
+    it('writes the string as euconsent-v2 where theirs does, and nothing else', ( ) => {
+        // A page below the root, where a cookie without a path would stay.
+        const url = 'https://style.corriere.it/moda/news/';
+        const dom = boot({ url });
+        const w = dom.window;
+        assert.equal(cookies(w).get('euconsent-v2'), tcData(w).tcString);
+        assert.deepEqual(Array.from(cookies(w).keys()), [ 'euconsent-v2' ]);
+        const [ c ] = cookiesInJar(dom, url, 'euconsent-v2');
+        // Shared with www.corriere.it, as their cookie helper's domain is.
+        assert.equal(c.domain, 'corriere.it');
+        assert.equal(c.hostOnly, false);
+        assert.equal(c.path, '/');
+        assert.equal(c.secure, true);
+        assert.equal(c.sameSite, 'none');
+        const days = (c.expires.getTime() - Date.now()) / 864e5;
+        assert.ok(days > 364 && days <= 365, String(days));
         assert.equal(w.localStorage.length, 0);
+    });
+
+    it('replaces a string the visitor already has, an accept included', ( ) => {
+        const dom = boot({
+            before: w_ => {
+                w_.document.cookie = 'euconsent-v2=granted; path=/; domain=.corriere.it';
+            },
+        });
+        const w = dom.window;
+        assert.equal(cookiesInJar(dom, URL, 'euconsent-v2').length, 1);
+        assert.equal(cookies(w).get('euconsent-v2'), tcData(w).tcString);
+    });
+
+    it('drops Secure and SameSite=None on plain http, where a browser refuses them', ( ) => {
+        const url = 'http://www.corriere.it/';
+        const dom = boot({ url });
+        const [ c ] = cookiesInJar(dom, url, 'euconsent-v2');
+        assert.equal(c.secure, false);
+        assert.notEqual(c.sameSite, 'none');
     });
 
     it('does nothing the second time it is injected', ( ) => {
@@ -326,6 +358,7 @@ describe('rcs-reject', ( ) => {
         assert.deepEqual(out, [
             '[consent-rr] rcs-reject ' + versions.rcs +
             ' cmpId=218 purposes=0 vendors=0 lang=EN replayed=1' +
+            ' stored=euconsent-v2' +
             ' cmp=absent banner=none',
         ]);
     });
