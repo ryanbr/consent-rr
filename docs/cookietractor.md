@@ -128,6 +128,13 @@ This does the same for `necessary` and `undefined`, as the document arrives
 and for tags added later. The staypro sites park their Exponea tracker under
 `marketing`, so it stays parked.
 
+Theirs has no observer. It frees tags once, when the site's config runs, and
+again only when a choice is made. Measured: after their Only necessary, a
+`necessary` tag added a second later stayed parked. This keeps watching, as
+the other families here do, so a `necessary` or `undefined` tag a tag manager
+adds later runs here and would not under theirs. Nothing in another category
+is ever freed. No site seen adds one late.
+
 ## YouTube and Vimeo
 
 Without marketing consent, theirs moves `www.youtube.com` embeds to
