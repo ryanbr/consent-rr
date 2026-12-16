@@ -63,7 +63,11 @@ events and data layer as after their own Reject all.
 **The timestamp is fresh on every load.** A tenant's `reconsent` setting
 re-asks a refusal a set number of days after its timestamp, and
 `consentLifetime` expires it. Their own record keeps the timestamp of the
-click.
+click. Measured on mbl.is's tenant, which re-asks after 14 days unless
+performance and functional are both on: their files, given a refusal 15 days
+old, brought the banner back. With this on the page first, the same old
+refusal was rewritten, and their files on the next page took it with no
+banner.
 
 **Host-only, with any parent-domain copy removed.** Theirs is written on the
 tenant's base domain only for consent shared across domains (`bulkConsent`).
@@ -167,6 +171,23 @@ expired first, so nothing that takes the first match reads the older one.
 
 ## Gaps
 
+- **A tenant's services are unknown where the settings file is replaced.**
+  Their names exist only in that file. So the `cf_consent_<service>` pushes a
+  tenant's Google Tag Manager tags fire on don't go out. Neither do its
+  `banner_load` snippets or its `edit` service tags.
+  - That includes a service the tenant files as necessary, which their own
+    Reject all lets through. Measured on vegascreativesoftware.com's tenant:
+    after their Reject all, their banner pushed `cf_zendesk_enabled: true`
+    and `false` for its five other services. In place of their file, this
+    pushes none of the six, so a zendesk tag waiting on that event never
+    fires.
+  - It's the same as where their file is simply blocked, which is what the
+    cookie lists do now.
+  - Where the settings file runs and only their banner is replaced, the
+    services are known and pushed as theirs are. A site that needs one could
+    take a per-site rule that lets the file through, subject to "Their
+    banner as a module" below.
+
 - **Their auto-blocker is not loaded.** A tenant with it on has its settings
   file add `consentBanner.js`. That file blocks tags as they are added,
   against lists in the tenant's settings. Replacing the settings file means it
@@ -189,8 +210,12 @@ expired first, so nothing that takes the first match reads the older one.
   - Clarity's `consentv2`, both denied;
   - `amznConsent()` with ad storage and user data off.
 
-  Those tags are on the lists' block side. Where one runs anyway, it keeps
-  whatever default the page gave it.
+  The defaults can come from the settings file itself. mbl.is's file has
+  Google consent mode off and pushes none for Google, but pushes two
+  Microsoft ones, both `uetq.push('consent', 'default', {ad_storage:
+  'denied'})`. Replacing the file drops them too. Those tags
+  are on the lists' block side. Where one runs anyway, it keeps whatever
+  default the page itself gave it, or none.
 
 - **The scriptlet form runs ahead of the tenant's settings.** It sees no
   settings, so it works as it does where the settings file is replaced:
