@@ -776,6 +776,13 @@ const FIXTURES = [
             '</head><body><p>x</p></body></html>',
     },
     {
+        resource: 'rcs-reject.js',
+        cmp: 'RCS MediaGroup',
+        page: '<html lang="it"><head>' +
+            '<script crossorigin="anonymous" src="https://components2.corriereobjects.it/rcs_iabtfc2/v6/index.min.js?v=7d44e476a8d5d1cfa87e9fefb3f8a6a0"></' + 'script>' +
+            '</head><body><p>x</p></body></html>',
+    },
+    {
         resource: 'usercentrics-reject.js',
         cmp: 'Usercentrics',
         page: '<html lang="de"><head>' +

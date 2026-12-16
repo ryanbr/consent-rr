@@ -65,6 +65,7 @@ const stub = (api, { relay = true, marker = '', flagged = false } = {}) => '(fun
 
 const CASES = [
     { resource: 'pubtech-reject.js', api: '__tcfapi', command: 'ping', version: 2 },
+    { resource: 'rcs-reject.js', api: '__tcfapi', command: 'ping', version: 2 },
     { resource: 'appconsent-reject.js', api: '__tcfapi', command: 'ping', version: 2 },
     { resource: 'fundingchoices-reject.js', api: '__tcfapi', command: 'ping', version: 2 },
     // Funding Choices leaves a __uspapi it finds alone, as their own re-entry

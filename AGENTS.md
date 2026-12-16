@@ -7,7 +7,7 @@ pointed at it. The notes below are the things that have actually gone wrong.
 ## Layout
 
 - One directory per consent manager under `src/`, shared code in its `lib/`.
-  `dist/` stays flat: uBO addresses a resource by name alone. Thirty-three
+  `dist/` stays flat: uBO addresses a resource by name alone. Thirty-four
   families so far; `ls src/` is the list, and `src/shared/` is the one
   directory there that is not a consent manager.
 - `src/shared/lib/` - the cross-family libs, each included by the family lib

@@ -34,7 +34,8 @@
     "consently": "1.0.3",
     "cookiefirst": "1.0.1",
     "trustarc": "1.0.3",
-    "cookietractor": "1.0.0"
+    "cookietractor": "1.0.0",
+    "rcs": "1.0.0"
   },
   "description": "Cookie-consent resource replacements for uBlock Origin and Brave",
   "files": [

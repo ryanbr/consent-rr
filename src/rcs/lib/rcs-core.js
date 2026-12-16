@@ -1,0 +1,306 @@
+/*******************************************************************************
+
+    consent-rr - cookie-consent resource replacements for uBlock Origin
+    Copyright (C) 2026-present ryanbr
+    SPDX-License-Identifier: GPL-3.0-or-later
+
+    RCS MediaGroup's own CMP, rcs_iabtfc2/<v>/index.min.js on
+    components2.corriereobjects.it or components2.gazzettaobjects.it, which
+    their tag manager loads on corriere.it, gazzetta.it and the group's other
+    Italian titles.
+
+    That file only defines a constructor, window.CmpRcs. The page's own
+    <Site>-CMP-feature chunk, loaded after it, is what calls
+    new CmpRcs(config), sets window.cmp to the result and fires cmpFileLoaded
+    at document - and the same chunk then builds the pay-or-accept wall
+    (Accetta e continua, or Rifiuta e abbonati) unless their __ric or cpmt_xa
+    cookie says a choice was made. After a refusal it asks
+    window.cmp.needToSubscribe(), which is true unless purposes 1 and 3 to 8
+    and vendors 755 and 361 all have consent, and puts up the subscription
+    offer instead.
+
+    So this defines neither CmpRcs nor window.cmp, and fires neither
+    cmpFileLoaded nor purposeReady. With no constructor their chunk's
+    new CmpRcs throws, it waits for a purposeReady that never comes, and no
+    wall is built: measured in Chrome on corriere.it and gazzetta.it, which
+    then show no overlay and the whole home page. Their other readers of
+    window.cmp already treat it missing as a refusal: Permutive's chunk calls
+    permutive.consent({ opt_in: false }), and the video manager's Comscore
+    takes it as opted out.
+
+    What it does stand in for is the TCF API their CMP installs, which the
+    page's inline stub ("ASK TO TRC / ADV TEAM") queues for until then. The
+    queue is drained the way theirs drains it and everything is answered with
+    a refusal, in their shape:
+      cmpId 218; ping says cmpVersion "2" and apiVersion "2.3", while the
+        string and getTCData carry cmpVersion 0, as their TC model leaves it
+      the vendor list they bundle, version 187 at policy 5
+      service-specific, publisherCC IT, and the language IT for an Italian
+        browser and EN otherwise, as their encoder sets it
+      created and lastUpdated at the start of the UTC day, as theirs rounds
+      eventStatus tcloaded and cmpStatus loaded, their returning visit
+      addtlConsent "2~", and no publisher or outOfBand fields, which theirs
+        does not send
+    Their own refusal discloses their whole vendor list and adds publisher
+    restrictions; this discloses nobody, as a vendor not disclosed has no
+    basis at all, and has nothing to restrict.
+
+    Nothing is written: no euconsent-v2, no pubconsent-v2 and none of their
+    cpmt cookies, as nothing of theirs is left on the page to read them.
+
+*/
+
+// @include ../../shared/lib/relay.js
+
+function consentRRRcs() {
+    const w = window;
+    const doc = w.document;
+
+    const VERSION = '@@VERSION@@';
+    const NAME = 'rcs-reject';
+
+    // Once only: a second copy would drain an empty queue and orphan the
+    // listeners the first one holds.
+    if ( typeof w.__tcfapi === 'function' &&
+         w.__tcfapi.consentRR !== undefined ) {
+        return;
+    }
+
+    const B64 =
+        'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_';
+    const CMP_ID = 218;
+    const STRING_CMP_VERSION = 0;   // their TC model's, never set
+    const PING_CMP_VERSION = '2';   // what their ping says instead
+    const VENDOR_LIST_VERSION = 187;
+    const POLICY_VERSION = 5;
+    const PUBLISHER_CC = 'IT';
+
+    const language = String(w.navigator.language || '').slice(0, 2);
+    const consentLanguage = language === 'it' ? 'IT' : 'EN';
+
+    const bitWriter = ( ) => {
+        const chunks = [];
+        const push = (value, width) => {
+            chunks.push(Math.floor(value).toString(2).padStart(width, '0'));
+        };
+        const pushLetters = letters => {
+            for ( const letter of letters ) {
+                push(letter.charCodeAt(0) - 65, 6);
+            }
+        };
+        const pushNoVendors = ( ) => {
+            push(0, 16);            // max vendor id, so nothing follows
+            push(0, 1);             // bit field encoding, of width zero
+        };
+        const toString = ( ) => {
+            let stream = chunks.join('');
+            while ( stream.length % 6 !== 0 ) { stream += '0'; }
+            let out = '';
+            for ( let i = 0; i < stream.length; i += 6 ) {
+                out += B64.charAt(parseInt(stream.slice(i, i + 6), 2));
+            }
+            return out;
+        };
+        return { push, pushLetters, pushNoVendors, toString };
+    };
+
+    // The start of the UTC day, which is where their string's dates fall.
+    const now = new Date();
+    const deciseconds = Date.UTC(
+        now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate()
+    ) / 100;
+
+    const encodeCore = ( ) => {
+        const { push, pushLetters, pushNoVendors, toString } = bitWriter();
+        push(2, 6);                     // version
+        push(deciseconds, 36);          // created
+        push(deciseconds, 36);          // lastUpdated
+        push(CMP_ID, 12);
+        push(STRING_CMP_VERSION, 12);
+        push(0, 6);                     // consentScreen
+        pushLetters(consentLanguage);
+        push(VENDOR_LIST_VERSION, 12);
+        push(POLICY_VERSION, 6);
+        push(1, 1);                     // isServiceSpecific
+        push(0, 1);                     // useNonStandardTexts
+        push(0, 12);                    // specialFeatureOptins: none
+        push(0, 24);                    // purpose consents: none
+        push(0, 24);                    // purpose legitimate interests: none
+        push(0, 1);                     // purposeOneTreatment
+        pushLetters(PUBLISHER_CC);
+        pushNoVendors();                // vendor consents
+        pushNoVendors();                // vendor legitimate interests
+        push(0, 12);                    // numPubRestrictions
+        return toString();
+    };
+
+    // Segment type 1, the vendors disclosed, which TCF 2.3 requires. Empty.
+    const encodeDisclosed = ( ) => {
+        const { push, toString } = bitWriter();
+        push(1, 3);                     // segment type
+        push(0, 16);                    // max vendor id: none disclosed
+        push(0, 1);                     // bit field, of width zero
+        return toString();
+    };
+
+    const tcString = encodeCore() + '.' + encodeDisclosed();
+
+    // Their getTCData, field for field. Their maps carry only what is set,
+    // so a refusal's are empty.
+    const tcData = listenerId => ({
+        tcString,
+        tcfPolicyVersion: POLICY_VERSION,
+        cmpId: CMP_ID,
+        apiVersion: '2.3',
+        cmpVersion: STRING_CMP_VERSION,
+        gdprApplies: true,
+        eventStatus: 'tcloaded',
+        cmpStatus: 'loaded',
+        listenerId,
+        isServiceSpecific: true,
+        useNonStandardStacks: false,
+        publisherCC: PUBLISHER_CC,
+        purposeOneTreatment: false,
+        purpose: { consents: {}, legitimateInterests: {} },
+        vendor: { consents: {}, legitimateInterests: {}, disclosedVendors: {} },
+        specialFeatureOptins: {},
+        addtlConsent: '2~',
+    });
+
+    const callSafely = (callback, value, success) => {
+        try {
+            callback(value, success);
+        } catch(ex) {
+        }
+    };
+
+    // Their listeners get an id when first told, counting from 1.
+    let listeners = [];
+    let nextListenerId = 1;
+
+    const relay = consentRRRelayWatch(w);
+    const tcfApi = function(command, version, callback, parameter) {
+        relay.seen(command, version);
+        if ( typeof callback !== 'function' &&
+             command !== 'removeEventListener' ) {
+            return;
+        }
+        switch ( command ) {
+        case 'ping':
+            callSafely(callback, {
+                gdprApplies: true,
+                cmpLoaded: true,
+                cmpStatus: 'loaded',
+                displayStatus: 'hidden',
+                apiVersion: '2.3',
+                cmpVersion: PING_CMP_VERSION,
+                cmpId: CMP_ID,
+                gvlVersion: VENDOR_LIST_VERSION,
+                tcfPolicyVersion: POLICY_VERSION,
+            }, true);
+            break;
+        case 'getTCData':
+            callSafely(callback, tcData(undefined), true);
+            break;
+        case 'addEventListener': {
+            const listenerId = nextListenerId;
+            nextListenerId += 1;
+            listeners.push(listenerId);
+            callSafely(callback, tcData(listenerId), true);
+            break;
+        }
+        case 'removeEventListener': {
+            // Theirs compares loosely, so '1' removes listener 1.
+            const before = listeners.length;
+            listeners = listeners.filter(id => id != parameter); // eslint-disable-line eqeqeq
+            // callSafely swallows a missing callback, as theirs checks.
+            callSafely(callback, listeners.length < before);
+            break;
+        }
+        default:
+            // Theirs answers nothing else, and says nothing about it.
+            break;
+        }
+    };
+    Object.defineProperty(tcfApi, 'consentRR', { value: VERSION });
+
+    // What the page's stub was asked before this ran, replayed as theirs
+    // replays it: a removeEventListener is told yes, a call with no callback
+    // is dropped.
+    let queued = [];
+    try {
+        if ( typeof w.__tcfapi === 'function' ) {
+            const queue = w.__tcfapi();
+            if ( Array.isArray(queue) ) { queued = queue.slice(); }
+        }
+    } catch(ex) {
+    }
+    w.__tcfapi = tcfApi;
+    for ( const args of queued ) {
+        if ( args[0] === 'removeEventListener' ) {
+            if ( typeof args[2] === 'function' ) { callSafely(args[2], true); }
+            continue;
+        }
+        tcfApi(args[0], args[1], args[2], args[3]);
+    }
+
+    // The frame a framed caller looks for. The page's stub adds it too, and
+    // theirs checks first, as this does.
+    const addLocatorFrame = ( ) => {
+        try {
+            if ( w.frames.__tcfapiLocator !== undefined ) { return; }
+            if ( doc.body === null ) {
+                w.setTimeout(addLocatorFrame, 5);
+                return;
+            }
+            const frame = doc.createElement('iframe');
+            frame.style.display = 'none';
+            frame.name = '__tcfapiLocator';
+            frame.setAttribute('aria-hidden', 'true');
+            doc.body.appendChild(frame);
+        } catch(ex) {
+        }
+    };
+    addLocatorFrame();
+
+    w.addEventListener('message', ev => {
+        let payload = ev.data;
+        let wasString = false;
+        if ( typeof payload === 'string' ) {
+            try {
+                payload = JSON.parse(payload);
+                wasString = true;
+            } catch(ex) {
+                return;
+            }
+        }
+        if ( typeof payload !== 'object' || payload === null ) { return; }
+        const call = payload.__tcfapiCall;
+        if ( typeof call !== 'object' || call === null ) { return; }
+        // Answered already, by the page's stub's own relay.
+        if ( relay.answered(call.command, call.version) ) { return; }
+        tcfApi(call.command, call.version, (returnValue, success) => {
+            let response = {
+                __tcfapiReturn: { returnValue, success, callId: call.callId },
+            };
+            if ( wasString ) { response = JSON.stringify(response); }
+            try {
+                ev.source.postMessage(
+                    response,
+                    ev.origin === 'null' ? '*' : ev.origin
+                );
+            } catch(ex) {
+            }
+        }, call.parameter);
+    });
+
+    if ( typeof w.console === 'object' && w.console !== null ) {
+        w.console.info(
+            '[consent-rr] ' + NAME + ' ' + VERSION +
+            ' cmpId=' + CMP_ID +
+            ' purposes=0 vendors=0 lang=' + consentLanguage +
+            ' replayed=' + queued.length +
+            ' cmp=absent banner=none'
+        );
+    }
+}

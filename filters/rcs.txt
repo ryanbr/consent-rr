@@ -1,0 +1,24 @@
+! Title: consent-rr - RCS MediaGroup CMP
+! Description: Replaces RCS MediaGroup's CMP (corriere.it, gazzetta.it) with a
+!              stub that answers the TCF API with a refusal and builds no wall.
+! Expires: 7 days
+! Homepage: https://github.com/ryanbr/consent-rr
+!
+! These filters do nothing on their own: the resources they name have to be
+! installed through uBlock Origin's userResourcesLocation setting first. See the
+! README.
+
+! -----------------------------------------------------------------------------
+! Their tag manager loads the CMP from the site's own components host,
+! corriereobjects.it for most titles and gazzettaobjects.it for Gazzetta, at
+! rcs_iabtfc2/v6/ today. A ?tcfVersion=v5 on the page picks another version,
+! so the version is wildcarded.
+! -----------------------------------------------------------------------------
+||components2.corriereobjects.it/rcs_iabtfc2/$script,redirect=rcs-reject.js
+||components2.gazzettaobjects.it/rcs_iabtfc2/$script,redirect=rcs-reject.js
+
+! -----------------------------------------------------------------------------
+! The <Site>-CMP-feature chunks of their tag manager are left alone. They
+! hold the wall, but also the page's other wiring, and without window.CmpRcs
+! they never build the wall anyway.
+! -----------------------------------------------------------------------------

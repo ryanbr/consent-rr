@@ -85,6 +85,7 @@ describe('resources file', ( ) => {
                 'onetrust-reject.js',
                 'osano-reject.js',
                 'pubtech-reject.js',
+                'rcs-reject.js',
                 'securiti-reject.js',
                 'sourcepoint-accept.js',
                 'sourcepoint-reject.js',

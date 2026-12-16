@@ -195,6 +195,7 @@ describe('at document_start, with the page below still unparsed', ( ) => {
 const LOCATORS = [
     { name: 'appconsent-reject.js', frame: '__tcfapiLocator' },
     { name: 'pubtech-reject.js', frame: '__tcfapiLocator' },
+    { name: 'rcs-reject.js', frame: '__tcfapiLocator' },
     { name: 'cookieyes-reject.js', frame: '__tcfapiLocator' },
     { name: 'consentmanager-reject.js', frame: '__tcfapiLocator' },
     // Their GPP layer goes in only on the page's own evidence that GPP is
