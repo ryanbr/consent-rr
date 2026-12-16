@@ -9,9 +9,9 @@ A site puts its own settings file in `<head>`:
 ```
 
 Their deprecated `banner.js` writes the same tag. The settings file is an
-ordinary script. It sets `window.__COOKIE_BANNER_SETTINGS__`, pushes a denied
-Google consent mode default, and adds their banner as a module,
-`consentBanner.no-autoblock.js`. Where the tenant has their auto-blocker on,
+ordinary script. It sets `window.__COOKIE_BANNER_SETTINGS__` and adds their
+banner as a module, `consentBanner.no-autoblock.js`. On some tenants it first
+pushes a denied Google consent mode default. Where the tenant has their auto-blocker on,
 it adds `consentBanner.js` instead. The banner (3.0.37 when read) imports its
 chunks from `consent.cookiefirst.com/banner/v<version>/static-main-no-autoblock/`.
 
@@ -88,10 +88,18 @@ expired first, so nothing that takes the first match reads the older one.
   as theirs isn't. The update has `security_storage` granted and the rest
   denied. It goes through the page's `gtag`, or through one of theirs on the
   data layer. That layer is the one the tenant names (`integration.dataLayer`).
-- **Google consent mode.** Where this stands in for the settings file, it
-  pushes the settings file's own denied default where the file stood, unless
-  the page has a consent default already. The update follows at parse time.
-  Where their settings file ran, the default is the settings file's.
+- **Google consent mode.** Whether a settings file pushes a default is up to
+  the tenant, and can't be seen from the url. aboutgjirafa.com's pushes an
+  all-denied one, twice, the second limited to the EEA, the UK and
+  Switzerland. driversupport.com's
+  pushes none, with consent mode on in both. Where this stands in for the
+  settings file, it pushes that all-denied default where the file stood,
+  unless the page has a consent default already. On a tenant whose file
+  pushes none, Google is told "denied" sooner than their banner's update
+  would tell it after their own Reject all, and ends in the same state.
+  A visitor who hasn't chosen yet gets no default from theirs at all. The update follows at parse
+  time. Where their settings file ran, the default is whatever it pushed,
+  if anything.
   - Where the tenant has consent mode off, nothing about consent mode is
     pushed.
   - Where the tenant has turned updates off (`disableGCMUpdateEvents`), the
@@ -106,8 +114,15 @@ expired first, so nothing that takes the first match reads the older one.
   - `acceptedServices` and `consentTimestamp`;
   - and their sixteen methods.
 
-  The methods are no-ops: `openPanel`, `acceptAllCategories` and the rest. So
-  is `cookiefirst_show_settings`, so a "Cookie settings" link doesn't throw.
+  The methods change nothing. Those that save a decision on theirs answer
+  with a promise, as measured, so a page chaining `.then()` doesn't throw;
+  here it settles at once. These are `updateConsent`, the accept and decline
+  methods, `deny`, `withdrawConsent` and `fetchLatestScan`. The rest return
+  nothing, as theirs do. The ones that take a name take one, as theirs do.
+  `cookiefirst_show_settings` is a no-op too, so a "Cookie settings" link
+  doesn't throw. `CF_visiblity`, their spelling, is `false`, as theirs is
+  once there is a decision. (Since cookiefirst 1.0.1; before, every method
+  returned nothing, and `CF_visiblity` wasn't set.)
 - **The settings file's own functions**, where this stands in for it:
   `initCookieFirstBannerInstance`, and `CF_CUSTOM_INIT_BANNER`, which a page
   that holds the banner back calls itself later.
@@ -198,6 +213,14 @@ expired first, so nothing that takes the first match reads the older one.
   A page that calls it later therefore still loads their banner. The banner
   takes the stored refusal and stays hidden, but sends its events and
   data-layer pushes a second time.
+- **A tenant can hide the banner outside the EU** (`hideOutsideEU`, as
+  driversupport.com's does). The countries it adds still get the banner:
+  Iceland, Norway, Switzerland and the UK on that tenant. Where their location
+  lookup places the visitor anywhere else, their banner stays away. With the
+  lookup failing, it showed. What it then treats the visitor
+  as having chosen isn't measured here: that would mean answering their
+  location lookup with a made-up country. This writes and reports the same
+  refusal wherever the visitor is.
 
 ## Filters
 

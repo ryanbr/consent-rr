@@ -10,8 +10,8 @@
 
       <script src="https://consent.cookiefirst.com/sites/<host>-<key>/consent.js">
 
-    which sets window.__COOKIE_BANNER_SETTINGS__, pushes a denied Google
-    consent mode default, and adds their banner as a module,
+    which sets window.__COOKIE_BANNER_SETTINGS__, on some tenants pushes a
+    denied Google consent mode default, and adds their banner as a module,
     consentBanner.no-autoblock.js - consentBanner.js where the tenant has
     their auto-blocker on. Their banner (3.0.37) imports its chunks from
     consent.cookiefirst.com/banner/v<version>/static-main-no-autoblock/.
@@ -209,9 +209,10 @@ function consentRRCookieFirst(mode) {
 
     /**************************************************************************/
 
-    // Google consent mode. Their settings file pushes the denied default; a
-    // replaced settings file does not, so where there is none it goes in here,
-    // their own, everything denied. Their banner then sends the update, on
+    // Google consent mode. Some tenants' settings files push a denied
+    // default, and some none (driversupport.com's, with consent mode on); a
+    // replaced one pushes nothing, so where the page has none, an all-denied
+    // one goes in here, as aboutgjirafa.com's file pushes. Their banner then sends the update, on
     // every load with a decision, unless the tenant has consent mode off or
     // turned its updates off.
     const LAYER = typeof integration.dataLayer === 'string' &&
@@ -437,6 +438,18 @@ function consentRRCookieFirst(mode) {
 
     const noop = function() {
     };
+    // Their methods that save a decision answer with a promise - measured,
+    // every one - so a page chaining .then() on one does not throw. Here it
+    // saves nothing and settles at once.
+    const Settled = w.Promise;
+    const later = function() {
+        return Settled.resolve();
+    };
+    // The ones that take a name take one, as theirs.
+    const later1 = function(name) {
+        void name;
+        return Settled.resolve();
+    };
     const api = {
         stealthMode: false,
         hasConsented: true,
@@ -446,25 +459,29 @@ function consentRRCookieFirst(mode) {
         visitorId: null,
         openPanel: noop,
         closePanel: noop,
-        updateConsent: noop,
-        acceptCategory: noop,
-        declineCategory: noop,
-        acceptService: noop,
-        declineService: noop,
-        acceptAllCategories: noop,
-        acceptPreselectedCategories: noop,
-        deny: noop,
-        declineAllCategories: noop,
-        withdrawConsent: noop,
-        fetchLatestScan: noop,
+        updateConsent: later,
+        acceptCategory: later1,
+        declineCategory: later1,
+        acceptService: later1,
+        declineService: later1,
+        acceptAllCategories: later,
+        acceptPreselectedCategories: later,
+        deny: later,
+        declineAllCategories: later,
+        withdrawConsent: later,
+        fetchLatestScan: later,
         renderEmbeds: noop,
         notifyViewChanged: noop,
-        changeLanguage: noop,
+        changeLanguage: function(lang) {
+            void lang;
+        },
     };
     Object.defineProperty(api, 'consentRR', { value: VERSION });
 
     try {
         w.CookieFirst = api;
+        // Theirs, spelling and all: false once there is a decision.
+        w.CF_visiblity = false;
         w.cookiefirst_show_settings = noop;
         w.addCFGTMConsentListener = listener => {
             listeners.push(listener);

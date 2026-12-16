@@ -498,6 +498,26 @@ describe('their api', ( ) => {
             assert.equal(typeof api[name], 'function', name);
         }
         assert.equal(typeof w.cookiefirst_show_settings, 'function');
+        assert.equal(w.CF_visiblity, false);
+        // Measured on theirs: these answer with a promise, the rest nothing;
+        // the ones that take a name take one.
+        const settles = [ 'updateConsent', 'acceptCategory', 'declineCategory',
+            'acceptService', 'declineService', 'acceptAllCategories',
+            'acceptPreselectedCategories', 'deny', 'declineAllCategories',
+            'withdrawConsent', 'fetchLatestScan' ];
+        for ( const name of settles ) {
+            const answer = api[name]('x');
+            assert.ok(answer instanceof w.Promise, name);
+            assert.equal(await answer, undefined, name);
+        }
+        for ( const name of [ 'openPanel', 'closePanel', 'renderEmbeds',
+            'notifyViewChanged', 'changeLanguage' ] ) {
+            assert.equal(api[name]('x'), undefined, name);
+        }
+        assert.deepEqual(plain([ 'updateConsent', 'acceptCategory',
+            'declineCategory', 'acceptService', 'declineService',
+            'changeLanguage', 'deny', 'openPanel' ].map(n => api[n].length)),
+            [ 0, 1, 1, 1, 1, 1, 0, 0 ]);
         assert.equal(api.consentRR, versions.cookiefirst);
         // A "Cookie settings" link, and an accept button calling theirs,
         // change nothing.

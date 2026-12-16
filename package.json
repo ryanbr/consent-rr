@@ -32,7 +32,7 @@
     "chcookieconsent": "1.2.2",
     "sourcepoint": "1.2.3",
     "consently": "1.0.3",
-    "cookiefirst": "1.0.0"
+    "cookiefirst": "1.0.1"
   },
   "description": "Cookie-consent resource replacements for uBlock Origin and Brave",
   "files": [
