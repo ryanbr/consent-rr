@@ -11,6 +11,10 @@
 
       <script src="https://consent.trustarc.com/notice?domain=<domain>&c=teconsent&...">
 
+    or, from their CCM Pro, by its consent manager id in the path:
+
+      <script src="https://consent.trustarc.com/v2/notice/<cmId>">
+
     which their server answers per visitor location - an opt-in notice, an
     opt-out one, or a stub - with the tenant's configuration (bindMap) and
     their code, and which loads asset/notice.js and their consent manager.
@@ -102,9 +106,21 @@ function consentRRTrustArc(mode) {
         return null;
     })();
     // The tenant: not always the site - gamestop.com loads gamestopus.com's.
-    const tenant = tag !== null
-        ? String(tag.searchParams.get('domain') || '').toLowerCase()
-        : '';
+    // A v2 tag names it in the path, where TrustArc's id may be the domain
+    // or may be opaque; only the first says which domain it is.
+    const tenant = (( ) => {
+        if ( tag === null ) { return ''; }
+        const named = tag.searchParams.get('domain');
+        if ( named ) { return named.toLowerCase(); }
+        const match = /^\/v2\/notice\/([^/]+)/.exec(tag.pathname);
+        if ( match === null ) { return ''; }
+        let id = match[1];
+        try {
+            id = decodeURIComponent(id);
+        } catch ( ex ) {
+        }
+        return id.indexOf('.') !== -1 ? id.toLowerCase() : '';
+    })();
 
     const storage = ( ) => {
         try {

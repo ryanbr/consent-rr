@@ -332,6 +332,11 @@
       "url": "https://consent.trustarc.com/notice?domain=mindbodyonline-business.com&c=teconsent&js=nj&noticeType=bb&text=true&gtm=1&pcookie"
     },
     {
+      "family": "trustarc",
+      "rule": "||consent.trustarc.com/v2/notice/$script,redirect=trustarc-reject.js",
+      "url": "https://consent.trustarc.com/v2/notice/mindbodyonline-business.com"
+    },
+    {
       "family": "usercentrics",
       "rule": "||cmp.usercentrics.eu/ui/loader.js$script,redirect=usercentrics-reject.js",
       "url": "https://web.cmp.usercentrics.eu/ui/loader.js"

@@ -13,12 +13,20 @@
 !
 !   <script src="https://consent.trustarc.com/notice?domain=<domain>&c=teconsent&...">
 !
+! or, from their CCM Pro, by its consent manager id in the path:
+!
+!   <script src="https://consent.trustarc.com/v2/notice/<cmId>">
+!
 ! hard-coded or from a tag manager. Their server answers it per visitor
 ! location, and it loads the rest - asset/notice.js, their consent manager,
 ! their consent log. Replacing the notice means none of that is asked for.
 !
-! Their parameters come in any order, so the rule matches the path alone.
+! Their parameters come in any order, so the first rule matches the path
+! alone. The v2 notice is a smaller bundle for the same consent manager: it
+! loads the same asset/notice.js and reads and writes the same record.
+!
 ! The legacy consent.truste.com/notice answers 404 for the sites EasyList
 ! still lets it through on, and is not redirected.
 ! -----------------------------------------------------------------------------
 ||consent.trustarc.com/notice$script,redirect=trustarc-reject.js
+||consent.trustarc.com/v2/notice/$script,redirect=trustarc-reject.js

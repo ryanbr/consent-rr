@@ -137,6 +137,27 @@ describe('their record', ( ) => {
         assert.equal(dom.window.truste.eu.bindMap.domain, 'example.co.uk');
     });
 
+    // CCM Pro's tag names the tenant in the path, by an id that may be the
+    // domain or opaque.
+    it('takes the tenant from a v2 tag\'s path where the id is a domain', async ( ) => {
+        const v2 = 'https://consent.trustarc.com/v2/notice/';
+        let w = page(reject, '', { src: v2 + 'MindbodyOnline-Business.com' });
+        await settle();
+        assert.equal(w.truste.eu.bindMap.domain, 'mindbodyonline-business.com');
+        assert.match(w.said[0], / domain=mindbodyonline-business\.com store=domain /);
+        w = page(reject, '', { src: v2 + 'a1b2c3d4' });
+        await settle();
+        assert.equal(w.truste.eu.bindMap.domain, 'mindbodyonline-business.com');
+        assert.match(w.said[0], / domain=none /);
+        w = page(reject, '', { src: v2 + 'example%2Ecom' });
+        await settle();
+        assert.equal(w.truste.eu.bindMap.domain, 'example.com');
+        w = page(reject, '', { src: v2 + 'a1b2c3d4?domain=gamestopus.com&pcookie' });
+        await settle();
+        assert.equal(w.truste.eu.bindMap.domain, 'gamestopus.com');
+        assert.match(w.said[0], / store=top /);
+    });
+
     it('is host-only on an IP, and carries no Secure flag on http', ( ) => {
         const url = 'http://127.0.0.1/';
         const dom = runDom(reject, url, PAGE());

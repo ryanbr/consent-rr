@@ -9,6 +9,21 @@ manager:
 <script src="https://consent.trustarc.com/notice?domain=<domain>&c=teconsent&js=nj&noticeType=bb&text=true&gtm=1&pcookie"></script>
 ```
 
+Their CCM Pro names the tenant by its consent manager ID in the path
+instead:
+
+```html
+<script src="https://consent.trustarc.com/v2/notice/<cmId>"></script>
+```
+
+The ID may be the domain (mindbodyonline-business.com's is) or an opaque
+one. The v2 answer is a smaller bundle (20 KB to the classic 68 KB) for the
+same consent manager. It loads the same `asset/notice.js` and reads and
+writes the same record. In Chrome, mindbody's v2 notice, from a local copy
+switched to opt-in, wrote the same five cookies on Reject All as the classic
+one. It skipped `optout_domains_pc`. Given this resource's record, it showed
+no banner on the next page.
+
 Their server answers it per visitor location. Depending on where the visitor
 is, it serves an opt-in notice (`behavior: "expressed"`), an opt-out one
 (`"implied"`), or a stub for a region the tenant hasn't set up. The answer
@@ -17,8 +32,10 @@ loads `consent.trustarc.com/asset/notice.js/v/<build>` and their consent
 manager. Their parameters come in any order, and `domain=` is the tenant, not
 always the site: gamestop.com loads gamestopus.com's notice.
 
-The filter redirects `||consent.trustarc.com/notice$script` to
-`trustarc-reject.js`, so nothing of theirs is fetched. The legacy
+The filter redirects `||consent.trustarc.com/notice$script` and
+`||consent.trustarc.com/v2/notice/$script` to `trustarc-reject.js`, so nothing
+of theirs is fetched. The tenant this resource names is the tag's `domain=`,
+or a v2 ID that is a domain. The legacy
 `consent.truste.com/notice` answered 404 for every site EasyList still
 allowlists it on, and is left alone.
 `form-renderer.trustarc.com/browser/client.js` is their data-subject request
@@ -70,6 +87,13 @@ The domain is chosen as theirs chooses it:
 
 The `domain=` parameter plays no part: on www.gamestop.com theirs wrote
 `.gamestop.com`, and so does this.
+
+On a v2 tag, `pcookie` is a setting TrustArc fills in on their server (the
+`{Pcookie}` token in the bundle), not a URL parameter. This resource can't
+see it. On a v2 tag without `?pcookie` in its URL, it writes to the host
+without `www.`, as mindbody's v2 notice (with the setting unset) does. Where
+a tenant has it on, the two differ only on a subdomain page, and this
+resource writes the record again on every page anyway.
 
 Each cookie but `optout_domains_pc` is mirrored in localStorage as
 `truste.eu.cookie.<name>` = `{"name","value","path":"/","expires":<ms>}`.
@@ -161,6 +185,11 @@ their setup puts before the notice:
 - `consent.trustarc.com/v2/autoblockasset/core.min.js`, the engine;
 - `consent.trustarc.com/v2/autoblock?cmId=<tenant>`, the tenant's config and
   category lists. It answers only with the site as Referer.
+
+An older form of the same pair is
+`consent.trustarc.com/autoblockasset/core.min.<build>.js?domain=<domain>`
+and `/autoblockoptout?domain=<domain>`. TrustArc's own site, trustarc.com,
+uses that form. Only the v2 form was read here.
 
 Neither is redirected. gamestopus.com's notice has `autoblock: true`, and the
 two files were read for that tenant.
