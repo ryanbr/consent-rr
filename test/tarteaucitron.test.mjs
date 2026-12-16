@@ -905,6 +905,97 @@ describe('tarteaucitron, their own helpers', ( ) => {
         assert.equal(w.tarteaucitron.getElemAttr(node, 'nothing'), '');
     });
 
+    it('escapes what it returns, so a launcher cannot be handed markup', async ( ) => {
+        // Reported against Brave's copy: their YouTube launcher builds
+        // '<iframe title="' + getElemAttr(x, 'title') + '"', fallback
+        // assigns that to innerHTML, and a page that lets a visitor post
+        // class and data-* (DOMPurify's default does) became script.
+        const w = boot(unblock);
+        const node = w.document.querySelector('.youtube_player');
+        const payload = 'x" onload="window.pwned = 1" data-y="';
+        node.setAttribute('data-title', payload);
+        w.eval('window.tarteaucitron.services.titled = {' +
+            ' key: "titled", type: "video", name: "Titled", js: function() {' +
+            '   tarteaucitron.fallback(["youtube_player"], function(x) {' +
+            '     return "<iframe title=\\"" + tarteaucitron.getElemAttr(x, "title") +' +
+            '       "\\" src=\\"//www.youtube-nocookie.com/embed/" +' +
+            '       tarteaucitron.getElemAttr(x, "videoID") + "\\"></iframe>";' +
+            '   });' +
+            ' } };');
+        w.tarteaucitron.job.push('titled');
+        await settle(40);
+        const frame = node.querySelector('iframe');
+        assert.notEqual(frame, null);
+        assert.equal(frame.hasAttribute('onload'), false);
+        assert.equal(frame.hasAttribute('data-y'), false);
+        assert.equal(frame.getAttribute('title'), payload);
+        assert.equal(w.pwned, undefined);
+    });
+
+    it('escapes all five characters, in getElemAttr and fixSelfXSS, as theirs', ( ) => {
+        const w = boot(reject);
+        const node = w.document.querySelector('.youtube_player');
+        node.setAttribute('data-title', '&<>"\'');
+        assert.equal(w.tarteaucitron.getElemAttr(node, 'title'), '&amp;&lt;&gt;&quot;&#039;');
+        assert.equal(w.tarteaucitron.fixSelfXSS('&<>"\''), '&amp;&lt;&gt;&quot;&#039;');
+    });
+
+    it('reads srcdoc only from the plain attribute, as theirs', ( ) => {
+        const w = boot(reject);
+        const node = w.document.querySelector('.youtube_player');
+        node.setAttribute('data-srcdoc', '<script>window.pwned = 1</script>');
+        assert.equal(w.tarteaucitron.getElemAttr(node, 'srcdoc'), '');
+        assert.equal(w.tarteaucitron.getElemAttr(node, 'data-srcdoc'), '');
+        node.setAttribute('srcdoc', '<b>x</b>');
+        assert.equal(w.tarteaucitron.getElemAttr(node, 'srcdoc'), '&lt;b&gt;x&lt;/b&gt;');
+    });
+
+    it('passes over an empty data- attribute to the bare one, as theirs', ( ) => {
+        const w = boot(reject);
+        const node = w.document.querySelector('.youtube_player');
+        node.setAttribute('data-poster', '');
+        node.setAttribute('poster', 'bare');
+        assert.equal(w.tarteaucitron.getElemAttr(node, 'poster'), 'bare');
+    });
+
+    it('answers a locale from their list, which a Facebook launcher puts in a url', ( ) => {
+        const w = boot(reject);
+        const speak = value => {
+            Object.defineProperty(w.navigator, 'language', { value, configurable: true });
+        };
+        speak('en-US');
+        assert.equal(w.tarteaucitron.getLocale(), 'en_US');
+        speak('fr-CA');
+        assert.equal(w.tarteaucitron.getLocale(), 'fr_FR');
+        speak('el');
+        assert.equal(w.tarteaucitron.getLocale(), 'el_EL');
+        speak('ja-JP');
+        assert.equal(w.tarteaucitron.getLocale(), 'en_US');
+    });
+
+    it('answers a language from their list only: forced, page, browser, then en', ( ) => {
+        const w = boot(reject);
+        const root = w.document.documentElement;
+        const speak = value => {
+            Object.defineProperty(w.navigator, 'language', { value, configurable: true });
+        };
+        speak('de-DE');
+        root.setAttribute('lang', 'fr-FR');
+        assert.equal(w.tarteaucitron.getLanguage(), 'fr');
+        // Not on their list, as theirs compares it: the browser's instead.
+        root.setAttribute('lang', 'FR');
+        assert.equal(w.tarteaucitron.getLanguage(), 'de');
+        // Markup in the page's lang never comes back.
+        root.setAttribute('lang', '"><img src=x>');
+        assert.equal(w.tarteaucitron.getLanguage(), 'de');
+        w.tarteaucitronForceLanguage = 'it';
+        assert.equal(w.tarteaucitron.getLanguage(), 'it');
+        w.tarteaucitronForceLanguage = 'xx';
+        assert.equal(w.tarteaucitron.getLanguage(), 'de');
+        speak('xx-YY');
+        assert.equal(w.tarteaucitron.getLanguage(), 'en');
+    });
+
     it('refuses a url attribute that is not a url', ( ) => {
         const w = boot(reject);
         const node = w.document.querySelector('.tac_twitter');

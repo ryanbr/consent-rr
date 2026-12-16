@@ -475,22 +475,61 @@ function consentRRTarteaucitron(mode) {
 
     /**************************************************************************/
 
+    // Their language, from their own list only: a forced one, then the
+    // page's lang, then the browser's, then en. Their launchers paste it
+    // into markup - an Amazon iframe's src - so nothing else may come back.
+    // Theirs checks with indexOf on the joined list; a match on the list
+    // itself is the same answer for every code in it.
+    const LANGUAGES = ('ar,bg,ca,cn,cs,da,de,et,el,en,es,fi,fr,hr,hu,it,ja,' +
+        'ko,lb,lt,lv,nl,no,oc,pl,pt,ro,ru,se,sk,sq,sv,tr,uk,vi,zh').split(',');
+    const browserLanguage = ( ) => String(w.navigator.language || '').slice(0, 2);
+    const getLanguage = ( ) => {
+        const forced = w.tarteaucitronForceLanguage;
+        if ( LANGUAGES.indexOf(forced) !== -1 ) { return forced; }
+        const named = String(doc.documentElement.getAttribute('lang') || '').slice(0, 2);
+        if ( LANGUAGES.indexOf(named) !== -1 ) { return named; }
+        const browser = browserLanguage();
+        return LANGUAGES.indexOf(browser) !== -1 ? browser : 'en';
+    };
+
+    // Their locale: eight they name, en_US for the rest. Their Facebook
+    // launchers load connect.facebook.net/<locale>/sdk.js with it.
+    const LOCALES = {
+        fr: 'fr_FR', en: 'en_US', de: 'de_DE', es: 'es_ES',
+        it: 'it_IT', pt: 'pt_PT', nl: 'nl_NL', el: 'el_EL',
+    };
+    const getLocale = ( ) => LOCALES[browserLanguage()] || 'en_US';
+
+    // Their own HTML escape, all five characters. Their launchers paste what
+    // getElemAttr returns into markup - '<iframe title="' + title + '"' -
+    // and hand it to fallback, which assigns it to innerHTML, so a value
+    // returned unescaped is markup the page's author never wrote: a
+    // data-title of x" onload="... is an event handler.
+    const fixSelfXSS = html => String(html)
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#039;');
+
     // Their own element reader, which a launcher uses for every attribute it
-    // builds an embed from: data-<name> first, then <name>, and a url that is
-    // not a url is refused rather than written into a src.
+    // builds an embed from, and as theirs: data-<name> first, then <name>, an
+    // empty one passed over; a url that is not a url refused; srcdoc read
+    // only from the plain attribute, never data-srcdoc; and every value
+    // escaped on the way out.
     const getElemAttr = (elem, attr) => {
         try {
             const name = String(attr);
-            let value = elem.getAttribute('data-' + name);
-            if ( value === null ) { value = elem.getAttribute(name); }
-            if ( value === null && name.indexOf('data-') === 0 ) {
-                value = elem.getAttribute(name.slice(5));
-            }
-            if ( value === null ) { return ''; }
+            let value = elem.getAttribute('data-' + name) ||
+                elem.getAttribute(name) ||
+                elem.getAttribute(name.indexOf('data-') === 0 ? name.slice(5) : name);
             if ( name === 'url' || name === 'data-url' || name === 'data-src' ) {
                 if ( /^https?:\/\/[^\s]+$/.test(value) === false ) { return ''; }
             }
-            return value;
+            if ( name === 'srcdoc' || name === 'data-srcdoc' ) {
+                value = elem.getAttribute('srcdoc');
+            }
+            if ( typeof value === 'string' ) { return fixSelfXSS(value); }
         } catch ( ex ) {
         }
         return '';
@@ -1060,16 +1099,9 @@ function consentRRTarteaucitron(mode) {
         getElemWidth: elem => (elem && elem.offsetWidth) || 0,
         getElemHeight: elem => (elem && elem.offsetHeight) || 0,
         getStyleSize: getStyleSize,
-        getLanguage: ( ) => {
-            const named = doc.documentElement !== null
-                ? doc.documentElement.getAttribute('lang')
-                : '';
-            const text = String(named || w.navigator.language || 'en');
-            return text.slice(0, 2).toLowerCase();
-        },
-        getLocale: ( ) => String(w.navigator.language || 'en'),
-        fixSelfXSS: text => String(text === undefined ? '' : text)
-            .replace(/</g, '&lt;'),
+        getLanguage: getLanguage,
+        getLocale: getLocale,
+        fixSelfXSS: fixSelfXSS,
         reloadThePageFn: noopfn,
         consentRR: { name: NAME, version: VERSION },
     };

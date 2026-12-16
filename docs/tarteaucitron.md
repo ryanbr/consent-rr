@@ -179,6 +179,35 @@ their real 1.35.0 bundle, their YouTube launcher builds
 `<iframe src="//www.youtube-nocookie.com/embed/...">` while `googleads` stays
 `!googleads=false`.
 
+**`getElemAttr` escapes what it returns, as theirs does** (1.2.3). Their
+launchers paste its result into markup, as in
+`'<iframe title="' + getElemAttr(x, 'title') + '"'`, and `fallback` assigns
+that to `innerHTML`. Before 1.2.3 the value came back raw, so on a page that
+lets a visitor post `class` and `data-*` (DOMPurify's default keeps both), a
+`data-title` of `x" onload="...` became an event handler, and the unblock
+resource launches video services without a click.
+
+It now follows theirs exactly:
+- every value goes through their `fixSelfXSS`, which escapes all five of
+  `& < > " '`;
+- `srcdoc` is read only from the plain attribute, never from `data-srcdoc`;
+- an empty `data-` attribute falls through to the bare one;
+- the exported `fixSelfXSS` is the same function. It used to escape only `<`.
+
+This was reported against Brave's copy of `tarteaucitron-reject-unblock.js`.
+
+The two other helpers whose answers land in their launchers' markup and
+URLs now match theirs too:
+- **`getLanguage`** returns only a code from their 36-language list: a
+  `tarteaucitronForceLanguage` on that list, then the page's `lang`, then
+  the browser's, then `en`. It used to return any two characters of
+  `<html lang>`, which their Amazon launcher pastes into an iframe's
+  markup.
+- **`getLocale`** returns their eight (`fr_FR`, `en_US` …) or `en_US`. It
+  used to return the browser's own `en-US`, which their Facebook launchers
+  put into `connect.facebook.net/<locale>/sdk.js`, a path that doesn't
+  exist there.
+
 The registry those launchers live in is their services bundle. Where the page
 loaded it itself, it is adopted. Where it did not - the hosted loader fetches
 it with `addInternalScript(pathToServices)` - this fetches that one file and
