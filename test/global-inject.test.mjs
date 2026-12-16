@@ -49,6 +49,7 @@ const UNGATED = new Set([
     'cookiefirst-reject-unblock.js', 'cookiefirst-reject.js',
     'cookieinformation-reject-unblock.js', 'cookieinformation-reject.js',
     'cookielawinfo-reject.js',
+    'cookietractor-reject.js',
     'cookiescript-reject-unblock.js', 'cookiescript-reject.js',
     'cookieyes-reject-unblock.js', 'cookieyes-reject.js',
     'cookiez-reject-unblock.js', 'cookiez-reject.js',

@@ -383,6 +383,15 @@ const FIXTURES = [
             '<p>x</p></body></html>',
     },
     {
+        resource: 'cookietractor-reject.js',
+        cmp: 'Cookie Tractor',
+        page: '<html lang="en"><head>' +
+            '<script src="https://cdn.cookietractor.com/cookietractor.js" data-lang="en-US" data-id="dbcf1b0d-41ee-40f6-9187-6a4603437ca1"></' + 'script>' +
+            '</head><body>' +
+            '<script type="text/plain" data-consent-category="statistical">window.ga = 1</' + 'script>' +
+            '<p>x</p></body></html>',
+    },
+    {
         resource: 'consentmanager-reject.js',
         cmp: 'consentmanager.net',
         page: '<html lang="en"><head>' +

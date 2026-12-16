@@ -109,7 +109,7 @@ Sizes: `reject` 56.7 KB, `reject-unblock` 56.7 KB, `accept` 56.7 KB.
 
 # Every resource, side by side
 
-34 consent managers, 61 resources. Each one was booted on a page its own
+35 consent managers, 62 resources. Each one was booted on a page its own
 consent manager would recognise, and the rows below are what it did there - the
 globals it defined, the cookies it wrote, the signals it sent. 12 of them share a
 page with a sibling of the same consent manager, and were measured on its
@@ -140,6 +140,7 @@ fixture: `onetrust-accept`, `onetrust-reject-unblock`, `inmobi-accept`, `civic-r
 | `consently-reject-unblock` | 16.6 KB | `Consently`, `__consentlyLibraryLoaded`, `__gpp`, `showConsentPreferences`, `showConsentUI`, `hideConsentUI` |
 | `cookiefirst-reject` | 18.5 KB | `CookieFirst`, `CF_visiblity`, `cookiefirst_show_settings`, `addCFGTMConsentListener`, `initCookieFirstBannerInstance`, `CF_CUSTOM_INIT_BANNER` +1 more |
 | `cookiefirst-reject-unblock` | 18.5 KB | `CookieFirst`, `CF_visiblity`, `cookiefirst_show_settings`, `addCFGTMConsentListener`, `initCookieFirstBannerInstance`, `CF_CUSTOM_INIT_BANNER` +1 more |
+| `cookietractor-reject` | 15.0 KB | `uetq`, `cookieTractor` |
 | `consentmanager-reject` | 39.5 KB | `cmpmngr`, `__cmp`, `__cmapi`, `__uspapi`, `__tcfapi`, `cmp_dataLayer` +5 more |
 | `consentmanager-reject-unblock` | 39.5 KB | `cmpmngr`, `__cmp`, `__cmapi`, `__uspapi`, `__tcfapi`, `cmp_dataLayer` +5 more |
 | `ampconsent-reject` | 18.6 KB | `AMP` |
@@ -206,6 +207,7 @@ fixture: `onetrust-accept`, `onetrust-reject-unblock`, `inmobi-accept`, `civic-r
 | `consently-reject-unblock` | `consently` | - | default: granted functionality_storage, security_storage | `__gpp` | yes |
 | `cookiefirst-reject` | `cookiefirst-consent` | `cookiefirst-consent` | default: granted nothing | - | no |
 | `cookiefirst-reject-unblock` | `cookiefirst-consent` | `cookiefirst-consent` | default: granted nothing | - | no |
+| `cookietractor-reject` | `_cc_cookieConsent` | - | default: granted security_storage | - | no |
 | `consentmanager-reject` | `euconsent-v2` ×2 | - | default: granted nothing | `__tcfapi`, `__uspapi` | no |
 | `consentmanager-reject-unblock` | `euconsent-v2` ×2 | - | default: granted nothing | `__tcfapi`, `__uspapi` | no |
 | `ampconsent-reject` | - | - | - | - | no |
@@ -245,7 +247,7 @@ fixture: `onetrust-accept`, `onetrust-reject-unblock`, `inmobi-accept`, `civic-r
 | `usercentrics-accept` | - | `ucData`, `uc_interaction_type`, `uc_user_interaction` | update: granted ad_storage, ad_personalization, ad_user_data, analytics_storage | - | no |
 | `sourcepoint-reject` | `euconsent-v2` ×2 | - | - | `__tcfapi` | no |
 
-9 of them grant - the `-accept` ones - and the other 52 refuse; what
+9 of them grant - the `-accept` ones - and the other 53 refuse; what
 differs is what each consent manager gives a page to read, and therefore what
 an answer has to cover. A cookie marked ×2 is one name written twice -
 once for the host alone and once for the site's domain - so a page on either
@@ -255,7 +257,7 @@ The last column is measured by booting each one twice, with the clock and the
 randomness pinned so the two runs differ in nothing but the signal, and then
 comparing what the visitor is left carrying. The 13 it changes carry a
 field for it to change - OneTrust's own `browserGpcFlag`, InMobi's
-legitimate interest, Osano's opt-out. The 48 it does not have nowhere to
+legitimate interest, Osano's opt-out. The 49 it does not have nowhere to
 put it: the answer is the same with or without the signal.
 
 ## What each one does to a parked tag
@@ -313,6 +315,7 @@ uBlock Origin does the blocking.
 [consent-rr] consently-reject-unblock 1.0.3 store=cookie id=new categories=advertising,analytics,essential,performance,social,unclassified gcm=denied gpp=refused freed=1 queued=0 parked=0 banner=none
 [consent-rr] cookiefirst-reject 1.0.1 settings=none store=cookie+local categories=necessary gcm=denied/update freed=0 parked=1 banner=none
 [consent-rr] cookiefirst-reject-unblock 1.0.1 settings=none store=cookie+local categories=necessary,performance,functional,advertising gcm=denied/update freed=1 parked=0 banner=none
+[consent-rr] cookietractor-reject 1.0.0 store=cookie consents=necessary,undefined gcm=advanced/default+update clarity=none embeds=0 freed=0 parked=1 banner=none
 [consent-rr] consentmanager-reject 1.2.2 purposes=none vendors=none api=__cmp+__uspapi tcf=refused gpp=absent gcm=denied signals=uet+hubspot+etracker freed=0 events=1 told=waiting banner=none crossdomain=none
 [consent-rr] consentmanager-reject-unblock 1.2.2 purposes=none vendors=none api=__cmp+__uspapi tcf=refused gpp=absent gcm=denied signals=uet+hubspot+etracker freed=1 events=1 told=waiting banner=none crossdomain=none
 [consent-rr] iubenda-reject 1.0.16 cookie=_iub_cs-7654321 stored=cookie mode=per-purpose accepted=necessary surface=denied tcf=refused told=2 banner=none sent=none

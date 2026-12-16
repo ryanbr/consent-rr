@@ -1,0 +1,24 @@
+! Title: consent-rr - Cookie Tractor
+! Description: Replaces Cookie Tractor with a stub that records their own
+!              refusal, answers their api and leaves the page's parked tags
+!              parked but for necessary ones.
+! Expires: 7 days
+! Homepage: https://github.com/ryanbr/consent-rr
+!
+! These filters do nothing on their own: the resources they name have to be
+! installed through uBlock Origin's userResourcesLocation setting first. See the
+! README.
+
+! -----------------------------------------------------------------------------
+! Cookie Tractor - a site puts their one script in <head>:
+!
+!   <script src="https://cdn.cookietractor.com/cookietractor.js"
+!           data-lang="en-US" data-id="<website key>">
+!
+! from cdn.cookietractor.com or cdn-eu.cookietractor.com. It loads the site's
+! own config, /ext/<key>/<host>/<lang>.js, which holds the banner; replacing
+! the script means the config is never asked for. Their consent log,
+! app.cookietractor.com/consent/save, is never sent either: the choice lives
+! in a first-party cookie.
+! -----------------------------------------------------------------------------
+||cookietractor.com/cookietractor.js$script,redirect=cookietractor-reject.js

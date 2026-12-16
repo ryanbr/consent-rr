@@ -63,6 +63,7 @@ describe('resources file', ( ) => {
                 'cookielawinfo-reject.js',
                 'cookiescript-reject-unblock.js',
                 'cookiescript-reject.js',
+                'cookietractor-reject.js',
                 'cookieyes-reject-unblock.js',
                 'cookieyes-reject.js',
                 'cookieyes-wp-reject-unblock.js',
