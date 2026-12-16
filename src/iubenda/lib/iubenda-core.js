@@ -766,11 +766,26 @@ function consentRRIubendaInstall(mode, installTcf) {
     // else carrying suppressedcontent has it put back as its contents.
     const NO_CONTENT = [ 'IFRAME', 'LINK', 'VIDEO', 'AUDIO', 'OBJECT', 'PICTURE' ];
 
+    // Theirs restores href on a <link> alone. Here any tag gets it, an <a>
+    // included, so there only a web address: a page that lets a visitor
+    // post class and data-* would otherwise have a javascript: link made
+    // live.
+    const web = value => {
+        try {
+            return /^https?:$/.test(new URL(value, doc.baseURI).protocol);
+        } catch(ex) {
+        }
+        return false;
+    };
+
     const restore = node => {
         let any = false;
         for ( const name of SUPPRESSED ) {
             const value = suppressed(node, name);
             if ( value === '' ) { continue; }
+            if ( name === 'href' && node.tagName !== 'LINK' && web(value) === false ) {
+                continue;
+            }
             node.setAttribute(name, value);
             any = true;
         }

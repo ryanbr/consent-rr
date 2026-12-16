@@ -73,6 +73,14 @@ activators call it with **`href`** for a link, **`poster`** for a video and
 **`data`** for an object as well as `src` - all four are restored, and every
 marker comes off the freed node.
 
+Theirs restores `href` on a `<link>` alone. Here it goes back on any freed
+tag, but since 1.0.17 only as a web address unless the tag is a `<link>`.
+Their class and `data-suppressedhref` both survive DOMPurify's default, so
+on a page that lets a visitor post markup, an `<a>` carrying
+`javascript:...` would otherwise have become a live link. Relative, `http:`
+and `https:` addresses go back as before, and `src` and the rest are
+untouched.
+
 Since 1.0.12 the rest of their activator is followed too. Only a script is
 rebuilt, and the copy gets the type their blocker kept (`suppressedtype`, then
 `data-iub-type`), so a parked module runs as one, and the nonce the element

@@ -887,6 +887,39 @@ describe('iubenda-reject-unblock', ( ) => {
         assert.equal(w.document.getElementById('cover'), null, 'their cover goes');
     });
 
+    // Theirs restores href on a <link> alone; any other tag gets it here
+    // only to a web address, since class and data-* survive a sanitizer.
+    it('frees a link on any other tag only to a web address', async ( ) => {
+        const html = '<!doctype html><html lang="it"><head>' +
+            '<link id="css" class="_iub_cs_activate" rel="stylesheet"' +
+            ' suppressedhref="data:text/css,p{}">' +
+            '</head><body>' +
+            '<a id="js" class="_iub_cs_activate"' +
+            ' data-suppressedhref="javascript:alert(1)">x</a>' +
+            '<a id="tab" class="_iub_cs_activate"' +
+            ' data-suppressedhref="java&#9;script:alert(1)">x</a>' +
+            '<a id="bad" class="_iub_cs_activate" data-suppressedhref="http://[">x</a>' +
+            '<img id="gif" class="_iub_cs_activate" suppressedsrc="data:image/gif,x">' +
+            '<a id="rel" class="_iub_cs_activate" data-suppressedhref="/pagina">x</a>' +
+            '<a id="plain" class="_iub_cs_activate"' +
+            ' data-suppressedhref="http://a.example/p">x</a>' +
+            '<a id="abs" class="_iub_cs_activate"' +
+            ' data-suppressedhref="https://a.example/p">x</a>' +
+            '<p id="content">x</p></body></html>';
+        const w = win(unblock, { html });
+        await settle(80);
+        const node = id => w.document.getElementById(id);
+        for ( const id of [ 'js', 'tab', 'bad' ] ) {
+            assert.equal(node(id).hasAttribute('href'), false, id);
+        }
+        assert.ok(node('bad').classList.contains('_iub_cs_activate-activated'), 'still freed');
+        assert.equal(node('css').getAttribute('href'), 'data:text/css,p{}', 'theirs for a link');
+        assert.equal(node('rel').getAttribute('href'), '/pagina');
+        assert.equal(node('gif').getAttribute('src'), 'data:image/gif,x', 'src as theirs');
+        assert.equal(node('plain').getAttribute('href'), 'http://a.example/p');
+        assert.equal(node('abs').getAttribute('href'), 'https://a.example/p');
+    });
+
     // Their own activators restore href for a link, poster for a video and
     // data for an object, through the same suppressed reader as src.
     it('frees what their blocker parked beyond src', async ( ) => {
@@ -1461,7 +1494,7 @@ describe('iubenda, the console line and the lists', ( ) => {
     });
 
     it('is pinned at the version the package names', ( ) => {
-        assert.equal(versions.iubenda, '1.0.16');
+        assert.equal(versions.iubenda, '1.0.17');
     });
 
     it('names their loader and both of their cores', ( ) => {
