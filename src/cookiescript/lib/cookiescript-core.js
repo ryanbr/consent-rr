@@ -552,9 +552,13 @@ function consentRRCookieScript(mode, installTcf) {
                 element.setAttribute(attribute, url);
                 element.removeAttribute(from);
             }
+            // Only a web address: an <a> takes this branch, and a page that
+            // lets a visitor post class and data-* would otherwise have a
+            // javascript: link made live. Theirs frees data-href on <link>
+            // alone.
             if ( handler === undefined ) {
                 const href = element.getAttribute('data-href');
-                if ( href ) {
+                if ( href && /^https?:$/.test(new URL(href, doc.baseURI).protocol) ) {
                     element.setAttribute('href', href);
                     element.removeAttribute('data-href');
                 }

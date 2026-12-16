@@ -630,6 +630,28 @@ describe('cookiescript-reject', ( ) => {
         assert.equal(node(w, 'adnotice').style.display, '');
     });
 
+    it('frees a link on any other tag only to a web address', ( ) => {
+        // DOMPurify's default keeps <a>, class and data-*, so a visitor's
+        // post could carry the marker; theirs frees data-href on <link>
+        // alone.
+        const mark = ' data-cookiescript="accepted" data-cookiecategory="strict"';
+        const html = '<!doctype html><html><head></head><body>' +
+            '<a id="js"' + mark + ' data-href="javascript:alert(1)">x</a>' +
+            '<a id="tab"' + mark + ' data-href="java&#9;script:alert(1)">x</a>' +
+            '<a id="data"' + mark + ' data-href="data:text/html,x">x</a>' +
+            '<a id="rel"' + mark + ' data-href="/page">x</a>' +
+            '<a id="abs"' + mark + ' data-href="https://s.test/page">x</a>' +
+            '<a id="plain"' + mark + ' data-href="http://s.test/page">x</a>' +
+            '</body></html>';
+        const w = boot({ html }).window;
+        for ( const id of [ 'js', 'tab', 'data' ] ) {
+            assert.equal(node(w, id).hasAttribute('href'), false, id);
+        }
+        assert.equal(node(w, 'rel').getAttribute('href'), '/page');
+        assert.equal(node(w, 'abs').getAttribute('href'), 'https://s.test/page');
+        assert.equal(node(w, 'plain').getAttribute('href'), 'http://s.test/page');
+    });
+
     it('puts back the two tags theirs reinserts', ( ) => {
         const html = '<!doctype html><html><head></head><body>' +
             '<object id="obj" data-cookiescript="accepted"' +

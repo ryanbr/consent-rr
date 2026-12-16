@@ -92,6 +92,15 @@ tag marked `"strict targeting"` stays parked where a tag marked `"strict"`
 goes in. A test pins that distinction, and a mutation turning it into *any*
 category is caught.
 
+**A marked tag outside their six handlers gets `data-href` as its `href`
+only for a web address** (1.1.5). Theirs frees `data-href` on `<link>`
+alone. This frees it on any other marked tag too, since their blocker isn't
+the only thing that writes this markup, and that includes an `<a>`.
+DOMPurify's default keeps `<a>`, `class` and `data-*`, so on a page that
+lets a visitor post markup, `data-href="javascript:..."` would have become
+a live link. Only an address that resolves to `http:` or `https:`, relative
+ones included, is copied now; anything else stays parked.
+
 Their two data-layer events go out, `CookieScriptConsentUpdated[strict]` and
 `CookieScriptGoogleConsentUpdated`, and their consent mode is denied through
 the page's own `gtag` - where there is none, the console says `gcm=nogtag`
