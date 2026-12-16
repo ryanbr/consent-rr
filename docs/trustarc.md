@@ -304,8 +304,11 @@ frame and are answered to `*`. A page's own relay is not answered twice (see
 ## What is not covered
 
 - **IAB TCF.** A tenant with TCF on (`iabGdprApplies`) gets `__tcfapi` from
-  their notice. Behind the redirect there is none, so an ad script finds no
-  CMP, which it treats as no consent - the same answer as the refusal.
+  their notice. Behind the redirect there is none. Prebid, configured for
+  TCF, then cancels the auction ("CMP not found ... Canceling auction as per
+  consentManagement config", read in its source, 2026-12): no bidder is
+  asked, so none gets data, which is as far as the refusal goes. The page's
+  Prebid ads do not run.
 - **No reject-unblock.** TrustArc parks nothing in the page's markup the way
   CookieFirst or OneTrust do: their notice has no `text/plain` or `data-src`
   contract. The one thing that holds tags is their auto-blocker (above), and
