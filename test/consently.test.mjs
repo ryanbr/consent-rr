@@ -460,6 +460,31 @@ describe('the page\'s parked tags', ( ) => {
         assert.deepEqual(plain(w.ran), [ 'slow-lib.js', 'analytics' ]);
     });
 
+    // Said at DOMContentLoaded, while a tag may still wait its turn behind
+    // an external one: that one is on its way out, and says so apart from
+    // one a refusal keeps.
+    it('tell a tag still waiting its turn apart from one kept parked', async ( ) => {
+        const lines = [];
+        const virtualConsole = new VirtualConsole();
+        virtualConsole.on('info', line => { lines.push(String(line)); });
+        const loads = requestInterceptor(( ) => new Promise(resolve => {
+            setTimeout(( ) => {
+                resolve(new Response('', {
+                    headers: { 'Content-Type': 'application/javascript' },
+                }));
+            }, 150);
+        }));
+        new JSDOM('<!DOCTYPE html><html><head><script>' + reject +
+            '</' + 'script></head><body>' + external('essential', 'slow-lib.js') +
+            tag('essential') + tag('analytics') + '</body></html>', {
+            url: URL_PAGE, runScripts: 'dangerously',
+            resources: { interceptors: [ loads ] }, virtualConsole,
+        });
+        await settle(100);
+        const line = lines.find(text => text.startsWith('[consent-rr]'));
+        assert.match(line, / freed=1 queued=1 parked=1 /);
+    });
+
     it('keep an onload the page wrote on its tag', async ( ) => {
         const w = await loading(unblock, external('analytics', 'lib.js')
             .replace('<script ', '<script onload="window.ran.push(\'page onload\')" ') +
@@ -654,7 +679,7 @@ describe('their api', ( ) => {
             '[consent-rr] consently-reject-unblock ' + versions.consently +
             ' store=cookie id=new' +
             ' categories=advertising,analytics,essential,performance,social,unclassified' +
-            ' gcm=denied gpp=refused freed=1 parked=0 banner=none',
+            ' gcm=denied gpp=refused freed=1 queued=0 parked=0 banner=none',
         ]);
     });
 });

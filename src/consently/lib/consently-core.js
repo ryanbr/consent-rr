@@ -316,6 +316,7 @@ function consentRRConsently(mode) {
     let freeEverything = unblockAll;
     let freed = 0;
     let parked = 0;
+    let queued = 0;
 
     // Theirs lowercases the name, and files one it does not know - an
     // inverted "!analytics" included, which their blocker does not read as
@@ -549,9 +550,18 @@ function consentRRConsently(mode) {
             }));
         } catch ( ex ) {
         }
+        // A tag still waiting its turn behind an external one is on its way
+        // out, not parked: said apart, so the line does not read as refused.
         try {
-            parked = doc.querySelectorAll(
-                'script[type="text/plain"][data-category]').length;
+            const waiting = new Set(queue);
+            for ( const node of doc.querySelectorAll(
+                'script[type="text/plain"][data-category]') ) {
+                if ( waiting.has(node) ) {
+                    queued += 1;
+                } else {
+                    parked += 1;
+                }
+            }
         } catch ( ex ) {
         }
         if ( typeof console !== 'object' ) { return; }
@@ -566,6 +576,7 @@ function consentRRConsently(mode) {
             ' gcm=' + gcm +
             ' gpp=refused' +
             ' freed=' + freed +
+            ' queued=' + queued +
             ' parked=' + parked +
             ' banner=none'
         );

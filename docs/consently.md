@@ -135,6 +135,9 @@ read the older copy before the new one.
     A `nomodule` tag isn't waited for, because browsers with modules neither
     fetch it nor report on it. An `onload="..."` the page wrote on a tag still
     runs.
+    The console line, written at `DOMContentLoaded`, counts a tag still
+    waiting its turn as `queued`, apart from `parked`, which is what a refusal
+    keeps (since consently 1.0.3; before, a queued tag was counted as parked).
   - Their release (`_c`) gives the tag `type="text/javascript"` and its own
     `src`, and carries CookieConsent's `data-src` and `data-type` along
     without reading them. Under their Accept all, a `data-src` tag never
