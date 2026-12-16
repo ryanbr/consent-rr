@@ -188,8 +188,9 @@ their setup puts before the notice:
 
 An older form of the same pair is
 `consent.trustarc.com/autoblockasset/core.min.<build>.js?domain=<domain>`
-and `/autoblockoptout?domain=<domain>`. TrustArc's own site, trustarc.com,
-uses that form. Only the v2 form was read here.
+and `/autoblockoptout?domain=<domain>`. TrustArc's own site and capgemini.com
+use it. For capgemini it served the same engine as the v2 form, version
+1adb0fe byte for byte, and `autoblockoptout` is the same config wrapper.
 
 Neither is redirected. gamestopus.com's notice has `autoblock: true`, and the
 two files were read for that tenant.
@@ -200,7 +201,9 @@ consented categories from `notice_gdpr_prefs`. A tenant's GPC or DNT settings
 can narrow that set. It lets through every host listed under a category in
 that set, or under category "0" (required), and holds every other listed host.
 A host in both a required and another category is let through. An unlisted
-host is held only in strict mode.
+host is held only in strict mode. A host is looked up by exact key, so
+wildcard entries in a tenant's lists (gamestop's `*.akamaihd.net`) match
+nothing.
 
 Their notice calls `trustarc.ccm.cab.submitConsent()` at DOMContentLoaded,
 which runs the same decision again. This resource doesn't call it, for these
@@ -220,6 +223,82 @@ PayPal and `www.google.com`/`www.gstatic.com`, which are all in its required
 category. It holds "Personalize My Ads": `*.akamaihd.net`,
 `ds-aksb-a.akamaihd.net` and the Google Analytics hosts among them. A visitor
 who clicks their Opt-Out gets the same.
+
+### Captchas are let go
+
+Under a refusal, theirs holds whatever a tenant filed outside required.
+capgemini files `challenges.cloudflare.com` (Turnstile), `www.google.com` and
+`www.gstatic.com` (reCAPTCHA's hosts), and `login.microsoftonline.com` as
+"Functional Cookies". Their blocker also holds those with no decision at all.
+With their banner, a visitor can accept. With this resource there is none,
+so a form behind a captcha could never be sent.
+
+So, as the Termly, tarteaucitron and Usercentrics resources do, a held tag
+whose url reads `captcha` or `turnstile` in its host or path, any case, is
+let go: reCAPTCHA, hCaptcha, Turnstile and the rest. Its query is not read.
+The rule is by url, not by host, because releasing `www.google.com` would
+also release the Maps embeds a refusal holds. The Microsoft login host is not
+a captcha and stays held, as their own refusal holds it.
+
+It runs only where their engine is on the page (`trustarc.ccm.cab`), and
+works in two places, both through their own exemption,
+`data-ta-type="ignore"`:
+
+- **What a script makes.** Their `document.createElement` gives each script,
+  iframe and image its own `src` setter and `setAttribute`, and holds the
+  url there, before the element is anywhere. Turnstile sets its widget's
+  `src` that way, then puts the iframe in a closed shadow root, where no
+  search of the document reaches. So their `createElement` is wrapped once
+  more: a captcha url gets the attribute and goes in through the element's
+  prototype setter, which theirs leaves alone. Any other url goes on to
+  theirs. This is how reCAPTCHA's iframe and release script, which its
+  `api.js` adds, get through.
+- **What is in the markup.** Theirs holds it as the parser inserts it. Once
+  the document is parsed, and then as nodes arrive, a held script is
+  replaced by a copy carrying the attribute, as their own release does. A
+  held iframe gets the attribute, `data-ta-blocked="0"`, and its url back.
+
+The result, measured in Chrome on capgemini's own blocker pair, served from
+a local copy:
+
+- **Let go:** Turnstile's `api.js` and its widget iframe in a closed shadow
+  root; reCAPTCHA's `api.js`, its iframe, its release script and an image;
+  an hCaptcha iframe.
+- **Still held:** Maps embeds and tiles, made in the markup or by a script,
+  and Clarity's scripts.
+
+`submitConsent()`, which their notice calls, is not used. It works by host
+and persists nothing.
+
+## Their US Privacy API
+
+Where a tenant has CCPA on, their notice loads `asset/uspapi.js` (crain-
+adage.com's does: `enableCCPA` on, `lspa` "N"). Their opt-out then writes a
+`usprivacy` cookie that `__uspapi` answers from: version 1, notice given,
+opted out, and the tenant's LSPA - `1YYN` for crain. Behind the redirect
+neither arrives, and a US ad stack that finds no `__uspapi` reads no opt-out.
+
+This resource puts `__uspapi` up answering `1YYN`. Theirs writes the
+opted-out string only where their server says CCPA applies, which depends on
+the visitor's location, and this has none to go on. It says opted out
+everywhere, which only ever restricts. The Osano resource answers `1---`
+(not applicable) for the same lack of a location, so the families differ
+here, on purpose.
+
+Their commands are mirrored from `uspapi.js`:
+
+- **`getUSPData`:** `({version: 1, uspString}, true)`; any version but 1
+  gets `(null, false)`.
+- **`registerDeletion` and `performDeletion`:** the second hands each
+  registered callback the parameter when its `platform` is one of theirs
+  (`google`, `amazon`, `ios`, `samsung`, `huawei`, `sony`, `lg`), and null
+  otherwise.
+- **`__uspapi`:** answers true. One already on the page that says so is
+  kept, as theirs keeps it.
+
+Framed callers post `{__uspapiCall}` objects through a `__uspapiLocator`
+frame and are answered to `*`. A page's own relay is not answered twice (see
+`src/shared/lib/relay.js`). The `usprivacy` cookie itself is not written.
 
 ## What is not covered
 

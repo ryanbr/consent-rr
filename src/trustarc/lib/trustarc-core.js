@@ -51,6 +51,9 @@
 
 */
 
+// @include ../../shared/lib/relay.js
+// @include ../../shared/lib/deferred.js
+
 function consentRRTrustArc(mode) {
     'use strict';
 
@@ -389,6 +392,119 @@ function consentRRTrustArc(mode) {
     } catch ( ex ) {
     }
 
+    const usp = consentRRTrustArcUsp(w);
+
+    /**************************************************************************/
+
+    // THEIR AUTO-BLOCKER holds scripts, iframes and images by host, from the
+    // tenant's category lists, and under a refusal holds what a site filed
+    // outside required - capgemini files Turnstile and reCAPTCHA's hosts as
+    // functional. Theirs has a banner to accept from; this has none, so a
+    // form behind a captcha could never be sent. A held tag whose url reads
+    // captcha or turnstile in its host or path is let go, as the other
+    // families here let a captcha go whatever it was filed under: by url,
+    // not by host, because releasing www.google.com would release the Maps
+    // embeds a refusal holds too.
+    //
+    // Their own exemption is data-ta-type="ignore", which their observer and
+    // a script's src setter honour. An iframe's patched src setter does not
+    // look, so its src goes in through the prototype's setter, which theirs
+    // leaves as it is.
+    const CAPTCHA = /captcha|turnstile/i;
+    const HELD = '[data-ta-blocked="1"]';
+    const isCaptcha = url => {
+        try {
+            const parsed = new URL(url, doc.baseURI);
+            return CAPTCHA.test(parsed.hostname + parsed.pathname);
+        } catch ( ex ) {
+        }
+        return false;
+    };
+    const freeCaptchas = added => {
+        let freed = 0;
+        for ( const node of consentRRDeferredFind(doc, added, HELD) ) {
+            const url = node.getAttribute('data-ta-src') || node.getAttribute('src');
+            if ( !url || isCaptcha(url) === false ) { continue; }
+            if ( node.tagName === 'SCRIPT' ) {
+                // A held script has run its course as an element; a copy
+                // is what runs.
+                const copy = doc.createElement('script');
+                copy.setAttribute('data-ta-type', 'ignore');
+                for ( const attribute of Array.from(node.attributes) ) {
+                    const name = attribute.name;
+                    if ( name === 'type' || name === 'src' || name.startsWith('data-ta-') ) { continue; }
+                    copy.setAttribute(name, attribute.value);
+                }
+                copy.src = url;
+                node.replaceWith(copy);
+                freed += 1;
+            } else if ( node.tagName === 'IFRAME' ) {
+                node.setAttribute('data-ta-type', 'ignore');
+                node.setAttribute('data-ta-blocked', '0');
+                node.removeAttribute('data-ta-src');
+                node.removeAttribute('srcdoc');
+                Object.getOwnPropertyDescriptor(w.HTMLIFrameElement.prototype, 'src')
+                    .set.call(node, url);
+                freed += 1;
+            }
+        }
+        return freed;
+    };
+    // What a script makes is held before it is anywhere a search can find
+    // it: their document.createElement gives each script and iframe its own
+    // src setter and setAttribute, and Turnstile sets its widget's src that
+    // way, then puts it in a closed shadow root. So what theirs makes, this
+    // wraps once more: a captcha url is marked as theirs exempts and set
+    // through the element's prototype; any other goes on to theirs.
+    const NATIVE_SET = w.Element.prototype.setAttribute;
+    const passCaptchasAsMade = ( ) => {
+        const theirs = doc.createElement;
+        doc.createElement = function() {
+            const node = theirs.apply(doc, arguments);
+            // What theirs patched - a script, an iframe, an image - has a
+            // src of its own; what it did not, a div, has none.
+            const own = Object.getOwnPropertyDescriptor(node, 'src');
+            if ( own === undefined ) { return node; }
+            const proto = Object.getPrototypeOf(node);
+            const theirSetAttribute = node.setAttribute;
+            const pass = url => {
+                if ( isCaptcha(String(url)) === false ) { return false; }
+                NATIVE_SET.call(node, 'data-ta-type', 'ignore');
+                Object.getOwnPropertyDescriptor(proto, 'src').set.call(node, url);
+                return true;
+            };
+            // Their getter stays: a redefinition keeps what it does not name.
+            Object.defineProperty(node, 'src', {
+                set: function(url) {
+                    if ( pass(url) === false ) { own.set.call(node, url); }
+                },
+            });
+            // Their setAttribute on a script hands src to their setter
+            // directly, past the property.
+            node.setAttribute = function(name, value) {
+                if ( name === 'src' && pass(value) ) { return; }
+                return theirSetAttribute.apply(node, arguments);
+            };
+            return node;
+        };
+    };
+    // Their tags go before the notice, so theirs is there now; put after it,
+    // it is there by the time the document is parsed.
+    let watching = false;
+    const watchBlocker = ( ) => {
+        if ( watching ) { return; }
+        try {
+            const ta = w.trustarc;
+            if ( !ta || !ta.ccm || !ta.ccm.cab ) { return; }
+        } catch ( ex ) {
+            return;
+        }
+        watching = true;
+        passCaptchasAsMade();
+        consentRRDeferred(w, doc, freeCaptchas, NAME);
+    };
+    watchBlocker();
+
     /**************************************************************************/
 
     const categories = {
@@ -398,6 +514,7 @@ function consentRRTrustArc(mode) {
     };
 
     const announce = ( ) => {
+        watchBlocker();
         const body = doc.body;
         try {
             if ( body ) {
@@ -424,6 +541,8 @@ function consentRRTrustArc(mode) {
             ' store=' + stored +
             ' id=' + (existingId !== null ? 'kept' : 'new') +
             ' consent=required' +
+            ' usp=' + usp +
+            ' blocker=' + (watching ? 'watched' : 'none') +
             ' banner=none'
         );
     };

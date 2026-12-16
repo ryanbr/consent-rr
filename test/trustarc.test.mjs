@@ -299,7 +299,7 @@ describe('their events', ( ) => {
         const w = page(reject);
         await settle();
         assert.equal(w.said.length, 1);
-        assert.match(w.said[0], /^\[consent-rr\] trustarc-reject \d+\.\d+\.\d+ domain=mindbodyonline-business\.com store=top id=new consent=required banner=none$/);
+        assert.match(w.said[0], /^\[consent-rr\] trustarc-reject \d+\.\d+\.\d+ domain=mindbodyonline-business\.com store=top id=new consent=required usp=1YYN blocker=none banner=none$/);
     });
 });
 
@@ -486,5 +486,271 @@ describe('their api', ( ) => {
         ask(JSON.stringify({ PrivacyManagerAPI: { action: 'getConsent', timestamp: 1, self: D } }));
         await settle(50);
         assert.equal(got.length, 1);
+    });
+});
+
+/******************************************************************************/
+
+// Their auto-blocker, as it leaves what it holds: a script typed ta-blocked,
+// an iframe with its url moved to data-ta-src and an empty srcdoc, both
+// marked data-ta-blocked="1". Its engine is not kept here; trustarc.ccm.cab
+// is what says it is on the page.
+describe('their auto-blocker', ( ) => {
+    const CAB = '<script>window.trustarc = { ccm: { cab: {} } };</' + 'script>';
+    const heldScript = src =>
+        '<script type="ta-blocked" data-ta-blocked="1" async src="' + src + '"></' + 'script>';
+    const heldFrame = (src, id) =>
+        '<iframe id="' + id + '" data-ta-blocked="1" data-ta-src="' + src + '" srcdoc="<div></div>"></iframe>';
+    const BODY =
+        heldScript('https://challenges.cloudflare.com/turnstile/v0/api.js') +
+        heldScript('https://www.google.com/recaptcha/api.js') +
+        heldScript('https://a.clarity.ms/tag.js') +
+        heldScript('https://t.example/t.js?from=captcha') +
+        heldScript('https://js.hcaptcha.com/1/api.js') +
+        heldScript('https://cdn.example/forms/ReCAPTCHA/v3.js') +
+        heldFrame('https://www.google.com/recaptcha/api2/anchor?k=x', 'anchor') +
+        heldFrame('https://www.google.com/maps/embed?pb=x', 'maps');
+
+    const scripts = w => Array.from(w.document.querySelectorAll('script[src]'), s =>
+        [ s.getAttribute('src'), s.getAttribute('type'), s.getAttribute('data-ta-blocked'), s.getAttribute('data-ta-type') ]);
+
+    it('lets a held captcha go, by its url, and leaves the rest it holds', async ( ) => {
+        const w = page(reject, BODY, { head: CAB });
+        await settle(150);
+        assert.deepEqual(scripts(w).filter(s => /^https/.test(s[0])), [
+            [ 'https://consent.trustarc.com/notice?domain=mindbodyonline-business.com&c=teconsent&js=nj&noticeType=bb&text=true&gtm=1&pcookie', null, null, null ],
+            [ 'https://challenges.cloudflare.com/turnstile/v0/api.js', null, null, 'ignore' ],
+            [ 'https://www.google.com/recaptcha/api.js', null, null, 'ignore' ],
+            [ 'https://a.clarity.ms/tag.js', 'ta-blocked', '1', null ],
+            [ 'https://t.example/t.js?from=captcha', 'ta-blocked', '1', null ],
+            [ 'https://js.hcaptcha.com/1/api.js', null, null, 'ignore' ],
+            [ 'https://cdn.example/forms/ReCAPTCHA/v3.js', null, null, 'ignore' ],
+        ]);
+        // The copy keeps the page's own attributes.
+        assert.equal(w.document.querySelector('script[src*="turnstile"]').hasAttribute('async'), true);
+        const anchor = w.document.getElementById('anchor');
+        assert.equal(anchor.getAttribute('src'), 'https://www.google.com/recaptcha/api2/anchor?k=x');
+        assert.equal(anchor.getAttribute('data-ta-blocked'), '0');
+        assert.equal(anchor.getAttribute('data-ta-type'), 'ignore');
+        assert.equal(anchor.hasAttribute('data-ta-src'), false);
+        assert.equal(anchor.hasAttribute('srcdoc'), false);
+        const maps = w.document.getElementById('maps');
+        assert.equal(maps.hasAttribute('src'), false);
+        assert.equal(maps.getAttribute('data-ta-blocked'), '1');
+        assert.match(w.said.join('\n'), / blocker=watched /);
+    });
+
+    // Theirs patches an iframe's own src, and that setter does not look at
+    // data-ta-type: the url has to go in past it.
+    it('sets a freed iframe\'s src past the setter theirs puts on it', async ( ) => {
+        const w = page(reject, heldFrame('https://www.google.com/recaptcha/api2/anchor', 'anchor') +
+            '<script>Object.defineProperty(document.getElementById("anchor"), "src", {' +
+            ' get: function() { return ""; }, set: function(v) { window.refused = v; } });</' + 'script>',
+        { head: CAB });
+        await settle(150);
+        assert.equal(w.refused, undefined);
+        assert.equal(w.document.getElementById('anchor').getAttribute('src'),
+            'https://www.google.com/recaptcha/api2/anchor');
+    });
+
+    it('frees a captcha held after load, as theirs holds what a script adds', async ( ) => {
+        const w = page(reject, '', { head: CAB });
+        await settle(150);
+        w.document.body.insertAdjacentHTML('beforeend',
+            heldFrame('https://newassets.hcaptcha.com/captcha/v1/x', 'late'));
+        await settle(250);
+        assert.equal(w.document.getElementById('late').getAttribute('src'),
+            'https://newassets.hcaptcha.com/captcha/v1/x');
+    });
+
+    // Their document.createElement, as theirs patches what it makes: an own
+    // src setter that holds the url, and an own setAttribute that sends src
+    // to it - through the property on an iframe, straight to the setter on
+    // a script. Theirs does not look at data-ta-type on an iframe's setter,
+    // so neither does this.
+    const MAKER = '<script>window.trustarc = { ccm: { cab: {} } }; (function() {' +
+        ' var made = document.createElement;' +
+        ' document.createElement = function(tag) {' +
+        '  var e = made.call(document, tag);' +
+        '  if (["IFRAME", "SCRIPT", "IMG"].indexOf(e.tagName) === -1) { return e; }' +
+        '  var d = Object.getOwnPropertyDescriptor(Object.getPrototypeOf(e), "src");' +
+        '  var plain = e.setAttribute;' +
+        '  var hold = function(u) { plain.call(e, "data-ta-blocked", "1"); plain.call(e, "data-ta-src", u); };' +
+        '  Object.defineProperty(e, "src", { configurable: true,' +
+        '   get: function() { return d.get.call(this); }, set: hold });' +
+        '  e.setAttribute = function(n, v) {' +
+        '   if (n !== "src") { plain.call(this, n, v); } else if (e.tagName === "IFRAME") { this.src = v; } else { hold(v); } };' +
+        '  return e;' +
+        ' };' +
+        '})();</' + 'script>';
+    const made = el => [ el.getAttribute('src'), el.getAttribute('data-ta-blocked'), el.getAttribute('data-ta-type') ];
+    const TS = 'https://challenges.cloudflare.com/cdn-cgi/challenge-platform/h/b/turnstile/f/av0/rch/x/0x4/light/new/normal';
+
+    // Turnstile sets its widget's src by setAttribute, then puts it in a
+    // closed shadow root, where no search of the document reaches.
+    it('lets a captcha a script makes go as theirs makes it, shadow root and all', async ( ) => {
+        const w = page(reject, '<div id="host"></div>', { head: MAKER });
+        await settle(50);
+        const ce = w.document.createElement('iframe');
+        ce.setAttribute('src', TS);
+        ce.setAttribute('title', 'Widget');
+        w.document.getElementById('host').attachShadow({ mode: 'closed' }).appendChild(ce);
+        const script = w.document.createElement('script');
+        script.src = 'https://www.gstatic.com/recaptcha/releases/x/recaptcha__en.js';
+        const other = w.document.createElement('script');
+        other.setAttribute('src', 'https://js.hcaptcha.com/1/api.js');
+        assert.deepEqual(made(ce), [ TS, null, 'ignore' ]);
+        assert.equal(ce.src, TS);
+        assert.equal(ce.getAttribute('title'), 'Widget');
+        assert.deepEqual(made(script), [ 'https://www.gstatic.com/recaptcha/releases/x/recaptcha__en.js', null, 'ignore' ]);
+        assert.deepEqual(made(other), [ 'https://js.hcaptcha.com/1/api.js', null, 'ignore' ]);
+        const img = w.document.createElement('img');
+        img.src = 'https://forms.example/captcha.php?id=1';
+        assert.deepEqual(made(img), [ 'https://forms.example/captcha.php?id=1', null, 'ignore' ]);
+        const div = w.document.createElement('div');
+        div.setAttribute('src', 'https://forms.example/captcha.php');
+        assert.equal(Object.getOwnPropertyDescriptor(div, 'src'), undefined);
+        assert.deepEqual(made(div), [ 'https://forms.example/captcha.php', null, null ]);
+    });
+
+    it('leaves theirs to hold whatever else a script makes', async ( ) => {
+        const w = page(reject, '', { head: MAKER });
+        await settle(50);
+        const maps = w.document.createElement('iframe');
+        maps.src = 'https://www.google.com/maps/embed?pb=y';
+        const also = w.document.createElement('iframe');
+        also.setAttribute('src', 'https://www.google.com/maps/embed?pb=z');
+        const tag = w.document.createElement('script');
+        tag.src = 'https://a.clarity.ms/s/0.7/clarity.js';
+        const pixel = w.document.createElement('img');
+        pixel.src = 'https://c.clarity.ms/c.gif';
+        assert.deepEqual(made(pixel), [ null, '1', null ]);
+        const tag2 = w.document.createElement('script');
+        tag2.setAttribute('src', 'https://a.clarity.ms/tag.js');
+        assert.deepEqual([ made(maps), made(also), made(tag), made(tag2) ], [
+            [ null, '1', null ], [ null, '1', null ], [ null, '1', null ], [ null, '1', null ],
+        ]);
+    });
+
+    it('wraps theirs from the start, for what the page makes while it loads', async ( ) => {
+        const w = page(reject, '<script>window.early = document.createElement("iframe");' +
+            ' window.early.setAttribute("src", "' + TS + '");</' + 'script>', { head: MAKER });
+        await settle(50);
+        assert.deepEqual(made(w.early), [ TS, null, 'ignore' ]);
+    });
+
+    it('wraps theirs where it comes after the notice', async ( ) => {
+        const w = page(reject, MAKER);
+        await settle(50);
+        const ce = w.document.createElement('iframe');
+        ce.setAttribute('src', TS);
+        assert.deepEqual(made(ce), [ TS, null, 'ignore' ]);
+    });
+
+    it('does nothing, and watches nothing, where no auto-blocker is on the page', async ( ) => {
+        const w = page(reject, BODY);
+        await settle(150);
+        assert.equal(w.document.getElementById('anchor').hasAttribute('src'), false);
+        assert.equal(scripts(w).filter(s => s[1] === 'ta-blocked').length, 6);
+        assert.match(w.said.join('\n'), / blocker=none /);
+    });
+
+    it('watches one put on the page after the notice', async ( ) => {
+        const w = page(reject, CAB + heldFrame('https://www.google.com/recaptcha/api2/anchor', 'anchor'));
+        await settle(150);
+        assert.equal(w.document.getElementById('anchor').getAttribute('src'),
+            'https://www.google.com/recaptcha/api2/anchor');
+    });
+});
+
+/******************************************************************************/
+
+describe('their __uspapi', ( ) => {
+    it('answers opted out, version 1, as their uspapi.js answers', ( ) => {
+        const w = runDom(reject, URL_PAGE, PAGE()).window;
+        const got = [];
+        w.__uspapi('getUSPData', 1, (data, ok) => { got.push([ plain(data), ok ]); });
+        w.__uspapi('getUSPData', null, (data, ok) => { got.push([ plain(data), ok ]); });
+        w.__uspapi('getUSPData', 2, (data, ok) => { got.push([ data, ok ]); });
+        assert.deepEqual(got, [
+            [ { version: 1, uspString: '1YYN' }, true ],
+            [ { version: 1, uspString: '1YYN' }, true ],
+            [ null, false ],
+        ]);
+        assert.equal(w.__uspapi('__uspapi'), true);
+    });
+
+    it('hands performDeletion to what registerDeletion registered', ( ) => {
+        const w = runDom(reject, URL_PAGE, PAGE()).window;
+        const got = [];
+        w.__uspapi('registerDeletion', 1, p => { got.push(p); });
+        w.__uspapi('registerDeletion', 2, p => { got.push('v2 ' + p); });
+        w.__uspapi('performDeletion', 1, undefined, { platform: 'google' });
+        w.__uspapi('performDeletion', 1);
+        w.__uspapi('performDeletion', 1, undefined, { platform: 'bogus' });
+        w.__uspapi('performDeletion', 2, undefined, { platform: 'google' });
+        assert.deepEqual(plain(got), [ { platform: 'google' }, null, null ]);
+    });
+
+    it('answers a framed caller through its locator frame', async ( ) => {
+        const w = page(reject, '<iframe srcdoc="<p>f</p>"></iframe>');
+        await settle(50);
+        assert.equal(w.document.querySelectorAll('iframe[name="__uspapiLocator"]').length, 1);
+        const frame = Array.from(w.frames).find(f => f.name !== '__uspapiLocator');
+        const got = [];
+        frame.addEventListener('message', e => { got.push(plain(e.data)); });
+        const ask = call => w.dispatchEvent(new w.MessageEvent('message', {
+            data: { __uspapiCall: call }, origin: 'https://www.mindbodyonline-business.com', source: frame,
+        }));
+        ask({ command: 'getUSPData', version: 1, callId: 'a' });
+        ask({ command: 'registerDeletion', version: 1, callId: 'b' });
+        ask({ command: 'performDeletion', version: 1, callId: 'c' });
+        await settle(50);
+        assert.deepEqual(got, [
+            { __uspapiReturn: { returnValue: { version: 1, uspString: '1YYN' }, success: true, callId: 'a' } },
+            { __uspapiReturn: { callId: 'b' } },
+        ]);
+    });
+
+    it('adds no second locator frame where the page has one', async ( ) => {
+        const w = page(reject, '<iframe name="__uspapiLocator"></iframe>');
+        await settle(50);
+        assert.equal(w.document.querySelectorAll('iframe[name="__uspapiLocator"]').length, 1);
+    });
+
+    // A page that pasted the IAB stub keeps its relay, which hands a framed
+    // call to window.__uspapi - this one's, by then - and answers it.
+    it('answers a framed call once where the page\'s own relay answers it first', async ( ) => {
+        const relay = '<script>window.addEventListener("message", function(e) {' +
+            ' var c = e.data && e.data.__uspapiCall; if (!c) { return; }' +
+            ' window.__uspapi(c.command, c.version, function(r, ok) {' +
+            '  e.source.postMessage({ __uspapiReturn: { returnValue: r, success: ok, callId: c.callId } }, "*"); });' +
+            '});</' + 'script>';
+        const w = page(reject, '<iframe srcdoc="<p>f</p>"></iframe>', { head: relay });
+        await settle(50);
+        const frame = Array.from(w.frames).find(f => f.name !== '__uspapiLocator');
+        const got = [];
+        frame.addEventListener('message', e => { got.push(e.data.__uspapiReturn.callId); });
+        w.dispatchEvent(new w.MessageEvent('message', {
+            data: { __uspapiCall: { command: 'getUSPData', version: 1, callId: 'a' } },
+            origin: 'https://www.mindbodyonline-business.com', source: frame,
+        }));
+        await settle(50);
+        assert.deepEqual(got, [ 'a' ]);
+    });
+
+    it('keeps one already there that says it is a real one, and replaces a stub', async ( ) => {
+        let w = page(reject, '', { head: '<script>window.__uspapi = function(c, v, cb) {' +
+            ' if (c === "__uspapi") { return true; } cb({ version: 1, uspString: "1---" }, true); };</' + 'script>' });
+        await settle();
+        let got = null;
+        w.__uspapi('getUSPData', 1, d => { got = d.uspString; });
+        assert.equal(got, '1---');
+        assert.match(w.said[0], / usp=theirs /);
+        w = page(reject, '', { head: '<script>window.__uspapi = function() { (window.q = window.q || []).push(arguments); };</' + 'script>' });
+        await settle();
+        w.__uspapi('getUSPData', 1, d => { got = d.uspString; });
+        assert.equal(got, '1YYN');
+        assert.match(w.said[0], / usp=1YYN /);
     });
 });

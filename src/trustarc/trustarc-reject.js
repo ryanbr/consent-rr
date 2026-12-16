@@ -16,11 +16,14 @@
     a TAconsentID. truste.cma and PrivacyManagerAPI answer as theirs do
     after it, by call and by postMessage, and their returning-visit events
     go to document.body.
+    __uspapi answers opted out, and a captcha their auto-blocker holds is
+    let go.
 
 */
 
 (function() {
     'use strict';
+    // @include lib/trustarc-usp.js
     // @include lib/trustarc-core.js
     consentRRTrustArc('reject');
 })();
