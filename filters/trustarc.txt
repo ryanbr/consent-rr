@@ -25,8 +25,10 @@
 ! alone. The v2 notice is a smaller bundle for the same consent manager: it
 ! loads the same asset/notice.js and reads and writes the same record.
 !
-! The legacy consent.truste.com/notice answers 404 for the sites EasyList
-! still lets it through on, and is not redirected.
+! The older host, consent.truste.com, serves the same notice, byte for byte
+! (capgemini.com's and napier.ac.uk's, compared), and capgemini's own loader
+! falls back to it. Its /v2/notice/ answers nothing.
 ! -----------------------------------------------------------------------------
 ||consent.trustarc.com/notice$script,redirect=trustarc-reject.js
+||consent.truste.com/notice$script,redirect=trustarc-reject.js
 ||consent.trustarc.com/v2/notice/$script,redirect=trustarc-reject.js

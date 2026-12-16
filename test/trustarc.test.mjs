@@ -137,6 +137,14 @@ describe('their record', ( ) => {
         assert.equal(dom.window.truste.eu.bindMap.domain, 'example.co.uk');
     });
 
+    it('reads a tag on their older host, consent.truste.com, and not on a look-alike', ( ) => {
+        const at = src => runDom(reject, URL_PAGE, '<!DOCTYPE html><html><head>' + tagOf(src) +
+            '</head><body></body></html>').window.truste.eu.bindMap.domain;
+        assert.equal(at('https://consent.truste.com/notice?domain=napier.ac.uk&c=teconsent'), 'napier.ac.uk');
+        assert.equal(at('https://notruste.com/notice?domain=napier.ac.uk'), 'mindbodyonline-business.com');
+        assert.equal(at('https://trustearc.com/notice?domain=napier.ac.uk'), 'mindbodyonline-business.com');
+    });
+
     // CCM Pro's tag names the tenant in the path, by an id that may be the
     // domain or opaque.
     it('takes the tenant from a v2 tag\'s path where the id is a domain', async ( ) => {

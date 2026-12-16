@@ -303,7 +303,7 @@ uBlock Origin does the blocking.
 [consent-rr] civic-reject-unblock 1.4.5 mode=gdpr revoked=analytics accepted=embedded iab=off cookie=written
 [consent-rr] cookiebot-reject 1.0.6 necessary=true denied=preferences,statistics,marketing iab=off blocking=manual cookie=written
 [consent-rr] securiti-reject 1.0.3 consents=none tenant=read gcm=denied cookie=written
-[consent-rr] trustarc-reject 1.0.2 domain=mindbodyonline-business.com store=top id=new consent=required usp=1YYN blocker=none banner=none
+[consent-rr] trustarc-reject 1.0.3 domain=mindbodyonline-business.com store=top id=new consent=required usp=1YYN blocker=none banner=none
 [consent-rr] transcend-reject 1.5.6 refused=Advertising,Analytics,Functional,SaleOfInfo via=setConsent
 [consent-rr] complianz-reject 1.3.2 categories=functional cookies=4 services=2 revived=0 told=8 prefix=cmplz_ policy=kept consenttype=optin tcf=off
 [consent-rr] complianz-accept 1.3.2 categories=all cookies=4 services=2 revived=2 told=15 prefix=cmplz_ policy=kept consenttype=optin tcf=off

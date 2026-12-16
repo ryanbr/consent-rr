@@ -32,12 +32,13 @@ loads `consent.trustarc.com/asset/notice.js/v/<build>` and their consent
 manager. Their parameters come in any order, and `domain=` is the tenant, not
 always the site: gamestop.com loads gamestopus.com's notice.
 
-The filter redirects `||consent.trustarc.com/notice$script` and
-`||consent.trustarc.com/v2/notice/$script` to `trustarc-reject.js`, so nothing
-of theirs is fetched. The tenant this resource names is the tag's `domain=`,
-or a v2 ID that is a domain. The legacy
-`consent.truste.com/notice` answered 404 for every site EasyList still
-allowlists it on, and is left alone.
+The filter redirects `||consent.trustarc.com/notice$script`,
+`||consent.trustarc.com/v2/notice/$script` and the older host's
+`||consent.truste.com/notice$script` to `trustarc-reject.js`, so nothing of
+theirs is fetched. The older host serves the same notice, byte for byte
+(capgemini.com's and napier.ac.uk's, compared), and capgemini's own loader
+falls back to it; its `/v2/notice/` answers nothing. The tenant this resource
+names is the tag's `domain=`, or a v2 ID that is a domain.
 `form-renderer.trustarc.com/browser/client.js` is their data-subject request
 form renderer, not a consent banner, so it is left to the block lists.
 

@@ -94,7 +94,8 @@ function consentRRTrustArc(mode) {
         const parse = src => {
             try {
                 const url = new URL(src, w.location.href);
-                if ( /(^|\.)trustarc\.com$/.test(url.hostname) ) { return url; }
+                // Theirs, or the older host, which serves the same notice.
+                if ( /(^|\.)(trustarc|truste)\.com$/.test(url.hostname) ) { return url; }
             } catch ( ex ) {
             }
             return null;

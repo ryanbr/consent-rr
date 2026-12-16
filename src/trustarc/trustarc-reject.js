@@ -7,7 +7,7 @@
     Home: https://github.com/ryanbr/consent-rr
 
     Stands in for TrustArc, consent.trustarc.com/notice?domain=<domain> or
-    /v2/notice/<cmId> -
+    /v2/notice/<cmId>, and consent.truste.com/notice -
     the notice a site loads for its own domain.
 
     No banner, and their own refusal in their own cookies and localStorage,

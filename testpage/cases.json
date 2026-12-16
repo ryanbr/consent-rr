@@ -337,6 +337,11 @@
       "url": "https://consent.trustarc.com/v2/notice/mindbodyonline-business.com"
     },
     {
+      "family": "trustarc",
+      "rule": "||consent.truste.com/notice$script,redirect=trustarc-reject.js",
+      "url": "https://consent.truste.com/notice?domain=napier.ac.uk&c=teconsent&js=nj&noticeType=bb&gtm=1&text=true"
+    },
+    {
       "family": "usercentrics",
       "rule": "||cmp.usercentrics.eu/ui/loader.js$script,redirect=usercentrics-reject.js",
       "url": "https://web.cmp.usercentrics.eu/ui/loader.js"
