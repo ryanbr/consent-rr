@@ -100,6 +100,18 @@ measured leave that one on. Their consent-mode *services* - `gcmsecurity`,
 lists - refuse through their `fallback()`, a denied update for their own
 signals; those are pushed too, after the default.
 
+**Their refusal still loads trackers; this one loads none.** On their
+defaults (`softConsentMode` off), a refused service's `fallback()` runs its
+launcher anyway, so the tracker loads in consent mode, cookieless, and is
+told it was denied. As of 1.39.0 that covers `googleads`, `gtag`,
+`multiplegtag`, `googletagmanager`, `multiplegoogletagmanager`, `bingads`,
+`clarity`, `piwikpro` and `pianoanalytics`, along with `atinternet`,
+`getquanty` and `matomotm`, which load in their own opt-out or no-cookie
+modes. Here a refused service
+loads nothing, which is why their Clarity (`clarity('consent', false)`) and
+Piwik PRO (`setComplianceSettings`) denials have no counterpart: there is
+nothing loaded to tell. Nothing a reader sees depends on those trackers.
+
 **`tac.root_available` is the exception: it goes to the window**, from their
 load step, once the page has loaded and their root is in the body - their own
 glue hooks it with `window.addEventListener`. This fires it there and then,

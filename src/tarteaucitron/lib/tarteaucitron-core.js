@@ -194,9 +194,6 @@ function consentRRTarteaucitron(mode) {
     const noopstrfn = function() {
         return '';
     }.bind();
-    const noopfalsefn = function() {
-        return false;
-    }.bind();
 
     // Their init defaults, from the object their own init merges in where the
     // page has not set a key. The hosted loader carries a site's answers to
