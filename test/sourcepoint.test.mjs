@@ -36,10 +36,12 @@ const PAGE = '<!doctype html><html lang="de"><head>' +
     '</head><body><p id="content">x</p></body></html>';
 
 let reject;
+let accept;
 
 before(async ( ) => {
     const resources = await loadResources();
     reject = resources.get('sourcepoint-reject.js');
+    accept = resources.get('sourcepoint-accept.js');
 });
 
 // Their own publisher snippet's shape: the config object first, then the
@@ -53,7 +55,7 @@ const configOf = (extra = {}) => Object.assign({
 }, extra);
 
 const boot = (options = {}) => runDom(
-    reject, options.url || URL, options.html || PAGE,
+    options.code || reject, options.url || URL, options.html || PAGE,
     w => {
         if ( options.queue !== undefined ) { w._sp_queue = options.queue(w); }
         if ( options.before !== undefined ) { options.before(w); }
@@ -122,7 +124,7 @@ describe('sourcepoint-reject, on a GDPR property', ( ) => {
     it('ships as one resource, in the format uBO parses', async ( ) => {
         const names = Array.from((await loadResources()).keys())
             .filter(name => name.startsWith('sourcepoint-'));
-        assert.deepEqual(names, [ 'sourcepoint-reject.js' ]);
+        assert.deepEqual(names, [ 'sourcepoint-accept.js', 'sourcepoint-reject.js' ]);
         // A blank line would have ended the resource at that point, a line
         // starting with "// " or "#" would have been dropped, and uBO
         // base64-encodes a user resource with btoa().
@@ -1949,5 +1951,103 @@ describe('sourcepoint: as their pass reads the page', ( ) => {
         await settle(5);
         assert.equal(w.__gpp.consentRR, true);
         assert.ok(w.document.querySelector('iframe[name="__gppLocator"]') !== null);
+    });
+});
+
+/******************************************************************************/
+
+describe('sourcepoint-accept, for a wall that waits on a yes', ( ) => {
+    const granted = (options = {}) => booted(Object.assign({ code: accept }, options));
+
+    it('consents to every purpose and vendor, and the IAB library agrees', async ( ) => {
+        const w = (await granted()).window;
+        const data = tcf(w, 'getTCData').value;
+        const decoded = TCString.decode(data.tcString);
+        const ids = n => Array.from({ length: n }, (_, i) => i + 1);
+        assert.deepEqual(Array.from(decoded.purposeConsents.values()).sort((a, b) => a - b), ids(11));
+        assert.deepEqual(Array.from(decoded.publisherConsents.values()).sort((a, b) => a - b), ids(11));
+        assert.equal(decoded.vendorConsents.size, 2000);
+        assert.equal(decoded.vendorConsents.has(1), true);
+        assert.equal(decoded.vendorConsents.has(2000), true);
+        assert.equal(decoded.vendorsDisclosed.size, 2000);
+        // What it does not say yes to.
+        assert.equal(decoded.purposeLegitimateInterests.size, 0);
+        assert.equal(decoded.vendorLegitimateInterests.size, 0);
+        assert.equal(decoded.specialFeatureOptins.size, 0);
+        assert.equal(decoded.publisherLegitimateInterests.size, 0);
+        assert.equal(decoded.cmpId, 6);
+        assert.equal(decoded.vendorListVersion, 181);
+        // The payload says the same thing as the string.
+        for ( let id = 1; id <= 11; id++ ) {
+            assert.equal(data.purpose.consents[id], true, 'purpose ' + id);
+            assert.equal(data.purpose.legitimateInterests[id], false, 'li ' + id);
+            assert.equal(data.publisher.consents[id], true, 'publisher ' + id);
+        }
+        assert.equal(Object.keys(data.vendor.consents).length, 2000);
+        assert.equal(data.vendor.consents[2000], true);
+        assert.equal(Object.keys(data.vendor.disclosedVendors).length, 2000);
+        assert.deepEqual(Object.keys(data.vendor.legitimateInterests), []);
+        assert.deepEqual(Object.values(data.specialFeatureOptins), [ false, false ]);
+        assert.equal(data.addtlConsent, '');
+        assert.equal(data.tcString, cookies(w).get('euconsent-v2'));
+    });
+
+    it('hands out a vendor map the page cannot write into the next answer', async ( ) => {
+        const w = (await granted()).window;
+        tcf(w, 'getTCData').value.vendor.consents[1] = false;
+        assert.equal(tcf(w, 'getTCData').value.vendor.consents[1], true);
+    });
+
+    it('says consentedAll and consentedToAll, where contentpass and pages read them', async ( ) => {
+        const { calls, events } = recorder();
+        const w = (await granted({ config: { events } })).window;
+        assert.equal(tcf(w, 'getCustomVendorConsents').value.consentedAll, true);
+        let fromSp;
+        w._sp_.gdpr.getCustomVendorConsents(value => { fromSp = value; });
+        assert.equal(fromSp.consentedAll, true);
+        const ready = calls.find(call => call[0] === 'onConsentReady');
+        assert.equal(JSON.parse(JSON.stringify(ready[4])).consentedToAll, true);
+    });
+
+    it('says consentedToAll on a legacy config too', async ( ) => {
+        const { calls, events } = recorder();
+        await granted({ config: { gdpr: undefined, events } });
+        const ready = calls.find(call => call[0] === 'onConsentReady');
+        assert.deepEqual(JSON.parse(JSON.stringify(ready[3])), { consentedToAll: true });
+    });
+
+    it('still refuses a US campaign', async ( ) => {
+        const got = {};
+        await granted({
+            config: { ccpa: {} },
+            before: w_ => {
+                uspStub(w_);
+                w_.__uspapi('getUSPData', 1, v => { got.usp = v.uspString; });
+            },
+        });
+        assert.equal(got.usp, '1YYN');
+    });
+
+    it('says one line, under its own name', async ( ) => {
+        let said;
+        await granted({ before: w_ => { said = lines(w_); } });
+        assert.match(said[0], /^\[consent-rr\] sourcepoint-accept /);
+        assert.ok(said[0].includes(' tcf=granted '), said[0]);
+    });
+
+    it('answers their standalone ccpa.js under its own name, still refusing', async ( ) => {
+        let said;
+        const got = {};
+        await granted({
+            noConfig: true,
+            before: w_ => {
+                said = lines(w_);
+                w_._sp_ccpa = { config: { accountId: 1 } };
+                uspStub(w_);
+                w_.__uspapi('getUSPData', 1, v => { got.usp = v.uspString; });
+            },
+        });
+        assert.equal(got.usp, '1YYN');
+        assert.ok(said.some(line => /^\[consent-rr\] sourcepoint-accept /.test(line)), said.join('|'));
     });
 });

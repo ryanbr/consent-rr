@@ -334,6 +334,40 @@ already there. Injected as a scriptlet it runs before the page has run
 anything, so the install waits - on the next tick, and on every pass as the
 document arrives - and an `_sp_` with nothing in it is not a deployment.
 
+## sourcepoint-accept.js
+
+For a site whose wall keeps the page shut until the answer is yes: per site,
+never a default, with a filter like
+
+```
+/wrapperMessagingWithoutDetection.js$script,important,redirect=sourcepoint-accept.js:10,domain=example.com
+```
+
+whose priority puts it ahead of the refusal. It is the same stand-in, with
+four things changed:
+
+- the TC string, in `euconsent-v2` and from `__tcfapi`, consents to all
+  eleven purposes and to vendor ids 1-2000 as one range, discloses that range,
+  and consents to the publisher's own eleven purposes;
+- `getCustomVendorConsents`, from `__tcfapi` and from `_sp_.gdpr`, answers
+  `consentedAll: true`, which contentpass reads;
+- `onConsentReady` hands a gdpr campaign `consentedToAll: true`, unified and
+  legacy;
+- the console line says `sourcepoint-accept` and `tcf=granted`.
+
+What it does not say yes to: no legitimate interest, no special feature
+(precise geolocation, device scanning), and no Google additional consent
+(`addtlConsent` stays empty). None of those is what a wall waits on.
+`consentedPurposes`, `consentedVendors` and `grants` stay empty: their entries
+are Sourcepoint's own ids, minted by their service, which isn't asked. A US
+campaign and their standalone `ccpa.js` are still answered with the refusal.
+
+No Sourcepoint Accept all was measured: clicking it posts the choice to their
+consent service, which these runs never let through. The string is built to
+the IAB's format and checked with their own decoder. On bild.de, which shows
+a pay-or-accept wall, `sourcepoint-reject.js` already let the page through,
+so that site doesn't need this one.
+
 ## Deliberate gaps
 
 - **Their US state sections.** `__gpp` carries the national section only.

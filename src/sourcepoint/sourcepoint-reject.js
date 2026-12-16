@@ -30,10 +30,11 @@
     rest of their consent state is minted by their consent service, and a
     record a visitor consented to earlier is cleared rather than rewritten.
 
-    No accept resource and no unblock resource. Nothing is parked for this CMP
-    to free - there is no type="text/plain" and no data- attribute of theirs
-    anywhere in the file - so blocking is what keeps a tracker out, and uBO is
-    already doing that.
+    No unblock resource. Nothing is parked for this CMP to free - there is no
+    type="text/plain" and no data- attribute of theirs anywhere in the file -
+    so blocking is what keeps a tracker out, and uBO is already doing that.
+    For a wall that keeps the page shut until the answer is yes, per site,
+    sourcepoint-accept.js grants instead.
 
 */
 

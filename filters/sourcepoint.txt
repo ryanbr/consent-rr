@@ -32,6 +32,13 @@
 ! -----------------------------------------------------------------------------
 /wrapperMessagingWithoutDetection.js$script,important,redirect=sourcepoint-reject.js
 
+! Granting instead, per site, for a wall that keeps the page shut until the
+! answer is yes. It consents to every purpose and to vendor ids 1-2000, so it
+! is not a default - a string like that is read by every vendor that asks. The
+! priority puts it ahead of the refusal above:
+!
+! /wrapperMessagingWithoutDetection.js$script,important,redirect=sourcepoint-accept.js:10,domain=example.com
+
 ! -----------------------------------------------------------------------------
 ! THEIR STANDALONE CCPA SCRIPT. Older than either wrapper and still served:
 ! configured through window._sp_ccpa rather than _sp_, with a queue of its own,

@@ -72,9 +72,18 @@
     is none, which leaves a page carrying their stub exactly as it was and
     answers a vendor in a frame on a page that has no stub.
 
+    GRANTING, for sourcepoint-accept: a wall that keeps the page shut until
+    the answer is yes reads consents, so the string consents to every
+    purpose, to every vendor id up to 2000 as one range - which vendors are
+    on the list is a fact about the list, not the page, as in the InMobi
+    resource - discloses that same range, and consents to the publisher's
+    own purposes. No legitimate interest, no special feature and no Google
+    additional consent: none of those is a door, and each is one more thing
+    said yes to.
+
 */
 
-function consentRRSourcepointTcf(config, priorTcString) {
+function consentRRSourcepointTcf(config, priorTcString, granted) {
     'use strict';
 
     const w = window;
@@ -88,6 +97,7 @@ function consentRRSourcepointTcf(config, priorTcString) {
     const VENDOR_LIST_VERSION_FALLBACK = 181;
     const PURPOSE_COUNT = 11;
     const SPECIAL_FEATURE_COUNT = 2;
+    const VENDOR_MAX = 2000;
 
     const settings = typeof config === 'object' && config !== null
         ? config
@@ -183,6 +193,23 @@ function consentRRSourcepointTcf(config, priorTcString) {
             push(0, 16);
             push(0, 1);
         };
+        // One range covering every vendor id, rather than a bit per vendor.
+        const pushVendorRange = ( ) => {
+            push(VENDOR_MAX, 16);   // max vendor id
+            push(1, 1);             // range encoding
+            push(1, 12);            // one entry
+            push(1, 1);             // which is a range
+            push(1, 16);            // from
+            push(VENDOR_MAX, 16);   // to
+        };
+        // The eleven purposes granted, in a 24-bit field.
+        const pushPurposes = ( ) => {
+            if ( granted ) {
+                chunks.push('1'.repeat(PURPOSE_COUNT) + '0'.repeat(24 - PURPOSE_COUNT));
+            } else {
+                chunks.push('0'.repeat(24));
+            }
+        };
         const toString = ( ) => {
             let stream = chunks.join('');
             while ( stream.length % 6 !== 0 ) { stream += '0'; }
@@ -192,7 +219,13 @@ function consentRRSourcepointTcf(config, priorTcString) {
             }
             return out;
         };
-        return { push, pushLetters, pushZeros, pushNoVendors, toString };
+        const pushVendors = ( ) => {
+            if ( granted ) { pushVendorRange(); } else { pushNoVendors(); }
+        };
+        return {
+            push, pushLetters, pushZeros, pushNoVendors, pushVendors,
+            pushPurposes, toString,
+        };
     };
 
     // Midnight UTC: the string is then stable for the day rather than
@@ -205,7 +238,8 @@ function consentRRSourcepointTcf(config, priorTcString) {
 
     const encodeCore = ( ) => {
         const {
-            push, pushLetters, pushZeros, pushNoVendors, toString,
+            push, pushLetters, pushZeros, pushNoVendors, pushVendors,
+            pushPurposes, toString,
         } = bitWriter();
         push(2, 6);                     // TC string version
         push(midnight / 100, 36);       // created
@@ -219,11 +253,11 @@ function consentRRSourcepointTcf(config, priorTcString) {
         push(serviceSpecific ? 1 : 0, 1);
         push(0, 1);                     // standard stacks and texts
         pushZeros(12);                  // special feature opt-ins: none
-        pushZeros(24);                  // purpose consents: none
+        pushPurposes();                 // purpose consents
         pushZeros(24);                  // purpose legitimate interests: none
         push(0, 1);                     // purpose one treatment
         pushLetters(publisherCC);
-        pushNoVendors();                // vendor consents
+        pushVendors();                  // vendor consents
         pushNoVendors();                // vendor legitimate interests
         push(0, 12);                    // publisher restrictions: none
         return toString();
@@ -235,18 +269,18 @@ function consentRRSourcepointTcf(config, priorTcString) {
     // as in the core's two vendor fields - and a vendor not disclosed has no
     // legal basis here at all, legitimate interest included.
     const encodeDisclosed = ( ) => {
-        const { push, pushNoVendors, toString } = bitWriter();
+        const { push, pushVendors, toString } = bitWriter();
         push(1, 3);
-        pushNoVendors();
+        pushVendors();
         return toString();
     };
 
     // Segment type 3, the publisher's own purposes, which a real string
     // carries beside the core.
     const encodePublisher = ( ) => {
-        const { push, pushZeros, toString } = bitWriter();
+        const { push, pushZeros, pushPurposes, toString } = bitWriter();
         push(3, 3);
-        pushZeros(24);                  // publisher consents: none
+        pushPurposes();                 // publisher consents
         pushZeros(24);                  // publisher legitimate interests
         push(0, 6);                     // no custom purposes
         return toString();
@@ -263,12 +297,20 @@ function consentRRSourcepointTcf(config, priorTcString) {
         for ( let id = 1; id <= count; id++ ) { out[id] = false; }
         return out;
     };
+    const flags = count => {
+        const out = {};
+        for ( let id = 1; id <= count; id++ ) { out[id] = granted; }
+        return out;
+    };
+    // Built once: two thousand keys, and their CmpApi hands one out too.
+    // Copied per answer, as the rest is.
+    const vendorFlags = granted ? flags(VENDOR_MAX) : {};
 
     const tcData = listenerId => {
         // Built fresh each answer rather than shared: these are eleven and
         // two keys, and a page that writes into one payload must not be able
         // to reach the next one through it.
-        const purposeFlags = allFalse(PURPOSE_COUNT);
+        const purposeFlags = flags(PURPOSE_COUNT);
         const data = {
             tcString,
             tcfPolicyVersion: POLICY_VERSION,
@@ -296,13 +338,13 @@ function consentRRSourcepointTcf(config, priorTcString) {
             // disclosedVendors is TCF 2.3's, read off the segment above - which
             // their CmpApi fills in whenever GDPR applies.
             vendor: {
-                consents: {},
+                consents: Object.assign({}, vendorFlags),
                 legitimateInterests: {},
-                disclosedVendors: {},
+                disclosedVendors: Object.assign({}, vendorFlags),
             },
             specialFeatureOptins: allFalse(SPECIAL_FEATURE_COUNT),
             publisher: {
-                consents: allFalse(PURPOSE_COUNT),
+                consents: flags(PURPOSE_COUNT),
                 legitimateInterests: allFalse(PURPOSE_COUNT),
                 customPurpose: {
                     consents: {},
@@ -339,7 +381,7 @@ function consentRRSourcepointTcf(config, priorTcString) {
         dateCreated: new Date(midnight).toISOString(),
         grants: {},
         newUser: false,
-        consentedAll: false,
+        consentedAll: granted,
     });
 
     /**************************************************************************/
@@ -524,5 +566,5 @@ function consentRRSourcepointTcf(config, priorTcString) {
         });
     }
 
-    return { tcString };
+    return { tcString, granted };
 }

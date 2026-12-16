@@ -38,12 +38,12 @@
 
 */
 
-function consentRRSourcepointCcpa(installUs) {
+function consentRRSourcepointCcpa(installUs, mode) {
     'use strict';
 
     const w = window;
     const doc = w.document;
-    const NAME = 'sourcepoint-reject';
+    const NAME = 'sourcepoint-' + (mode === 'accept' ? 'accept' : 'reject');
     const VERSION = '@@VERSION@@';
     // Theirs: N.version, from their own package.json - not core-js's 2.6.10,
     // which is the other version string in the file.

@@ -239,6 +239,7 @@ const FIXTURES = [
         },
     },
     { resource: 'inmobi-accept.js', cmp: 'InMobi Choice', sameAs: 'inmobi-reject.js' },
+    { resource: 'sourcepoint-accept.js', cmp: 'Sourcepoint', sameAs: 'sourcepoint-reject.js' },
     {
         resource: 'osano-reject.js',
         cmp: 'Osano',

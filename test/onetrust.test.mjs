@@ -86,6 +86,7 @@ describe('resources file', ( ) => {
                 'osano-reject.js',
                 'pubtech-reject.js',
                 'securiti-reject.js',
+                'sourcepoint-accept.js',
                 'sourcepoint-reject.js',
                 'tarteaucitron-reject-unblock.js',
                 'tarteaucitron-reject.js',

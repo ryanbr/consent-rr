@@ -83,12 +83,15 @@
 // @include ../../shared/lib/present.js
 // @include ../../shared/lib/deferred.js
 
-function consentRRSourcepoint(installTcf, installUs) {
+function consentRRSourcepoint(installTcf, installUs, mode) {
     'use strict';
 
     const w = window;
     const doc = w.document;
-    const NAME = 'sourcepoint-reject';
+    const NAME = 'sourcepoint-' + (mode === 'accept' ? 'accept' : 'reject');
+    // sourcepoint-accept: the TC string and their consentedAll say yes; the
+    // US campaigns, their record and everything else are as under reject.
+    const granted = mode === 'accept';
     const VERSION = '@@VERSION@@';
 
     // The build of the file this stands in for, as its own BUILD_INFORMATION
@@ -412,7 +415,7 @@ function consentRRSourcepoint(installTcf, installUs) {
             dateCreated: new Date().toISOString(),
             grants: {},
             newUser: false,
-            consentedAll: false,
+            consentedAll: granted,
         });
         return {
             deleteConsentCookies: ( ) => {
@@ -619,10 +622,10 @@ function consentRRSourcepoint(installTcf, installUs) {
             // layer cannot be built, and the line then says tcf=off rather
             // than the install going missing without a word.
             try {
-                const layer = installTcf(config, readCookie('euconsent-v2'));
+                const layer = installTcf(config, readCookie('euconsent-v2'), granted);
                 if ( layer !== undefined && layer !== null ) {
                     tcString = layer.tcString;
-                    tcfState = 'refused';
+                    tcfState = granted ? 'granted' : 'refused';
                 }
             } catch ( ex ) {
             }
@@ -710,7 +713,7 @@ function consentRRSourcepoint(installTcf, installUs) {
             executeEventCallback('onConsentReady', [
                 null,
                 tcString,
-                { addtlConsent: undefined, consentedToAll: false },
+                { addtlConsent: undefined, consentedToAll: granted },
             ]);
         };
 
@@ -812,7 +815,7 @@ function consentRRSourcepoint(installTcf, installUs) {
                     ? {
                         addtlConsent: undefined,
                         applies: true,
-                        consentedToAll: false,
+                        consentedToAll: granted,
                     }
                     : { applies: true, gpcEnabled: gpcSignal() };
                 executeEventCallback('onConsentReady', [
