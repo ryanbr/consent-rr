@@ -128,11 +128,11 @@ fixture: `onetrust-accept`, `onetrust-reject-unblock`, `inmobi-accept`, `civic-r
 | `osano-reject` | 36.3 KB | `Osano`, `uetq`, `__uspapi`, `__tcfapi`, `__gpp` |
 | `civic-reject` | 28.0 KB | `CookieControl` |
 | `civic-reject-unblock` | 28.0 KB | `CookieControl` |
-| `cookiebot-reject` | 20.9 KB | `CookieConsent`, `Cookiebot`, `__uspapi`, `uetq`, `CB_OnTagsExecuted_Processed` |
+| `cookiebot-reject` | 21.5 KB | `CookieConsent`, `Cookiebot`, `__uspapi`, `uetq`, `CB_OnTagsExecuted_Processed` |
 | `securiti-reject` | 11.7 KB | `SecuritiDataLayer`, `SecuritiSDK`, `__ScrtSdkApiOps`, `initCmp`, `setConsentBannerParams`, `showConsentPreferencesPopup` +5 more |
 | `transcend-reject` | 15.3 KB | - |
-| `complianz-reject` | 32.2 KB | `cmplz_get_cookie`, `cmplz_set_cookie`, `cmplz_has_consent`, `cmplz_in_array`, `cmplz_get_banner_status`, `cmplz_set_banner_status` +13 more |
-| `complianz-accept` | 21.9 KB | `cmplz_get_cookie`, `cmplz_set_cookie`, `cmplz_has_consent`, `cmplz_in_array`, `cmplz_get_banner_status`, `cmplz_set_banner_status` +13 more |
+| `complianz-reject` | 33.7 KB | `cmplz_get_cookie`, `cmplz_set_cookie`, `cmplz_has_consent`, `cmplz_in_array`, `cmplz_get_banner_status`, `cmplz_set_banner_status` +13 more |
+| `complianz-accept` | 23.4 KB | `cmplz_get_cookie`, `cmplz_set_cookie`, `cmplz_has_consent`, `cmplz_in_array`, `cmplz_get_banner_status`, `cmplz_set_banner_status` +13 more |
 | `zdconsent-reject` | 68.9 KB | `Optanon`, `OneTrust`, `OnetrustActiveGroups`, `OptanonActiveGroups`, `__tcfapi`, `__gpp` +2 more |
 | `zdconsent-accept` | 68.9 KB | `Optanon`, `OneTrust`, `OnetrustActiveGroups`, `OptanonActiveGroups`, `__tcfapi`, `__gpp` +2 more |
 | `consently-reject` | 16.4 KB | `Consently`, `__consentlyLibraryLoaded`, `__gpp`, `showConsentPreferences`, `showConsentUI`, `hideConsentUI` |
@@ -141,9 +141,9 @@ fixture: `onetrust-accept`, `onetrust-reject-unblock`, `inmobi-accept`, `civic-r
 | `consentmanager-reject-unblock` | 39.5 KB | `cmpmngr`, `__cmp`, `__cmapi`, `__uspapi`, `__tcfapi`, `cmp_dataLayer` +5 more |
 | `ampconsent-reject` | 18.6 KB | `AMP` |
 | `ampconsent-reject-unblock` | 18.6 KB | `AMP` |
-| `iubenda-reject` | 47.2 KB | `__tcfapi`, `_cmp` |
-| `iubenda-reject-unblock` | 47.2 KB | `__tcfapi`, `_cmp` |
-| `iubenda-accept` | 47.2 KB | `__tcfapi`, `_cmp` |
+| `iubenda-reject` | 47.8 KB | `__tcfapi`, `_cmp` |
+| `iubenda-reject-unblock` | 47.8 KB | `__tcfapi`, `_cmp` |
+| `iubenda-accept` | 47.8 KB | `__tcfapi`, `_cmp` |
 | `cookieconsent-reject` | 27.3 KB | `CookieConsent`, `_ccRun` |
 | `cookieconsent-reject-unblock` | 27.3 KB | `CookieConsent`, `_ccRun` |
 | `cookieconsent-accept` | 27.3 KB | `CookieConsent`, `_ccRun` |
@@ -295,20 +295,20 @@ uBlock Origin does the blocking.
 [consent-rr] osano-reject 1.2.4 consent=ESSENTIAL denied=STORAGE,MARKETING,PERSONALIZATION,ANALYTICS,OPT_OUT tcf=refused li=kept gpp=refused usp=1--- consentmode=gtag uet=told cookie=written
 [consent-rr] civic-reject 1.4.5 mode=gdpr revoked=analytics,embedded iab=off cookie=written
 [consent-rr] civic-reject-unblock 1.4.5 mode=gdpr revoked=analytics accepted=embedded iab=off cookie=written
-[consent-rr] cookiebot-reject 1.0.5 necessary=true denied=preferences,statistics,marketing iab=off blocking=manual cookie=written
+[consent-rr] cookiebot-reject 1.0.6 necessary=true denied=preferences,statistics,marketing iab=off blocking=manual cookie=written
 [consent-rr] securiti-reject 1.0.3 consents=none tenant=read gcm=denied cookie=written
 [consent-rr] transcend-reject 1.5.6 refused=Advertising,Analytics,Functional,SaleOfInfo via=setConsent
-[consent-rr] complianz-reject 1.3.1 categories=functional cookies=4 services=2 revived=0 told=8 prefix=cmplz_ policy=kept consenttype=optin tcf=off
-[consent-rr] complianz-accept 1.3.1 categories=all cookies=4 services=2 revived=2 told=15 prefix=cmplz_ policy=kept consenttype=optin tcf=off
+[consent-rr] complianz-reject 1.3.2 categories=functional cookies=4 services=2 revived=0 told=8 prefix=cmplz_ policy=kept consenttype=optin tcf=off
+[consent-rr] complianz-accept 1.3.2 categories=all cookies=4 services=2 revived=2 told=15 prefix=cmplz_ policy=kept consenttype=optin tcf=off
 [consent-rr] zdconsent-reject/onetrust 1.0.24 groups=,C0001, tcf=refused gpp=refused
 [consent-rr] zdconsent-accept/onetrust 1.0.24 groups=,C0001,C0002,C0003,C0004,C0005,V2STACK42, tcf=granted gpp=granted
 [consent-rr] consently-reject 1.0.2 store=cookie id=new categories=none gcm=denied gpp=refused freed=0 parked=1 banner=none
 [consent-rr] consently-reject-unblock 1.0.2 store=cookie id=new categories=advertising,analytics,essential,performance,social,unclassified gcm=denied gpp=refused freed=1 parked=0 banner=none
 [consent-rr] consentmanager-reject 1.2.2 purposes=none vendors=none api=__cmp+__uspapi tcf=refused gpp=absent gcm=denied signals=uet+hubspot+etracker freed=0 events=1 told=waiting banner=none crossdomain=none
 [consent-rr] consentmanager-reject-unblock 1.2.2 purposes=none vendors=none api=__cmp+__uspapi tcf=refused gpp=absent gcm=denied signals=uet+hubspot+etracker freed=1 events=1 told=waiting banner=none crossdomain=none
-[consent-rr] iubenda-reject 1.0.15 cookie=_iub_cs-7654321 stored=cookie mode=per-purpose accepted=necessary surface=denied tcf=refused told=2 banner=none sent=none
-[consent-rr] iubenda-reject-unblock 1.0.15 cookie=_iub_cs-7654321 stored=cookie mode=per-purpose accepted=necessary surface=granted tcf=refused told=2 banner=none sent=none
-[consent-rr] iubenda-accept 1.0.15 cookie=_iub_cs-7654321 stored=cookie mode=per-purpose accepted=necessary,functionality,experience,measurement,marketing surface=granted tcf=granted told=2 banner=none sent=none
+[consent-rr] iubenda-reject 1.0.16 cookie=_iub_cs-7654321 stored=cookie mode=per-purpose accepted=necessary surface=denied tcf=refused told=2 banner=none sent=none
+[consent-rr] iubenda-reject-unblock 1.0.16 cookie=_iub_cs-7654321 stored=cookie mode=per-purpose accepted=necessary surface=granted tcf=refused told=2 banner=none sent=none
+[consent-rr] iubenda-accept 1.0.16 cookie=_iub_cs-7654321 stored=cookie mode=per-purpose accepted=necessary,functionality,experience,measurement,marketing surface=granted tcf=granted told=2 banner=none sent=none
 [consent-rr] cookieconsent-reject 1.0.3 store=cookie name=cc_cookie accepted=necessary type=necessary surface=necessary parked=1 freed=0 cleared=0 told=2 banner=none
 [consent-rr] cookieconsent-reject-unblock 1.0.3 store=cookie name=cc_cookie accepted=necessary type=necessary surface=all parked=1 freed=1 cleared=0 told=2 banner=none
 [consent-rr] cookieconsent-accept 1.0.3 store=cookie name=cc_cookie accepted=necessary,analytics type=all surface=all parked=1 freed=1 cleared=0 told=2 banner=none

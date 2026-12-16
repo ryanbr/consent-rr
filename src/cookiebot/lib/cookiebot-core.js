@@ -406,11 +406,41 @@ function consentRRCookiebot() {
         }
         for ( const node of parked ) {
             if ( mayRun(node) === false ) { continue; }
+            queue.push(node);
+        }
+        drain();
+    };
+
+    // Their runScriptTags takes one tag at a time, in document order, and an
+    // external one - not nomodule, which a browser with modules neither
+    // fetches nor answers - holds the rest until it loads or fails, so a
+    // library runs before the inline tag that uses it. The copy loses async,
+    // as theirs does. One queue for the page: a later runScripts() joins it.
+    // Listened for rather than assigned, so an onload the page wrote on its
+    // tag still runs; theirs assigns over it.
+    const queue = [];
+    let waiting = false;
+    const drain = ( ) => {
+        while ( waiting === false && queue.length !== 0 ) {
+            const node = queue.shift();
+            let clone;
+            // Taken out before its turn, it has no parent to go into: that
+            // throws, and the next one goes ahead rather than wait for ever.
             try {
-                const clone = cloneScriptTag(node);
-                if ( node.parentNode === null ) { continue; }
+                clone = cloneScriptTag(node);
+                clone.removeAttribute('async');
                 node.parentNode.insertBefore(clone, node.nextElementSibling);
             } catch(ex) {
+                continue;
+            }
+            if ( clone.hasAttribute('src') && clone.hasAttribute('nomodule') === false ) {
+                waiting = true;
+                const next = ( ) => {
+                    waiting = false;
+                    drain();
+                };
+                clone.addEventListener('load', next);
+                clone.addEventListener('error', next);
             }
         }
     };

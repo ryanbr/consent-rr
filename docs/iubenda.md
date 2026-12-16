@@ -85,6 +85,23 @@ with that markup put back inside it. A freed inline snippet runs with
 where a write left to the browser once the page is parsed opens the document
 again and wipes it.
 
+**One at a time, in document order** (1.0.16), as their `activateSnippets`
+goes through the list: an external script holds the rest until it loads or
+fails, so a library runs before the inline snippet that uses it. Before, every
+tag went in at once with `async` turned off, which kept external scripts in
+order but let an inline snippet run ahead of a library still loading. The copy
+now keeps `async` as the tag had it, as theirs does, and an `onload` the page
+wrote on its tag still runs. A `nomodule` tag isn't waited on, because a
+browser with modules never fetches it. Theirs waits on more: on a freed iframe
+until it loads, a video until its metadata does, and on external scripts a
+freed snippet writes. Here only an external script holds the queue.
+
+Not copied: **`data-iub-cs-wait-for`**. Theirs holds a tag carrying it until the
+JavaScript expression in it comes out true, polling it with `eval` every 100ms.
+That would mean evaluating code from the page's markup inside this resource,
+which a CSP without `unsafe-eval` refuses (theirs too), so such a tag is freed
+in its turn without the wait.
+
 ## The consent wall
 
 Theirs is often run as a wall, and a wall answers to the record rather than to

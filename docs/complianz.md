@@ -70,6 +70,16 @@ Up to 1.3.0 a parked script was read from `data-src`, which their blocker
 never writes - so accept put an empty script beside each one and the real
 file never loaded. 1.3.1 reads `data-cmplz-src`, with `data-src` after it.
 
+**`data-waitfor`** (1.3.2). Their way for a parked script to wait for another:
+one carrying `data-waitfor="x"` runs only once a script whose `src` contains
+`x` has loaded, or an inline one whose code contains it has run. Before 1.3.2
+accept freed it at once, so an inline call could run ahead of the library it
+needs. Theirs keeps one waiting tag per key, so a second with the same key is
+lost, and waits for ever on a match that fails to load or that it doesn't
+free. Here a tag waits only while a script this resource is itself freeing
+still matches, parked or loading; it goes on after an error too, and every
+waiting tag runs, in document order.
+
 **1.3.1 also follows three more of theirs.** `cmplz_set_consent` does nothing
 where the value is the stored one - no cookie, no WordPress call, no
 `cmplz_status_change` - as theirs returns at once; it used to tell a page's own

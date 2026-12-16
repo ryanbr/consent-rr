@@ -435,6 +435,79 @@ function consentRRComplianz(mode) {
 
     /**************************************************************************/
 
+    // A parked script cannot be un-parked in place: the browser has already
+    // skipped it. A copy is what runs.
+    const releaseScript = node => {
+        const attr = name => node.getAttribute(name);
+        const copy = doc.createElement('script');
+        const type = attr('data-script-type');
+        copy.type = type !== null && type !== 'text/plain'
+            ? type
+            : 'text/javascript';
+        const src = attr('data-cmplz-src') || attr('data-src');
+        if ( src !== null ) {
+            copy.src = src;
+            copy.async = false;
+        } else {
+            copy.textContent = String(node.textContent || '');
+        }
+        for ( const name of [ 'data-category', 'data-service' ] ) {
+            const value = attr(name);
+            if ( value !== null ) { copy.setAttribute(name, value); }
+        }
+        copy.classList.add('cmplz-activated');
+        node.parentNode.insertBefore(copy, node.nextSibling);
+        if ( src === null ) { return; }
+        loading.add(copy);
+        const done = ( ) => {
+            loading.delete(copy);
+            recheck();
+        };
+        copy.addEventListener('load', done);
+        copy.addEventListener('error', done);
+    };
+
+    // Their data-waitfor: a parked script carrying it runs only once a
+    // script whose src - or, inline, whose code - contains that text has
+    // loaded. Theirs waits on a match that never comes, on an error, and
+    // keeps one waiting tag per key; here a tag waits only while a script
+    // this is itself freeing still matches - parked, or freed and loading -
+    // goes on after an error too, and every waiting tag runs.
+    const loading = new Set();
+    const held = [];
+    const awaited = key => {
+        for ( const copy of loading ) {
+            if ( String(copy.getAttribute('src')).includes(key) ) { return true; }
+        }
+        for ( const node of parked() ) {
+            if ( node.tagName !== 'SCRIPT' ) { continue; }
+            // A waiting tag itself is marked so before it is held, and its
+            // own code may well call what it waits for.
+            if ( node.classList.contains('cmplz-activated') ) { continue; }
+            if ( node.getAttribute('data-category') === 'functional' ) { continue; }
+            const src = node.getAttribute('data-cmplz-src') ||
+                node.getAttribute('data-src') || '';
+            if ( src.includes(key) ) { return true; }
+            if ( String(node.textContent || '').includes(key) ) { return true; }
+        }
+        return false;
+    };
+    // In document order, each once nothing it waits on is left. Freeing one
+    // only adds to what is loading, so one pass over the list is enough.
+    const recheck = ( ) => {
+        for ( const entry of held.slice() ) {
+            try {
+                if ( awaited(entry.key) ) { continue; }
+            } catch(ex) {
+            }
+            held.splice(held.indexOf(entry), 1);
+            try {
+                releaseScript(entry.node);
+            } catch(ex) {
+            }
+        }
+    };
+
     // Reviving a parked tag the way theirs does, which is only reached in
     // accept mode. A refusal leaves every one of them exactly where it is -
     // that is the whole point of their blocker, and this does not undo it.
@@ -500,32 +573,19 @@ function consentRRComplianz(mode) {
                     continue;
                 }
                 if ( tag === 'SCRIPT' ) {
-                    // A parked script cannot be un-parked in place: the
-                    // browser has already skipped it. A copy is what runs.
-                    const copy = doc.createElement('script');
-                    const type = attr('data-script-type');
-                    copy.type = type !== null && type !== 'text/plain'
-                        ? type
-                        : 'text/javascript';
-                    const src = attr('data-cmplz-src') || attr('data-src');
-                    if ( src !== null ) {
-                        copy.src = src;
-                        copy.async = false;
+                    const key = attr('data-waitfor');
+                    if ( typeof key === 'string' && key !== '' && awaited(key) ) {
+                        held.push({ key, node });
                     } else {
-                        copy.textContent = String(node.textContent || '');
+                        releaseScript(node);
                     }
-                    for ( const name of [ 'data-category', 'data-service' ] ) {
-                        const value = attr(name);
-                        if ( value !== null ) { copy.setAttribute(name, value); }
-                    }
-                    copy.classList.add('cmplz-activated');
-                    node.parentNode.insertBefore(copy, node.nextSibling);
                     count += 1;
                     continue;
                 }
             } catch(ex) {
             }
         }
+        recheck();
         return count;
     };
 

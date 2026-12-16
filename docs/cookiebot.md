@@ -80,6 +80,13 @@ that has already gone.
   `data-cookieblock-src` forms on `iframe`, `img`, `embed`, `video`, `audio`,
   `picture` and `source` are all handled, `ignore` is left alone, and the
   `cookieconsent-optin-…` classes go on either way.
+  Freed scripts go one at a time, in document order, as their
+  `runScriptTags` does: an external one holds the rest until it loads or fails,
+  so a library runs before the inline tag that uses it. The copy loses `async`,
+  as theirs does, and a `nomodule` tag isn't waited on. An `onload` the page
+  wrote on its tag still runs; theirs assigns its own over it. (Since 1.0.6;
+  before, they all went in at once, `async` kept, and an inline tag could run
+  ahead of a library still loading.)
 - **No IAB TCF layer.** Where a site sets `data-framework` to one of the IAB
   values, `uc.js` installs the IAB stub and then loads a separate module that
   implements `__tcfapi`. That module is in neither file, so its identity cannot

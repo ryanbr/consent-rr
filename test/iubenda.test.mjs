@@ -21,7 +21,7 @@ import {
 } from './helpers.mjs';
 import { freesListener } from './helpers.mjs';
 import { assertDisclosure } from './helpers.mjs';
-import { JSDOM, VirtualConsole } from 'jsdom';
+import { JSDOM, VirtualConsole, requestInterceptor } from 'jsdom';
 
 const URL_PAGE = 'https://example.it/pagina';
 const LOADER = 'https://cdn.iubenda.com/cs/iubenda_cs.js';
@@ -64,9 +64,26 @@ before(async ( ) => {
     accept = resources.get('iubenda-accept.js');
 });
 
+// These pages fetch nothing, so a freed external script would never say it
+// loaded, and the release queue - one at a time, as theirs - would hold every
+// tag behind it. A browser always answers, load or error: this answers load,
+// a turn after the script goes in.
+const answerLoads = w => {
+    new w.MutationObserver(records => {
+        for ( const record of records ) {
+            for ( const node of record.addedNodes ) {
+                if ( node.nodeName !== 'SCRIPT' ) { continue; }
+                if ( node.hasAttribute('src') === false ) { continue; }
+                w.setTimeout(( ) => { node.dispatchEvent(new w.Event('load')); }, 0);
+            }
+        }
+    }).observe(w.document, { childList: true, subtree: true });
+};
+
 const boot = (which, options = {}) => runDom(
     which, options.url || URL_PAGE, options.html || PAGE,
     w => {
+        answerLoads(w);
         w.__cb = [];
         w.dataLayer = [];
         w.eval(options.config === undefined ? CONFIG : options.config);
@@ -75,6 +92,8 @@ const boot = (which, options = {}) => runDom(
 );
 
 const win = (which, options = {}) => boot(which, options).window;
+
+const plain = value => JSON.parse(JSON.stringify(value));
 
 const record = w => {
     const raw = cookies(w).get('_iub_cs-7654321');
@@ -742,6 +761,63 @@ describe('iubenda-reject-unblock, as their activator frees', ( ) => {
         assert.equal(w.__ranFrozen, 1);
     });
 
+    // Their activateSnippets goes one tag at a time, in document order, each
+    // waiting on the one before: an external script until it loads or fails.
+    // Real (intercepted) loads here, the resource inline in <head>.
+    const loading = async (body, failing = '') => {
+        const loads = requestInterceptor(request => new Promise(resolve => {
+            const name = request.url.split('/').pop();
+            // One the browser never fetches - a nomodule tag where modules
+            // work - answers nothing at all.
+            if ( name.startsWith('never') ) { return; }
+            setTimeout(( ) => {
+                resolve(failing !== '' && request.url.includes(failing)
+                    ? new Response('', { status: 404 })
+                    : new Response('(window.ran = window.ran || []).push("' +
+                        name + '")', {
+                        headers: { 'Content-Type': 'application/javascript' },
+                    }));
+            }, name.startsWith('slow') ? 150 : 5);
+        }));
+        const dom = new JSDOM('<!doctype html><html><head><script>' + CONFIG +
+            '</script><script>' + unblock + '</script></head><body>' + body +
+            '</body></html>', {
+            url: URL_PAGE, runScripts: 'dangerously',
+            resources: { interceptors: [ loads ] },
+            virtualConsole: new VirtualConsole(),
+        });
+        await settle(600);
+        return dom.window;
+    };
+    const external = (name, extra = '') =>
+        '<script class="_iub_cs_activate" type="text/plain"' + extra +
+        ' data-suppressedsrc="https://a.example/' + name + '"></script>';
+    const snippet = name =>
+        '<script class="_iub_cs_activate-inline" type="text/plain">' +
+        '(window.ran = window.ran || []).push("' + name + '")</script>';
+
+    it('runs freed scripts one at a time, an external one loaded before the next', async ( ) => {
+        const w = await loading(external('slow-lib.js') + snippet('first') +
+            external('fast.js') + snippet('second'));
+        assert.deepEqual(plain(w.ran), [ 'slow-lib.js', 'first', 'fast.js', 'second' ]);
+    });
+
+    it('goes on past one that fails, and keeps an onload the page wrote', async ( ) => {
+        const w = await loading(external('slow-gone.js') + snippet('after failed') +
+            external('lib.js', ' onload="window.ran.push(\'page onload\')"') +
+            snippet('after'), 'slow-gone');
+        assert.deepEqual(plain(w.ran), [ 'after failed', 'lib.js', 'page onload', 'after' ]);
+    });
+
+    // jsdom fetches a nomodule tag and holds a later external one behind
+    // it, so inline snippets follow it here.
+    it('waits on neither a nomodule tag nor one with no code at all', async ( ) => {
+        const w = await loading(external('never.js', ' nomodule') + snippet('first') +
+            '<script class="_iub_cs_activate" type="text/plain"></script>' +
+            snippet('second'));
+        assert.deepEqual(plain(w.ran), [ 'first', 'second' ]);
+    });
+
     it('runs a freed snippet wrapped as CDATA, as theirs strips it', async ( ) => {
         const w = live('<script class="_iub_cs_activate-inline" type="text/plain">' +
             '<![CDATA[ window.__cdata = 1; ]]></script>');
@@ -1385,7 +1461,7 @@ describe('iubenda, the console line and the lists', ( ) => {
     });
 
     it('is pinned at the version the package names', ( ) => {
-        assert.equal(versions.iubenda, '1.0.15');
+        assert.equal(versions.iubenda, '1.0.16');
     });
 
     it('names their loader and both of their cores', ( ) => {

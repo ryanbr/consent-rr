@@ -8,6 +8,7 @@
 
 import { strict as assert } from 'node:assert';
 import { before, describe, it } from 'node:test';
+import { JSDOM, VirtualConsole, requestInterceptor } from 'jsdom';
 import {
     cookies, filtersText, loadResources, runDom, settle, versions,
 } from './helpers.mjs';
@@ -266,6 +267,71 @@ describe('cookiebot-reject', ( ) => {
             1
         );
         assert.equal(doc.getElementById('ignored-img').getAttribute('src'), null);
+    });
+
+    // Their runScriptTags frees one tag at a time, in document order, and
+    // an external one holds the rest until it loads or fails. The resource
+    // inline in <head>, the parked tags below it, real (intercepted) loads.
+    const loading = async (body, failing = '') => {
+        const loads = requestInterceptor(request => new Promise(resolve => {
+            const name = request.url.split('/').pop();
+            // One the browser never fetches - a nomodule tag where modules
+            // work - answers nothing at all.
+            if ( name.startsWith('never') ) { return; }
+            setTimeout(( ) => {
+                resolve(failing !== '' && request.url.includes(failing)
+                    ? new Response('', { status: 404 })
+                    : new Response('(window.ran = window.ran || []).push("' +
+                        name + '")', {
+                        headers: { 'Content-Type': 'application/javascript' },
+                    }));
+            }, name.startsWith('slow') ? 150 : 5);
+        }));
+        const dom = new JSDOM('<!DOCTYPE html><html lang="en"><head><script>' +
+            reject + '</' + 'script><script id="Cookiebot"' +
+            ' data-cbid="df50ecbc-61eb-4c83-9bde-3ac95023ce42"></' + 'script>' +
+            '</head><body>' + body + '</body></html>', {
+            url: URL, runScripts: 'dangerously',
+            resources: { interceptors: [ loads ] },
+            virtualConsole: new VirtualConsole(),
+        });
+        await settle(600);
+        return dom.window;
+    };
+    const external = (name, extra = '') =>
+        '<script type="text/plain" data-cookieconsent="necessary"' + extra +
+        ' src="https://n.example/' + name + '"></' + 'script>';
+    const inline = name =>
+        '<script type="text/plain" data-cookieconsent="necessary">' +
+        '(window.ran = window.ran || []).push("' + name + '")</' + 'script>';
+
+    it('runs freed tags one at a time, an external one loaded before the next', async ( ) => {
+        const w = await loading(external('slow-lib.js', ' async') +
+            inline('first') + external('fast.js') + inline('second'));
+        assert.deepEqual(plain(w.ran), [ 'slow-lib.js', 'first', 'fast.js', 'second' ]);
+        // Their copy loses async, as theirs does.
+        const copy = w.document.querySelector(
+            'script[src="https://n.example/slow-lib.js"]:not([type="text/plain"])');
+        assert.equal(copy.hasAttribute('async'), false);
+    });
+
+    it('goes on past a tag that fails to load, or that the page took out', async ( ) => {
+        const w = await loading(external('slow-gone.js') + inline('after failed') +
+            external('slow-lib.js') + external('taken.js', ' id="taken"') +
+            inline('after taken') +
+            '<script>setTimeout(function() {' +
+            ' document.getElementById("taken").remove(); }, 40);</' + 'script>',
+            'slow-gone');
+        assert.deepEqual(plain(w.ran), [ 'after failed', 'slow-lib.js', 'after taken' ]);
+    });
+
+    it('does not wait on a nomodule tag, and keeps an onload the page wrote', async ( ) => {
+        // jsdom fetches a nomodule tag, and holds a later external script
+        // behind it; an inline tag it does not hold, so one follows here.
+        const w = await loading(
+            external('lib.js', ' onload="window.ran.push(\'page onload\')"') +
+            external('never.js', ' nomodule') + inline('after'));
+        assert.deepEqual(plain(w.ran), [ 'lib.js', 'page onload', 'after' ]);
     });
 
     it('takes a setting from their script url as theirs does', ( ) => {

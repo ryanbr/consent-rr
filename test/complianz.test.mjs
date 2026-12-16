@@ -656,6 +656,69 @@ describe('complianz-accept', ( ) => {
         assert.ok(copies[0].classList.contains('cmplz-activated'));
     });
 
+    // Their data-waitfor: a parked script held until one whose src - or,
+    // inline, whose code - contains that text has loaded. Real (intercepted)
+    // loads, the resource inline in <head>, the parked tags below it.
+    const waiting = async (body, failing = '') => {
+        const { JSDOM, VirtualConsole, requestInterceptor } = await import('jsdom');
+        const loads = requestInterceptor(request => new Promise(resolve => {
+            const name = request.url.split('/').pop();
+            setTimeout(( ) => {
+                resolve(failing !== '' && request.url.includes(failing)
+                    ? new Response('', { status: 404 })
+                    : new Response('(window.ran = window.ran || []).push("' +
+                        name + '")', {
+                        headers: { 'Content-Type': 'application/javascript' },
+                    }));
+            }, name.startsWith('slow') ? 150 : 5);
+        }));
+        const dom = new JSDOM('<!doctype html><html><head><script>' + CONFIG +
+            '</script><script>' + accept + '</script></head><body>' + body +
+            '</body></html>', {
+            url: URL, runScripts: 'dangerously',
+            resources: { interceptors: [ loads ] },
+            virtualConsole: new VirtualConsole(),
+        });
+        await settle(600);
+        return dom.window;
+    };
+    const parkedSrc = (name, extra = '') =>
+        '<script type="text/plain" data-category="statistics"' + extra +
+        ' data-cmplz-src="https://s.example/' + name + '"></script>';
+    const parkedCode = (name, extra = '') =>
+        '<script type="text/plain" data-category="statistics"' + extra + '>' +
+        '(window.ran = window.ran || []).push("' + name + '")</script>';
+
+    it('holds a data-waitfor script until the one it names has loaded', async ( ) => {
+        const w = await waiting(parkedCode('waits', ' data-waitfor="slow-lib"') +
+            parkedCode('also waits', ' data-waitfor="slow-lib"') +
+            parkedSrc('slow-lib.js') + parkedCode('free'));
+        assert.deepEqual([ ...w.ran ], [ 'free', 'slow-lib.js', 'waits', 'also waits' ]);
+    });
+
+    it('holds one until an inline script naming it has run', async ( ) => {
+        // Its own code names what it waits for, as a call to it would.
+        const w = await waiting('<script type="text/plain" data-category="statistics"' +
+            ' data-waitfor="initLib">window.initLib;' +
+            ' (window.ran = window.ran || []).push("waits")</script>' +
+            '<script type="text/plain" data-category="statistics">' +
+            'window.initLib = 1; (window.ran = window.ran || []).push("lib")</script>');
+        assert.deepEqual([ ...w.ran ], [ 'lib', 'waits' ]);
+    });
+
+    // Theirs waits for ever where the match fails to load or is not one it
+    // frees; this does not hold a script back for nothing.
+    it('runs one whose match failed, or that nothing it frees matches', async ( ) => {
+        const w = await waiting(parkedCode('after failed', ' data-waitfor="slow-gone"') +
+            parkedSrc('slow-gone.js') +
+            parkedCode('no match', ' data-waitfor="not-here"') +
+            // A functional tag is never freed here, so not waited for.
+            parkedCode('functional', ' data-waitfor="fn-lib"') +
+            '<script type="text/plain" data-category="functional"' +
+            ' data-cmplz-src="https://s.example/fn-lib.js"></script>', 'slow-gone');
+        assert.deepEqual([ ...w.ran ], [ 'no match', 'functional', 'after failed' ]);
+    });
+
     it('releases a parked frame from their own attribute', ( ) => {
         const w = boot(accept);
         assert.equal(

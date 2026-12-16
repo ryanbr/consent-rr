@@ -904,8 +904,8 @@ function consentRRIubendaInstall(mode, installTcf) {
         }
         // A parked script cannot be un-parked in place: the browser has
         // already skipped it. A copy is what runs, and theirs builds it the
-        // same way - every attribute but the suppressed ones and the type,
-        // async off so order holds.
+        // same way - every attribute but the suppressed ones and the type.
+        // Order is the queue's: async stays as the tag had it, as theirs.
         const src = suppressed(node, 'src');
         const copy = doc.createElement('script');
         for ( const attribute of Array.from(node.attributes) ) {
@@ -933,7 +933,6 @@ function consentRRIubendaInstall(mode, installTcf) {
         }
         classes.push(ACTIVATED);
         copy.setAttribute('class', classes.join(' '));
-        copy.async = false;
         let inline = false;
         if ( src !== '' ) {
             copy.src = src;
@@ -955,6 +954,38 @@ function consentRRIubendaInstall(mode, installTcf) {
         }
         parent.removeChild(node);
         freed += 1;
+        // What the queue waits for: an external script, nothing else.
+        return src !== '' ? copy : null;
+    };
+
+    // Their activateSnippets goes through the list one at a time, in
+    // document order, each waiting for the one before it: an external
+    // script until it loads or fails, so a library runs before the inline
+    // tag that uses it. Theirs also waits on a freed iframe or video, and on
+    // what a freed snippet writes; only an external script holds the queue
+    // here. One queue for the page: a tag a later pass finds joins it.
+    // Listened for, not assigned, so an onload the page wrote still runs;
+    // a nomodule one, never fetched where modules work, is not waited for.
+    const queue = [];
+    let waiting = false;
+    const drain = ( ) => {
+        while ( waiting === false && queue.length !== 0 ) {
+            const node = queue.shift();
+            let copy = null;
+            try {
+                copy = freeNode(node);
+            } catch ( ex ) {
+            }
+            if ( copy === null || copy === undefined ) { continue; }
+            if ( copy.hasAttribute('nomodule') ) { continue; }
+            waiting = true;
+            const next = ( ) => {
+                waiting = false;
+                drain();
+            };
+            copy.addEventListener('load', next);
+            copy.addEventListener('error', next);
+        }
     };
 
     const seen = new WeakSet();
@@ -974,12 +1005,12 @@ function consentRRIubendaInstall(mode, installTcf) {
             try {
                 if ( node.classList.contains(ACTIVATED) ) { continue; }
                 if ( wanted(node) === false ) { continue; }
-                const before = freed;
-                freeNode(node);
-                if ( freed !== before ) { count += 1; }
+                queue.push(node);
+                count += 1;
             } catch ( ex ) {
             }
         }
+        drain();
         // Their covers go with the tags they were covering.
         try {
             for ( const node of Array.from(
