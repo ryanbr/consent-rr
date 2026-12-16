@@ -37,6 +37,11 @@ every queue unrun, which is the breakage this replaces. The stub runs `run` and
 `useractioncomplete` whatever was decided, and leaves the consent-gated ones
 parked exactly as their own Deny All does.
 
+Tags parked behind a OneTrust category are revived by the OneTrust core this
+stub is built on, so the same rule holds: they stay parked under a refusal,
+except a captcha, which is let go whatever its category (see
+[onetrust.md](onetrust.md)).
+
 Their record, from the function their Deny All button ends in:
 
 ```

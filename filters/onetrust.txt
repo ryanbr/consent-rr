@@ -105,8 +105,9 @@
 ! every tracker the site had chosen to hold back - with only uBO's own lists in
 ! the way, which miss what is first-party or unlisted. The cost of running it:
 ! what a site files outside "necessary" stays parked under reject, which can be
-! a captcha, a payment frame or an embed. For that site, use reject-unblock with
-! the override above.
+! a payment frame or an embed. For that site, use reject-unblock with the
+! override above. A captcha is the exception: the resource lets it go whatever
+! its category, through OtAutoBlock.js's own data-ot-ignore.
 ! -----------------------------------------------------------------------------
 
 ! Sites that keep their own record of the choice are handled by the resources

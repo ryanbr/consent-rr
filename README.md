@@ -23,7 +23,7 @@ Control**, **Cookiebot**, **Securiti**, **Transcend**, **Usercentrics**,
 
 | Resource | What the page sees |
 | --- | --- |
-| `onetrust-reject.js` | A stored *reject all*: `C0001` on, everything else off. Tags parked behind a category stay parked. |
+| `onetrust-reject.js` | A stored *reject all*: `C0001` on, everything else off. Tags parked behind a category stay parked, except a captcha, which is let go whatever its category. |
 | `onetrust-accept.js` | A stored *accept all*: every category on, and tags parked behind one are switched back on. |
 | `cookieinformation-reject.js` | Cookie Information: the necessary category approved, everything else denied. |
 | `cookieinformation-reject-unblock.js` | Cookie Information, for a site that withholds a video, a map or another embed: the same stored and sent refusal, while the page is told the functional category is on, the iframes they parked are let go - not one filed under statistic - and YouTube, Vimeo and Google Maps go in any category and any form. Other scripts and images behind marketing, statistic and unclassified stay parked. |

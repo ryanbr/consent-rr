@@ -1875,7 +1875,12 @@ describe('tags a site parked itself', ( ) => {
 //   - found by a MutationObserver on the document, and by createElement,
 //     whose src and type setters and setAttribute it overrides per element;
 //   - it never lets anything go itself. That is the SDK's job, so here it is
-//     the resource's.
+//     the resource's;
+//   - data-ot-ignore exempts an element: its observer skips an added one,
+//     and a marked one whose src changes, and its src and type setters let
+//     one through. Read off five tenants' copies, 2026-12.
+//
+// GE Appliances' tenant lists www.google.com/recaptcha/api.js under C0004.
 //
 // The createElement half matters most: the resource revives a parked script
 // by building a copy with createElement, so the copy goes through these same
@@ -1885,7 +1890,11 @@ const AUTOBLOCK = `(function() {
         [ 'https://ads.example/conversion/', [ 'C0007', 'C0008' ] ],
         [ 'https://t4.example/', [ 'C0004' ] ],
         [ 'https://embed.example/', [ 'C0003' ] ],
-        [ 'https://perf.example/', [ 'C0002' ] ]
+        [ 'https://perf.example/', [ 'C0002' ] ],
+        [ 'https://www.google.com/recaptcha/api.js', [ 'C0004' ] ],
+        [ 'https://challenges.cloudflare.com/', [ 'C0004' ] ],
+        [ 'https://js.hcaptcha.com/', [ 'C0004' ] ],
+        [ 'https://forms.example/', [ 'C0004' ] ]
     ];
     var categoriesOf = function(url) {
         url = String(url || '');
@@ -1903,6 +1912,9 @@ const AUTOBLOCK = `(function() {
     };
     var marked = function(node) {
         return /optanon-category|ot-vscat/.test(node.getAttribute('class') || '');
+    };
+    var ignored = function(node) {
+        return node.hasAttribute('data-ot-ignore');
     };
     var TAGS = [ 'script', 'iframe', 'img', 'embed' ];
     var park = function(node) {
@@ -1926,10 +1938,12 @@ const AUTOBLOCK = `(function() {
             Array.prototype.forEach.call(record.addedNodes, function(node) {
                 if ( node.nodeType !== 1 ) { return; }
                 if ( TAGS.indexOf(node.tagName.toLowerCase()) === -1 ) { return; }
-                if ( marked(node) ) { return; }
+                if ( marked(node) || ignored(node) ) { return; }
                 park(node);
             });
-            if ( record.attributeName === 'src' ) { park(record.target); }
+            if ( record.attributeName !== 'src' ) { return; }
+            if ( marked(record.target) && ignored(record.target) ) { return; }
+            park(record.target);
         });
     }).observe(document.documentElement, {
         childList: true, subtree: true, attributes: true, attributeFilter: [ 'src' ]
@@ -1945,7 +1959,7 @@ const AUTOBLOCK = `(function() {
                 get: function() { return node.getAttribute('src') || ''; },
                 set: function(value) {
                     var ids = categoriesOf(value);
-                    if ( ids === null || marked(node) || allowed(ids) ) {
+                    if ( ids === null || marked(node) || allowed(ids) || ignored(node) ) {
                         set('src', value);
                     } else if ( tag === 'script' ) {
                         set('type', 'text/plain');
@@ -1959,7 +1973,7 @@ const AUTOBLOCK = `(function() {
                 get: function() { return node.getAttribute('type') || ''; },
                 set: function(value) {
                     var ids = categoriesOf(node.getAttribute('src'));
-                    set('type', ids === null || marked(node) || allowed(ids)
+                    set('type', ids === null || marked(node) || allowed(ids) || ignored(node)
                         ? value : 'text/plain');
                 }
             }
@@ -1996,6 +2010,15 @@ describe('a site that loads OtAutoBlock.js', ( ) => {
         '<script>var s = document.createElement("script"); s.id = "dyn";' +
         ' s.src = "https://perf.example/p.js"; document.body.appendChild(s);</script>' +
         '<script id="own" src="https://www.example.com/app.js"></script>' +
+        // type first, as with ads2: the copy is marked by the time src
+        // goes on only because it carries the exemption.
+        '<script id="captcha" type="text/javascript" async' +
+        ' src="https://www.google.com/recaptcha/api.js?render=explicit"></script>' +
+        '<script id="hcaptcha" src="https://js.hcaptcha.com/1/api.js"></script>' +
+        '<script id="mixed" src="https://forms.example/ReCaptcha.js"></script>' +
+        // Listed, and captcha only in its query: not a captcha.
+        '<script id="query" src="https://t4.example/t.js?from=captcha"></script>' +
+        '<iframe id="widget" src="https://challenges.cloudflare.com/cdn-cgi/challenge-platform/turnstile/f/x"></iframe>' +
         '</body></html>';
 
     const load = async code => {
@@ -2015,7 +2038,8 @@ describe('a site that loads OtAutoBlock.js', ( ) => {
     const states = dom => {
         const doc = dom.window.document;
         const out = {};
-        for ( const id of [ 'ads', 'ads2', 't4', 'embed', 'dyn', 'own' ] ) {
+        for ( const id of [ 'ads', 'ads2', 't4', 'embed', 'dyn', 'own', 'captcha', 'widget',
+            'hcaptcha', 'mixed', 'query' ] ) {
             const node = doc.getElementById(id);
             if ( node === null ) { out[id] = 'gone'; continue; }
             const parked = node.getAttribute('type') === 'text/plain' ||
@@ -2032,8 +2056,16 @@ describe('a site that loads OtAutoBlock.js', ( ) => {
         try {
             assert.deepEqual(states(dom), {
                 ads: 'parked', ads2: 'parked', t4: 'parked', embed: 'parked',
-                dyn: 'parked', own: 'live',
+                dyn: 'parked', own: 'live', captcha: 'live', widget: 'live',
+                hcaptcha: 'live', mixed: 'live', query: 'parked',
             });
+            // Through the exemption, so it stays live: the copy in place
+            // is the one with its source and the page's own attributes.
+            const captcha = dom.window.document.getElementById('captcha');
+            assert.equal(captcha.getAttribute('src'),
+                'https://www.google.com/recaptcha/api.js?render=explicit');
+            assert.equal(captcha.hasAttribute('async'), true);
+            assert.equal(captcha.hasAttribute('data-ot-ignore'), true);
         } finally {
             dom.window.close();
         }
@@ -2050,7 +2082,8 @@ describe('a site that loads OtAutoBlock.js', ( ) => {
             try {
                 assert.deepEqual(states(dom), {
                     ads: 'live', ads2: 'live', t4: 'live', embed: 'live',
-                    dyn: 'live', own: 'live',
+                    dyn: 'live', own: 'live', captcha: 'live', widget: 'live',
+                    hcaptcha: 'live', mixed: 'live', query: 'live',
                 });
                 // The copy that replaced the parked script is the one in
                 // place, with its source.
@@ -2062,6 +2095,30 @@ describe('a site that loads OtAutoBlock.js', ( ) => {
             }
         });
     }
+
+    // An inline script has no url of its own. Read as one, it would take
+    // the page's, and on a page at /captcha/ every inline tag the site
+    // parked would go under reject.
+    it('reads no captcha off the page\'s own url for a tag without one', async ( ) => {
+        const dom = new JSDOM('<!doctype html><html><head>' +
+            '<script>' + reject + '</script></head><body>' +
+            '<script id="inline" type="text/plain" class="optanon-category-C0004">window.ran = 1;</script>' +
+            '</body></html>', {
+            url: 'https://www.example.com/captcha/',
+            runScripts: 'dangerously',
+            virtualConsole: new VirtualConsole(),
+        });
+        try {
+            await new Promise(resolve => {
+                dom.window.addEventListener('load', resolve, { once: true });
+            });
+            await settle(300);
+            assert.equal(dom.window.ran, undefined);
+            assert.equal(dom.window.document.getElementById('inline').getAttribute('type'), 'text/plain');
+        } finally {
+            dom.window.close();
+        }
+    });
 
     // It used to go to noopjs on every site, which let a reject through the
     // site's own list of trackers to hold back. Only uBO's lists stood in the

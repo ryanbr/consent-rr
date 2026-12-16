@@ -711,12 +711,34 @@ function consentRROneTrust(mode, installTcf, installGpp, named, deferred) {
 
     /**************************************************************************/
 
+    // A captcha is revived whatever category holds it, as the Termly,
+    // tarteaucitron, TrustArc and Usercentrics resources let one go: a form
+    // behind it could never be sent, with no banner here to change that.
+    // GE Appliances' tenant files www.google.com/recaptcha/api.js under
+    // C0004, so OtAutoBlock.js parks it under reject. By the url's host and
+    // path, not its query. The copy carries data-ot-ignore, OtAutoBlock.js's
+    // own exemption, which its observer and its src and type setters all
+    // honour - without it, the copy would be parked again.
+    const CAPTCHA = /captcha|turnstile/i;
+    const isCaptcha = node => {
+        const raw = node.getAttribute('src') || node.getAttribute('data-src') || '';
+        if ( raw === '' ) { return false; }
+        try {
+            const url = new URL(raw, doc.baseURI);
+            return CAPTCHA.test(url.hostname + url.pathname);
+        } catch(ex) {
+        }
+        return false;
+    };
+
     // Both halves of the SDK's substitutePlainTextScriptTags(): a tag carrying
     // data-src gets its src back, a script parked at type="text/plain" is
     // replaced by a live copy of itself.
     const reactivateSrcTag = node => {
         const src = node.getAttribute('data-src');
         if ( src === null ) { return; }
+        // Before the src, which is what OtAutoBlock.js's observer looks at.
+        if ( isCaptcha(node) ) { node.setAttribute('data-ot-ignore', ''); }
         node.setAttribute('src', src);
         node.removeAttribute('data-src');
     };
@@ -726,6 +748,8 @@ function consentRROneTrust(mode, installTcf, installGpp, named, deferred) {
         if ( parent === null ) { return; }
         const clone = doc.createElement(node.tagName);
         clone.textContent = node.textContent;
+        // First, so OtAutoBlock.js's setters see it when src goes on.
+        if ( isCaptcha(node) ) { clone.setAttribute('data-ot-ignore', ''); }
         for ( const attr of node.attributes ) {
             try {
                 clone.setAttribute(
@@ -764,7 +788,7 @@ function consentRROneTrust(mode, installTcf, installGpp, named, deferred) {
     // of them is - but being looser here would load an advertising tag off the
     // back of a consented necessary one.
     const mayRevive = (node, consented) => {
-        if ( reviveAll ) { return true; }
+        if ( reviveAll || isCaptcha(node) ) { return true; }
         const ids = nodeCategories(node);
         if ( ids.length === 0 ) { return false; }
         return ids.every(id => consented.has(id));

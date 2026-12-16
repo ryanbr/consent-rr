@@ -186,9 +186,33 @@ reproduced.
   them parked, as a real Reject does; reject-unblock and accept report every
   category, a site's own ids included, and let them all go. Earlier, the
   list sent it to `noopjs`, which let a reject through to every one of them.
-  What a site files outside "necessary" - sometimes a captcha, a payment frame
-  or an embed - therefore stays parked under reject; for such a site, the
+  What a site files outside "necessary" - sometimes a payment frame or an
+  embed - therefore stays parked under reject; for such a site, the
   `onetrust-reject-unblock.js` override is the fix.
+- **A captcha, whatever its category.** A tag whose url reads `captcha` or
+  `turnstile` in its host or path, any case, is revived under reject too, as
+  the Termly, tarteaucitron, TrustArc and Usercentrics resources let one go:
+  a form behind it could never be sent, and there is no banner to change
+  that. Its query is not read, and a tag with no url of its own is never
+  one. GE Appliances' tenant files `www.google.com/recaptcha/api.js` under
+  `C0004`, so its `OtAutoBlock.js` parks reCAPTCHA under reject.
+  The copy carries `data-ot-ignore`, `OtAutoBlock.js`'s own exemption, which
+  five tenants' copies honour in their observer and in their `src` and `type`
+  setters. Without it, a copy whose page writes `type` before `src` is parked
+  again as it is built. In Chrome, on GE's own `OtAutoBlock.js` served from a
+  local copy, reject let both reCAPTCHA tags go, the page's and one a script
+  made, and left Facebook, YouTube and Pinterest parked. With Cloudflare's
+  and hCaptcha's hosts added to a local copy of that list, it let a Turnstile
+  iframe in the markup, Turnstile's `api.js` and an hCaptcha frame a script
+  made go too, and left both YouTube embeds parked. A captcha url a site
+  hides in `data-obfuscated-src` is not read, so it is not one.
+  Their built-in list of advertising hosts, which tenants can turn on for
+  unlisted hosts, names no captcha host, so a captcha is held only where a
+  tenant's own scan listed it. Not handled: a captcha iframe that a script
+  makes and puts in a closed shadow root, as Turnstile does with its widget.
+  `OtAutoBlock.js` would hold it, and no search of the document reaches it.
+  The TrustArc resource wraps its blocker's `createElement` for that; no
+  OneTrust tenant seen here lists Cloudflare's host, so it is not built.
 
 ## Deliberate gaps
 
@@ -240,7 +264,7 @@ reproduced.
   `functionality_storage` and `personalization_storage` - the two keys that
   tenant tied to `C0003` - as `denied`. Real OneTrust would have all three on.
   Anything the site parks under `C0003` therefore stays parked, which can be a
-  chat widget, an embed or a captcha. Taking `C0003` as consented instead
+  chat widget or an embed (a captcha is let go, above). Taking `C0003` as consented instead
   would weaken every reject where it can be refused - the GDPR rules - so it
   is not done here without evidence from real sites. For such a site, the
   `onetrust-reject-unblock.js` override is the fix.
