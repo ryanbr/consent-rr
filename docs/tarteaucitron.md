@@ -207,6 +207,10 @@ URLs now match theirs too:
   used to return the browser's own `en-US`, which their Facebook launchers
   put into `connect.facebook.net/<locale>/sdk.js`, a path that doesn't
   exist there.
+- **`getElemWidth` and `getElemHeight`** (1.2.4) return the `width`/`height`
+  attribute, then `clientWidth`/`clientHeight`, as theirs do. They used to
+  return the rendered `offsetWidth`, which is 0 for the empty placeholder a
+  launcher fills, so their RumbleTalk chat box came out `height: 0px`.
 
 The registry those launchers live in is their services bundle. Where the page
 loaded it itself, it is adopted. Where it did not - the hosted loader fetches

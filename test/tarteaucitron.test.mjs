@@ -996,6 +996,19 @@ describe('tarteaucitron, their own helpers', ( ) => {
         assert.equal(w.tarteaucitron.getLanguage(), 'en');
     });
 
+    it('sizes an embed from its attributes, as theirs, not its rendered box', ( ) => {
+        // Their RumbleTalk launcher sizes its chat box from these; a
+        // rendered size is 0 for the empty placeholder it fills.
+        const w = boot(reject);
+        const node = w.document.querySelector('.youtube_player');
+        node.setAttribute('data-height', '500');
+        assert.equal(w.tarteaucitron.getElemWidth(node), '560');
+        assert.equal(w.tarteaucitron.getElemHeight(node), '500');
+        node.removeAttribute('data-width');
+        Object.defineProperty(node, 'clientWidth', { value: 320 });
+        assert.equal(w.tarteaucitron.getElemWidth(node), 320);
+    });
+
     it('refuses a url attribute that is not a url', ( ) => {
         const w = boot(reject);
         const node = w.document.querySelector('.tac_twitter');

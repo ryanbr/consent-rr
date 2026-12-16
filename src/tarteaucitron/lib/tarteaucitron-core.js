@@ -1096,8 +1096,10 @@ function consentRRTarteaucitron(mode) {
         addClickEventToId: noopfn,
         addClickEventToElement: noopfn,
         getElemAttr: getElemAttr,
-        getElemWidth: elem => (elem && elem.offsetWidth) || 0,
-        getElemHeight: elem => (elem && elem.offsetHeight) || 0,
+        // Theirs: the attribute a page sized the embed with, else its box.
+        // A rendered size is 0 for the empty placeholder a launcher fills.
+        getElemWidth: elem => getElemAttr(elem, 'width') || elem.clientWidth,
+        getElemHeight: elem => getElemAttr(elem, 'height') || elem.clientHeight,
         getStyleSize: getStyleSize,
         getLanguage: getLanguage,
         getLocale: getLocale,
