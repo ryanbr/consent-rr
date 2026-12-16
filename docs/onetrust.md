@@ -213,6 +213,10 @@ reproduced.
   `OtAutoBlock.js` would hold it, and no search of the document reaches it.
   The TrustArc resource wraps its blocker's `createElement` for that; no
   OneTrust tenant seen here lists Cloudflare's host, so it is not built.
+  Nor is a captcha a site loads through `InsertScript()` or `InsertHtml()`
+  under a refused group: those stay gated by group, as theirs are. No site
+  seen here loads one that way, and letting one through would make reject
+  do more on no evidence.
 
 ## Deliberate gaps
 
