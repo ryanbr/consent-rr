@@ -101,4 +101,4 @@ content, and `run` is ungated. Two cases make `accept` worth having:
 One thing worth knowing if you read their markup: a page that gives the tag
 `id="zdconsent"`, as speedtest.net does, makes `window.zdconsent` the *script
 element* until something assigns over it, because a document's ids are named
-properties of the window. The resource will not hang the API on a node.
+properties of the window. The resource will not hang the API on a node. Nor on a collection (1.0.27): a second element with that id - a comment's `<a id="zdconsent">` beside their tag - makes it one, and only a plain object is adopted.

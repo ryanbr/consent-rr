@@ -307,6 +307,18 @@ describe('zdconsent-reject', ( ) => {
         assert.ok(Array.isArray(w.zdconsent.run));
     });
 
+    it('does not hang it on a collection, where a second id joins theirs', ( ) => {
+        // A comment's <a id="zdconsent"> beside their tag makes the window
+        // property a collection, which a nodeType check lets through.
+        const html = '<!doctype html><html><head>' +
+            '<script id="zdconsent" src="' + DEFAULT_SRC + '"></script>' +
+            '</head><body><a id="zdconsent" name="ccpaApplies">x</a></body></html>';
+        const w = runDom(reject, URL, html).window;
+        assert.equal(Object.prototype.toString.call(w.zdconsent), '[object Object]');
+        assert.equal(w.zdconsent.consentGiven, false);
+        assert.ok(Array.isArray(w.zdconsent.run));
+    });
+
     it('stands down when a second request in the page lands here', ( ) => {
         const w = boot(reject);
         const first = w.zdconsent.consentRR;

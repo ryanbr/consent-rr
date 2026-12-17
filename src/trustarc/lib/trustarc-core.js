@@ -361,9 +361,10 @@ function consentRRTrustArc(mode) {
     };
     try {
         // A page may set truste up before the tag; an element with
-        // id="truste" is a window property too, and not one to hang this on.
+        // id="truste" is a window property too, and not one to hang this on;
+        // two of them are a collection. Only a plain object is adopted.
         const own = w.truste;
-        const truste = own && typeof own === 'object' && own instanceof w.Node === false
+        const truste = Object.prototype.toString.call(own) === '[object Object]'
             ? own
             : {};
         const eu = truste.eu && typeof truste.eu === 'object' ? truste.eu : {};

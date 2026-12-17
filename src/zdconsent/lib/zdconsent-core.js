@@ -110,12 +110,11 @@ function consentRRZdConsent(mode, installOneTrust) {
     // window.zdconsent the script ELEMENT, because a document's ids are named
     // properties of the window. It stands until something assigns over it, so
     // a node is never the object to adopt: the API would go onto an element
-    // the page then replaces.
-    const found = typeof w.zdconsent === 'object' && w.zdconsent !== null
+    // the page then replaces. Two such ids make it a collection, which has
+    // no nodeType either - a comment's <a id="zdconsent"> beside their tag -
+    // so only a plain object is adopted.
+    const standing = Object.prototype.toString.call(w.zdconsent) === '[object Object]'
         ? w.zdconsent
-        : null;
-    const standing = found !== null && found.nodeType === undefined
-        ? found
         : null;
     // Two requests in one document both redirected here, or the page kept a
     // second tag for the _eu variant.

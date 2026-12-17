@@ -486,6 +486,12 @@ describe('their api', ( ) => {
             '</head><body></body></html>').window;
         assert.equal(w.truste instanceof w.Node, false);
         assert.equal(typeof w.truste.cma.callApi, 'function');
+        // Two of them are a collection, which is not a Node either.
+        w = runDom(reject, URL_PAGE,
+            '<!DOCTYPE html><html><head><meta id="truste">' + tagOf(NOTICE) +
+            '</head><body><a id="truste" name="eu">x</a></body></html>').window;
+        assert.equal(Object.prototype.toString.call(w.truste), '[object Object]');
+        assert.equal(typeof w.truste.cma.callApi, 'function');
     });
 
     it('runs once, where a second copy finds the first', async ( ) => {

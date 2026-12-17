@@ -110,7 +110,7 @@ here.
 
 ## Their API
 
-`truste.cma` and `window.PrivacyManagerAPI` are one object.
+`truste.cma` and `window.PrivacyManagerAPI` are one object. A `window.truste` the page set up first is kept, if it is a plain object (1.0.5): an element with `id="truste"` is a window property too, and two of them a collection.
 `callApi(action, self, domain, authority, type)` after their refusal answers:
 
 | Call | Answer |
