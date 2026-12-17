@@ -231,8 +231,11 @@ expired first, so nothing that takes the first match reads the older one.
   `__CF_PREVENT_AUTO_BANNER_INIT` holds back whatever the settings file's
   init function would load. If an auto-blocking tenant's file loads
   `consentBanner.js` from the same function, the auto-blocker is held back
-  too, as it is where the settings file is replaced. No auto-blocking
-  tenant has been read to confirm the shape of its file.
+  too, as it is where the settings file is replaced. Confirmed on
+  stiftung-gesundheitswissen.de's file (December 2026): its
+  `initCookieFirstBannerInstance()` adds `consentBanner.js`, and the file
+  ends by handing that function to `CF_CUSTOM_INIT_BANNER` instead of
+  calling it when `__CF_PREVENT_AUTO_BANNER_INIT` is set.
 - **A page that starts the banner itself.** Under the scriptlet form, their
   settings file replaces the stand-in `CF_CUSTOM_INIT_BANNER` with its own.
   A page that calls it later therefore still loads their banner. The banner
