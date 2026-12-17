@@ -52,8 +52,18 @@ like. No v2 record is invented where the page has none.
 essential services consented - a captured v3 deny kept six, among them a
 payment CDN, Cloudflare, Google Fonts and the CMP itself - so refusing those
 would refuse more than the visitor's own Deny, and take checkout with it. Which
-services are essential is the tenant's own setting, which this never fetches,
-so it is read off the record:
+services are essential is the tenant's own setting. Since usercentrics 1.9.27
+it is read from the tenant's published settings,
+`api.usercentrics.eu/settings/<id>/latest/<lang>.json` - the file v2 and their
+browser SDK fetch, which the filters leave alone; v3's loader reads the same
+configuration from `api.service.cmp.usercentrics.eu`. Where the page's language
+has no file, `languages.json` names one that has. Every service in a category with `isEssential` is consented, unless it
+is `isDeactivated`. A page can wait on one - gls-pakete.de's store finder drew
+nothing until HERE, essential there, was consented, which their own deny does
+and this did not. `UC_CONSENT`, `UC_UI_INITIALIZED` and `UC_UI` itself wait for
+the read, as theirs waits for its settings, for at most three seconds. Only
+under reject: accept grants them all anyway. Where the read fails - no settings
+id, a list that blocks the host, no network - it falls back to the record:
 
 - v3: a `ucData` record their deny-all wrote, with `updatedBy:
   "onDenyAllServices"`. What is still consented in it survived the deny.

@@ -51,7 +51,8 @@
 !   consent-api.service.consent.usercentrics.eu/consent/uw/<n>
 !   app.usercentrics.eu/browser-sdk/<version>/cross-domain-bridge.html
 !
-! A replaced CMP never asks for any of them. A running SDK needs them, and
+! A replaced CMP never asks for any but the first, which usercentrics-reject
+! reads for the tenant's essential services. A running SDK needs them, and
 ! would fare worse with them broken than with them answered - the last two are
 ! where it files the decision and how it shares one across domains, and a save
 ! it thinks failed is a visitor it may ask again. acp.json is Google's

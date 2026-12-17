@@ -431,7 +431,7 @@ function consentRRUsercentrics(grant) {
     // Four of its fields are left out because they cannot be known from here:
     // consentHash, which varies per visitor for the same consent state and so
     // is not derivable; settingsVersion and reshowAfterDays, which come from
-    // the configuration this never fetches; and categories, whose names are
+    // the configuration this does not read; and categories, whose names are
     // the tenant's own. A reader after any of those finds them missing rather
     // than invented.
     const byName = ( ) => {
@@ -626,7 +626,7 @@ function consentRRUsercentrics(grant) {
     // DataLayerService pushes it into every data layer the tenant configured,
     // on every load that carries a decision - which is what Usercentrics' own
     // GTM setup has its triggers wait on. The configured names are in the
-    // settings this never fetches, so it goes into the record's, dataLayer.
+    // settings this does not read, so it goes into the record's, dataLayer.
     const consentStatusEvent = details => {
         const ucCategory = {};
         for ( const slug of Object.keys(details.categories) ) {
@@ -757,7 +757,7 @@ function consentRRUsercentrics(grant) {
     //
     // Their fields that are theirs to issue are left out, the way consentHash
     // is: version, processorId, description and legalBasis come from the
-    // configuration this never fetches. What is here is what the record knows.
+    // configuration this does not read. What is here is what the record knows.
     // Services the visitor turned on themselves, one click on their
     // autoblocker's overlay at a time - see saveConsents.
     const optedIn = new Set();
@@ -1243,7 +1243,7 @@ function consentRRUsercentrics(grant) {
     // US Privacy, which v2 puts up for a CCPA tenant and v3's US controller
     // for one still on CCPA rather than GPP - read off browser-ui 3.116.0 and
     // UsCmpController 4.37.0. Whether a tenant is CCPA is in settings this
-    // never fetches, so it goes in on evidence too: the string a previous
+    // does not read, so it goes in on evidence too: the string a previous
     // visit stored in uc_usprivacy, a stub of the page's own, or the locator
     // frame. v2's loader puts no stub up, so a v2 tenant's first visit has
     // none of them, and gets nothing.
@@ -1299,7 +1299,7 @@ function consentRRUsercentrics(grant) {
     // consent-mode update - read off browser-ui 3.116.0. Both are decided by
     // service ids in the decision, so a record that names none says nothing,
     // as theirs would not on a decision without them. v3 decides UET off a
-    // per-service flag in settings this never fetches, so it is left alone.
+    // per-service flag in settings this does not read, so it is left alone.
     //   UET       any of their six UET template ids: uetq gets ad_storage,
     //             granted only where every one of them is consented, unless
     //             the tag turned it off with data-disable-uet - which v2
@@ -1380,7 +1380,7 @@ function consentRRUsercentrics(grant) {
     // orders it - read off GdprCmpController 4.37.0. Theirs tells it denied
     // unless their Clarity service is explicitly consented, whether or not the
     // tenant has that service at all, but only where the tenant switched
-    // Clarity on in settings this never fetches - so, as on v2, only a
+    // Clarity on in settings this does not read - so, as on v2, only a
     // refusal is told. Theirs calls window.clarity only where the page loaded
     // it, and fires the event either way. The page can turn it off itself,
     // with ucCmpConfig.clarityConfig.disabled.
@@ -1685,24 +1685,24 @@ function consentRRUsercentrics(grant) {
     // their v3 CustomEventService, built for every tenant whatever it
     // configured, so a page that waits on it is told. A plainly v2 page is
     // left its own events. The tenant's own window event names go out beside
-    // it in theirs, but those are in the settings this never fetches.
+    // it in theirs, but those are in the settings this does not read.
     //
     // UC_CONSENT_CHANGED follows it where the consent differs from what was
     // stored - their applyConsents compares the consent's hash with the
     // stored one, saves where they differ, and then tells the page. A first
     // visit differs, and so does a visitor who had decided otherwise; a
     // returning visitor with the same decision does not.
+    // Built when they go out, after the tenant's essential services are in.
     if ( isV2 === false ) {
-        const details = consentDetails();
-        announce('UC_CONSENT', details);
-        if ( consentChanged ) { announce('UC_CONSENT_CHANGED', details); }
+        announce('UC_CONSENT', consentDetails);
+        if ( consentChanged ) { announce('UC_CONSENT_CHANGED', consentDetails); }
     }
     // v2's own window event, which it always adds to the tenant's configured
     // names and dispatches with the consent_status object, on every load that
     // carries a decision - read off browser-ui 3.116.0. v3 has none, so it
     // goes out where the page is not plainly v3.
     if ( isV3 === false ) {
-        announce('UC_SDK_EVENT', consentStatusEvent(consentDetails()));
+        announce('UC_SDK_EVENT', ( ) => consentStatusEvent(consentDetails()));
     }
     // Last, as theirs is: the blocker marks the CMP loaded here, and for a v3
     // page re-reads the record this already wrote.
@@ -1838,7 +1838,7 @@ function consentRRUsercentrics(grant) {
                     if ( theirsIsUp() === false ) { define('UC_UI', ui); }
                     becomeReady();
                 }
-                fire(name, detail);
+                fire(name, typeof detail === 'function' ? detail() : detail);
             }
             watchAutoblocker();
         };
@@ -1858,7 +1858,77 @@ function consentRRUsercentrics(grant) {
         }
         soon();
     };
-    announceLater();
+    // Their essential services, which their own deny-all leaves consented. A
+    // page can wait on one: gls-pakete.de's store finder draws nothing until
+    // HERE, essential in its settings, is consented. Which services those are
+    // is the tenant's, in its published settings -
+    // api.usercentrics.eu/settings/<id>/latest/<lang>.json, which v2 and their
+    // browser SDK fetch and the filters leave alone; v3's loader reads the same
+    // configuration from api.service.cmp.usercentrics.eu. It is read here, and
+    // what this announces waits for it, as theirs waits for its settings. A failed or blocked read leaves
+    // the refusal as it was; a slow one is not waited on past the cap.
+    const SETTINGS_WAIT = 3000;
+    const essentials = ( ) => {
+        if ( GRANT || settingsId === '' || typeof w.fetch !== 'function' ) {
+            return Promise.resolve(0);
+        }
+        const base = 'https://api.usercentrics.eu/settings/' +
+            encodeURIComponent(settingsId) + '/latest/';
+        const get = file => w.fetch(base + file + '.json', { credentials: 'omit' })
+            .then(response => response.ok ? response.json() : null);
+        const list = value_ => Array.isArray(value_) ? value_ : [];
+        // A page in a language the tenant has no file for: theirs reads
+        // languages.json and takes one it has, and any says the same here.
+        const lang = record.ui.language;
+        const fetched = get(encodeURIComponent(lang))
+            .then(settings => settings !== null ? settings : get('languages')
+                .then(languages => {
+                    const other = list(languages !== null ? languages.languagesAvailable : [])
+                        .find(name => typeof name === 'string' &&
+                            /^[\w-]+$/.test(name) && name !== lang);
+                    return other !== undefined ? get(other) : null;
+                }))
+            .then(settings => {
+                if ( settings === null || typeof settings !== 'object' ) { return 0; }
+                const slugs = new Set();
+                for ( const category of list(settings.categories) ) {
+                    if ( category !== null && typeof category === 'object' &&
+                        category.isEssential === true )
+                    {
+                        slugs.add(category.categorySlug);
+                    }
+                }
+                let added = 0;
+                for ( const template of list(settings.consentTemplates) ) {
+                    if ( template === null || typeof template !== 'object' ) { continue; }
+                    if ( template.isDeactivated === true ) { continue; }
+                    if ( slugs.has(template.categorySlug) === false ) { continue; }
+                    const id = template.templateId;
+                    if ( typeof id !== 'string' || /^[\w-]+$/.test(id) === false ) { continue; }
+                    const service = refused.services[id];
+                    if ( service !== undefined && service.consent === true ) { continue; }
+                    const meta = template._meta;
+                    const named = meta !== null && typeof meta === 'object' &&
+                        typeof meta.name === 'string'
+                        ? { name: meta.name }
+                        : {};
+                    refused.services[id] = Object.assign(named, service, { consent: true });
+                    added += 1;
+                }
+                if ( added !== 0 ) {
+                    consentStatus.services = byName();
+                    write(DATA, JSON.stringify(record));
+                    storeLegacy();
+                }
+                return added;
+            })
+            .catch(( ) => 0);
+        const cap = new Promise(resolve => {
+            w.setTimeout(( ) => { resolve(0); }, SETTINGS_WAIT);
+        });
+        return Promise.race([ fetched, cap ]);
+    };
+    essentials().then(announceLater);
 
     try {
         w.console.info(

@@ -3676,3 +3676,130 @@ describe('usercentrics, __ucCmp.refreshScripts', ( ) => {
         assert.deepEqual(Array.from(w.ran), [ 'late' ]);
     });
 });
+
+/******************************************************************************/
+
+// Their essential services, from the settings file their CMP fetches before it
+// is up. gls-pakete.de's store finder draws nothing until HERE, essential in
+// its settings, is consented - which their own deny leaves it.
+describe('usercentrics-reject, the tenant\'s essential services', ( ) => {
+    const HERE = '0V-E5N_GQ';
+    const MAPS = 'S1pcEj_jZX';
+    const SETTINGS = {
+        categories: [
+            { categorySlug: 'essential', isEssential: true },
+            { categorySlug: 'functional', isEssential: false },
+        ],
+        consentTemplates: [
+            { templateId: HERE, categorySlug: 'essential', _meta: { name: 'Here' } },
+            { templateId: MAPS, categorySlug: 'functional', _meta: { name: 'Google Maps' } },
+            { templateId: 'offX', categorySlug: 'essential', isDeactivated: true },
+            { templateId: 'not an id', categorySlug: 'essential' },
+        ],
+    };
+    // A fetch that answers when told to, and keeps the urls asked for.
+    const fetcher = (answer = ( ) => SETTINGS) => {
+        const asked = [];
+        let release;
+        const gate = new Promise(resolve => { release = resolve; });
+        const fetch = url => {
+            asked.push(url);
+            return gate.then(( ) => {
+                const body = answer(url);
+                if ( body instanceof Error ) { throw body; }
+                // null is a file the tenant does not have.
+                if ( body === null ) { return { ok: false }; }
+                return { ok: true, json: ( ) => Promise.resolve(body) };
+            });
+        };
+        return { asked, release, fetch };
+    };
+    const boot = (fake, code = reject) => {
+        const heard = [];
+        const dom = runDom(code, URL, page(TAG), w_ => {
+            w_.fetch = fake.fetch;
+            for ( const name of [ 'UC_CONSENT', 'UC_UI_INITIALIZED' ] ) {
+                w_.addEventListener(name, ev => {
+                    heard.push([ name, ev.detail === null ? null : plain(ev.detail) ]);
+                });
+            }
+        });
+        return { w: dom.window, heard };
+    };
+
+    it('reads their settings file and consents what they call essential', async ( ) => {
+        const fake = fetcher();
+        fake.release();
+        const { w, heard } = boot(fake);
+        await settle(30);
+        assert.deepEqual(fake.asked,
+            [ 'https://api.usercentrics.eu/settings/sROYKApBP/latest/de.json' ]);
+        const services = (await w.__ucCmp.getConsentDetails()).services;
+        assert.deepEqual(plain(services[HERE]), {
+            consent: { given: true, type: 'EXPLICIT' },
+            essential: true, subservices: {}, name: 'Here',
+        });
+        assert.equal(services[MAPS], undefined, 'a functional one is not');
+        assert.equal(services.offX, undefined, 'a switched-off one is not');
+        assert.equal(services['not an id'], undefined, 'nor anything not an id');
+        const stored = JSON.parse(w.localStorage.getItem('ucData'));
+        assert.equal(stored.consent.services[HERE].consent, true);
+        // And what the page is told carries it too.
+        const told = heard.find(([ name ]) => name === 'UC_CONSENT')[1];
+        assert.equal(told.services[HERE].consent.given, true);
+    });
+
+    it('takes a language the tenant has where the page\'s has no file', async ( ) => {
+        const fake = fetcher(url => {
+            if ( url.endsWith('/de.json') ) { return null; }
+            if ( url.endsWith('/languages.json') ) {
+                return { languagesAvailable: [ 'de', 'en' ] };
+            }
+            return SETTINGS;
+        });
+        fake.release();
+        const { w } = boot(fake);
+        await settle(30);
+        assert.deepEqual(fake.asked.map(url => url.split('/').pop()),
+            [ 'de.json', 'languages.json', 'en.json' ]);
+        const services = (await w.__ucCmp.getConsentDetails()).services;
+        assert.equal(services[HERE].consent.given, true);
+    });
+
+    it('is not up until their settings are in, as theirs is not', async ( ) => {
+        const fake = fetcher();
+        const { w, heard } = boot(fake);
+        await settle(30);
+        assert.deepEqual(heard, []);
+        assert.equal(w.UC_UI, undefined);
+        fake.release();
+        await settle(30);
+        assert.deepEqual(heard.map(([ name ]) => name), [ 'UC_CONSENT', 'UC_UI_INITIALIZED' ]);
+    });
+
+    it('leaves the refusal as it was where the read fails', async ( ) => {
+        const fake = fetcher(( ) => new Error('blocked'));
+        fake.release();
+        const { w, heard } = boot(fake);
+        await settle(30);
+        const services = (await w.__ucCmp.getConsentDetails()).services;
+        assert.equal(services[HERE], undefined);
+        assert.equal(heard.at(-1)[0], 'UC_UI_INITIALIZED');
+    });
+
+    it('does not hold the page past its cap on a read that never ends', async ( ) => {
+        const { heard } = boot(fetcher());
+        await settle(200);
+        assert.deepEqual(heard, []);
+        await settle(3000);
+        assert.equal(heard.at(-1)[0], 'UC_UI_INITIALIZED');
+    });
+
+    it('asks nothing under accept, which grants them all', async ( ) => {
+        const fake = fetcher();
+        fake.release();
+        boot(fake, accept);
+        await settle(30);
+        assert.deepEqual(fake.asked, []);
+    });
+});
