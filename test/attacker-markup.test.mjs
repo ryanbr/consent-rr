@@ -5,7 +5,7 @@
 */
 
 // What a visitor's post can carry past a sanitiser - DOMPurify's defaults
-// keep <a>, class and data-* - under every resource at once. Each CMP's
+// keep <a>, class and data-* - under every resource. Each CMP's
 // marker for a tag released on a refusal, on tags no CMP releases, with
 // every url attribute any resource reads set to javascript:. A resource
 // that turns any of it into a live url, a handler or a script has the bug
@@ -14,6 +14,7 @@
 // the site calls them, so each is handed the smallest call that does it.
 
 import { strict as assert } from 'node:assert';
+import { globSync } from 'node:fs';
 import { before, describe, it } from 'node:test';
 
 import { loadResources, runDom, settle } from './helpers.mjs';
@@ -175,9 +176,55 @@ const live = (w, refuses) => {
     return out;
 };
 
+// Overlap waits without keeping every large document alive at once.
+const eachResource = async check => {
+    const entries = Array.from(resources);
+    const batch = 16;
+    for ( let i = 0; i < entries.length; i += batch ) {
+        await Promise.all(entries.slice(i, i + batch).map(([ name, code ]) => check(name, code)));
+    }
+};
+
+const checkPage = async (name, phase, html, found, check) => {
+    const started = Date.now();
+    const report = detail => found.push(`${name} (${phase}, ${Date.now() - started}ms): ${detail}`);
+    const { window } = runDom('', 'https://www.example.com/', html);
+    try {
+        await check(window, report);
+    } catch ( ex ) {
+        report(ex?.stack || String(ex));
+    } finally {
+        window.close();
+    }
+};
+
+// The two that release only after a site's own call. Keep the launcher and
+// configuration in the page's realm.
+const startServices = w => w.eval(`
+    if ( window.tarteaucitron && window.tarteaucitron.services ) {
+        tarteaucitron.services.titled = {
+            key: 'titled', type: 'video', name: 'T',
+            js: function() {
+                tarteaucitron.fallback(['youtube_player'], function(x) {
+                    return '<iframe title="' + tarteaucitron.getElemAttr(x, 'title') + '"></iframe>';
+                });
+            }
+        };
+        tarteaucitron.job.push('titled');
+    }
+    if ( window.CookieControl && typeof CookieControl.load === 'function' ) {
+        CookieControl.load({ apiKey: 'x', product: 'PRO',
+            optionalCookies: [ { name: 'functional' } ] });
+    }
+`);
+
 describe('attacker markup, under every resource', ( ) => {
     it('finds every resource, and markup to run them over', ( ) => {
-        assert.ok(resources.size > 60, String(resources.size));
+        const entries = globSync('*/*.js', {
+            cwd: new URL('../src/', import.meta.url), withFileTypes: true,
+        });
+        assert.ok(entries.length > 0);
+        assert.deepEqual(Array.from(resources.keys()).sort(), entries.map(e => e.name).sort());
         assert.ok(page.includes('data-suppressedhref="javascript:'));
         assert.ok(page.includes('data-cmplz-src="javascript:'));
         assert.ok(otherCount > 20, String(otherCount));
@@ -186,69 +233,50 @@ describe('attacker markup, under every resource', ( ) => {
     // Its own limit, past npm test's 15s: every resource over a large page,
     // and CI took 10.8s of it on a runner slower than here.
     it('turns none of it into a live url, a handler or a script', { timeout: 60000 }, async ( ) => {
-        // All at once, each in its own window, so the waits overlap.
         const found = [];
         const released = [];
-        await Promise.all(Array.from(resources, async ( [ name, code ] ) => {
-            const dom = runDom(code, 'https://www.example.com/', page, w => {
-                // iubenda frees nothing without its page's configuration.
-                w._iub = { csConfiguration: { siteId: 1, cookiePolicyId: 1,
-                    lang: 'it', perPurposeConsent: true } };
-                // trustarc lets a captcha go only where their blocker holds it.
-                w.trustarc = { ccm: { cab: {} } };
-            });
-            // What the two that release only after a site's own call would
-            // be handed: tarteaucitron a launcher, civic its configuration.
-            dom.window.eval(
-                'if ( window.tarteaucitron && window.tarteaucitron.services ) {' +
-                ' tarteaucitron.services.titled = { key: "titled", type: "video",' +
-                '  name: "T", js: function() {' +
-                '   tarteaucitron.fallback(["youtube_player"], function(x) {' +
-                '    return "<iframe title=\\"" + tarteaucitron.getElemAttr(x, "title") +' +
-                '     "\\"></iframe>"; }); } };' +
-                ' tarteaucitron.job.push("titled"); }' +
-                'if ( window.CookieControl && typeof CookieControl.load === "function" ) {' +
-                ' CookieControl.load({ apiKey: "x", product: "PRO",' +
-                '  optionalCookies: [ { name: "functional" } ] }); }');
-            // Loaded, not a guess at how long that takes: with every resource
-            // at once it can take longer, and markup added while the page is
-            // still loading goes through the first pass, not the later one.
+        await eachResource((name, code) => checkPage(name, 'markup', page, found, async (w, report) => {
+            // iubenda frees nothing without its page's configuration.
+            w._iub = { csConfiguration: { siteId: 1, cookiePolicyId: 1,
+                lang: 'it', perPurposeConsent: true } };
+            // trustarc lets a captcha go only where their blocker holds it.
+            w.trustarc = { ccm: { cab: {} } };
+            w.eval(code);
+            startServices(w);
+            const doc = w.document;
+            // Markup added while the page is loading goes through the first
+            // pass, not the later one. Let the load handlers finish first.
             await new Promise(resolve => {
-                if ( dom.window.document.readyState === 'complete' ) { return resolve(); }
-                dom.window.addEventListener('load', resolve, { once: true });
+                if ( doc.readyState === 'complete' ) { return resolve(); }
+                w.addEventListener('load', resolve, { once: true });
             });
             await settle(60);
             // The same again once the page has loaded, as a thread loads its
             // comments later: the pass over what is added, not the first one.
-            const late = dom.window.document.createElement('section');
+            const late = doc.createElement('section');
             late.id = 'late';
             late.innerHTML = markup;
-            dom.window.document.body.appendChild(late);
-            // Past the 100ms the deferred pass waits to gather what is added,
-            // with room: sixty-odd pages at once hold its timer up, and 150ms
-            // was seen to end before it fired. Where a resource is known to
-            // release from the page, wait for it to reach the late copy too,
-            // so a slow machine fails here rather than checking nothing.
+            doc.body.appendChild(late);
+            // Keep the observation window even when one tag is freed early:
+            // another may follow on a later pass.
             await settle(400);
-            const lateDone = ( ) => dom.window.document.querySelector(
+            const lateDone = ( ) => doc.querySelector(
                 '#late [src^="https://evil.test/"], #late [href^="https://evil.test/"]');
             if ( REACHES_LATE.includes(name) ) {
                 for ( let waited = 0; waited < 2000 && lateDone() === null; waited += 50 ) {
                     await settle(50);
                 }
-                if ( lateDone() === null ) { found.push(name + ': the late copy was never reached'); }
+                if ( lateDone() === null ) { report('the late copy was never reached'); }
             }
-            if ( dom.window.pwned !== undefined ) { found.push(name + ': ran'); }
-            const doc = dom.window.document;
+            if ( w.pwned !== undefined ) { report('ran'); }
             if ( doc.querySelector('[src^="https://evil.test/"], [href^="https://evil.test/"]') ||
                 doc.querySelector('.youtube_player iframe') )
             {
                 released.push(name);
             }
-            for ( const entry of live(dom.window, name.endsWith('-reject.js')) ) {
-                found.push(name + ': ' + entry);
+            for ( const entry of live(w, name.endsWith('-reject.js')) ) {
+                report(entry);
             }
-            dom.window.close();
         }));
         found.sort();
         assert.deepEqual(found, []);
@@ -263,7 +291,7 @@ describe('attacker markup, under every resource', ( ) => {
     // of it. Every global a resource names, clobbered that way.
     it('is not steered or stopped by an element where a global is read', async ( ) => {
         const found = [];
-        await Promise.all(Array.from(resources, async ( [ name, code ] ) => {
+        await eachResource(async (name, code) => {
             const ones = new Set();
             const twos = new Set();
             for ( const m of code.matchAll(/\b(?:w|window)\.([A-Za-z_$][\w$]*)(?:\.([A-Za-z_$][\w$]*))?/g) ) {
@@ -287,10 +315,7 @@ describe('attacker markup, under every resource', ( ) => {
                 Array.from(twos, xy => link(xy.split('.')[0], '') +
                     link(xy.split('.')[0], 'javascript:alert(1)', xy.split('.')[1])),
             ];
-            for ( const body of pages ) {
-                const dom = runDom('', 'https://www.example.com/',
-                    '<!doctype html><html><head></head><body>' + body.join('') + '</body></html>');
-                const w = dom.window;
+            const inspect = async (w, report) => {
                 const theirs = new Set(w.document.querySelectorAll('*'));
                 // What each clobbered global carries of its own beforehand, so
                 // an API hung on an element or a collection shows.
@@ -299,7 +324,7 @@ describe('attacker markup, under every resource', ( ) => {
                 try {
                     w.eval(code);
                 } catch ( ex ) {
-                    found.push(name + ': threw ' + String(ex).slice(0, 80));
+                    report('threw ' + String(ex));
                 }
                 await settle(150);
                 for ( const node of w.document.querySelectorAll('*') ) {
@@ -309,7 +334,7 @@ describe('attacker markup, under every resource', ( ) => {
                             LIVE[node.tagName] === attr && BAD.test(scheme(value)) ||
                             /evil\.test/.test(value) )
                         {
-                            found.push(name + ': ' + node.tagName + ' ' + attr + '=' + value);
+                            report(node.tagName + ' ' + attr + '=' + value);
                         }
                     }
                 }
@@ -319,13 +344,17 @@ describe('attacker markup, under every resource', ( ) => {
                     // tag with their id; two are a collection, and an API on
                     // that throws on the first name one of them holds.
                     if ( v instanceof w.HTMLCollection && keys(x) !== had ) {
-                        found.push(name + ': hung on a collection ' + x);
+                        report('hung on a collection ' + x);
                     }
                 }
-                if ( w.pwned !== undefined ) { found.push(name + ': ran'); }
-                w.close();
+                if ( w.pwned !== undefined ) { report('ran'); }
+            };
+            const phases = [ 'single', 'collection', 'named collection' ];
+            for ( const [ index, body ] of pages.entries() ) {
+                const html = '<!doctype html><html><head></head><body>' + body.join('') + '</body></html>';
+                await checkPage(name, phases[index], html, found, inspect);
             }
-        }));
+        });
         found.sort();
         assert.deepEqual(found, []);
     });
