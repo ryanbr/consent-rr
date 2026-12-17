@@ -221,4 +221,77 @@ describe('attacker markup, under every resource', ( ) => {
             assert.ok(released.includes(name), name + ' released nothing to look at');
         }
     });
+
+    // A page's ids are named properties of the window, so a comment's
+    // <a id="X" href="..."> makes window.X that link - its href when read as
+    // a string - and two of one id a collection, the second's name a property
+    // of it. Every global a resource names, clobbered that way.
+    it('is not steered or stopped by an element where a global is read', async ( ) => {
+        const found = [];
+        await Promise.all(Array.from(resources, async ( [ name, code ] ) => {
+            const ones = new Set();
+            const twos = new Set();
+            for ( const m of code.matchAll(/\b(?:w|window)\.([A-Za-z_$][\w$]*)(?:\.([A-Za-z_$][\w$]*))?/g) ) {
+                ones.add(m[1]);
+                if ( m[2] ) { twos.add(m[1] + '.' + m[2]); }
+            }
+            for ( const m of code.matchAll(/typeof\s+([A-Za-z_$][\w$]*)/g) ) { ones.add(m[1]); }
+            // A name read to tell an element apart is left out: clobbering it
+            // answers the very check under test.
+            for ( const xy of twos ) {
+                if ( /\.(nodeType|nodeName|tagName|ownerDocument)$/.test(xy) ) { twos.delete(xy); }
+            }
+            // One element per id, two (a collection), and two with the second
+            // named for a property read off it - each a page of its own, as a
+            // name read off one can hide what another would show.
+            const link = (x, value, y) => '<a id="' + x + '"' +
+                (y ? ' name="' + y + '"' : '') + ' href="' + value + '">x</a>';
+            const pages = [
+                Array.from(ones, x => link(x, 'javascript:alert(1)')),
+                Array.from(ones, x => link(x, 'javascript:alert(1)') + link(x, 'https://evil.test/x.js')),
+                Array.from(twos, xy => link(xy.split('.')[0], '') +
+                    link(xy.split('.')[0], 'javascript:alert(1)', xy.split('.')[1])),
+            ];
+            for ( const body of pages ) {
+                const dom = runDom('', 'https://www.example.com/',
+                    '<!doctype html><html><head></head><body>' + body.join('') + '</body></html>');
+                const w = dom.window;
+                const theirs = new Set(w.document.querySelectorAll('*'));
+                // What each clobbered global carries of its own beforehand, so
+                // an API hung on an element or a collection shows.
+                const keys = x => { try { return Object.getOwnPropertyNames(w[x]).join(); } catch(ex) { return ''; } };
+                const before = new Map(Array.from(ones, x => [ x, keys(x) ]));
+                try {
+                    w.eval(code);
+                } catch ( ex ) {
+                    found.push(name + ': threw ' + String(ex).slice(0, 80));
+                }
+                await settle(150);
+                for ( const node of w.document.querySelectorAll('*') ) {
+                    if ( theirs.has(node) ) { continue; }
+                    for ( const { name: attr, value } of Array.from(node.attributes) ) {
+                        if ( /^on/i.test(attr) || attr === 'srcdoc' ||
+                            LIVE[node.tagName] === attr && BAD.test(scheme(value)) ||
+                            /evil\.test/.test(value) )
+                        {
+                            found.push(name + ': ' + node.tagName + ' ' + attr + '=' + value);
+                        }
+                    }
+                }
+                for ( const [ x, had ] of before ) {
+                    const v = w[x];
+                    // One element is what most of theirs adopt too, a script
+                    // tag with their id; two are a collection, and an API on
+                    // that throws on the first name one of them holds.
+                    if ( v instanceof w.HTMLCollection && keys(x) !== had ) {
+                        found.push(name + ': hung on a collection ' + x);
+                    }
+                }
+                if ( w.pwned !== undefined ) { found.push(name + ': ran'); }
+                w.close();
+            }
+        }));
+        found.sort();
+        assert.deepEqual(found, []);
+    });
 });

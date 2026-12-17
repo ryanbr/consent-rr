@@ -1787,4 +1787,15 @@ describe('cookiescript, Microsoft UET', ( ) => {
         assert.match(out.join('\n'), / uet=none /);
         assert.ok(w.CookieScript.consentRR, 'installed all the same');
     });
+
+    // Two elements with id="CookieScript" are a collection, and a second one
+    // named consentRR would read as this having run already.
+    it('is not stopped by two elements with their id, one named consentRR', ( ) => {
+        const html = PAGE.replace('<p id="content">',
+            '<a id="CookieScript"></a><a id="CookieScript" name="consentRR"></a><p id="content">');
+        const w = runDom(reject, URL, html).window;
+        assert.equal(Object.prototype.toString.call(w.CookieScript), '[object Object]');
+        assert.equal(typeof w.CookieScript.consentRR, 'string');
+        assert.equal(record(w).action, 'reject');
+    });
 });

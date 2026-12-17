@@ -119,7 +119,11 @@ function consentRRIubenda(mode, installTcf) {
 
     const w = window;
     const doc = w.document;
-    const iub = w._iub = w._iub || {};
+    // Their snippet declares _iub an array. Two elements with id="_iub" are a
+    // collection, which is not it.
+    const iub = w._iub = w._iub && w._iub instanceof w.HTMLCollection === false
+        ? w._iub
+        : {};
 
     // What their loader puts on _iub before it fetches anything, which is what
     // an integration reads while it waits.
@@ -251,7 +255,11 @@ function consentRRIubendaInstall(mode, installTcf) {
 
     /**************************************************************************/
 
-    const iub = w._iub = w._iub || {};
+    // Their snippet declares _iub an array. Two elements with id="_iub" are a
+    // collection, which is not it.
+    const iub = w._iub = w._iub && w._iub instanceof w.HTMLCollection === false
+        ? w._iub
+        : {};
     const config = typeof iub.csConfiguration === 'object' &&
         iub.csConfiguration !== null
         ? iub.csConfiguration

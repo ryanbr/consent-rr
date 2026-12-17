@@ -263,7 +263,12 @@ function consentRRCookieYes(mode, installTcf) {
         return false;
     }.bind();
 
-    const standing = typeof w.cookieyes === 'object' && w.cookieyes !== null
+    // A page's ids are named properties of the window. One element with the
+    // id is what theirs adopts too; two are a collection, and an API hung on
+    // that throws on the first name an element there already holds.
+    const collection = v => v instanceof w.HTMLCollection;
+    const standing = typeof w.cookieyes === 'object' && w.cookieyes !== null &&
+        collection(w.cookieyes) === false
         ? w.cookieyes
         : null;
     if ( standing !== null && standing.consentRR !== undefined ) { return; }

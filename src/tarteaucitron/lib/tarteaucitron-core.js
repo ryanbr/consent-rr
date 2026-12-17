@@ -184,7 +184,12 @@ function consentRRTarteaucitron(mode) {
     const CAPTCHA = /captcha|turnstile/i;
     const BUNDLE = 'https://cdn.tarteaucitron.io/tarteaucitron.services.min.js';
 
-    const standing = typeof w.tarteaucitron === 'object' && w.tarteaucitron !== null
+    // A page's ids are named properties of the window. One element with the
+    // id is what theirs adopts too; two are a collection, and an API hung on
+    // that throws on the first name an element there already holds.
+    const collection = v => v instanceof w.HTMLCollection;
+    const standing = typeof w.tarteaucitron === 'object' && w.tarteaucitron !== null &&
+        collection(w.tarteaucitron) === false
         ? w.tarteaucitron
         : null;
     if ( standing !== null && standing.consentRR !== undefined ) { return; }
@@ -437,7 +442,7 @@ function consentRRTarteaucitron(mode) {
     const piano = ( ) => {
         if ( parameters.pianoConsentMode === false ) { return; }
         try {
-            w.pdl = w.pdl || {};
+            w.pdl = w.pdl && collection(w.pdl) === false ? w.pdl : {};
             w.pdl.requireConsent = 'v2';
             w.pdl.consent = {
                 products: [ 'PA' ],

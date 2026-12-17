@@ -127,7 +127,12 @@ function consentRRFundingChoices(installTcf, installUsp, installPage) {
 
     // Their own guard, which is why a second evaluation changes nothing: the
     // queue is only replaced where one of theirs is not already standing.
-    const googlefc = typeof w.googlefc === 'object' && w.googlefc !== null
+    // A page's ids are named properties of the window. One element with the
+    // id is what theirs adopts too; two are a collection, and an API hung on
+    // that throws on the first name an element there already holds.
+    const collection = v => v instanceof w.HTMLCollection;
+    const googlefc = typeof w.googlefc === 'object' && w.googlefc !== null &&
+        collection(w.googlefc) === false
         ? w.googlefc
         : {};
     w.googlefc = googlefc;

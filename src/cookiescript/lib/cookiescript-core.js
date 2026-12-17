@@ -245,7 +245,12 @@ function consentRRCookieScript(mode, installTcf) {
     // Their IAB layer, a refusal: see cookiescript-tcf.js.
     const iab = typeof installTcf === 'function' ? installTcf() : null;
 
-    if ( w.CookieScript !== undefined && w.CookieScript !== null ) {
+    // A page's ids are named properties of the window. One element with the
+    // id is what theirs adopts too; two are a collection, and an API hung on
+    // that throws on the first name an element there already holds.
+    const collection = v => v instanceof w.HTMLCollection;
+    if ( w.CookieScript !== undefined && w.CookieScript !== null &&
+        collection(w.CookieScript) === false ) {
         if ( w.CookieScript.consentRR !== undefined ) { return; }
         // Their own bundle, live, and this served in place of the SDK it
         // fetches: the SDK is their IAB layer and nothing else, so that is
@@ -1066,7 +1071,9 @@ function consentRRCookieScript(mode, installTcf) {
             };
         }
         w.CookieScript = Object.assign(
-            typeof previous === 'object' && previous !== null ? previous : {},
+            typeof previous === 'object' && previous !== null && collection(previous) === false
+                ? previous
+                : {},
             { consentRR: VERSION, instance }
         );
         installed = w.CookieScript.instance === instance;
