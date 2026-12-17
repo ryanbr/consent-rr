@@ -781,6 +781,14 @@ const FIXTURES = [
         page: '<html lang="de"><head>' +
             '<script async src="https://cdn.opencmp.net/tcf-v2/cmp-stub-latest.js" id="open-cmp-stub"></' + 'script>' +
             '</head><body><p>x</p></body></html>',
+        // Served in place of their stub, as the redirect does: the page's own
+        // tag is the current script. Inline, it waits for their stub.
+        drive: w => {
+            const tag = w.document.getElementById('open-cmp-stub');
+            Object.defineProperty(w.document, 'currentScript', {
+                get: ( ) => tag, configurable: true,
+            });
+        },
     },
     {
         resource: 'rcs-reject.js',
