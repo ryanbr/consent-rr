@@ -841,7 +841,10 @@ describe('cookieyes, the IAB layer', ( ) => {
         });
         const iab = writes.filter(line => line.startsWith('euconsent='));
         const ours = writes.filter(line => line.startsWith('cookieyes-consent='));
-        const attributes = line => line.replace(/^[^;]*;/, '');
+        // Where, not when: each expiry is its own clock read, and the two can
+        // fall either side of a second.
+        const attributes = line => line.replace(/^[^;]*;/, '')
+            .replace(/ expires=[^;]*;/, '');
         assert.deepEqual(iab.map(attributes), ours.map(attributes));
         assert.ok(iab.length >= 2, 'host-only and the domain');
     });

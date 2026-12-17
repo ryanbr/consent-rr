@@ -257,8 +257,11 @@ describe('attacker markup, under every resource', ( ) => {
             late.id = 'late';
             late.innerHTML = markup;
             doc.body.appendChild(late);
-            // Keep the observation window even when one tag is freed early:
-            // another may follow on a later pass.
+            // Past the 100ms the deferred pass waits to gather what is added,
+            // with room: 150ms was seen to end before it fired under load.
+            // Where a resource is known to release from the page, wait for it
+            // to reach the late copy too, so a slow machine fails here rather
+            // than checking nothing.
             await settle(400);
             const lateDone = ( ) => doc.querySelector(
                 '#late [src^="https://evil.test/"], #late [href^="https://evil.test/"]');
