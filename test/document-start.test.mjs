@@ -195,6 +195,8 @@ describe('at document_start, with the page below still unparsed', ( ) => {
 const LOCATORS = [
     { name: 'appconsent-reject.js', frame: '__tcfapiLocator' },
     { name: 'pubtech-reject.js', frame: '__tcfapiLocator' },
+    // Once their stub has put up window.__cmpConfig, which is what it waits on.
+    { name: 'opencmp-reject.js', frame: '__tcfapiLocator', settings: 'window.__cmpConfig = {};' },
     { name: 'rcs-reject.js', frame: '__tcfapiLocator' },
     { name: 'cookieyes-reject.js', frame: '__tcfapiLocator' },
     { name: 'consentmanager-reject.js', frame: '__tcfapiLocator' },

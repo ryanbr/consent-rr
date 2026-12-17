@@ -776,6 +776,13 @@ const FIXTURES = [
             '</head><body><p>x</p></body></html>',
     },
     {
+        resource: 'opencmp-reject.js',
+        cmp: 'OpenCMP',
+        page: '<html lang="de"><head>' +
+            '<script async src="https://cdn.opencmp.net/tcf-v2/cmp-stub-latest.js" id="open-cmp-stub"></' + 'script>' +
+            '</head><body><p>x</p></body></html>',
+    },
+    {
         resource: 'rcs-reject.js',
         cmp: 'RCS MediaGroup',
         page: '<html lang="it"><head>' +

@@ -1,0 +1,23 @@
+! Title: consent-rr - OpenCMP
+! Description: Replaces OpenCMP's stub with one that records a refusal in
+!              euconsent-v2 and answers __tcfapi with it.
+! Expires: 7 days
+! Homepage: https://github.com/ryanbr/consent-rr
+!
+! These filters do nothing on their own: the resources they name have to be
+! installed through uBlock Origin's userResourcesLocation setting first. See the
+! README.
+
+! -----------------------------------------------------------------------------
+! OpenCMP - Traffective's CMP. A site puts their stub in the page:
+!
+!   <script async src="https://cdn.opencmp.net/tcf-v2/cmp-stub-latest.js"
+!           id="open-cmp-stub"></script>
+!
+! The stub is their loader: it adds platforms/<modern|legacy>/cmp-latest.js,
+! which fetches the site's settings and vendor list and then ui.js - the
+! banner, and on a site with their paywall on, the consent-or-pay wall. With
+! the stub replaced none of them is requested. Its folder can change with
+! their distribution setting, so the rule matches the file by name.
+! -----------------------------------------------------------------------------
+||opencmp.net/*/cmp-stub-latest.js$script,redirect=opencmp-reject.js

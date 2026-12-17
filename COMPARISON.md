@@ -109,7 +109,7 @@ Sizes: `reject` 56.8 KB, `reject-unblock` 56.8 KB, `accept` 56.8 KB.
 
 # Every resource, side by side
 
-36 consent managers, 64 resources. Each one was booted on a page its own
+37 consent managers, 65 resources. Each one was booted on a page its own
 consent manager would recognise, and the rows below are what it did there - the
 globals it defined, the cookies it wrote, the signals it sent. 13 of them share a
 page with a sibling of the same consent manager, and were measured on its
@@ -177,6 +177,7 @@ fixture: `onetrust-accept`, `onetrust-reject-unblock`, `inmobi-accept`, `sourcep
 | `chcookieconsent-reject-unblock` | 20.7 KB | `serializeForm` |
 | `termly-reject` | 19.0 KB | `TERMLY_RESOURCE_BLOCKER_LOADED`, `displayPreferenceModal`, `Termly`, `wp_consent_type` |
 | `pubtech-reject` | 18.6 KB | `__tcfapi`, `__pub_tech_cmp_on_consent_queue__pre`, `__pub_tech_cmp_on_consent_queue`, `__pub_tech_cmp_consent_rr` |
+| `opencmp-reject` | 18.2 KB | `__cmpConfig` |
 | `rcs-reject` | 9.5 KB | `__tcfapi` |
 | `usercentrics-reject` | 68.1 KB | `__ucCmp`, `UC_UI` |
 | `usercentrics-accept` | 68.1 KB | `__ucCmp`, `UC_UI` |
@@ -246,12 +247,13 @@ fixture: `onetrust-accept`, `onetrust-reject-unblock`, `inmobi-accept`, `sourcep
 | `chcookieconsent-reject-unblock` | `Cookie_Consent`, `Cookie_Consent_Key`, `Cookie_Category_analytics`, `Cookie_Category_tracking` | - | - | - | no |
 | `termly-reject` | - | `TERMLY_API_CACHE` | default: granted security_storage | - | no |
 | `pubtech-reject` | `pubtech-cmp-pcstring`, `euconsent-v2`, `ac_euconsent-v2` | `ac_euconsent-v2` | - | `__tcfapi` | no |
+| `opencmp-reject` | - | - | - | - | no |
 | `rcs-reject` | `euconsent-v2` | - | - | `__tcfapi` | no |
 | `usercentrics-reject` | - | `ucData`, `uc_interaction_type`, `uc_user_interaction` | update: granted nothing | - | no |
 | `usercentrics-accept` | - | `ucData`, `uc_interaction_type`, `uc_user_interaction` | update: granted ad_storage, ad_personalization, ad_user_data, analytics_storage | - | no |
 | `sourcepoint-reject` | `euconsent-v2` ×2 | - | - | `__tcfapi` | no |
 
-10 of them grant - the `-accept` ones - and the other 54 refuse; what
+10 of them grant - the `-accept` ones - and the other 55 refuse; what
 differs is what each consent manager gives a page to read, and therefore what
 an answer has to cover. A cookie marked ×2 is one name written twice -
 once for the host alone and once for the site's domain - so a page on either
@@ -261,7 +263,7 @@ The last column is measured by booting each one twice, with the clock and the
 randomness pinned so the two runs differ in nothing but the signal, and then
 comparing what the visitor is left carrying. The 13 it changes carry a
 field for it to change - OneTrust's own `browserGpcFlag`, InMobi's
-legitimate interest, Osano's opt-out. The 51 it does not have nowhere to
+legitimate interest, Osano's opt-out. The 52 it does not have nowhere to
 put it: the answer is the same with or without the signal.
 
 ## What each one does to a parked tag

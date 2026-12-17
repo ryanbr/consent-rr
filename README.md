@@ -43,6 +43,7 @@ Control**, **Cookiebot**, **Securiti**, **Transcend**, **Usercentrics**,
 | `ketch-reject-unblock.js` | Ketch, for a site that withholds content until a purpose is consented to: the same stored and sent refusal, while the API tells the page every purpose is on except the tracking ones. |
 | `termly-reject.js` | Termly: no banner, their own opted-in record - essential alone - with their denied Google consent mode, their consent events and WordPress Consent API bridge, and the tags a site parked for them left parked. Their auto-blocker goes with their file. |
 | `pubtech-reject.js` | PubTech CMP: no banner, their publisher-cookie string with every choice off, and `__tcfapi` answering a refusal the IAB's own library agrees is one. |
+| `opencmp-reject.js` | OpenCMP, Traffective's CMP: no banner and no consent-or-pay wall, a refusal in `euconsent-v2`, and `__tcfapi` answering it under their cmpId 21, with what their stub queued answered too. |
 | `rcs-reject.js` | RCS MediaGroup's own CMP (`components2.corriereobjects.it/rcs_iabtfc2/`, or `gazzettaobjects.it`), on corriere.it, gazzetta.it and the group's other Italian titles: no pay-or-accept wall, because `window.CmpRcs` and `window.cmp` are left undefined and the page's own code that builds the wall never starts. `__tcfapi` answers a refusal under their cmpId 218, and what the page's stub queued is answered too. The refusal is stored as `euconsent-v2`, where theirs puts it, because their video player won't build without it. |
 | `usercentrics-accept.js` | Usercentrics, granting - for a wall that keeps the page shut until the answer is yes. Every service the record already names is consented to, and their Google consent mode is granted. A first visit grants nothing, because the service ids come from the settings payload this never fetches; on a TCF tenant the TC string still refuses, for the same reason. |
 | `usercentrics-reject.js` | Usercentrics: no banner, and no service consented in the record their own blocker reads - which leaves that blocker in place, blocking by it. A service a returning visitor had accepted is revoked by name. |
@@ -156,6 +157,7 @@ files, not described.
    https://raw.githubusercontent.com/ryanbr/consent-rr/v1.68.6/dist/usercentrics-reject.js
    https://raw.githubusercontent.com/ryanbr/consent-rr/v1.68.6/dist/usercentrics-accept.js
    https://raw.githubusercontent.com/ryanbr/consent-rr/v1.68.6/dist/pubtech-reject.js
+   https://raw.githubusercontent.com/ryanbr/consent-rr/v1.68.6/dist/opencmp-reject.js
    https://raw.githubusercontent.com/ryanbr/consent-rr/v1.68.6/dist/termly-reject.js
    https://raw.githubusercontent.com/ryanbr/consent-rr/v1.68.6/dist/ketch-reject.js
    https://raw.githubusercontent.com/ryanbr/consent-rr/v1.68.6/dist/ketch-reject-unblock.js
@@ -225,6 +227,7 @@ files, not described.
    [`filters/transcend.txt`](filters/transcend.txt) and
    [`filters/usercentrics.txt`](filters/usercentrics.txt) and
    [`filters/pubtech.txt`](filters/pubtech.txt) and
+   [`filters/opencmp.txt`](filters/opencmp.txt) and
    [`filters/termly.txt`](filters/termly.txt) and
    [`filters/ketch.txt`](filters/ketch.txt) and
    [`filters/appconsent.txt`](filters/appconsent.txt) and
@@ -327,6 +330,7 @@ deliberately leaves out, and the filters for it - one page each:
 | Didomi | [docs/didomi.md](docs/didomi.md) |
 | Usercentrics | [docs/usercentrics.md](docs/usercentrics.md) |
 | PubTech CMP | [docs/pubtech.md](docs/pubtech.md) |
+| OpenCMP | [docs/opencmp.md](docs/opencmp.md) |
 | Termly | [docs/termly.md](docs/termly.md) |
 | Ketch | [docs/ketch.md](docs/ketch.md) |
 | AppConsent | [docs/appconsent.md](docs/appconsent.md) |

@@ -65,6 +65,9 @@ const stub = (api, { relay = true, marker = '', flagged = false } = {}) => '(fun
 
 const CASES = [
     { resource: 'pubtech-reject.js', api: '__tcfapi', command: 'ping', version: 2 },
+    // OpenCMP answers once their stub has put up window.__cmpConfig.
+    { resource: 'opencmp-reject.js', api: '__tcfapi', command: 'ping', version: 2,
+        before: 'window.__cmpConfig = {};' },
     { resource: 'rcs-reject.js', api: '__tcfapi', command: 'ping', version: 2 },
     { resource: 'appconsent-reject.js', api: '__tcfapi', command: 'ping', version: 2 },
     { resource: 'fundingchoices-reject.js', api: '__tcfapi', command: 'ping', version: 2 },
