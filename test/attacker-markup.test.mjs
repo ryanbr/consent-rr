@@ -148,7 +148,9 @@ describe('attacker markup, under every resource', ( ) => {
         assert.ok(page.includes('data-cmplz-src="javascript:'));
     });
 
-    it('turns none of it into a live url, a handler or a script', async ( ) => {
+    // Its own limit, past npm test's 15s: every resource over a large page,
+    // and CI took 10.8s of it on a runner slower than here.
+    it('turns none of it into a live url, a handler or a script', { timeout: 60000 }, async ( ) => {
         // All at once, each in its own window, so the waits overlap.
         const found = [];
         const released = [];
