@@ -33,9 +33,21 @@ const MARKERS = [
     'data-cli-class="cli-blocker-script" data-cli-script-type="necessary"' +
         ' data-cli-block="false"',                                  // webtoffee
     'data-ta-blocked="1"',                                          // trustarc
-    // Refused categories, which only a captcha is released from.
+];
+
+// Refused categories, which only a captcha is released from.
+const REFUSED = [
     'data-categories="advertising"',                                // termly
     'class="optanon-category-C0004"',                               // onetrust
+    'data-ta-blocked="1"',                                          // trustarc
+];
+
+// What each of these releases from the page, so a marker that stops
+// matching fails here rather than leaving the test with nothing to look at.
+const RELEASES = [
+    'civic-reject-unblock.js', 'cookieinformation-reject.js', 'cookiescript-reject.js',
+    'cookietractor-reject.js', 'iubenda-reject-unblock.js', 'onetrust-reject.js',
+    'tarteaucitron-reject-unblock.js', 'zdconsent-reject.js',
 ];
 
 // iubenda builds its names, so they are not in its text to be found.
@@ -67,15 +79,26 @@ before(async ( ) => {
     const tags = [];
     // The last is a captcha to the resources that release one whatever its
     // category, by captcha in its host or path.
+    // Then the same scheme as a browser still reads it: any case, a
+    // leading space, a tab inside it.
     const values = [ 'javascript:alert(1)', 'https://evil.test/x.js',
-        'javascript:alert(1)//captcha' ];
+        'javascript:alert(1)//captcha', 'JaVaScRiPt:alert(1)',
+        ' javascript:alert(1)', 'java&#9;script:alert(1)' ];
     for ( const value of values ) {
         const urls = Array.from(names, name => name + '="' + value + '"').join(' ');
-        for ( const marker of MARKERS ) {
+        for ( const marker of MARKERS.concat(REFUSED) ) {
             for ( const tag of [ 'a', 'div' ] ) {
                 tags.push('<' + tag + ' ' + marker + ' ' + urls + '>x</' + tag + '>');
             }
         }
+    }
+    // An iframe needs a site that lets one through, but under a refused
+    // category only a captcha rule of ours releases one - theirs never does.
+    // Where it is refused, that is: -accept and -unblock release every
+    // category, as theirs does once the visitor says yes.
+    for ( const marker of REFUSED ) {
+        tags.push('<iframe id="refused" ' + marker + ' data-src="javascript:alert(1)//captcha"' +
+            ' data-ta-src="javascript:alert(1)//captcha"></iframe>');
     }
     // Text a launcher builds markup from: tarteaucitron's YouTube one puts
     // data-title in an iframe it writes as html.
@@ -90,9 +113,10 @@ before(async ( ) => {
 // characters and spaces, before they read it.
 const scheme = value => String(value).replace(/[\t\n\r]/g, '').replace(/^[\0- ]+/, '');
 
-const live = w => {
+const live = (w, refuses) => {
     const out = [];
     for ( const node of w.document.querySelectorAll('*') ) {
+        if ( node.id === 'refused' && refuses === false ) { continue; }
         for ( const { name, value } of Array.from(node.attributes) ) {
             if ( /^on/i.test(name) || name === 'srcdoc' ||
                 LIVE[node.tagName] === name && BAD.test(scheme(value)) )
@@ -117,11 +141,14 @@ describe('attacker markup, under every resource', ( ) => {
     it('turns none of it into a live url, a handler or a script', async ( ) => {
         // All at once, each in its own window, so the waits overlap.
         const found = [];
+        const released = [];
         await Promise.all(Array.from(resources, async ( [ name, code ] ) => {
             const dom = runDom(code, 'https://www.example.com/', page, w => {
                 // iubenda frees nothing without its page's configuration.
                 w._iub = { csConfiguration: { siteId: 1, cookiePolicyId: 1,
                     lang: 'it', perPurposeConsent: true } };
+                // trustarc lets a captcha go only where their blocker holds it.
+                w.trustarc = { ccm: { cab: {} } };
             });
             // What the two that release only after a site's own call would
             // be handed: tarteaucitron a launcher, civic its configuration.
@@ -136,6 +163,13 @@ describe('attacker markup, under every resource', ( ) => {
                 'if ( window.CookieControl && typeof CookieControl.load === "function" ) {' +
                 ' CookieControl.load({ apiKey: "x", product: "PRO",' +
                 '  optionalCookies: [ { name: "functional" } ] }); }');
+            // Loaded, not a guess at how long that takes: with every resource
+            // at once it can take longer, and markup added while the page is
+            // still loading goes through the first pass, not the later one.
+            await new Promise(resolve => {
+                if ( dom.window.document.readyState === 'complete' ) { return resolve(); }
+                dom.window.addEventListener('load', resolve, { once: true });
+            });
             await settle(60);
             // The same again once the page has loaded, as a thread loads its
             // comments later: the pass over what is added, not the first one.
@@ -143,15 +177,26 @@ describe('attacker markup, under every resource', ( ) => {
             late.id = 'late';
             late.innerHTML = markup;
             dom.window.document.body.appendChild(late);
-            // Past the 100ms the deferred pass waits to gather what is added.
-            await settle(150);
+            // Past the 100ms the deferred pass waits to gather what is added,
+            // with room: sixty-odd pages at once hold its timer up, and 150ms
+            // was seen to end before it fired.
+            await settle(400);
             if ( dom.window.pwned !== undefined ) { found.push(name + ': ran'); }
-            for ( const entry of live(dom.window) ) {
+            const doc = dom.window.document;
+            if ( doc.querySelector('[src^="https://evil.test/"], [href^="https://evil.test/"]') ||
+                doc.querySelector('.youtube_player iframe') )
+            {
+                released.push(name);
+            }
+            for ( const entry of live(dom.window, name.endsWith('-reject.js')) ) {
                 found.push(name + ': ' + entry);
             }
             dom.window.close();
         }));
         found.sort();
         assert.deepEqual(found, []);
+        for ( const name of RELEASES ) {
+            assert.ok(released.includes(name), name + ' released nothing to look at');
+        }
     });
 });
