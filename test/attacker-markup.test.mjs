@@ -235,7 +235,16 @@ describe('attacker markup, under every resource', ( ) => {
     it('turns none of it into a live url, a handler or a script', { timeout: 60000 }, async ( ) => {
         const found = [];
         const released = [];
-        await eachResource((name, code) => checkPage(name, 'markup', page, found, async (w, report) => {
+        const pass = (name, code, served) => async (w, report) => {
+            // A gated resource does nothing inline until its CMP's global
+            // turns up; served in place of the CMP's file it runs at once.
+            if ( served ) {
+                const tag = w.document.createElement('script');
+                tag.src = 'https://cdn.example/cmp.js';
+                Object.defineProperty(w.document, 'currentScript', {
+                    get: ( ) => tag, configurable: true,
+                });
+            }
             // iubenda frees nothing without its page's configuration.
             w._iub = { csConfiguration: { siteId: 1, cookiePolicyId: 1,
                 lang: 'it', perPurposeConsent: true } };
@@ -280,7 +289,13 @@ describe('attacker markup, under every resource', ( ) => {
             for ( const entry of live(w, name.endsWith('-reject.js')) ) {
                 report(entry);
             }
-        }));
+        };
+        await eachResource(async (name, code) => {
+            await checkPage(name, 'markup', page, found, pass(name, code, false));
+            if ( code.includes('consentRRWhenPresent') ) {
+                await checkPage(name, 'markup, served', page, found, pass(name, code, true));
+            }
+        });
         found.sort();
         assert.deepEqual(found, []);
         for ( const name of RELEASES ) {
