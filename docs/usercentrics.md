@@ -57,12 +57,24 @@ it is read from the tenant's published settings,
 `api.usercentrics.eu/settings/<id>/latest/<lang>.json` - the file v2 and their
 browser SDK fetch, which the filters leave alone; v3's loader reads the same
 configuration from `api.service.cmp.usercentrics.eu`. Where the page's language
-has no file, `languages.json` names one that has. Every service in a category with `isEssential` is consented, unless it
-is `isDeactivated`. A page can wait on one - gls-pakete.de's store finder drew
-nothing until HERE, essential there, was consented, which their own deny does
-and this did not. `UC_CONSENT`, `UC_UI_INITIALIZED` and `UC_UI` itself wait for
-the read, as theirs waits for its settings, for at most three seconds. Only
-under reject: accept grants them all anyway. Where the read fails - no settings
+has no file, `languages.json` names one that has. Every service in a category
+with `isEssential` is consented, unless it is `isDeactivated`; every other one
+the tenant has goes in refused, by name, as their deny's record has it - but a
+captcha, by name, goes in on, as everywhere else here. Under accept every one
+goes in on, by name, as their accept-all records them.
+
+The same file names the tenant's own window events (`dataExchangeOnPage`,
+type 4), which theirs dispatches with the `consent_status` object - each
+service by name, true or false - on load and on every save. Since usercentrics
+1.9.28 this does too. A page can wait on one: gls-pakete.de's store finder
+draws nothing until its `ucEvent` arrives, and once told AWS Location, its map
+and a functional service there, is refused, shows its own prompt to consent to
+it - what their own deny leaves too. Accepting there is a click, honoured, and
+`ucEvent` goes out again.
+
+`UC_CONSENT`, `UC_UI_INITIALIZED`, the tenant's events and `UC_UI` itself wait
+for the read, as theirs waits for its settings, for at most three seconds. Where
+the read fails - no settings
 id, a list that blocks the host, no network - it falls back to the record:
 
 - v3: a `ucData` record their deny-all wrote, with `updatedBy:

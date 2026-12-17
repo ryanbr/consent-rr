@@ -627,6 +627,17 @@ function consentRRUsercentrics(grant) {
     // on every load that carries a decision - which is what Usercentrics' own
     // GTM setup has its triggers wait on. The configured names are in the
     // settings this does not read, so it goes into the record's, dataLayer.
+    // The tenant's own window events, named in its settings
+    // (dataExchangeOnPage, type 4) and dispatched by theirs with the
+    // consent_status object. A page can wait on one: gls-pakete.de's store
+    // finder draws nothing until its ucEvent says whether AWS Location, the
+    // map, is consented. Filled from the settings read - see essentials().
+    const windowEvents = [];
+    const tenantEvents = ( ) => {
+        for ( const name of windowEvents ) {
+            fire(name, consentStatusEvent(consentDetails()));
+        }
+    };
     const consentStatusEvent = details => {
         const ucCategory = {};
         for ( const slug of Object.keys(details.categories) ) {
@@ -897,6 +908,7 @@ function consentRRUsercentrics(grant) {
             if ( isV3 === false ) {
                 fire('UC_SDK_EVENT', consentStatusEvent(consentDetails()));
             }
+            tenantEvents();
         }
         return Promise.resolve();
     };
@@ -1685,7 +1697,7 @@ function consentRRUsercentrics(grant) {
     // their v3 CustomEventService, built for every tenant whatever it
     // configured, so a page that waits on it is told. A plainly v2 page is
     // left its own events. The tenant's own window event names go out beside
-    // it in theirs, but those are in the settings this does not read.
+    // it, read from its settings - see tenantEvents.
     //
     // UC_CONSENT_CHANGED follows it where the consent differs from what was
     // stored - their applyConsents compares the consent's hash with the
@@ -1831,6 +1843,7 @@ function consentRRUsercentrics(grant) {
             unpark();
             for ( const [ name, detail ] of later ) {
                 if ( name === 'UC_UI_INITIALIZED' ) {
+                    tenantEvents();
                     // Where their own CMP got there first - the scriptlet
                     // alone, on a page whose loader still runs - theirs stays,
                     // as it did when this one went up at once and theirs
@@ -1858,9 +1871,10 @@ function consentRRUsercentrics(grant) {
         }
         soon();
     };
-    // Their essential services, which their own deny-all leaves consented. A
-    // page can wait on one: gls-pakete.de's store finder draws nothing until
-    // HERE, essential in its settings, is consented. Which services those are
+    // Their essential services, which their own deny-all leaves consented,
+    // and every other service the tenant has, refused and named, as their
+    // deny's record lists it - so a service the visitor later turns on by a
+    // click is told to the page by name. Which services those are
     // is the tenant's, in its published settings -
     // api.usercentrics.eu/settings/<id>/latest/<lang>.json, which v2 and their
     // browser SDK fetch and the filters leave alone; v3's loader reads the same
@@ -1869,7 +1883,9 @@ function consentRRUsercentrics(grant) {
     // the refusal as it was; a slow one is not waited on past the cap.
     const SETTINGS_WAIT = 3000;
     const essentials = ( ) => {
-        if ( GRANT || settingsId === '' || typeof w.fetch !== 'function' ) {
+        // Under accept too: the tenant's events name each service, and
+        // accept-all's record has every one of them on.
+        if ( settingsId === '' || typeof w.fetch !== 'function' ) {
             return Promise.resolve(0);
         }
         const base = 'https://api.usercentrics.eu/settings/' +
@@ -1898,21 +1914,39 @@ function consentRRUsercentrics(grant) {
                         slugs.add(category.categorySlug);
                     }
                 }
+                for ( const exchange of list(settings.dataExchangeOnPage) ) {
+                    if ( exchange === null || typeof exchange !== 'object' ) { continue; }
+                    if ( exchange.type !== 4 ) { continue; }
+                    for ( const name of list(exchange.names) ) {
+                        if ( typeof name === 'string' && /^[\w.:-]+$/.test(name) ) {
+                            windowEvents.push(name);
+                        }
+                    }
+                }
                 let added = 0;
                 for ( const template of list(settings.consentTemplates) ) {
                     if ( template === null || typeof template !== 'object' ) { continue; }
                     if ( template.isDeactivated === true ) { continue; }
-                    if ( slugs.has(template.categorySlug) === false ) { continue; }
                     const id = template.templateId;
                     if ( typeof id !== 'string' || /^[\w-]+$/.test(id) === false ) { continue; }
+                    const essential = slugs.has(template.categorySlug);
                     const service = refused.services[id];
-                    if ( service !== undefined && service.consent === true ) { continue; }
+                    if ( service !== undefined &&
+                        (service.consent === true || essential === false) &&
+                        typeof service.name === 'string' )
+                    {
+                        continue;
+                    }
                     const meta = template._meta;
                     const named = meta !== null && typeof meta === 'object' &&
                         typeof meta.name === 'string'
                         ? { name: meta.name }
                         : {};
-                    refused.services[id] = Object.assign(named, service, { consent: true });
+                    // A captcha is never refused - see refuse().
+                    const on = GRANT || essential ||
+                        (service !== undefined && service.consent === true) ||
+                        (typeof named.name === 'string' && CAPTCHA_NAME.test(named.name));
+                    refused.services[id] = Object.assign(named, service, { consent: on });
                     added += 1;
                 }
                 if ( added !== 0 ) {

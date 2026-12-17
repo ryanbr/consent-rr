@@ -3695,6 +3695,11 @@ describe('usercentrics-reject, the tenant\'s essential services', ( ) => {
             { templateId: MAPS, categorySlug: 'functional', _meta: { name: 'Google Maps' } },
             { templateId: 'offX', categorySlug: 'essential', isDeactivated: true },
             { templateId: 'not an id', categorySlug: 'essential' },
+            { templateId: 'hCap_1', categorySlug: 'functional', _meta: { name: 'hCaptcha' } },
+        ],
+        dataExchangeOnPage: [
+            { type: 1, names: [ 'dataLayer' ] },
+            { type: 4, names: [ 'ucEvent', 'bad name!' ] },
         ],
     };
     // A fetch that answers when told to, and keeps the urls asked for.
@@ -3718,7 +3723,7 @@ describe('usercentrics-reject, the tenant\'s essential services', ( ) => {
         const heard = [];
         const dom = runDom(code, URL, page(TAG), w_ => {
             w_.fetch = fake.fetch;
-            for ( const name of [ 'UC_CONSENT', 'UC_UI_INITIALIZED' ] ) {
+            for ( const name of [ 'UC_CONSENT', 'ucEvent', 'UC_UI_INITIALIZED', 'dataLayer', 'bad name!' ] ) {
                 w_.addEventListener(name, ev => {
                     heard.push([ name, ev.detail === null ? null : plain(ev.detail) ]);
                 });
@@ -3739,7 +3744,11 @@ describe('usercentrics-reject, the tenant\'s essential services', ( ) => {
             consent: { given: true, type: 'EXPLICIT' },
             essential: true, subservices: {}, name: 'Here',
         });
-        assert.equal(services[MAPS], undefined, 'a functional one is not');
+        // The rest of theirs refused, by name, as their deny's record has them.
+        assert.equal(services[MAPS].consent.given, false, 'a functional one is not');
+        assert.equal(services[MAPS].name, 'Google Maps');
+        // A captcha the tenant files as functional stays on, as refuse() keeps one.
+        assert.equal(services.hCap_1.consent.given, true, 'a captcha is never refused');
         assert.equal(services.offX, undefined, 'a switched-off one is not');
         assert.equal(services['not an id'], undefined, 'nor anything not an id');
         const stored = JSON.parse(w.localStorage.getItem('ucData'));
@@ -3747,6 +3756,73 @@ describe('usercentrics-reject, the tenant\'s essential services', ( ) => {
         // And what the page is told carries it too.
         const told = heard.find(([ name ]) => name === 'UC_CONSENT')[1];
         assert.equal(told.services[HERE].consent.given, true);
+    });
+
+    // gls-pakete.de's store finder waits on its ucEvent, and shows its own
+    // consent prompt for AWS Location, the map, once told it is refused.
+    it('fires the tenant\'s own window events, as theirs, with each service by name', async ( ) => {
+        const fake = fetcher();
+        fake.release();
+        const { w, heard } = boot(fake);
+        await settle(30);
+        const events = heard.filter(([ name ]) => name === 'ucEvent');
+        assert.equal(events.length, 1, 'only the window ones, and only valid names');
+        assert.equal(events[0][1].event, 'consent_status');
+        assert.equal(events[0][1].Here, true);
+        assert.equal(events[0][1]['Google Maps'], false);
+        // And again when the visitor turns one on by a click, so a page that
+        // asked for it hears the answer.
+        Object.defineProperty(w.navigator, 'userActivation', {
+            value: { isActive: true }, configurable: true,
+        });
+        await w.UC_UI.acceptService(MAPS);
+        const again = heard.filter(([ name ]) => name === 'ucEvent');
+        assert.equal(again.length, 2);
+        assert.equal(again[1][1]['Google Maps'], true);
+    });
+
+    // A second load, carrying the first one's record.
+    const again = (fake, stored) => {
+        const writes = [];
+        const dom = runDom(reject, URL, page(TAG), w_ => {
+            w_.localStorage.setItem('ucData', stored);
+            // On the prototype: set on the Storage itself, it is an item.
+            const real = w_.Storage.prototype.setItem;
+            w_.Storage.prototype.setItem = function(key, value_) {
+                writes.push(key);
+                return real.call(this, key, value_);
+            };
+            w_.fetch = fake.fetch;
+        });
+        return { w: dom.window, writes };
+    };
+
+    it('keeps a service turned on before its name was known, and names it', async ( ) => {
+        const failing = fetcher(( ) => new Error('blocked'));
+        failing.release();
+        const first = boot(failing).w;
+        await settle(30);
+        Object.defineProperty(first.navigator, 'userActivation', {
+            value: { isActive: true }, configurable: true,
+        });
+        await first.UC_UI.acceptService(MAPS);
+        const fake = fetcher();
+        fake.release();
+        const { w } = again(fake, first.localStorage.getItem('ucData'));
+        await settle(30);
+        const services = (await w.__ucCmp.getConsentDetails()).services;
+        assert.equal(services[MAPS].consent.given, true);
+        assert.equal(services[MAPS].name, 'Google Maps');
+    });
+
+    it('does not write the record again where the settings change nothing', async ( ) => {
+        const fake = fetcher();
+        fake.release();
+        const first = boot(fake).w;
+        await settle(30);
+        const { writes } = again(fake, first.localStorage.getItem('ucData'));
+        await settle(30);
+        assert.deepEqual(writes.filter(key => key === 'ucData'), []);
     });
 
     it('takes a language the tenant has where the page\'s has no file', async ( ) => {
@@ -3774,7 +3850,8 @@ describe('usercentrics-reject, the tenant\'s essential services', ( ) => {
         assert.equal(w.UC_UI, undefined);
         fake.release();
         await settle(30);
-        assert.deepEqual(heard.map(([ name ]) => name), [ 'UC_CONSENT', 'UC_UI_INITIALIZED' ]);
+        assert.deepEqual(heard.map(([ name ]) => name),
+            [ 'UC_CONSENT', 'ucEvent', 'UC_UI_INITIALIZED' ]);
     });
 
     it('leaves the refusal as it was where the read fails', async ( ) => {
@@ -3795,11 +3872,18 @@ describe('usercentrics-reject, the tenant\'s essential services', ( ) => {
         assert.equal(heard.at(-1)[0], 'UC_UI_INITIALIZED');
     });
 
-    it('asks nothing under accept, which grants them all', async ( ) => {
+    it('reads them under accept, and names every service on', async ( ) => {
         const fake = fetcher();
         fake.release();
-        boot(fake, accept);
+        const { w, heard } = boot(fake, accept);
         await settle(30);
-        assert.deepEqual(fake.asked, []);
+        assert.equal(fake.asked.length, 1);
+        const events = heard.filter(([ name ]) => name === 'ucEvent');
+        assert.equal(events.length, 1);
+        assert.equal(events[0][1].Here, true);
+        // Every service of theirs on, by name, as their accept-all records.
+        assert.equal(events[0][1]['Google Maps'], true);
+        const services = (await w.__ucCmp.getConsentDetails()).services;
+        assert.equal(services[MAPS].consent.given, true);
     });
 });
