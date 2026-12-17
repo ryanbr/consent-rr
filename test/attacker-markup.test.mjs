@@ -49,6 +49,13 @@ const RELEASES = [
     'cookietractor-reject.js', 'iubenda-reject-unblock.js', 'onetrust-reject.js',
     'tarteaucitron-reject-unblock.js', 'zdconsent-reject.js',
 ];
+// And what each of these goes on to release from markup added after load,
+// so the pass over what is added is seen to run before the page is read.
+const REACHES_LATE = [
+    'civic-reject-unblock.js', 'complianz-accept.js', 'cookieinformation-reject.js',
+    'cookiescript-reject.js', 'cookietractor-reject.js', 'iubenda-reject-unblock.js',
+    'onetrust-reject.js', 'termly-reject.js', 'zdconsent-reject.js',
+];
 
 // iubenda builds its names, so they are not in its text to be found.
 const BUILT = [ 'data-suppressedsrc', 'data-suppressedhref' ];
@@ -90,6 +97,9 @@ before(async ( ) => {
             for ( const tag of [ 'a', 'div' ] ) {
                 tags.push('<' + tag + ' ' + marker + ' ' + urls + '>x</' + tag + '>');
             }
+            // What most of them release as theirs do, so there is something
+            // to see them reach.
+            tags.push('<img ' + marker + ' ' + urls + '>');
         }
     }
     // An iframe needs a site that lets one through, but under a refused
@@ -179,8 +189,18 @@ describe('attacker markup, under every resource', ( ) => {
             dom.window.document.body.appendChild(late);
             // Past the 100ms the deferred pass waits to gather what is added,
             // with room: sixty-odd pages at once hold its timer up, and 150ms
-            // was seen to end before it fired.
+            // was seen to end before it fired. Where a resource is known to
+            // release from the page, wait for it to reach the late copy too,
+            // so a slow machine fails here rather than checking nothing.
             await settle(400);
+            const lateDone = ( ) => dom.window.document.querySelector(
+                '#late [src^="https://evil.test/"], #late [href^="https://evil.test/"]');
+            if ( REACHES_LATE.includes(name) ) {
+                for ( let waited = 0; waited < 2000 && lateDone() === null; waited += 50 ) {
+                    await settle(50);
+                }
+                if ( lateDone() === null ) { found.push(name + ': the late copy was never reached'); }
+            }
             if ( dom.window.pwned !== undefined ) { found.push(name + ': ran'); }
             const doc = dom.window.document;
             if ( doc.querySelector('[src^="https://evil.test/"], [href^="https://evil.test/"]') ||
