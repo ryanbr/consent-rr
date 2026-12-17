@@ -124,6 +124,37 @@ describe('termly-reject', ( ) => {
         assert.equal(node(w, 'emb').hasAttribute('src'), false);
     });
 
+    it('releases only a tag they park, still parked, as their gate does', ( ) => {
+        const ess = 'data-categories="essential"';
+        const w = boot({ html: '<!doctype html><html><head></head><body>' +
+            '<a id="a" ' + ess + ' data-href="javascript:alert(1)">Read more</a>' +
+            '<div id="div" ' + ess + ' data-src="https://d.test/d"></div>' +
+            '<iframe id="ifr" ' + ess + ' data-src="https://f.test/f"></iframe>' +
+            '<iframe id="kept" ' + ess + ' src="about:blank" data-src="https://k.test/k"></iframe>' +
+            '<iframe id="bare" ' + ess + ' style="display:none"></iframe>' +
+            '<img id="img" ' + ess + ' data-src="https://i.test/i.png">' +
+            '<embed id="emb" ' + ess + ' data-src="https://m.test/m">' +
+            '<object id="obj" ' + ess + ' data-src="https://o.test/o"></object>' +
+            '<link id="css" rel="stylesheet" ' + ess + ' data-href="https://c.test/c.css">' +
+            '<script id="typed" type="text/javascript" ' + ess +
+            ' data-src="https://t.test/t.js"></script>' +
+            '</body></html>' }).window;
+        // Never theirs to release: the link stays dead, its url still parked.
+        assert.equal(node(w, 'a').hasAttribute('href'), false);
+        assert.equal(node(w, 'a').getAttribute('data-href'), 'javascript:alert(1)');
+        assert.equal(node(w, 'div').hasAttribute('src'), false);
+        // Theirs, parked: released.
+        assert.equal(node(w, 'ifr').getAttribute('src'), 'https://f.test/f');
+        assert.equal(node(w, 'img').getAttribute('src'), 'https://i.test/i.png');
+        assert.equal(node(w, 'emb').getAttribute('src'), 'https://m.test/m');
+        assert.equal(node(w, 'obj').getAttribute('src'), 'https://o.test/o');
+        assert.equal(node(w, 'css').getAttribute('href'), 'https://c.test/c.css');
+        // Theirs, but not parked: a src already there, a script not text/plain.
+        assert.equal(node(w, 'kept').getAttribute('src'), 'about:blank');
+        assert.equal(node(w, 'bare').style.display, 'none', 'nothing parked, so not shown');
+        assert.equal(node(w, 'typed').hasAttribute('src'), false);
+    });
+
     it('releases an element naming essential among others, as theirs does',
         ( ) => {
             // Their filter is some(), not every(), so a tag marked

@@ -289,6 +289,26 @@ function consentRRTermly() {
         return false;
     };
 
+    // Their gate, isElementManuallyBlocked, before anything is released: a
+    // tag they park, still parked - embed, iframe, img and object with a
+    // data-src and no src, a link with a data-href and no href, a script
+    // typed text/plain - and nothing else. Without it an <a> with
+    // data-href="javascript:..." in a page's own comments came out a live
+    // link, which theirs never does.
+    const parkedBy = (element, name) => Boolean(element.getAttribute('data-' + name)) &&
+        Boolean(element.getAttribute(name)) === false;
+    const isParked = element => {
+        switch ( element.tagName ) {
+        case 'EMBED': case 'IFRAME': case 'IMG': case 'OBJECT':
+            return parkedBy(element, 'src');
+        case 'LINK':
+            return parkedBy(element, 'href');
+        case 'SCRIPT':
+            return element.getAttribute('type') === 'text/plain';
+        }
+        return false;
+    };
+
     const releaseEssentials = added => {
         let freed = 0;
         try {
@@ -296,6 +316,7 @@ function consentRRTermly() {
             for ( const element of Array.from(parked) ) {
                 if ( seen.has(element) ) { continue; }
                 seen.add(element);
+                if ( isParked(element) === false ) { continue; }
                 const categories = String(element.dataset.categories || '')
                     .split(',')
                     .map(entry => entry.trim());

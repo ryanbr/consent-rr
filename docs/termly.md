@@ -46,6 +46,17 @@ their filter is `some()`, so a tag marked `essential,analytics` goes in on that
 path too - which is exactly what their own code does where the CMP is off for a
 region and the visitor sends GPC.
 
+**Only a tag they park, still parked, is released** (1.3.2). Their release runs
+every element through `isElementManuallyBlocked` first: an `embed`, `iframe`,
+`img` or `object` with a `data-src` and no `src`, a `link` with a `data-href`
+and no `href`, or a `script` typed `text/plain`. Any other tag they never
+release. This one released any tag, so an `<a data-categories="essential"
+data-href="javascript:...">` left in a page's comments - `data-*` attributes
+survive a sanitiser - came out a live `javascript:` link that ran in the site's
+origin when clicked. Theirs leaves it dead, and so does this one now. Everything their
+own auto-blocker parks passes the gate: it moves `src` to `data-src` and types
+scripts `text/plain`.
+
 **A captcha is released whatever it was parked under** (1.3.1). A site files a
 tag by hand, and an hCaptcha or a Turnstile filed as `advertising` or
 `unclassified` stayed parked under a refusal - a form nobody could send, with
