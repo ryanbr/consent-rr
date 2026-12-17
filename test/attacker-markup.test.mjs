@@ -10,8 +10,8 @@
 // every url attribute any resource reads set to javascript:. A resource
 // that turns any of it into a live url, a handler or a script has the bug
 // found one resource at a time in tarteaucitron and termly, by report, and
-// in iubenda and cookiescript. Not covered here: what a CMP releases only
-// once the site's own config call is made (tarteaucitron, civic).
+// in iubenda and cookiescript. tarteaucitron and civic release only once
+// the site calls them, so each is handed the smallest call that does it.
 
 import { strict as assert } from 'node:assert';
 import { before, describe, it } from 'node:test';
@@ -27,12 +27,15 @@ const MARKERS = [
     'data-category-consent="cookie_cat_necessary"',                 // cookieinformation
     'data-consent-category="necessary"',                            // cookietractor
     'class="optanon-category-C0001"',                               // onetrust
-    'data-cc-category="necessary"',                                 // civic
+    'data-cc-category="functional"',                                // civic
     'data-category="marketing" data-service="x"',                   // complianz
     'class="cmplazyload"',                                          // consentmanager
     'data-cli-class="cli-blocker-script" data-cli-script-type="necessary"' +
         ' data-cli-block="false"',                                  // webtoffee
     'data-ta-blocked="1"',                                          // trustarc
+    // Refused categories, which only a captcha is released from.
+    'data-categories="advertising"',                                // termly
+    'class="optanon-category-C0004"',                               // onetrust
 ];
 
 // iubenda builds its names, so they are not in its text to be found.
@@ -40,6 +43,8 @@ const BUILT = [ 'data-suppressedsrc', 'data-suppressedhref' ];
 
 // The attributes a url in them runs from, on the tags it runs from: a src
 // on an <a> or a <div> does nothing.
+const BREAK = 'x&quot; onload=&quot;window.pwned = 1&quot; data-y=&quot;';
+
 const LIVE = {
     A: 'href', AREA: 'href', IFRAME: 'src', FRAME: 'src', EMBED: 'src',
     SCRIPT: 'src', OBJECT: 'data', FORM: 'action', BUTTON: 'formaction',
@@ -49,6 +54,7 @@ const BAD = /^(?:javascript|vbscript|data):/i;
 
 let resources;
 let page;
+let markup;
 
 before(async ( ) => {
     resources = await loadResources();
@@ -59,7 +65,11 @@ before(async ( ) => {
         }
     }
     const tags = [];
-    for ( const value of [ 'javascript:alert(1)', 'https://evil.test/x.js' ] ) {
+    // The last is a captcha to the resources that release one whatever its
+    // category, by captcha in its host or path.
+    const values = [ 'javascript:alert(1)', 'https://evil.test/x.js',
+        'javascript:alert(1)//captcha' ];
+    for ( const value of values ) {
         const urls = Array.from(names, name => name + '="' + value + '"').join(' ');
         for ( const marker of MARKERS ) {
             for ( const tag of [ 'a', 'div' ] ) {
@@ -67,8 +77,13 @@ before(async ( ) => {
             }
         }
     }
+    // Text a launcher builds markup from: tarteaucitron's YouTube one puts
+    // data-title in an iframe it writes as html.
+    tags.push('<div class="youtube_player" data-videoID="a" data-title="' +
+        BREAK + '"></div>');
+    markup = tags.join('');
     page = '<!doctype html><html lang="it"><head></head><body><p>' +
-        tags.join('') + '</p></body></html>';
+        markup + '</p></body></html>';
 });
 
 // Browsers drop tabs and newlines in a scheme, and leading control
@@ -100,19 +115,43 @@ describe('attacker markup, under every resource', ( ) => {
     });
 
     it('turns none of it into a live url, a handler or a script', async ( ) => {
+        // All at once, each in its own window, so the waits overlap.
         const found = [];
-        for ( const [ name, code ] of resources ) {
+        await Promise.all(Array.from(resources, async ( [ name, code ] ) => {
             const dom = runDom(code, 'https://www.example.com/', page, w => {
                 // iubenda frees nothing without its page's configuration.
                 w._iub = { csConfiguration: { siteId: 1, cookiePolicyId: 1,
                     lang: 'it', perPurposeConsent: true } };
             });
+            // What the two that release only after a site's own call would
+            // be handed: tarteaucitron a launcher, civic its configuration.
+            dom.window.eval(
+                'if ( window.tarteaucitron && window.tarteaucitron.services ) {' +
+                ' tarteaucitron.services.titled = { key: "titled", type: "video",' +
+                '  name: "T", js: function() {' +
+                '   tarteaucitron.fallback(["youtube_player"], function(x) {' +
+                '    return "<iframe title=\\"" + tarteaucitron.getElemAttr(x, "title") +' +
+                '     "\\"></iframe>"; }); } };' +
+                ' tarteaucitron.job.push("titled"); }' +
+                'if ( window.CookieControl && typeof CookieControl.load === "function" ) {' +
+                ' CookieControl.load({ apiKey: "x", product: "PRO",' +
+                '  optionalCookies: [ { name: "functional" } ] }); }');
             await settle(60);
+            // The same again once the page has loaded, as a thread loads its
+            // comments later: the pass over what is added, not the first one.
+            const late = dom.window.document.createElement('section');
+            late.id = 'late';
+            late.innerHTML = markup;
+            dom.window.document.body.appendChild(late);
+            // Past the 100ms the deferred pass waits to gather what is added.
+            await settle(150);
+            if ( dom.window.pwned !== undefined ) { found.push(name + ': ran'); }
             for ( const entry of live(dom.window) ) {
                 found.push(name + ': ' + entry);
             }
             dom.window.close();
-        }
+        }));
+        found.sort();
         assert.deepEqual(found, []);
     });
 });
