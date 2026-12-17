@@ -270,6 +270,14 @@ describe('complianz-reject', ( ) => {
         }
     });
 
+    // data-service is the page's own text, a comment's included.
+    it('is not stopped by a service name with a space in it', ( ) => {
+        const a = boot(accept, { html: PAGE.replace('<body>',
+            '<body><div data-service="a b">x</div>') });
+        assert.ok(a.document.body.classList.contains('cmplz-youtube'));
+        assert.ok(a.document.body.classList.contains('cmplz-optin'), 'ran to the end');
+    });
+
     it('sets the body classes once there is a body, run from the head', async ( ) => {
         const { JSDOM, VirtualConsole } = await import('jsdom');
         const dom = new JSDOM('<!doctype html><html><head><script>' + CONFIG +

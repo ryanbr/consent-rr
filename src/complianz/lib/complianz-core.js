@@ -357,7 +357,12 @@ function consentRRComplianz(mode) {
         }
         if ( accept ) {
             const named = Array.isArray(known) ? known : services();
-            for ( const service of named ) { list.add('cmplz-' + service); }
+            for ( const service of named ) {
+                // A service is the page's own text, and a class token holds
+                // no space: one with a space would throw and stop the rest.
+                if ( /\s/.test(service) ) { continue; }
+                list.add('cmplz-' + service);
+            }
         }
         if ( String(cfg.region) !== '' ) { list.add('cmplz-' + cfg.region); }
         list.add('cmplz-' + cfg.consentType);

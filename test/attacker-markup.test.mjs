@@ -64,6 +64,17 @@ const BUILT = [ 'data-suppressedsrc', 'data-suppressedhref' ];
 // on an <a> or a <div> does nothing.
 const BREAK = 'x&quot; onload=&quot;window.pwned = 1&quot; data-y=&quot;';
 
+// Markup in an attribute, for a resource that writes one into the page.
+const HTML = '&lt;img src=x onerror=&quot;window.pwned = 1&quot;&gt;';
+
+// Attributes a resource writes into the page as their CMP does, checked
+// against the vendor's own code; each is left out of the HTML pass.
+const VENDOR = {
+    // iubenda cs core 1.111.1: e.getAttribute("suppressedcontent") ...
+    // e.innerHTML = n, on any ._iub_cs_activate element it activates.
+    suppressedcontent: 'iubenda',
+};
+
 const LIVE = {
     A: 'href', AREA: 'href', IFRAME: 'src', FRAME: 'src', EMBED: 'src',
     SCRIPT: 'src', OBJECT: 'data', FORM: 'action', BUTTON: 'formaction',
@@ -74,6 +85,7 @@ const BAD = /^(?:javascript|vbscript|data):/i;
 let resources;
 let page;
 let markup;
+let otherCount;
 
 before(async ( ) => {
     resources = await loadResources();
@@ -83,6 +95,18 @@ before(async ( ) => {
             names.add(name);
         }
     }
+    // Every other attribute a resource reads by name.
+    const others = new Set();
+    for ( const code of resources.values() ) {
+        for ( const m of code.matchAll(/(?:getAttribute|getElemAttr)\((?:[\w.]+,\s*)?'([a-zA-Z][\w:-]*)'\)/g) ) {
+            const name = m[1].toLowerCase();
+            if ( names.has(name) || VENDOR[name] !== undefined ) { continue; }
+            // What the check below looks for on any element, page's or not.
+            if ( name === 'srcdoc' || name.startsWith('on') ) { continue; }
+            others.add(name);
+        }
+    }
+    otherCount = others.size;
     const tags = [];
     // The last is a captcha to the resources that release one whatever its
     // category, by captcha in its host or path.
@@ -100,6 +124,16 @@ before(async ( ) => {
             // What most of them release as theirs do, so there is something
             // to see them reach.
             tags.push('<img ' + marker + ' ' + urls + '>');
+        }
+    }
+    // Markup in every attribute read, url or not: what a resource writes in
+    // as html must not come out as a handler. A marker's own attribute comes
+    // first, and the first of a repeated one is the one kept.
+    const all = Array.from(names).concat(Array.from(others))
+        .map(name => name + '="' + HTML + '"').join(' ');
+    for ( const marker of MARKERS.concat(REFUSED) ) {
+        for ( const tag of [ 'a', 'div', 'img' ] ) {
+            tags.push('<' + tag + ' ' + marker + ' ' + all + (tag === 'img' ? '>' : '>x</' + tag + '>'));
         }
     }
     // An iframe needs a site that lets one through, but under a refused
@@ -146,6 +180,7 @@ describe('attacker markup, under every resource', ( ) => {
         assert.ok(resources.size > 60, String(resources.size));
         assert.ok(page.includes('data-suppressedhref="javascript:'));
         assert.ok(page.includes('data-cmplz-src="javascript:'));
+        assert.ok(otherCount > 20, String(otherCount));
     });
 
     // Its own limit, past npm test's 15s: every resource over a large page,
