@@ -283,7 +283,10 @@ function consentRRTermly() {
         if ( raw === '' ) { return false; }
         try {
             const url = new URL(raw, doc.baseURI);
-            return CAPTCHA.test(url.hostname + url.pathname);
+            // A web address only: javascript:x//captcha names one in
+            // its path, and a visitor's post can carry that.
+            return /^https?:$/.test(url.protocol) &&
+                CAPTCHA.test(url.hostname + url.pathname);
         } catch(ex) {
         }
         return false;

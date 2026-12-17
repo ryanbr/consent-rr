@@ -753,6 +753,22 @@ describe('termly-reject, a captcha', ( ) => {
         dom.window.addEventListener('load', ( ) => resolve(dom.window));
     });
 
+    it('is a web address: javascript: naming one in its path stays parked', ( ) => {
+        const w = boot({ html: '<!doctype html><html><head></head><body>' +
+            '<iframe id="cap" data-categories="advertising"' +
+            ' data-src="https://challenges.cloudflare.com/turnstile/x"></iframe>' +
+            '<iframe id="js" data-categories="advertising"' +
+            ' data-src="javascript:alert(1)//captcha"></iframe>' +
+            '<iframe id="http" data-categories="advertising"' +
+            ' data-src="http://www.google.com/recaptcha/api2/anchor"></iframe>' +
+            '</body></html>' }).window;
+        assert.equal(node(w, 'cap').getAttribute('src'),
+            'https://challenges.cloudflare.com/turnstile/x');
+        assert.equal(node(w, 'js').hasAttribute('src'), false);
+        assert.equal(node(w, 'http').getAttribute('src'),
+            'http://www.google.com/recaptcha/api2/anchor', 'http is a web address');
+    });
+
     it('is released whatever category it was parked under, and nothing else is', async ( ) => {
         const w = await open_();
         try {

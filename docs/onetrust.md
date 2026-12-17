@@ -194,7 +194,7 @@ reproduced.
   the Termly, tarteaucitron, TrustArc and Usercentrics resources let one go:
   a form behind it could never be sent, and there is no banner to change
   that. Its query is not read, and a tag with no url of its own is never
-  one. GE Appliances' tenant files `www.google.com/recaptcha/api.js` under
+  one. Only a web address counts (1.6.16): `javascript:x//captcha` names one in its path, and a visitor's post can carry it. GE Appliances' tenant files `www.google.com/recaptcha/api.js` under
   `C0004`, so its `OtAutoBlock.js` parks reCAPTCHA under reject.
   The copy carries `data-ot-ignore`, `OtAutoBlock.js`'s own exemption, which
   five tenants' copies honour in their observer and in their `src` and `type`

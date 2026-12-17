@@ -236,7 +236,7 @@ so a form behind a captcha could never be sent.
 
 So, as the Termly, tarteaucitron and Usercentrics resources do, a held tag
 whose url reads `captcha` or `turnstile` in its host or path, any case, is
-let go: reCAPTCHA, hCaptcha, Turnstile and the rest. Its query is not read.
+let go: reCAPTCHA, hCaptcha, Turnstile and the rest. Its query is not read. Only a web address counts (1.0.4): `javascript:x//captcha` names one in its path, and a visitor's post can carry it.
 The rule is by url, not by host, because releasing `www.google.com` would
 also release the Maps embeds a refusal holds. The Microsoft login host is not
 a captcha and stays held, as their own refusal holds it.

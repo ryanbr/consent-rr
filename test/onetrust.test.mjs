@@ -2705,3 +2705,27 @@ describe('onetrust, served for their tcf.stub.js or gpp.stub.js', ( ) => {
         assert.equal(said.length, 1);
     });
 });
+
+/******************************************************************************/
+
+// A captcha is released whatever its category, by its url - a web address's
+// url only: javascript:x//captcha names one in its path, and a visitor's post
+// can carry it.
+describe('a captcha, by a web address only', ( ) => {
+    it('frees a parked captcha frame, and not a javascript: one', async ( ) => {
+        const w = run(reject, '<html><body>' +
+            '<iframe id="cap" class="optanon-category-C0004"' +
+            ' data-src="https://challenges.cloudflare.com/turnstile/x"></iframe>' +
+            '<iframe id="js" class="optanon-category-C0004"' +
+            ' data-src="javascript:alert(1)//captcha"></iframe>' +
+            '<iframe id="http" class="optanon-category-C0004"' +
+            ' data-src="http://www.google.com/recaptcha/api2/anchor"></iframe>' +
+            '</body></html>');
+        await settle(150);
+        assert.equal(w.document.getElementById('cap').getAttribute('src'),
+            'https://challenges.cloudflare.com/turnstile/x');
+        assert.equal(w.document.getElementById('js').hasAttribute('src'), false);
+        assert.equal(w.document.getElementById('http').getAttribute('src'),
+            'http://www.google.com/recaptcha/api2/anchor', 'http is a web address');
+    });
+});

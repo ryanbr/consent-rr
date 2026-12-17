@@ -64,7 +64,7 @@ no banner here to change it. A parked tag whose url - `data-src`,
 `data-href`, or a `src` left in place with only the type changed - reads in its host or path
 `captcha` or `turnstile`, any case, goes in as an essential one does: reCAPTCHA,
 hCaptcha, Turnstile, MTCaptcha, Friendly Captcha. Its query is not read, so
-`t.js?from=captcha` stays parked. Their own auto-blocker never blocks
+`t.js?from=captcha` stays parked. Only a web address counts (1.3.3): `javascript:x//captcha` names one in its path, and a visitor's post can carry it. Their own auto-blocker never blocks
 `www.google.com/recaptcha/api` and files `recaptcha.net` as essential; that
 list went with their file, so this is what stands in for it.
 

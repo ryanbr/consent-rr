@@ -416,7 +416,10 @@ function consentRRTrustArc(mode) {
     const isCaptcha = url => {
         try {
             const parsed = new URL(url, doc.baseURI);
-            return CAPTCHA.test(parsed.hostname + parsed.pathname);
+            // A web address only: javascript:x//captcha names one in
+            // its path, and a visitor's post can carry that.
+            return /^https?:$/.test(parsed.protocol) &&
+                CAPTCHA.test(parsed.hostname + parsed.pathname);
         } catch ( ex ) {
         }
         return false;

@@ -517,7 +517,10 @@ describe('their auto-blocker', ( ) => {
         heldScript('https://js.hcaptcha.com/1/api.js') +
         heldScript('https://cdn.example/forms/ReCAPTCHA/v3.js') +
         heldFrame('https://www.google.com/recaptcha/api2/anchor?k=x', 'anchor') +
-        heldFrame('https://www.google.com/maps/embed?pb=x', 'maps');
+        heldFrame('https://www.google.com/maps/embed?pb=x', 'maps') +
+        // captcha in its path, and no web address: a visitor's post.
+        heldFrame('javascript:alert(1)//captcha', 'jscap') +
+        heldFrame('http://www.google.com/recaptcha/api2/anchor', 'httpcap');
 
     const scripts = w => Array.from(w.document.querySelectorAll('script[src]'), s =>
         [ s.getAttribute('src'), s.getAttribute('type'), s.getAttribute('data-ta-blocked'), s.getAttribute('data-ta-type') ]);
@@ -545,6 +548,9 @@ describe('their auto-blocker', ( ) => {
         const maps = w.document.getElementById('maps');
         assert.equal(maps.hasAttribute('src'), false);
         assert.equal(maps.getAttribute('data-ta-blocked'), '1');
+        assert.equal(w.document.getElementById('jscap').hasAttribute('src'), false);
+        assert.equal(w.document.getElementById('httpcap').getAttribute('src'),
+            'http://www.google.com/recaptcha/api2/anchor', 'http is a web address');
         assert.match(w.said.join('\n'), / blocker=watched /);
     });
 
