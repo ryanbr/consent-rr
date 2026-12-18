@@ -14,7 +14,7 @@ with it, which decides what a refusal can state.
 Five tenants were read - 312, 466, 121, 356 and 188 - across both builds they
 ship, the module one and the classic `pubtech-cmp-v2.js`. They differ in
 configuration and agree on the identity, so it is hard-coded: **cmpId 352,
-cmpVersion 6, vendor list 178, policy version 5**. `@iabtcf/core` decodes the
+cmpVersion 6, vendor list 189, policy version 5**. `@iabtcf/core` decodes the
 string in the tests and every vector in it is empty.
 
 What the configuration took with it is recovered from the visitor instead of

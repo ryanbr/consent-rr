@@ -154,7 +154,7 @@ describe('pubtech-reject', ( ) => {
             // Constants in their bundle, the same on both tenants sampled.
             assert.equal(decoded.cmpId, 352);
             assert.equal(decoded.cmpVersion, 6);
-            assert.equal(decoded.vendorListVersion, 178);
+            assert.equal(decoded.vendorListVersion, 189);
             assert.equal(decoded.policyVersion, 5);
             assert.equal(decoded.isServiceSpecific, true);
             assert.equal(decoded.consentLanguage, 'IT');
