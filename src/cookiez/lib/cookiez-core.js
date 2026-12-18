@@ -410,6 +410,9 @@ function consentRRCookiezInstall(mode) {
                     if ( attribute.name === 'type' ) { continue; }
                     copy.setAttribute(attribute.name, attribute.value);
                 }
+                // Off the element: the browser empties the attribute once
+                // parsed, and a CSP that asks for one refuses the copy.
+                if ( node.nonce ) { copy.setAttribute('nonce', node.nonce); }
                 const src = node.getAttribute('data-cc-src');
                 if ( src !== null && src !== '' ) {
                     copy.setAttribute('src', src);

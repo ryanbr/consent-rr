@@ -431,6 +431,23 @@ describe('cookiez-reject-unblock', ( ) => {
         assert.equal(freed[0].id, 'ana');
     });
 
+    it('carries the nonce a browser hides off the attribute', ( ) => {
+        const w = boot(unblock, {
+            html: '<!doctype html><html><head></head><body>' +
+                '<script id="n" type="text/plain" data-cc-category="analytics"' +
+                ' nonce="n0nce" data-cc-src="https://n.example/n.js"></script>' +
+                '</body></html>',
+            before: w_ => {
+                const parked = w_.document.getElementById('n');
+                parked.setAttribute('nonce', '');
+                Object.defineProperty(parked, 'nonce', { value: 'n0nce' });
+            },
+        });
+        const freed = w.document.getElementById('n');
+        assert.equal(freed.getAttribute('src'), 'https://n.example/n.js');
+        assert.equal(freed.getAttribute('nonce'), 'n0nce');
+    });
+
     it('keeps an inline parked script inline', ( ) => {
         const w = boot(unblock);
         const node = w.document.getElementById('inline');
