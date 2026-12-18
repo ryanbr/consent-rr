@@ -664,6 +664,40 @@ describe('complianz-accept', ( ) => {
         assert.ok(copies[0].classList.contains('cmplz-activated'));
     });
 
+    it('carries the parked script attributes over, in its place', ( ) => {
+        const w = boot(accept, { html: '<!doctype html><html><head></head><body>' +
+            '<script id="s" nonce="n0nce" crossorigin="anonymous" type="text/plain"' +
+            ' data-category="statistics" data-cmplz-src="https://s.example/s.js">' +
+            '</script></body></html>', before: w_ => {
+            // As a browser hides it once parsed: on the element, not the
+            // attribute.
+            const parked = w_.document.getElementById('s');
+            parked.setAttribute('nonce', '');
+            Object.defineProperty(parked, 'nonce', { value: 'n0nce' });
+        } });
+        const copy = w.document.getElementById('s');
+        assert.equal(copy.getAttribute('src'), 'https://s.example/s.js');
+        assert.equal(copy.getAttribute('nonce'), 'n0nce');
+        assert.equal(copy.getAttribute('crossorigin'), 'anonymous');
+        assert.equal(w.document.querySelectorAll('script[type="text/plain"]').length, 0);
+    });
+
+    it('frees only to a web address, as theirs', ( ) => {
+        const w = boot(accept, { html: '<!doctype html><html><head></head><body>' +
+            '<script id="d" type="text/plain" data-category="statistics"' +
+            ' data-cmplz-src="data:text/javascript,1"></script>' +
+            '<iframe id="j" data-category="marketing"' +
+            ' data-src-cmplz=" javascript:alert(1)"></iframe>' +
+            '<iframe id="r" data-category="marketing"' +
+            ' data-src-cmplz="/embed/x"></iframe>' +
+            '</body></html>' });
+        const doc = w.document;
+        assert.equal(doc.querySelectorAll('script[src^="data:"]').length, 0);
+        assert.equal(doc.getElementById('d').type, 'text/plain');
+        assert.equal(doc.getElementById('j').getAttribute('src'), null);
+        assert.equal(doc.getElementById('r').getAttribute('src'), '/embed/x');
+    });
+
     // Their data-waitfor: a parked script held until one whose src - or,
     // inline, whose code - contains that text has loaded. Real (intercepted)
     // loads, the resource inline in <head>, the parked tags below it.

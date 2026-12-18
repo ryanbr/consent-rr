@@ -440,28 +440,46 @@ function consentRRComplianz(mode) {
 
     /**************************************************************************/
 
+    // Their cmplz_is_web_url: no scheme, or http or https, once the control
+    // characters and spaces a browser ignores are out. A parked javascript:
+    // or data: url is left parked, as theirs leaves it.
+    const isWebUrl = src => {
+        if ( typeof src !== 'string' ) { return false; }
+        const scheme = src.replace(/[\u0000-\u0020]+/g, '')
+            .match(/^([a-z][a-z0-9+.-]*):/i);
+        return scheme === null || /^https?$/i.test(scheme[1]);
+    };
+
     // A parked script cannot be un-parked in place: the browser has already
-    // skipped it. A copy is what runs.
+    // skipped it. A copy is what runs, in its place, carrying its attributes
+    // as their cmplzCopyAttributes does - the nonce a CSP asks for, the id,
+    // the integrity - all but the parked type and async.
     const releaseScript = node => {
         const attr = name => node.getAttribute(name);
+        const src = attr('data-cmplz-src') || attr('data-src');
+        if ( src !== null && isWebUrl(src) === false ) { return; }
         const copy = doc.createElement('script');
+        for ( const attribute of Array.from(node.attributes) ) {
+            const name = attribute.name;
+            if ( name === 'type' || name === 'async' || name === 'src' ) { continue; }
+            copy.setAttribute(name, attribute.value);
+        }
+        // Off the element: the browser empties the attribute once parsed.
+        const nonce = node.nonce || attr('nonce') || '';
+        if ( nonce !== '' ) { copy.setAttribute('nonce', nonce); }
         const type = attr('data-script-type');
         copy.type = type !== null && type !== 'text/plain'
             ? type
             : 'text/javascript';
-        const src = attr('data-cmplz-src') || attr('data-src');
         if ( src !== null ) {
             copy.src = src;
             copy.async = false;
         } else {
             copy.textContent = String(node.textContent || '');
         }
-        for ( const name of [ 'data-category', 'data-service' ] ) {
-            const value = attr(name);
-            if ( value !== null ) { copy.setAttribute(name, value); }
-        }
         copy.classList.add('cmplz-activated');
         node.parentNode.insertBefore(copy, node.nextSibling);
+        node.parentNode.removeChild(node);
         if ( src === null ) { return; }
         loading.add(copy);
         const done = ( ) => {
@@ -573,7 +591,9 @@ function consentRRComplianz(mode) {
                 }
                 if ( tag === 'IMG' || tag === 'IFRAME' ) {
                     const src = attr('data-src-cmplz') || attr('data-src');
-                    if ( src !== null ) { node.setAttribute('src', src); }
+                    if ( src !== null && isWebUrl(src) ) {
+                        node.setAttribute('src', src);
+                    }
                     count += 1;
                     continue;
                 }
