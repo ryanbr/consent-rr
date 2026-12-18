@@ -314,6 +314,32 @@ describe('pubtech-reject', ( ) => {
         }
     );
 
+    // Every live build drains a newer pair first, with arguments of its own.
+    it('drains their newer queues first, with their arguments', ( ) => {
+        const w = boot({
+            before: w_ => {
+                w_.eval('window.__order = [];' +
+                    'window.__pubtech_queue_on_consent__pre = [' +
+                    ' function(type, c) { __order.push("newpre", type,' +
+                    '  c.consentBaseApi.purposeConsents.has(1), c.consentBundle.pcString,' +
+                    '  c.integrations.googleConsentMode.analyticsConsentGranted,' +
+                    '  c.integrations.cookieConsents.measurementCookiesChoice,' +
+                    '  c.integrations.metadata.consentUpdate); } ];' +
+                    'window.__pubtech_queue_on_consent = [' +
+                    ' function(type) { __order.push("new", type); } ];' +
+                    'window.__pub_tech_cmp_on_consent_queue__pre = [' +
+                    ' function() { __order.push("oldpre"); } ];');
+            },
+        }).window;
+        assert.deepEqual(plain(w.__order), [
+            'newpre', 'tcf', false, '0-000', false, false, false,
+            'new', 'tcf', 'oldpre',
+        ]);
+        w.eval('window.__pubtech_queue_on_consent.push(' +
+            ' function(type) { __order.push("late", type); });');
+        assert.deepEqual(plain(w.__order).slice(-2), [ 'late', 'tcf' ]);
+    });
+
     it('drains their pre-queue as well', ( ) => {
         const w = boot({
             before: w_ => {

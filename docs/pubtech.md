@@ -47,6 +47,10 @@ r[e].push = async function(cb) { cb(...r[e].latestArgs); Array.prototype.push.ca
 Page code gated on consent is waiting on exactly that, so it is reproduced
 rather than left hanging - both that queue and the `__pre` one - along with
 their two GTM events, pushed once the callbacks have run, as theirs are.
+Every live build now drains a newer pair first, `__pubtech_queue_on_consent__pre`
+and `__pubtech_queue_on_consent`, whose callbacks get `(cmpType,
+{consentBaseApi, consentBundle, integrations})`; those are drained too, first,
+as theirs are (1.0.7).
 
 A callback gets their four arguments, in their shapes. The second is their
 IAB TC model, and pages read it as theirs is read: gds.it's own callback opens

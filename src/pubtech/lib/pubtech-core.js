@@ -38,7 +38,11 @@
       euconsent-v2            the TC string, theirs or config.cookieName
       ac_euconsent-v2         the additional-consent string, cookie and
                               localStorage
-      the consent queues      __pub_tech_cmp_on_consent_queue__pre and
+      the consent queues      __pubtech_queue_on_consent__pre and
+                              __pubtech_queue_on_consent first, called with
+                              (cmpType, {consentBaseApi, consentBundle,
+                              integrations}); then
+                              __pub_tech_cmp_on_consent_queue__pre and
                               __pub_tech_cmp_on_consent_queue: arrays a page
                               pushes callbacks onto. Their own drainer calls
                               each one, records the arguments as latestArgs,
@@ -71,6 +75,8 @@ function consentRRPubTech() {
     const AC_KEY = 'ac_euconsent-v2';
     const PRE_QUEUE = '__pub_tech_cmp_on_consent_queue__pre';
     const QUEUE = '__pub_tech_cmp_on_consent_queue';
+    const NEW_PRE_QUEUE = '__pubtech_queue_on_consent__pre';
+    const NEW_QUEUE = '__pubtech_queue_on_consent';
 
     const readCookie = name => {
         const pairs = String(doc.cookie).split(';');
@@ -253,8 +259,7 @@ function consentRRPubTech() {
 
     // Their lt(): call what is already queued, remember the arguments, then
     // replace push so anything registered afterwards fires at once with them.
-    const drain = name => {
-        const args = payload();
+    const drain = (name, args) => {
         let queue;
         try {
             queue = w[name];
@@ -293,8 +298,24 @@ function consentRRPubTech() {
         return false;
     };
 
-    const drainedPre = drain(PRE_QUEUE);
-    const drained = drain(QUEUE);
+    // Their newer pair goes first, with its own arguments: the cmp type,
+    // then the TC model, their consent data and the integrations.
+    const current = ( ) => [
+        'tcf',
+        {
+            consentBaseApi: tcModel,
+            consentBundle: data,
+            integrations: {
+                cookieConsents: pcModelMap,
+                googleConsentMode: googleConsents,
+                metadata: { consentUpdate: false },
+            },
+        },
+    ];
+    const drainedNew = drain(NEW_PRE_QUEUE, current()) &&
+        drain(NEW_QUEUE, current());
+    const drainedPre = drain(PRE_QUEUE, payload()) && drainedNew;
+    const drained = drain(QUEUE, payload());
     const pushed = pushEvents();
 
     try {
