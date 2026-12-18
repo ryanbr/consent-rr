@@ -29,6 +29,7 @@
 // For this family's own IAB libs, which answer framed vendors: an include
 // is taken once per resource, so it comes in here for all of them.
 // @include ../../shared/lib/relay.js
+// @include ../../shared/lib/scheme.js
 
 // Served in place of their standalone tcf.stub.js or gpp.stub.js, which a
 // site puts above otSDKStub.js, the resource stands in for that stub alone
@@ -739,7 +740,7 @@ function consentRROneTrust(mode, installTcf, installGpp, named, deferred) {
     // replaced by a live copy of itself.
     const reactivateSrcTag = node => {
         const src = node.getAttribute('data-src');
-        if ( src === null ) { return; }
+        if ( src === null || consentRRRunsAsCode(src) ) { return; }
         // Before the src, which is what OtAutoBlock.js's observer looks at.
         if ( isCaptcha(node) ) { node.setAttribute('data-ot-ignore', ''); }
         node.setAttribute('src', src);

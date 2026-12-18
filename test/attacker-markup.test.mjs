@@ -127,6 +127,18 @@ before(async ( ) => {
             tags.push('<img ' + marker + ' ' + urls + '>');
         }
     }
+    // An iframe or embed under a category that is always let through, for a
+    // site whose sanitizer allows embeds and checks only src: a javascript:
+    // data-src freed into src runs in the page's origin. Three spellings
+    // only, as jsdom builds a window for every iframe.
+    for ( const value of [ 'javascript:alert(1)', 'java&#9;script:alert(1)',
+        ' JaVaScRiPt:alert(1)' ] ) {
+        const urls = Array.from(names, name => name + '="' + value + '"').join(' ');
+        for ( const marker of MARKERS ) {
+            tags.push('<iframe ' + marker + ' ' + urls + '></iframe>');
+            tags.push('<embed ' + marker + ' ' + urls + '>');
+        }
+    }
     // Markup in every attribute read, url or not: what a resource writes in
     // as html must not come out as a handler. A marker's own attribute comes
     // first, and the first of a repeated one is the one kept.
@@ -242,7 +254,7 @@ describe('attacker markup, under every resource', ( ) => {
 
     // Its own limit, past npm test's 15s: every resource over a large page,
     // and CI took 10.8s of it on a runner slower than here.
-    it('turns none of it into a live url, a handler or a script', { timeout: 60000 }, async ( ) => {
+    it('turns none of it into a live url, a handler or a script', { timeout: 180000 }, async ( ) => {
         const found = [];
         const released = [];
         const pass = (name, code, served) => async (w, report) => {
