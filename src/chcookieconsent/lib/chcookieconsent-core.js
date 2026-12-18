@@ -113,10 +113,9 @@ function consentRRChCookieConsent(allowEmbeds) {
     } catch ( ex ) {
     }
 
-    // Categories to allow anyway, named by the filter that injected this.
-    // uBlock Origin substitutes a scriptlet's arguments for these textually;
-    // served as a redirect, which takes no arguments at all, they stay as
-    // they are and match no category name, so everything is refused.
+    // No argument is read from a filter. An engine that pastes one into the
+    // code as text - Brave's escapes no ', uBO before 1.75.1 escaped nothing
+    // - lets any list that can write +js() run what it likes here.
     //
     // Their categories are the site's own naming - measured: youtube,
     // open_street_map, podigee, matomo, kulturkurier on one site - and their
@@ -125,8 +124,6 @@ function consentRRChCookieConsent(allowEmbeds) {
     // is true. There is no guessing from the names here: matomo is an
     // analytics tool and reads like none of the words that would give it
     // away, so a list of tracking-sounding words would have allowed it.
-    const named = [ '{{1}}', '{{2}}', '{{3}}' ];
-
     //
     // Served as the unblock resource, which a redirect cannot hand names to,
     // a category is also allowed where its whole name is one of these: the
@@ -143,15 +140,8 @@ function consentRRChCookieConsent(allowEmbeds) {
         'google_maps', 'googlemaps', 'maps', 'map', 'media', 'external_media',
     ];
 
-    const allows = slug => {
-        const plain = String(slug).toLowerCase();
-        for ( const entry of named ) {
-            const wanted = entry.trim().toLowerCase();
-            if ( wanted === '*' ) { return true; }
-            if ( wanted === plain ) { return true; }
-        }
-        return allowEmbeds === true && EMBEDS.indexOf(plain) !== -1;
-    };
+    const allows = slug => allowEmbeds === true &&
+        EMBEDS.indexOf(String(slug).toLowerCase()) !== -1;
 
     // Their own names.
     const CONSENT_COOKIE = 'Cookie_Consent';
@@ -369,8 +359,8 @@ function consentRRChCookieConsent(allowEmbeds) {
     // from a visitor's second page on there is no form at all. The record is
     // the list then: the Cookie_Category_ cookies a page can read - every one
     // this wrote, and theirs where their http_only flag is off - name the
-    // site's own categories, so a category a filter names later (youtube, on
-    // a site that refused it on the first page) is still found and allowed.
+    // site's own categories, so a category allowed later (youtube, on a site
+    // that refused it on the first page) is still found and allowed.
     const fromCookies = ( ) => {
         const out = [];
         for ( let item of String(doc.cookie || '').split(';') ) {

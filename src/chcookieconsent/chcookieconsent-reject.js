@@ -21,7 +21,7 @@
     for an un-block to free - and an accept would be their Cookie_Category
     cookies set to true, which is simply consenting. For a site that puts its
     embeds behind a category, chcookieconsent-reject-unblock.js allows the
-    categories named for one, and this takes the exact names as arguments.
+    categories named for one.
 
 */
 

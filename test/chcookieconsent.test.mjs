@@ -100,18 +100,6 @@ before(async ( ) => {
     unblock = all.get('chcookieconsent-reject-unblock.js');
 });
 
-// uBlock Origin passes a scriptlet's arguments to a resource like this one by
-// substituting {{1}}, {{2}}... textually - see patchScriptlet in
-// scriptlet-filtering-core.js. This is that substitution, argument for
-// argument, so the tests exercise what uBO would actually inject.
-const withArgs = (...args) => {
-    let out = reject;
-    args.forEach((value, i) => {
-        out = out.replace('{{' + (i + 1) + '}}', value);
-    });
-    return out;
-};
-
 const boot = (options = {}) => runDom(
     options.code || reject, options.url || URL_PAGE,
     options.html !== undefined ? options.html : PAGE,
@@ -302,11 +290,11 @@ describe('chcookieconsent-reject', ( ) => {
     // point would write a category the site does not have - and the pass runs
     // again after the banner has been taken out, where the form is gone.
     // Their banner is rendered only until Cookie_Consent exists, so later
-    // pages have no form: the record is the list then, and a category a
-    // filter names later is found there and allowed.
+    // pages have no form: the record is the list then, and a category
+    // allowed later is found there and allowed.
     it('takes the categories off the record on a page with no form', async ( ) => {
         const w = win({
-            code: withArgs('youtube'),
+            code: unblock,
             html: '<!doctype html><html lang="es"><head>' +
                 '<script src="' + SRC + '"></script></head>' +
                 '<body><p id="content">page</p></body></html>',
@@ -637,9 +625,9 @@ describe('chcookieconsent-reject, with categories a filter allows', ( ) => {
         '<script src="' + SRC + '"></script></head><body>' +
         '<p id="content">page</p>' + zooBanner + '</body></html>';
 
-    it('writes true for the ones it names and false for the rest', ( ) => {
+    it('writes true for the embeds and false for the rest', ( ) => {
         const w = win({
-            code: withArgs('youtube', 'open_street_map', 'podigee'),
+            code: unblock,
             html: zooPage,
         });
         const held = cookies(w);
@@ -656,31 +644,12 @@ describe('chcookieconsent-reject, with categories a filter allows', ( ) => {
         );
     });
 
-    // One argument, three arguments, and their own name for all of them.
-    it('takes one name, or three, or a star', ( ) => {
-        const one = cookies(win({ code: withArgs('youtube'), html: zooPage }));
-        assert.equal(one.get(CATEGORY + 'youtube'), 'true');
-        assert.equal(one.get(CATEGORY + 'podigee'), 'false');
-        const all = cookies(win({ code: withArgs('*'), html: zooPage }));
-        for ( const slug of ZOO ) {
-            assert.equal(all.get(CATEGORY + slug), 'true', slug);
-        }
-    });
-
-    it('does not care how the filter cases a name', ( ) => {
-        const held = cookies(win({
-            code: withArgs('YouTube', ' Open_Street_Map '), html: zooPage,
-        }));
-        assert.equal(held.get(CATEGORY + 'youtube'), 'true');
-        assert.equal(held.get(CATEGORY + 'open_street_map'), 'true');
-    });
-
-    // Nor how the site cases its own - their categories are a config list,
-    // and their getCookieCategoryName pastes the name on verbatim, so the
-    // cookie keeps the site's spelling while the filter need not.
+    // How the site cases its own does not matter - their categories are a
+    // config list, and their getCookieCategoryName pastes the name on
+    // verbatim, so the cookie keeps the site's spelling.
     it('does not care how the site cases its own', ( ) => {
         const w = win({
-            code: withArgs('openstreetmap'),
+            code: unblock,
             html: '<!doctype html><html lang="de"><head>' +
                 '<script src="' + SRC + '"></script></head><body>' +
                 banner([ 'Matomo', 'OpenStreetMap' ]) + '</body></html>',
@@ -695,25 +664,10 @@ describe('chcookieconsent-reject, with categories a filter allows', ( ) => {
         );
     });
 
-    // A name the site does not use writes nothing, and the line's two lists
-    // are the site's own, so a typo shows up as a name in neither.
-    it('ignores a name the site does not have', ( ) => {
-        let out;
-        const w = win({
-            code: withArgs('vimeo'), html: zooPage,
-            before: ww => { out = lines(ww); },
-        });
-        assert.deepEqual(Array.from(w.chCookieConsentRR.state().allowed), []);
-        assert.equal(cookies(w).get(CATEGORY + 'vimeo'), undefined);
-        const line = out.find(text => text.includes('chcookieconsent'));
-        assert.match(line, /allowed=none/);
-        assert.match(line, /refused=matomo,youtube,open_street_map,podigee/);
-    });
-
     // Their save button posts a mixed answer; their functional-only button
     // posts a flat refusal. The event carries the one that fits.
     it('carries their save button for a mixed answer', ( ) => {
-        const w = win({ code: withArgs('youtube'), html: zooPage });
+        const w = win({ code: unblock, html: zooPage });
         assert.equal(
             w.__events[0].detail.getAttribute('name'),
             'cookie_consent[save]'
@@ -731,35 +685,19 @@ describe('chcookieconsent-reject, with categories a filter allows', ( ) => {
     it('says both lists on its line', ( ) => {
         let out;
         win({
-            code: withArgs('youtube', 'podigee'), html: zooPage,
+            code: unblock, html: zooPage,
             before: ww => { out = lines(ww); },
         });
         const line = out.find(text => text.includes('chcookieconsent'));
-        assert.match(line, /refused=matomo,open_street_map/);
-        assert.match(line, /allowed=youtube,podigee/);
+        assert.match(line, /refused=matomo /);
+        assert.match(line, /allowed=youtube,open_street_map,podigee /);
     });
 
-    // uBO calls a resource that opens with "function name(" by name and
-    // substitutes {{1}} into anything else. This one has to stay the second
-    // kind: were it the first, the placeholders would ship as written and a
-    // filter naming a category would do nothing at all, silently, because
-    // uBO wraps a scriptlet in an empty catch.
-    it('takes its arguments the way uBO hands them to a resource', ( ) => {
-        assert.equal(/^function\s+([^(\s]+)\s*\(/.test(reject), false);
-        assert.ok(reject.includes("'{{1}}', '{{2}}', '{{3}}'"));
-        // And as a redirect, which carries no arguments, the placeholders
-        // stay as they are and match no category.
-        const w = win({ html: zooPage });
-        assert.deepEqual(Array.from(w.chCookieConsentRR.state().allowed), []);
-        assert.equal(cookies(w).get(CATEGORY + 'youtube'), 'false');
-    });
-
-    // A site that needs the names needs two lines, and both of them are this
-    // resource: the scriptlet carries the names, the redirect keeps their
-    // real file from loading. Whichever runs first has to win.
+    // Two lists can each send their file to this resource, one of them the
+    // unblock one. Whichever runs first has to win.
     it('leaves the first copy of itself alone', ( ) => {
         const dom = boot({
-            code: withArgs('youtube', 'podigee'), html: zooPage,
+            code: unblock, html: zooPage,
         });
         const w = dom.window;
         const first = cookies(w).get(CATEGORY + 'youtube');
@@ -1324,7 +1262,7 @@ describe('chcookieconsent-reject-unblock', ( ) => {
 
 describe('chcookieconsent, the list', ( ) => {
     it('is pinned at the version the package names', ( ) => {
-        assert.equal(versions.chcookieconsent, '1.2.2');
+        assert.equal(versions.chcookieconsent, '1.2.3');
     });
 
     // Every Symfony app serves the bundle's assets from the same path.

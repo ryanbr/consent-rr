@@ -23,10 +23,7 @@
             redirect=chcookieconsent-reject-unblock.js:10,domain=example.com
 
     The :10 raises its priority above the plain chcookieconsent-reject.js
-    rule, which matches the same request. Where the exact categories are
-    known, chcookieconsent-reject.js takes their names as a scriptlet
-    argument instead - and a scriptlet line on the same site wins, because
-    it runs first.
+    rule, which matches the same request.
 
 */
 

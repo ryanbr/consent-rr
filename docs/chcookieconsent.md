@@ -98,7 +98,7 @@ form is the authority:
 with their buttons and their CSRF token, which live in the same namespace,
 skipped. Their banner renders only until `Cookie_Consent` exists, so from a
 visitor's second page on there is no form; the `Cookie_Category_` cookies
-already readable are the list then, so a category a filter names later is
+already readable are the list then, so a category allowed later is
 still found and allowed. The four names are only the fallback for a page with
 neither, on a first visit - their form with no category in it (teigundzeug.de)
 means the site has none - and that fallback waits for the document to finish,
@@ -214,41 +214,22 @@ banner comes back when the cap runs out and this writes the refusal again.
 Their categories are content categories as often as tracking ones - a site
 puts its videos, its maps and its podcast player behind them, and the gating
 is server-side, so nothing is rendered in their place until the category reads
-`true`. Name those categories in the filter and they go in as `true`, with
-everything else still refused:
+`true`. That is what `chcookieconsent-reject-unblock.js` is for, below.
 
-```
-zoo-frankfurt.de##+js(chcookieconsent-reject, youtube, open_street_map, podigee)
-```
-
-Up to three names, `*` for all of them, case-insensitive on both sides -
-their `getCookieCategoryName` pastes the site's own spelling onto the cookie,
-so the cookie keeps it while the filter need not. A name the site does not use
-writes nothing, and the line prints both lists so a typo shows up as a name in
-neither:
-
-```
-[consent-rr] chcookieconsent-reject 1.2.1 cookie=Cookie_Consent written=5 blocked=0 refused=matomo allowed=youtube,open_street_map,podigee removed=1 told=1 ...
-```
-
-The event then carries their `save` button rather than their
-`use_only_functional_cookies` one, because `save` is the button of theirs that
-posts a mixed answer.
-
-**Both lines are this same resource**, which is why it runs once: the
-scriptlet carries the names at `document_start`, the generic redirect rule
-keeps their real file from loading, and whichever gets there first wins while
-the second copy leaves its work alone. Arguments only reach the scriptlet form
-- a `$redirect=` takes none, and then the placeholders match no category and
-everything is refused.
+**A filter cannot name the categories, since chcookieconsent 1.2.3.** Before
+that, `+js(chcookieconsent-reject, youtube, ...)` filled three `{{1}}`
+placeholders in the code. An engine fills those in as plain text - Brave's
+escapes `"` but not `'`, and uBO before 1.75.1 escaped nothing - so an argument
+such as `x' ]; alert(document.domain); void[ 'y` ran as code, from any list
+that can write a `+js()` line. uBO 1.75.1 and later fill in nothing at all, so
+the names had already stopped working there.
 
 **There is no guessing from the names here.** `matomo` is an analytics tool
 and reads like none of the words that would give it away, so the kind of
-word list `civic-reject-unblock.js` uses would have allowed it. Name them.
+word list `civic-reject-unblock.js` uses would have allowed it.
 
 ## For a redirect: chcookieconsent-reject-unblock.js
 
-A redirect carries no arguments, so where the scriptlet line is not wanted,
 `chcookieconsent-reject-unblock.js` stands in for their file on the sites it is
 pointed at, above the plain rule:
 
@@ -269,9 +250,6 @@ zoo-frankfurt.de:
 ```
 [consent-rr] chcookieconsent-reject-unblock 1.2.1 cookie=Cookie_Consent written=7 blocked=0 refused=kulturkurier,matomo allowed=podigee,youtube,open_street_map removed=1 told=1 ...
 ```
-
-A scriptlet line naming categories on the same site wins, because it runs
-first and this runs once.
 
 ## Deliberate gaps
 
