@@ -306,7 +306,8 @@ function consentRRZdConsent(mode, installOneTrust) {
     // Their optins object, field for field, including comscore being 1 or 0
     // where the rest are true or false, and ccpa being a notice rather than a
     // consent - false only where an opt-in regime applies and targeting does
-    // not.
+    // not. The last four came in later builds; socialmedia goes with
+    // targeting in theirs, not with their social group.
     const optins = ( ) => ({
         comscore: analyticsOk ? 1 : 0,
         ga: analyticsOk,
@@ -316,6 +317,10 @@ function consentRRZdConsent(mode, installOneTrust) {
         core: targetingOk,
         facebook: targetingOk,
         krux: targetingOk,
+        targeting: targetingOk,
+        analytics: analyticsOk,
+        socialmedia: targetingOk,
+        functional: functionalOk,
     });
 
     // The queue names they create, in their order.

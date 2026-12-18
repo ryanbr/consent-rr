@@ -113,6 +113,8 @@ describe('zdconsent-reject', ( ) => {
         assert.deepEqual(optins, {
             comscore: 0, ga: false, snowplow: false, googleads: false,
             ccpa: true, core: false, facebook: false, krux: false,
+            targeting: false, analytics: false, socialmedia: false,
+            functional: false,
         });
     });
 
@@ -446,6 +448,8 @@ describe('zdconsent-accept', ( ) => {
         assert.deepEqual(optins, {
             comscore: 1, ga: true, snowplow: true, googleads: true,
             ccpa: true, core: true, facebook: true, krux: true,
+            targeting: true, analytics: true, socialmedia: true,
+            functional: true,
         });
     });
 
