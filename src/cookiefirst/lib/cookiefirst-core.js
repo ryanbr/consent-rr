@@ -345,6 +345,9 @@ function consentRRCookieFirst(mode) {
                 copy.setAttribute(attribute.name, attribute.value);
             }
         }
+        // Off the element: the browser empties the attribute once parsed,
+        // and a CSP that asks for one refuses the copy.
+        if ( node.nonce ) { copy.setAttribute('nonce', node.nonce); }
         copy.text = node.textContent;
         const type = String(copy.getAttribute('type') || '').trim().toLowerCase();
         if ( type !== '' && JS_TYPES.indexOf(type) === -1 ) {

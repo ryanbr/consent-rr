@@ -418,6 +418,21 @@ describe('the page\'s parked tags', ( ) => {
         assert.equal(copy.getAttribute('data-cookiefirst-category'), 'necessary');
     });
 
+    it('carry the nonce a browser hides off the attribute', async ( ) => {
+        const w = page(reject, '');
+        await settle();
+        const late = w.document.createElement('script');
+        late.type = 'text/plain';
+        late.setAttribute('data-cookiefirst-category', 'necessary');
+        late.setAttribute('data-src', 'https://n.example/n.js');
+        late.setAttribute('nonce', '');
+        Object.defineProperty(late, 'nonce', { value: 'n0nce' });
+        w.document.body.append(late);
+        await settle(250);
+        assert.equal(w.document.querySelector('script[src="https://n.example/n.js"]')
+            .getAttribute('nonce'), 'n0nce');
+    });
+
     it('are freed when a tag manager adds them after load', async ( ) => {
         const w = page(reject, '');
         await settle();
