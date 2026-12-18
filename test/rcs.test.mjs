@@ -99,7 +99,7 @@ describe('rcs-reject', ( ) => {
         const t = TCString.decode(data.tcString);
         assert.equal(t.cmpId, 218);
         assert.equal(t.cmpVersion, 0);
-        assert.equal(t.vendorListVersion, 187);
+        assert.equal(t.vendorListVersion, 189);
         assert.equal(t.policyVersion, 5);
         assert.equal(t.isServiceSpecific, true);
         assert.equal(t.publisherCountryCode, 'IT');
@@ -168,7 +168,7 @@ describe('rcs-reject', ( ) => {
             apiVersion: '2.3',
             cmpVersion: '2',
             cmpId: 218,
-            gvlVersion: 187,
+            gvlVersion: 189,
             tcfPolicyVersion: 5,
         });
     });

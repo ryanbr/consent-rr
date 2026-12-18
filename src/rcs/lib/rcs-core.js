@@ -34,7 +34,8 @@
     a refusal, in their shape:
       cmpId 218; ping says cmpVersion "2" and apiVersion "2.3", while the
         string and getTCData carry cmpVersion 0, as their TC model leaves it
-      the vendor list they bundle, version 187 at policy 5
+      the vendor list they bundle, version 189 at policy 5 - a snapshot, which
+        a lag behind their rebuilds leaves valid
       service-specific, publisherCC IT, and the language IT for an Italian
         browser and EN otherwise, as their encoder sets it
       created and lastUpdated at the start of the UTC day, as theirs rounds
@@ -77,7 +78,7 @@ function consentRRRcs() {
     const CMP_ID = 218;
     const STRING_CMP_VERSION = 0;   // their TC model's, never set
     const PING_CMP_VERSION = '2';   // what their ping says instead
-    const VENDOR_LIST_VERSION = 187;
+    const VENDOR_LIST_VERSION = 189;
     const POLICY_VERSION = 5;
     const PUBLISHER_CC = 'IT';
     const YEAR = 365 * 864e5;

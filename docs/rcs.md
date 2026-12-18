@@ -79,12 +79,16 @@ Values, read off their file and from their own refusal in Chrome:
 | cmpId | 218 |
 | cmpVersion | `0` in the string and `getTCData` (their TC model never sets it); `"2"` in `ping` |
 | apiVersion | `"2.3"` |
-| vendor list | 187, policy 5, the list they bundle |
+| vendor list | 189, policy 5, the list they bundle (v5 and v6, December 2026) |
 | publisherCC | IT |
 | consentLanguage | IT for an Italian browser, EN otherwise, as their `denyAll` sets it |
 | created, lastUpdated | the start of the UTC day |
 | eventStatus, cmpStatus | `tcloaded`, `loaded`: their returning visit |
 | addtlConsent | `"2~"` |
+
+The list version is a snapshot of the one in their file, which they rebuild:
+a string citing an older list is still valid, and grants nothing either way,
+so a lag is harmless. Until rcs 1.0.2 it said 187.
 
 `getTCData` carries their fields only, with no `publisher` and no
 `outOfBand`, and their maps carry only what is set, so a refusal's are
