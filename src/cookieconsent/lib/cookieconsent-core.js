@@ -432,6 +432,10 @@ function consentRRCookieConsent(mode) {
                 for ( const attribute of Array.from(node.attributes) ) {
                     copy.setAttribute(attribute.name, attribute.value);
                 }
+                // Theirs reads it off the element: the browser empties the
+                // attribute once parsed, and a CSP that asks for one refuses
+                // the copy.
+                if ( node.nonce ) { copy.setAttribute('nonce', node.nonce); }
                 if ( type !== null ) { copy.type = type; }
                 const url = src !== null ? src : node.src;
                 if ( src !== null ) { copy.src = src; }

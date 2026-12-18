@@ -767,6 +767,25 @@ describe('cookieconsent-reject-unblock', ( ) => {
         assert.equal(ga.getAttribute('data-keep'), 'yes', 'the rest is carried');
     });
 
+    it('carries the nonce a browser hides off the attribute, as theirs', async ( ) => {
+        const html = '<!doctype html><html lang="en"><head>' +
+            '<script src="' + SRC + '"></script></head><body>' +
+            '<script id="n" type="text/plain" data-category="analytics" nonce="n0nce"' +
+            ' data-src="https://n.example/n.js"></script></body></html>';
+        const w = win(unblock, {
+            html,
+            before: w_ => {
+                const parked = w_.document.getElementById('n');
+                parked.setAttribute('nonce', '');
+                Object.defineProperty(parked, 'nonce', { value: 'n0nce' });
+            },
+        });
+        await settle(60);
+        const freed = w.document.getElementById('n');
+        assert.equal(freed.getAttribute('src'), 'https://n.example/n.js');
+        assert.equal(freed.getAttribute('nonce'), 'n0nce');
+    });
+
     it('takes the real type out of their data-type', async ( ) => {
         const html = PAGE.replace(
             '<script id="ga" type="text/plain" data-category="analytics"' +
@@ -920,7 +939,7 @@ describe('cookieconsent, the console line and the lists', ( ) => {
     });
 
     it('is pinned at the version the package names', ( ) => {
-        assert.equal(versions.cookieconsent, '1.0.3');
+        assert.equal(versions.cookieconsent, '1.0.4');
     });
 
     // One rule, because the filename is the same wherever it is served from -
