@@ -601,6 +601,22 @@ describe('cookiescript-reject', ( ) => {
         assert.deepEqual(heard, []);
     });
 
+    it('carries the nonce a browser hides off the attribute', ( ) => {
+        const w = boot({
+            html: '<!doctype html><html><head></head><body>' +
+                '<script id="n" type="text/plain" nonce="n0nce" data-cookiescript="accepted"' +
+                ' data-cookiecategory="strict" src="https://n.test/n.js"></script>' +
+                '</body></html>',
+            before: w_ => {
+                const parked = w_.document.getElementById('n');
+                parked.setAttribute('nonce', '');
+                Object.defineProperty(parked, 'nonce', { value: 'n0nce' });
+            },
+        }).window;
+        assert.equal(node(w, 'n').getAttribute('type'), 'text/javascript');
+        assert.equal(node(w, 'n').getAttribute('nonce'), 'n0nce');
+    });
+
     it('frees the tags theirs frees, by the attribute theirs uses', ( ) => {
         const html = '<!doctype html><html><head>' +
             '<link id="css" data-cookiescript="accepted"' +

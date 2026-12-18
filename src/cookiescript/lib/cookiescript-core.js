@@ -519,6 +519,10 @@ function consentRRCookieScript(mode, installTcf) {
             fresh.setAttribute(attribute.name, attribute.value);
         }
         fresh.setAttribute('type', 'text/javascript');
+        // Off the element: the browser empties the attribute once parsed,
+        // and a CSP that asks for one refuses the copy.
+        const nonce = element.nonce || element.getAttribute('nonce') || '';
+        if ( nonce !== '' ) { fresh.setAttribute('nonce', nonce); }
         fresh.removeAttribute('data-cookiescript');
         // Theirs parks a script by its type alone, so src comes over with the
         // other attributes. A tenant that parks the url too is handled as
