@@ -445,6 +445,11 @@ function consentRRCookieInformation(mode = 'reject') {
                 } catch(ex) {
                 }
             }
+            // Off the element: the browser empties the attribute once
+            // parsed, and a CSP that asks for one refuses the copy.
+            if ( node.tagName === 'SCRIPT' && node.nonce ) {
+                clone.setAttribute('nonce', node.nonce);
+            }
             const target = UNBLOCK && node.tagName === 'IFRAME' ? privately(src) : src;
             // Kept in step, so the copy still reads as freed.
             if ( target !== src ) { clone.setAttribute('data-consent-src', target); }

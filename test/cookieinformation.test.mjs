@@ -272,6 +272,21 @@ describe('cookieinformation-reject', ( ) => {
         assert.equal(state(dom, 'late'), 'https://l.example/l.js');
     });
 
+    it('carries the nonce a browser hides off the attribute', async ( ) => {
+        const dom = open();
+        await settle(60);
+        const doc = dom.window.document;
+        const late = doc.createElement('script');
+        late.id = 'nonced';
+        late.setAttribute('data-category-consent', 'cookie_cat_necessary');
+        late.setAttribute('data-consent-src', 'https://n.example/n.js');
+        late.setAttribute('nonce', '');
+        Object.defineProperty(late, 'nonce', { value: 'n0nce' });
+        doc.body.append(late);
+        await settle(200);
+        assert.equal(doc.getElementById('nonced').getAttribute('nonce'), 'n0nce');
+    });
+
     it('fires what their init fires, and seeds the data layer', async ( ) => {
         const dom = open();
         const seen = [];
