@@ -53,6 +53,7 @@
 */
 
 // @include ../../shared/lib/deferred.js
+// @include ../../shared/lib/scheme.js
 
 // For this family's own IAB libs, which answer framed vendors: an include
 // is taken once per resource, so it comes in here for all of them.
@@ -357,6 +358,7 @@ function consentRRCivic(installTcf, unblockAll) {
             for ( const node of parked ) {
                 const source = node.getAttribute('data-src');
                 if ( source === null || source === '' ) { continue; }
+                if ( consentRRRunsAsCode(source) ) { continue; }
                 // Freed already. Setting an iframe's src to what it holds
                 // loads it again, so a pass that comes round twice must not.
                 if ( node.getAttribute('src') === source ) { continue; }
