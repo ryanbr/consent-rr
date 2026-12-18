@@ -633,6 +633,9 @@ function consentRRUsercentrics(grant) {
     // finder draws nothing until its ucEvent says whether AWS Location, the
     // map, is consented. Filled from the settings read - see essentials().
     const windowEvents = [];
+    // The tenant's services and its own labels, from the same read, for the
+    // settings dialog.
+    const tenant = { services: [], labels: {} };
     const tenantEvents = ( ) => {
         for ( const name of windowEvents ) {
             fire(name, consentStatusEvent(consentDetails()));
@@ -883,8 +886,17 @@ function consentRRUsercentrics(grant) {
         }
         return Promise.resolve();
     };
-    const saveConsents = ( ) => {
-        if ( pending.size !== 0 ) {
+    // A save, and what the settings dialog below turns off again.
+    const commit = revoke => {
+        let revoked = false;
+        for ( const id of revoke ) {
+            const service = refused.services[id];
+            if ( service === undefined || service.consent !== true ) { continue; }
+            refused.services[id] = Object.assign({}, service, { consent: false });
+            optedIn.delete(id);
+            revoked = true;
+        }
+        if ( pending.size !== 0 || revoked ) {
             const ids = pending;
             pending = new Set();
             for ( const id of ids ) {
@@ -912,6 +924,7 @@ function consentRRUsercentrics(grant) {
         }
         return Promise.resolve();
     };
+    const saveConsents = ( ) => commit([]);
     // Their direct implementation: a site parks a tag as
     // <script type="text/plain" data-usercentrics="Service Name">, the name
     // as the tenant spells it, and their CMP swaps in a live copy once that
@@ -1005,6 +1018,113 @@ function consentRRUsercentrics(grant) {
     // __ucCmp.saveConsents() - and lets the embed go once the record says so.
     // The same click, honoured the same way - updateServicesConsents takes it
     // only while the click is live.
+    // Their settings view, which a page opens with showSecondLayer: a footer's
+    // "cookie settings" link (festool.de, falke.com, oeamtc.at), or
+    // gls-pakete.de's map placeholder, whose build names no service. Here it
+    // is a list of the tenant's services to turn on, or off again, and
+    // nothing else: opened by a click only; nothing ticked the visitor did
+    // not turn on; what their deny keeps, and captchas, shown on and locked;
+    // no accept-all; a closed shadow root the page cannot reach into; and a
+    // save that counts only a real click. Reject only, and only where the
+    // settings read named the services.
+    let dialogOpen = false;
+    const showSettings = ( ) => {
+        if ( GRANT || dialogOpen || tenant.services.length === 0 || clicked() === false ) {
+            return Promise.resolve();
+        }
+        try {
+            const make = (tag, text) => {
+                const node = doc.createElement(tag);
+                if ( text !== undefined ) { node.textContent = text; }
+                return node;
+            };
+            const label = (key, fallback) => typeof tenant.labels[key] === 'string' &&
+                tenant.labels[key] !== '' ? tenant.labels[key] : fallback;
+            const host = make('div');
+            const root = host.attachShadow({ mode: 'closed' });
+            const back = make('div');
+            back.className = 'bg';
+            const box = make('div');
+            box.className = 'box';
+            box.setAttribute('role', 'dialog');
+            box.setAttribute('aria-modal', 'true');
+            const title = make('h2', label('titleCenterSecondary', 'Privacy settings'));
+            box.setAttribute('aria-label', title.textContent);
+            box.appendChild(title);
+            const boxes = [];
+            for ( const service of tenant.services ) {
+                const row = make('label');
+                const input = make('input');
+                input.type = 'checkbox';
+                const current = refused.services[service.id];
+                const locked = service.essential || CAPTCHA_NAME.test(service.name);
+                input.checked = locked || (current !== undefined && current.consent === true);
+                input.disabled = locked;
+                row.append(input, make('span', service.name));
+                box.appendChild(row);
+                if ( locked === false ) { boxes.push([ service.id, input ]); }
+            }
+            const save = make('button', label('btnSave', 'Save'));
+            const close = make('button', label('btnClose', 'Close'));
+            save.type = 'button';
+            close.type = 'button';
+            const buttons = make('div');
+            buttons.className = 'btns';
+            buttons.append(close, save);
+            box.appendChild(buttons);
+            const shut = ( ) => {
+                dialogOpen = false;
+                host.remove();
+            };
+            close.addEventListener('click', shut);
+            box.addEventListener('keydown', ev => {
+                if ( ev.key === 'Escape' ) { shut(); }
+            });
+            save.addEventListener('click', ev => {
+                if ( ev.isTrusted !== true ) { return; }
+                const grant = [];
+                const revoke = [];
+                for ( const [ id, input ] of boxes ) {
+                    const current = refused.services[id];
+                    const on = current !== undefined && current.consent === true;
+                    if ( input.checked && on === false ) { grant.push({ id, consent: true }); }
+                    if ( input.checked === false && on ) { revoke.push(id); }
+                }
+                shut();
+                updateServicesConsents(grant);
+                commit(revoke);
+            });
+            back.appendChild(box);
+            // A constructed sheet, which a page's style-src does not govern;
+            // a style element where there is none.
+            let adopted = false;
+            try {
+                const sheet = new w.CSSStyleSheet();
+                sheet.replaceSync(DIALOG_CSS);
+                root.adoptedStyleSheets = [ sheet ];
+                adopted = true;
+            } catch(ex) {
+            }
+            if ( adopted === false ) { root.appendChild(make('style', DIALOG_CSS)); }
+            root.appendChild(back);
+            (doc.body !== null ? doc.body : doc.documentElement).appendChild(host);
+            dialogOpen = true;
+            save.focus();
+        } catch(ex) {
+            dialogOpen = false;
+        }
+        return Promise.resolve();
+    };
+    const DIALOG_CSS = ':host{all:initial}' +
+        '.bg{position:fixed;inset:0;z-index:2147483647;display:flex;' +
+        'align-items:center;justify-content:center;background:rgba(0,0,0,.4);' +
+        'font:14px/1.4 system-ui,sans-serif}' +
+        '.box{background:#fff;color:#111;width:calc(100% - 32px);max-width:420px;' +
+        'max-height:80vh;overflow:auto;border-radius:8px;padding:16px}' +
+        'h2{font-size:16px;margin:0 0 12px}' +
+        'label{display:flex;gap:8px;align-items:center;padding:4px 0}' +
+        '.btns{display:flex;gap:8px;justify-content:flex-end;margin-top:12px}' +
+        'button{font:inherit;padding:6px 12px;cursor:pointer}';
     const acceptServices = ids => {
         if ( Array.isArray(ids) === false ) { return Promise.resolve(); }
         updateServicesConsents(ids.map(id => ({ id, consent: true })));
@@ -1035,7 +1155,7 @@ function consentRRUsercentrics(grant) {
         areAllConsentsAccepted: resolved(GRANT),
         areAllRequiredConsentsAccepted: resolved(true),
         showFirstLayer: resolved(undefined),
-        showSecondLayer: resolved(undefined),
+        showSecondLayer: showSettings,
         showServiceDetails: resolved(undefined),
         showDsrForm: resolved(undefined),
         showAutoblockerMoreInfoView: resolved(undefined),
@@ -1170,7 +1290,7 @@ function consentRRUsercentrics(grant) {
         getTCFDisclosedVendorsSegmentString: resolved(''),
         injectTCString: resolved(false),
         showFirstLayer: resolved(undefined),
-        showSecondLayer: resolved(undefined),
+        showSecondLayer: showSettings,
         showServiceDetails: resolved(undefined),
         closeCMP: resolved(undefined),
         restartCMP: resolved(undefined),
@@ -1923,6 +2043,12 @@ function consentRRUsercentrics(grant) {
                         }
                     }
                 }
+                const labels = settings.labels;
+                if ( labels !== null && typeof labels === 'object' ) {
+                    for ( const key of [ 'titleCenterSecondary', 'btnSave', 'btnClose' ] ) {
+                        if ( typeof labels[key] === 'string' ) { tenant.labels[key] = labels[key]; }
+                    }
+                }
                 let added = 0;
                 for ( const template of list(settings.consentTemplates) ) {
                     if ( template === null || typeof template !== 'object' ) { continue; }
@@ -1930,6 +2056,9 @@ function consentRRUsercentrics(grant) {
                     const id = template.templateId;
                     if ( typeof id !== 'string' || /^[\w-]+$/.test(id) === false ) { continue; }
                     const essential = slugs.has(template.categorySlug);
+                    const title = template._meta !== null && typeof template._meta === 'object' &&
+                        typeof template._meta.name === 'string' ? template._meta.name : '';
+                    if ( title !== '' ) { tenant.services.push({ id, name: title, essential }); }
                     const service = refused.services[id];
                     if ( service !== undefined &&
                         (service.consent === true || essential === false) &&

@@ -69,8 +69,33 @@ service by name, true or false - on load and on every save. Since usercentrics
 1.9.28 this does too. A page can wait on one: gls-pakete.de's store finder
 draws nothing until its `ucEvent` arrives, and once told AWS Location, its map
 and a functional service there, is refused, shows its own prompt to consent to
-it - what their own deny leaves too. Accepting there is a click, honoured, and
-`ucEvent` goes out again.
+it - what their own deny leaves too. Its button calls `UC_UI.showSecondLayer()`
+with no service named, because their build carries no AWS id, so it opens the
+settings below.
+
+**A settings view, since usercentrics 1.9.29.** A page sends the visitor to
+their banner with `showSecondLayer` - a footer's "cookie settings" link on
+festool.de, falke.com and oeamtc.at, or the GLS map placeholder - and with no
+banner that did nothing, so under reject nothing could be turned on after the
+fact, and nothing turned on could be turned off. A clicked `showSecondLayer`,
+on `UC_UI` or `__ucCmp`, now opens a list of the tenant's services from the
+settings read, under its own title and button labels:
+
+- Opened by a click only (`navigator.userActivation`), one at a time.
+- Nothing ticked that the visitor did not turn on. What their deny keeps, and
+  captchas, are shown on and cannot be changed.
+- Save and Close only - no accept-all. Escape closes too.
+- Save counts a real click only (`isTrusted`); a page's `.click()` grants
+  nothing. It goes through the same save as a clicked `acceptService`: the
+  record, `UC_CONSENT`, `ucEvent`. Turning one off stops it from the next load;
+  a tag already freed has already run.
+- In a closed shadow root, so the page can neither read nor tick it, nor
+  restyle it. Its styles are a constructed sheet, which a page's `style-src`
+  does not govern, so a strict CSP does not leave it unstyled; a `<style>`
+  element where a browser has none.
+- Nothing is sent anywhere: no consent log, no request of its own.
+- Reject only, and only where the settings read named the services - where a
+  list blocks `api.usercentrics.eu`, `showSecondLayer` still does nothing.
 
 `UC_CONSENT`, `UC_UI_INITIALIZED`, the tenant's events and `UC_UI` itself wait
 for the read, as theirs waits for its settings, for at most three seconds. Where

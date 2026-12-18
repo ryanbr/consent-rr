@@ -179,8 +179,8 @@ fixture: `onetrust-accept`, `onetrust-reject-unblock`, `inmobi-accept`, `sourcep
 | `pubtech-reject` | 18.6 KB | `__tcfapi`, `__pub_tech_cmp_on_consent_queue__pre`, `__pub_tech_cmp_on_consent_queue`, `__pub_tech_cmp_consent_rr` |
 | `opencmp-reject` | 18.2 KB | `__cmpConfig`, `__tcfapi` |
 | `rcs-reject` | 9.5 KB | `__tcfapi` |
-| `usercentrics-reject` | 72.2 KB | `__ucCmp`, `UC_UI` |
-| `usercentrics-accept` | 72.2 KB | `__ucCmp`, `UC_UI` |
+| `usercentrics-reject` | 77.7 KB | `__ucCmp`, `UC_UI` |
+| `usercentrics-accept` | 77.7 KB | `__ucCmp`, `UC_UI` |
 | `sourcepoint-reject` | 54.0 KB | `__tcfapi`, `_sp_ccpa`, `_sp_queue` |
 
 ## What each one stores and sends
@@ -358,7 +358,7 @@ uBlock Origin does the blocking.
 [consent-rr] pubtech-reject 1.0.6 pc=0-000 tcf=refused cc=AA/default ac=empty queues=drained gtm=sent
 [consent-rr] opencmp-reject 1.0.0 tcf=refused cookie=written gcm=later
 [consent-rr] rcs-reject 1.0.1 cmpId=218 purposes=0 vendors=0 lang=EN replayed=0 stored=euconsent-v2 cmp=absent banner=none
-[consent-rr] usercentrics-reject 1.9.28 settings=sROYKApBP lang=de revoked=none gcm=denied status=pushed gpc=off cmp=v3 answered=true iab=off gpp=off usp=off data=written clarity=denied
-[consent-rr] usercentrics-accept 1.9.28 settings=sROYKApBP lang=de granted=1 gcm=granted status=pushed gpc=off cmp=v3 answered=true iab=off gpp=off usp=off data=written
+[consent-rr] usercentrics-reject 1.9.29 settings=sROYKApBP lang=de revoked=none gcm=denied status=pushed gpc=off cmp=v3 answered=true iab=off gpp=off usp=off data=written clarity=denied
+[consent-rr] usercentrics-accept 1.9.29 settings=sROYKApBP lang=de granted=1 gcm=granted status=pushed gpc=off cmp=v3 answered=true iab=off gpp=off usp=off data=written
 [consent-rr] sourcepoint-reject 1.2.4 campaigns=gdpr tcf=refused us=off written=1 cleared=0 events=0 queued=0 banner=none
 ```

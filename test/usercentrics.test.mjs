@@ -14,6 +14,8 @@ import { filtersText, loadResources, runDom, settle, versions } from './helpers.
 import { freesListener } from './helpers.mjs';
 import { assertDisclosure } from './helpers.mjs';
 import { JSDOM, VirtualConsole, requestInterceptor } from 'jsdom';
+// jsdom's own wrapper table, for the one click a test must make trusted.
+import idl from '../node_modules/jsdom/lib/generated/idl/utils.js';
 
 const URL = 'https://example.de/';
 
@@ -3697,6 +3699,7 @@ describe('usercentrics-reject, the tenant\'s essential services', ( ) => {
             { templateId: 'not an id', categorySlug: 'essential' },
             { templateId: 'hCap_1', categorySlug: 'functional', _meta: { name: 'hCaptcha' } },
         ],
+        labels: { btnSave: 'Speichern', btnClose: 'Schliessen' },
         dataExchangeOnPage: [
             { type: 1, names: [ 'dataLayer' ] },
             { type: 4, names: [ 'ucEvent', 'bad name!' ] },
@@ -3885,5 +3888,151 @@ describe('usercentrics-reject, the tenant\'s essential services', ( ) => {
         assert.equal(events[0][1]['Google Maps'], true);
         const services = (await w.__ucCmp.getConsentDetails()).services;
         assert.equal(services[MAPS].consent.given, true);
+    });
+
+    // The settings dialog a clicked showSecondLayer opens.
+    const withUi = (fake, code = reject) => {
+        const roots = [];
+        const heard = [];
+        const dom = runDom(code, URL, page(TAG), w_ => {
+            w_.fetch = fake.fetch;
+            const real = w_.Element.prototype.attachShadow;
+            w_.Element.prototype.attachShadow = function(options) {
+                const root = real.call(this, options);
+                roots.push(root);
+                return root;
+            };
+            w_.addEventListener('ucEvent', ev => { heard.push(plain(ev.detail)); });
+        });
+        return { w: dom.window, roots, heard };
+    };
+    const active = (w, on) => {
+        Object.defineProperty(w.navigator, 'userActivation', {
+            value: { isActive: on }, configurable: true,
+        });
+    };
+    // A click as the browser makes one: dispatchEvent always clears
+    // isTrusted, so it goes in the way jsdom's own input does.
+    const trustedClick = (w, node) => {
+        const ev = new w.MouseEvent('click', { bubbles: true, composed: true });
+        idl.implForWrapper(ev).isTrusted = true;
+        idl.implForWrapper(node)._dispatch(idl.implForWrapper(ev));
+    };
+    const rows = root => Array.from(root.querySelectorAll('label')).map(row => [
+        row.textContent, row.querySelector('input').checked, row.querySelector('input').disabled,
+    ]);
+    const opened = async (fake, code) => {
+        fake.release();
+        const ui = withUi(fake, code);
+        await settle(30);
+        active(ui.w, true);
+        await ui.w.UC_UI.showSecondLayer();
+        return ui;
+    };
+
+    it('opens on a click with nothing ticked the visitor did not, in a root the page cannot reach', async ( ) => {
+        const fake = fetcher();
+        fake.release();
+        const { w, roots } = withUi(fake);
+        await settle(30);
+        active(w, false);
+        await w.UC_UI.showSecondLayer();
+        assert.equal(roots.length, 0, 'not without a click');
+        active(w, true);
+        await w.__ucCmp.showSecondLayer();
+        assert.equal(roots.length, 1);
+        assert.deepEqual(rows(roots[0]), [
+            [ 'Here', true, true ],
+            [ 'Google Maps', false, false ],
+            [ 'hCaptcha', true, true ],
+        ]);
+        assert.equal(roots[0].host.shadowRoot, null, 'closed');
+        // A constructed sheet, which a page's style-src does not govern.
+        assert.equal(roots[0].adoptedStyleSheets.length, 1);
+        const rules = Array.from(roots[0].adoptedStyleSheets[0].cssRules, rule => rule.cssText);
+        assert.ok(rules.some(rule => rule.includes('position: fixed')), rules.join(' '));
+        assert.equal(roots[0].querySelector('style'), null);
+        const buttons = Array.from(roots[0].querySelectorAll('button')).map(b => b.textContent);
+        assert.deepEqual(buttons, [ 'Schliessen', 'Speichern' ], 'their labels, and no accept-all');
+        await w.UC_UI.showSecondLayer();
+        assert.equal(roots.length, 1, 'one at a time');
+    });
+
+    it('saves what the visitor ticked, on a real click only, and tells the page', async ( ) => {
+        const { w, roots, heard } = await opened(fetcher());
+        const root = roots[0];
+        root.querySelectorAll('input')[1].checked = true;
+        const save = root.querySelectorAll('button')[1];
+        save.click();
+        let services = (await w.__ucCmp.getConsentDetails()).services;
+        assert.equal(services[MAPS].consent.given, false, 'a script click grants nothing');
+        trustedClick(w, save);
+        await settle(10);
+        services = (await w.__ucCmp.getConsentDetails()).services;
+        assert.equal(services[MAPS].consent.given, true);
+        assert.equal(JSON.parse(w.localStorage.getItem('ucData')).consent.services[MAPS].consent, true);
+        assert.equal(heard.at(-1)['Google Maps'], true);
+        assert.equal(root.host.isConnected, false, 'and closes');
+    });
+
+    it('turns off again what the visitor turned on', async ( ) => {
+        const fake = fetcher();
+        fake.release();
+        const { w, roots } = withUi(fake);
+        await settle(30);
+        active(w, true);
+        await w.UC_UI.acceptService(MAPS);
+        await w.UC_UI.showSecondLayer();
+        const root = roots[0];
+        const box = Array.from(root.querySelectorAll('label'))
+            .find(row => row.textContent === 'Google Maps').querySelector('input');
+        assert.equal(box.checked, true, 'shown as on');
+        box.checked = false;
+        trustedClick(w, root.querySelectorAll('button')[1]);
+        await settle(10);
+        const services = (await w.__ucCmp.getConsentDetails()).services;
+        assert.equal(services[MAPS].consent.given, false);
+        assert.equal(JSON.parse(w.localStorage.getItem('ucData')).consent.services[MAPS].consent, false);
+    });
+
+    it('closes without a change', async ( ) => {
+        const { w, roots } = await opened(fetcher());
+        roots[0].querySelectorAll('input')[1].checked = true;
+        roots[0].querySelectorAll('button')[0].click();
+        assert.equal(roots[0].host.isConnected, false);
+        // And on Escape, as a dialog does.
+        await w.UC_UI.showSecondLayer();
+        roots[1].querySelector('[role=dialog]').dispatchEvent(
+            new w.KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
+        assert.equal(roots[1].host.isConnected, false);
+        const services = (await w.__ucCmp.getConsentDetails()).services;
+        assert.equal(services[MAPS].consent.given, false);
+    });
+
+    it('falls back to a style element where there are no constructed sheets', async ( ) => {
+        const fake = fetcher();
+        fake.release();
+        const roots = [];
+        const dom = runDom(reject, URL, page(TAG), w_ => {
+            w_.fetch = fake.fetch;
+            delete w_.CSSStyleSheet;
+            const real = w_.Element.prototype.attachShadow;
+            w_.Element.prototype.attachShadow = function(options) {
+                const root = real.call(this, options);
+                roots.push(root);
+                return root;
+            };
+        });
+        const w = dom.window;
+        await settle(30);
+        active(w, true);
+        await w.UC_UI.showSecondLayer();
+        assert.equal(roots.length, 1);
+        assert.match(roots[0].querySelector('style').textContent, /position:fixed/);
+    });
+
+    it('opens nothing under accept, or where the settings were not read', async ( ) => {
+        assert.equal((await opened(fetcher(), accept)).roots.length, 0);
+        assert.equal((await opened(fetcher(( ) => new Error('blocked')))).roots.length, 0);
     });
 });
