@@ -46,6 +46,7 @@
 */
 
 // @include ../../shared/lib/deferred.js
+// @include ../../shared/lib/scheme.js
 
 function consentRRCookieTractor(mode) {
     'use strict';
@@ -236,6 +237,7 @@ function consentRRCookieTractor(mode) {
                 }
                 try {
                     const src = node.getAttribute('data-consent-src');
+                    if ( src && consentRRRunsAsCode(src) ) { continue; }
                     let live = node;
                     if ( src ) {
                         node.setAttribute('src', src);
