@@ -109,6 +109,7 @@
 */
 
 // @include ../../shared/lib/deferred.js
+// @include ../../shared/lib/scheme.js
 
 // For this family's own IAB libs, which answer framed vendors: an include
 // is taken once per resource, so it comes in here for all of them.
@@ -790,7 +791,7 @@ function consentRRIubendaInstall(mode, installTcf) {
         let any = false;
         for ( const name of SUPPRESSED ) {
             const value = suppressed(node, name);
-            if ( value === '' ) { continue; }
+            if ( value === '' || consentRRRunsAsCode(value) ) { continue; }
             if ( name === 'href' && node.tagName !== 'LINK' && web(value) === false ) {
                 continue;
             }
