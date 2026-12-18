@@ -232,6 +232,7 @@
 
 // For the IAB lib, which answers framed vendors.
 // @include ../../shared/lib/relay.js
+// @include ../../shared/lib/scheme.js
 
 function consentRRCookieScript(mode, installTcf) {
     const w = window;
@@ -557,7 +558,7 @@ function consentRRCookieScript(mode, installTcf) {
             const from = handler !== undefined ? handler.from : 'data-src';
             const attribute = handler !== undefined ? handler.attribute : 'src';
             const url = element.getAttribute(from);
-            if ( url ) {
+            if ( url && consentRRRunsAsCode(url) === false ) {
                 element.setAttribute(attribute, url);
                 element.removeAttribute(from);
             }
