@@ -429,7 +429,11 @@ function consentRRCookiebot() {
             try {
                 clone = cloneScriptTag(node);
                 clone.removeAttribute('async');
-                node.parentNode.insertBefore(clone, node.nextElementSibling);
+                const parent = node.parentNode;
+                parent.insertBefore(clone, node.nextElementSibling);
+                // In its place, as theirs: the copy carries its id, and a
+                // parked twin left behind is what getElementById finds.
+                parent.removeChild(node);
             } catch(ex) {
                 continue;
             }

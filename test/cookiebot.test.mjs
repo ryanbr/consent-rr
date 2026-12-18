@@ -237,11 +237,13 @@ describe('cookiebot-reject', ( ) => {
         await settle(30);
         const doc = w.document;
         // Only preferences, statistics and marketing are checked, so one marked
-        // necessary runs - as it does with their own script.
+        // necessary runs - as it does with their own script, the copy in
+        // the parked tag's place, so its id finds the one that runs.
         assert.equal(
             doc.querySelectorAll('script[src="https://n.example/n.js"]').length,
-            2
+            1
         );
+        assert.equal(doc.getElementById('nec').type, 'text/javascript');
         assert.equal(doc.getElementById('nec-img').getAttribute('src'),
             'https://n.example/n.gif');
         // And everything behind a refused category stays as it was.
