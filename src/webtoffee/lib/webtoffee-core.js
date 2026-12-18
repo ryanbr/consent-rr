@@ -93,6 +93,7 @@
 
 // @include ../../shared/lib/deferred.js
 // @include ../../shared/lib/present.js
+// @include ../../shared/lib/scheme.js
 
 // Their Cli_Data is printed inline just above their script, so a $redirect=
 // install finds it there; a +js() one runs at document_start, ahead of it,
@@ -727,7 +728,9 @@ function consentRRWebToffeeInstall(mode) {
     // in place, at once - theirs never queues them behind a script.
     const releaseElement = node => {
         const src = node.getAttribute('data-cli-src');
-        if ( src !== null ) { node.setAttribute('src', src); }
+        if ( src !== null && consentRRRunsAsCode(src) === false ) {
+            node.setAttribute('src', src);
+        }
         for ( const name of ALLOWED ) { node.removeAttribute(name); }
         freed += 1;
     };
