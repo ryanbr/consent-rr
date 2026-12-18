@@ -385,6 +385,8 @@ function consentRRUsercentrics(grant) {
                 : null;
             if ( theirs !== null && typeof theirs === 'object' ) {
                 for ( const id of Object.keys(theirs) ) {
+                    // An id that would set the map's prototype, not an entry.
+                    if ( id === '__proto__' ) { continue; }
                     const service = theirs[id];
                     // An entry that is not an object still names an id to
                     // refuse, and must not end the walk for the ids after it.
@@ -2021,7 +2023,11 @@ function consentRRUsercentrics(grant) {
         }
         const base = 'https://api.usercentrics.eu/settings/' +
             encodeURIComponent(settingsId) + '/latest/';
-        const get = file => w.fetch(base + file + '.json', { credentials: 'omit' })
+        // No cookies, and no Referer, so a page with a loose referrer policy
+        // does not send its full URL. A read of a cross-origin response still
+        // carries Origin, and the settings id names the site anyway.
+        const get = file => w.fetch(base + file + '.json',
+            { credentials: 'omit', referrerPolicy: 'no-referrer' })
             .then(response => response.ok ? response.json() : null);
         const list = value_ => Array.isArray(value_) ? value_ : [];
         // A page in a language the tenant has no file for: theirs reads
@@ -2065,7 +2071,11 @@ function consentRRUsercentrics(grant) {
                     if ( template === null || typeof template !== 'object' ) { continue; }
                     if ( template.isDeactivated === true ) { continue; }
                     const id = template.templateId;
-                    if ( typeof id !== 'string' || /^[\w-]+$/.test(id) === false ) { continue; }
+                    if ( typeof id !== 'string' || /^[\w-]+$/.test(id) === false ||
+                        id === '__proto__' )
+                    {
+                        continue;
+                    }
                     const essential = slugs.has(template.categorySlug);
                     const embed = UNBLOCK && EMBED_NAME.test(
                         template._meta !== null && typeof template._meta === 'object' &&

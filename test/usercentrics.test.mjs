@@ -3710,10 +3710,12 @@ describe('usercentrics-reject, the tenant\'s essential services', ( ) => {
     // A fetch that answers when told to, and keeps the urls asked for.
     const fetcher = (answer = ( ) => SETTINGS) => {
         const asked = [];
+        const options = [];
         let release;
         const gate = new Promise(resolve => { release = resolve; });
-        const fetch = url => {
+        const fetch = (url, init) => {
             asked.push(url);
+            options.push(init);
             return gate.then(( ) => {
                 const body = answer(url);
                 if ( body instanceof Error ) { throw body; }
@@ -3722,7 +3724,7 @@ describe('usercentrics-reject, the tenant\'s essential services', ( ) => {
                 return { ok: true, json: ( ) => Promise.resolve(body) };
             });
         };
-        return { asked, release, fetch };
+        return { asked, options, release, fetch };
     };
     const boot = (fake, code = reject) => {
         const heard = [];
@@ -3828,6 +3830,48 @@ describe('usercentrics-reject, the tenant\'s essential services', ( ) => {
         const { writes } = again(fake, first.localStorage.getItem('ucData'));
         await settle(30);
         assert.deepEqual(writes.filter(key => key === 'ucData'), []);
+    });
+
+    it('asks with no cookies and no referrer', async ( ) => {
+        const fake = fetcher();
+        fake.release();
+        boot(fake);
+        await settle(30);
+        assert.deepEqual({ ...fake.options[0] }, { credentials: 'omit', referrerPolicy: 'no-referrer' });
+    });
+
+    // An id of __proto__ would set the services map's prototype rather than
+    // add an entry, and every id read after it would see what it set.
+    it('takes no __proto__ id from their settings', async ( ) => {
+        const fake = fetcher(( ) => Object.assign({}, SETTINGS, {
+            consentTemplates: [
+                JSON.parse('{"templateId":"__proto__","categorySlug":"essential","_meta":{"name":"P"}}'),
+                { templateId: 'name', categorySlug: 'functional', _meta: { name: 'Named' } },
+            ],
+        }));
+        fake.release();
+        const { w } = boot(fake);
+        await settle(30);
+        const stored = JSON.parse(w.localStorage.getItem('ucData')).consent.services;
+        assert.deepEqual(stored.name, { name: 'Named', consent: false });
+    });
+
+    it('takes no __proto__ id from a stored record', async ( ) => {
+        const fake = fetcher(( ) => Object.assign({}, SETTINGS, {
+            consentTemplates: [
+                { templateId: 'name', categorySlug: 'functional', _meta: { name: 'Named' } },
+            ],
+        }));
+        fake.release();
+        const stored = '{"consent":{"services":{"__proto__":{"name":"P","consent":true}},' +
+            '"type":"EXPLICIT"}}';
+        const dom = runDom(reject, URL, page(TAG), w_ => {
+            w_.localStorage.setItem('ucData', stored);
+            w_.fetch = fake.fetch;
+        });
+        await settle(30);
+        const services = JSON.parse(dom.window.localStorage.getItem('ucData')).consent.services;
+        assert.deepEqual(services.name, { name: 'Named', consent: false });
     });
 
     it('takes a language the tenant has where the page\'s has no file', async ( ) => {

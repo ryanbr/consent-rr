@@ -57,7 +57,10 @@ it is read from the tenant's published settings,
 `api.usercentrics.eu/settings/<id>/latest/<lang>.json` - the file v2 and their
 browser SDK fetch, which the filters leave alone; v3's loader reads the same
 configuration from `api.service.cmp.usercentrics.eu`. Where the page's language
-has no file, `languages.json` names one that has. Every service in a category
+has no file, `languages.json` names one that has. The request carries no
+cookies and no `Referer`, so a page with a loose referrer policy does not send
+its full URL; the `Origin` header and the visitor's IP still reach Usercentrics,
+as with their own CMP. Before 1.9.27 reject made no request to them at all. Every service in a category
 with `isEssential` is consented, unless it is `isDeactivated`; every other one
 the tenant has goes in refused, by name, as their deny's record has it - but a
 captcha, by name, goes in on, as everywhere else here. Under accept every one
