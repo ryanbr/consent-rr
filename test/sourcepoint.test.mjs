@@ -984,6 +984,21 @@ describe('sourcepoint-reject, how it is installed', ( ) => {
         assert.deepEqual(Object.keys(w._sp_.ccpa), []);
     });
 
+    // Their preferences chunk's two: what is stored, [] where nothing is, and
+    // their preference centre for an id.
+    it('answers their preferences campaign API', async ( ) => {
+        const w = (await booted({ config: { preferences: {} } })).window;
+        const api = w._sp_.preferences;
+        let got;
+        api.getUserPreferences(value => { got = value; });
+        assert.deepEqual(JSON.parse(JSON.stringify(got)), [], 'at once, nothing stored');
+        assert.ok(api.loadPreferenceCenter(1349353) instanceof w.Promise);
+        await api.loadPreferenceCenter(1349353);
+        await assert.rejects(api.loadPreferenceCenter(), /No privacyManagerId/);
+        const none = (await booted({ config: { gdpr: {} } })).window;
+        assert.deepEqual(Object.keys(none._sp_.preferences), []);
+    });
+
     it('puts up only the APIs of the campaigns that run', async ( ) => {
         let w = (await booted({ config: { usnat: {}, ccpa: {} } })).window;
         assert.equal(typeof w._sp_.usnat.getUserConsents, 'function');
@@ -1132,8 +1147,10 @@ describe('Sourcepoint, their legacy wrapper', ( ) => {
         const dom = boot({ config: legacyConfig() });
         const w = dom.window;
         w._sp_.config.globalcmp = {};
+        w._sp_.config.preferences = {};
         await settle(5);
         assert.equal(typeof w._sp_.globalcmp.getUserConsents, 'function');
+        assert.equal(typeof w._sp_.preferences.getUserPreferences, 'function');
     });
 
     it('puts up the US layer for US campaigns that arrive late', async ( ) => {

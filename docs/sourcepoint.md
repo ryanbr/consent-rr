@@ -229,6 +229,14 @@ there and the page never loaded. `ccpa-gpp` registers none of them.
 `(null, false)` after the caller: theirs asks their service for the lists, and
 empty ones are what it hands back for a visitor who consented to all.
 
+**Their preferences campaign** (1.2.8). Where a page runs one, their chunk
+hangs two functions on `_sp_.preferences`: `getUserPreferences(cb)`, which
+hands `cb` the stored `[{categoryId, consented}]` - `[]` where nothing is
+stored - and `loadPreferenceCenter(id)`, which opens their preference centre
+and rejects a call with no id. Here the list is `[]`, granting nothing, and
+the centre resolves and opens nothing, as the privacy-manager loaders do. A
+page calling either got a `TypeError` before.
+
 **Their legacy wrapper** (1.1.1). The root path still serves their pre-unified
 GDPR wrapper, build `2.19.0-dev`: one file, `__tcfapi` built into it, and a
 config with no campaigns in it - account, property, events. Until 1.1.1 such

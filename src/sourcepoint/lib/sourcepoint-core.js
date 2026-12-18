@@ -486,6 +486,21 @@ function consentRRSourcepoint(installTcf, installUs, mode) {
         return api;
     };
 
+    // What their preferences chunk hangs on _sp_.preferences. Theirs hands
+    // getUserPreferences' callback [{categoryId, consented}] from what is
+    // stored - [] where nothing is - and opens their preference centre for
+    // an id, refusing a call without one. Nothing is stored here, and the
+    // centre is served by what was replaced: an empty list, and nothing
+    // opened.
+    const preferencesApi = ( ) => ({
+        getUserPreferences: fn => {
+            answer(fn, [], undefined);
+        },
+        loadPreferenceCenter: id => id
+            ? Promise.resolve()
+            : Promise.reject('No privacyManagerId provided'),
+    });
+
     /**************************************************************************/
 
     const install = config => {
@@ -578,6 +593,9 @@ function consentRRSourcepoint(installTcf, installUs, mode) {
         };
         for ( const name of US_APIS ) {
             if ( present.includes(name) ) { surface[name] = usApi(name); }
+        }
+        if ( present.includes('preferences') ) {
+            surface.preferences = preferencesApi();
         }
         surface.destroyMessaging = surface.destroyMessages;
         // Any truthy isSPA, as both their wrappers branch on it:
@@ -736,6 +754,9 @@ function consentRRSourcepoint(installTcf, installUs, mode) {
                 sp.gdpr = isSet('gdpr') ? gdprApi(tcString) : {};
                 for ( const name of US_APIS ) {
                     if ( present.includes(name) ) { sp[name] = usApi(name); }
+                }
+                if ( present.includes('preferences') ) {
+                    sp.preferences = preferencesApi();
                 }
             } catch ( ex ) {
             }
