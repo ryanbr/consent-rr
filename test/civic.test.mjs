@@ -118,7 +118,7 @@ describe('civic-reject', ( ) => {
             assert.equal(typeof w.CookieControl[name], 'function', name);
         }
         assert.equal(w.CookieControl.geo, null);
-        assert.equal(w.CookieControl.info(), 'Cookie Control Version: 9.11.1');
+        assert.equal(w.CookieControl.info(), 'Cookie Control Version: 9.12');
     });
 
     it('records every optional category as revoked, by their own key', ( ) => {
@@ -607,7 +607,7 @@ describe('civic-reject', ( ) => {
         const decoded = TCString.decode(data.tcString);
         assert.equal(decoded.cmpId, 259);
         assert.equal(decoded.cmpVersion, 9);
-        assert.equal(decoded.vendorListVersion, 178);
+        assert.equal(decoded.vendorListVersion, 189);
         assert.equal(decoded.publisherCountryCode, 'IE');
         // Their reject-all turns legitimate interest off too, unlike the other
         // consent managers here.
@@ -643,14 +643,13 @@ describe('civic-reject', ( ) => {
             apiVersion: '2.2',
             cmpVersion: 9,
             cmpId: 259,
-            gvlVersion: 178,
-            // Theirs answers 4 here while encoding 5 into the string. That is
-            // their inconsistency, kept rather than tidied up.
-            tcfPolicyVersion: 4,
+            gvlVersion: 189,
+            // Their 9.12 answers 5 here, as the string carries.
+            tcfPolicyVersion: 5,
         });
         let data;
         w.__tcfapi('getTCData', 2, value => { data = value; });
-        assert.equal(data.tcfPolicyVersion, 4);
+        assert.equal(data.tcfPolicyVersion, 5);
         assert.equal(TCString.decode(data.tcString).policyVersion, 5);
     });
 

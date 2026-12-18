@@ -16,8 +16,8 @@ none of it has to be guessed at.
 `load`, `update`, `config`, `info`, `getCategoryConsent`, `changeCategory`,
 `toggleCategory`, `open`, `hide`, `notify`, `acceptAll`, `rejectAll`, the
 `getCookie` / `getAllCookies` / `saveCookie` / `delete` helpers, `geoInfo` and
-`geoTest`. The decision goes into their `CookieControl` cookie as URL-encoded
-JSON - `necessaryCookies`, `optionalCookies` keyed by their own
+`geoTest`. The decision goes into their `CookieControl` cookie as plain JSON
+(see below) - `necessaryCookies`, `optionalCookies` keyed by their own
 `_validCookieName` (the name with separators stripped, so `marketing (social)`
 becomes `marketingsocial`), `statement`, `consentDate`, `consentExpiry`,
 `interactedWith` and `user` - scoped to the registered domain, `SameSite=Lax`,
@@ -122,26 +122,30 @@ unblocking a site's own content is no reason to consent for a vendor list.
 
 ## Deliberate gaps
 
-- **Nothing is freed and nothing is deleted.** A tag parked for a category
-  carries `data-cc-category` and `data-src`, and their script frees it by copying
-  `data-src` into `src` when that category is accepted. None is, so parked tags
-  stay parked. Their `deleteAll` - which removes every cookie outside the
-  consented set on each load - answers `false` here: that is the blocking half
+- **Nothing is freed and nothing is deleted** under a plain refusal. A tag
+  parked for a category carries `data-cc-category` and `data-src`, and their
+  script frees it by copying `data-src` into `src` when that category is
+  accepted. None is, so parked tags stay parked - but for a category named in
+  the filter or let through by `civic-reject-unblock`, as above. Their
+  `deleteAll` - which removes every cookie outside the consented set on each
+  load - answers `false` here: that is the blocking half
   of this CMP, uBlock Origin is doing it, and deleting a visitor's cookies is not
   a consent stub's to do.
 - **The category callbacks are not called.** Their own load calls `onAccept`
   only for accepted categories, and `onRevoke` only when somebody changes one.
-  Nothing is accepted and nobody changed anything, so neither fires. `onLoad`
+  Nothing is accepted and nobody changed anything, so neither fires, except
+  `onAccept` for a named or unblocked category. `onLoad`
   does, a second later, as theirs does.
 - **The decision cannot be changed from the page.** `changeCategory`,
   `toggleCategory`, `acceptAll` and `rejectAll` answer without doing anything -
   theirs re-render a panel that was never built. A site whose own preferences
   page is built on those calls will find them inert, so a category that has to
   be on is named in the filter instead.
-- **`tcfPolicyVersion` is answered as 4 while the string carries 5.** That is
-  their inconsistency - their API hardcodes 4, their encoder takes 5 from the
-  vendor list they fetch - kept rather than tidied up, so a vendor branching on
-  either gets what their script would have given it.
+- **The vendor list version is a snapshot**, 189 in December 2026. Theirs
+  fetches the list and follows it; a string citing an older one is still valid,
+  and a refusal grants nothing either way. (Until civic 1.4.6, `tcfPolicyVersion`
+  was answered as 4 beside a string carrying 5, copying their 9.11; their 9.12
+  answers 5.)
 - **No API key check, and no claimed location.** Theirs will not start without
   validating the key against `apikeys.civiccomputing.com`, which also returns
   the visitor's country. `geo` is `null` and `geoInfo()` answers `false`.

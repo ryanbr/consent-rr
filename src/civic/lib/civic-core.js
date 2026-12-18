@@ -29,7 +29,8 @@
     Read off their file rather than from documentation:
       CookieControl           the object, with load, open, getCategoryConsent,
                               changeCategory, getCookie and the rest
-      CookieControl cookie    URL-encoded JSON: necessaryCookies,
+      CookieControl cookie    plain JSON (encoded only where the site sets
+                              encodeCookie): necessaryCookies,
                               optionalCookies { <name>: "accepted"|"revoked" },
                               statement, consentDate, consentExpiry,
                               interactedWith, user
@@ -40,11 +41,14 @@
                               scoped by trying the registered domain first
     Their own load only calls onAccept, and only for categories that are
     accepted; onRevoke fires when someone changes a category, not on load. So
-    neither is called here: nothing is accepted, and nobody changed anything.
+    under a plain refusal neither is called: nothing is accepted, and nobody
+    changed anything. A category named in the filter, or let through by
+    civic-reject-unblock, is accepted, and its onAccept runs.
 
     A tag parked for a category carries data-cc-category and data-src, and is
-    freed by copying data-src into src when that category is accepted. Nothing
-    is accepted here, so parked tags stay parked.
+    freed by copying data-src into src when that category is accepted. Under a
+    plain refusal nothing is, so parked tags stay parked; those of a named or
+    unblocked category are freed.
 
 */
 
@@ -81,7 +85,7 @@ function consentRRCivic(installTcf, unblockAll) {
     const ACCEPTED = 'accepted';
     const REVOKED = 'revoked';
     // Their own version string, for CookieControl.info().
-    const PRODUCT_VERSION = '9.11.1';
+    const PRODUCT_VERSION = '9.12';
 
     // Their defaultSettings, trimmed to what this answers with or acts on. The
     // rest of a site's configuration is carried through untouched.

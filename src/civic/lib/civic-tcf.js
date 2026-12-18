@@ -13,11 +13,10 @@
     Values are read off their file rather than from documentation:
       cmpId 259, cmpVersion 9 - their iabMetadata, where cmpVersion is the
         cookie version rather than a build number
-      the string carries policy version 5, from the vendor list they fetch,
-        while their own ping and getTCData answer 4. That is their
-        inconsistency, reproduced rather than tidied up: a vendor branching on
-        either gets what their script would have given it.
-      vendor list version 178, which is what their own list carries
+      policy version 5, in the string and in ping and getTCData alike - their
+        9.12 API answers 5, where 9.11 answered 4
+      vendor list version 189, what the list they fetch carried in December
+        2026; theirs follows it, this is a snapshot, and a lag leaves it valid
       publisherCC and language from the site's iabConfig, GB and en by default
       timestamps rounded to local midnight, as their encoder rounds
     A refusal turns everything off, legitimate interests included: their
@@ -40,8 +39,8 @@ function consentRRCivicTcf(config) {
     const CMP_ID = 259;             // their iabMetadata.cmpID
     const CMP_VERSION = 9;          // their iabMetadata.cookieVersion
     const STRING_POLICY_VERSION = 5;    // what their encoder writes
-    const API_POLICY_VERSION = 4;       // what their own API answers with
-    const VENDOR_LIST_VERSION = 178;
+    const API_POLICY_VERSION = 5;       // what their own API answers with
+    const VENDOR_LIST_VERSION = 189;
 
     const iab = config.iabConfig !== null && typeof config.iabConfig === 'object'
         ? config.iabConfig
