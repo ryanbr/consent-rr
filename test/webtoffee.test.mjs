@@ -564,6 +564,23 @@ describe('webtoffee-reject-unblock', ( ) => {
             w.document.querySelector('script[src="https://l.example/l.js"]')
         );
     });
+
+    it('carries the nonce a browser hides off the attribute', async ( ) => {
+        const w = win(unblock);
+        await settle(60);
+        await loadReleased(w);
+        const late = w.document.createElement('script');
+        late.setAttribute('data-cli-class', 'cli-blocker-script');
+        late.type = 'text/plain';
+        late.setAttribute('data-cli-src', 'https://n.example/n.js');
+        late.setAttribute('nonce', '');
+        Object.defineProperty(late, 'nonce', { value: 'n0nce' });
+        w.document.body.append(late);
+        await settle(250);
+        const freed = w.document.querySelector('script[src="https://n.example/n.js"]');
+        assert.ok(freed);
+        assert.equal(freed.getAttribute('nonce'), 'n0nce');
+    });
 });
 
 /******************************************************************************/
@@ -583,7 +600,7 @@ describe('webtoffee, the console line and the lists', ( ) => {
     });
 
     it('is pinned at the version the package names', ( ) => {
-        assert.equal(versions.webtoffee, '1.1.14');
+        assert.equal(versions.webtoffee, '1.1.15');
     });
 
     // One rule by path: the file name is the same under both plugin slugs,

@@ -758,6 +758,10 @@ function consentRRWebToffeeInstall(mode) {
         // CLI.allowedCategories and then sets the copy's type to
         // text/javascript. A copy typed "analytics" never runs.
         copy.type = 'text/javascript';
+        // Off the element: the browser empties the attribute once parsed,
+        // and a CSP that asks for one refuses the copy.
+        const nonce = node.nonce || node.getAttribute('nonce') || '';
+        if ( nonce !== '' ) { copy.setAttribute('nonce', nonce); }
         if ( node.async ) { copy.async = node.async; }
         if ( node.defer ) { copy.defer = node.defer; }
         const chained = src !== null && src !== '';
