@@ -254,14 +254,26 @@ function consentRRFundingChoicesTcf(whenBody) {
         // Whatever a page's own IAB stub parked before this arrived. Theirs is
         // the standard one, which answers a call with no arguments with the
         // queue it has been keeping.
+        //
+        // Only a stub, and only one that waits for no other CMP. Their
+        // script is loaded on many pages for ad-block recovery alone, beside
+        // another CMP: one already answering hands back no queue, and one
+        // still loading - InMobi's - parks an init its own file comes back
+        // for. Either is that page's CMP, and stays.
         let queued = [];
         try {
             const stub = w.__tcfapi;
             if ( typeof stub === 'function' ) {
                 const parked = stub();
-                if ( Array.isArray(parked) ) { queued = parked.slice(); }
+                if ( Array.isArray(parked) === false ) { return false; }
+                if ( parked.some(call => Array.isArray(call) && call[0] === 'init') ) {
+                    return false;
+                }
+                queued = parked.slice();
             }
         } catch ( ex ) {
+            // A stub never throws there; whatever does is a CMP's own.
+            return false;
         }
 
         try {

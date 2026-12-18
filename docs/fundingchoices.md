@@ -64,6 +64,14 @@ publisher. The `__tcfapiLocator` frame and the postMessage relay go up with it,
 so a vendor in a frame is answered too, and the IAB's own library reads the
 string back.
 
+**Unless the page already has a CMP** (1.1.14). Their script is loaded on many
+pages for ad-block recovery alone, beside another consent manager. A
+`__tcfapi` that hands back no queue is a CMP already answering, and a stub that
+has parked an `init` - InMobi's choice.js does, for its own cmp2.js to come
+back for - is one still loading; either stays, and the console line says
+`tcf=theirs`. Draining InMobi's stub took its init away, and cmp2.js threw on
+the queue it then found missing.
+
 Nothing is stored for it - no `euconsent-v2`, no `IABTCF_` key - because theirs
 keeps the string in the cookie below, which is the one being refused. The pair
 is deliberate: a vendor that asks the API is told no, and Google's own ad

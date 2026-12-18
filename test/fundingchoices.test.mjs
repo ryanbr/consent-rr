@@ -664,6 +664,39 @@ describe('fundingchoices-reject, the IAB layer', ( ) => {
         assert.deepEqual([ ...w.tcfEarly ], [ 300 ]);
     });
 
+    it('leaves another CMP its __tcfapi, running or still loading', ( ) => {
+        // One already up hands back no queue.
+        const running = boot({
+            before: ww => {
+                ww.eval('window.__tcfapi = function(c, v, cb) {' +
+                    ' if (typeof cb === "function") { cb({ cmpId: 10 }, true); } };');
+            },
+        });
+        assert.equal(ask(running, 'ping')[0].cmpId, 10);
+        // InMobi's stub, its own file still to come for the init it parked.
+        const loading = boot({
+            before: ww => {
+                ww.eval('window.__tcfapi = function() {' +
+                    ' var a = [].slice.call(arguments);' +
+                    ' if (a.length === 0) { return window.__tcfapi.q; }' +
+                    ' window.__tcfapi.q.push(a); };' +
+                    'window.__tcfapi.q = [];' +
+                    'window.__tcfapi("init", 2, function() {}, { coreConfig: {} });');
+            },
+        });
+        assert.ok(Array.isArray(loading.__tcfapi()));
+        assert.equal(loading.__tcfapi().length, 1);
+        // One that throws on a call with no command is no stub either.
+        const strict = boot({
+            before: ww => {
+                ww.eval('window.__tcfapi = function(c, v, cb) {' +
+                    ' if (c === undefined) { throw new Error("no command"); }' +
+                    ' cb({ cmpId: 11 }, true); };');
+            },
+        });
+        assert.equal(ask(strict, 'ping')[0].cmpId, 11);
+    });
+
     it('stores nothing: no cookie, no IABTCF key', ( ) => {
         const w = boot();
         assert.equal(String(w.document.cookie), '');
