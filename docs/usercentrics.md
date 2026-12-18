@@ -73,6 +73,28 @@ it - what their own deny leaves too. Its button calls `UC_UI.showSecondLayer()`
 with no service named, because their build carries no AWS id, so it opens the
 settings below.
 
+**`usercentrics-reject-unblock.js`, since usercentrics 1.10.0, is for a site
+that withholds a map or a video.** It stores and sends the same refusal as
+reject - TCF and consent mode denied, analytics and marketing refused - and
+turns on the tenant's maps and videos by the names in its published settings:
+Google Maps, YouTube, Vimeo, OpenStreetMap, Mapbox, Bing Maps, HERE, and Amazon
+Web Services or Amazon Location, in whatever category the tenant filed them.
+Names, not a category: gls-pakete.de files Google Tag Manager, Datadog,
+Firebase and two chat tools as functional beside its map, and those stay off.
+"Amazon Web Services" is a broad name - elsewhere it is hosting - but hosting
+tracks nothing either. A service it turns on shows on, and locked, in the
+settings list below. Where the settings cannot be read it is reject, and
+turns nothing on.
+
+```
+||usercentrics.eu^$script,third-party,redirect=usercentrics-reject-unblock.js:10,domain=gls-pakete.de
+```
+
+The whole host, not only `loader.js`: GLS also loads their `tcf/stub.js`, and a
+list that redirects that to usercentrics-reject.js can have reject run first,
+see the tag, and leave reject-unblock nothing to do. One variant for both
+scripts avoids it.
+
 **A settings view, since usercentrics 1.9.29.** A page sends the visitor to
 their banner with `showSecondLayer` - a footer's "cookie settings" link on
 festool.de, falke.com and oeamtc.at, or the GLS map placeholder - and with no

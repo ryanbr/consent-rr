@@ -110,7 +110,17 @@ function consentRRUsercentrics(grant) {
     // cannot do is name a service the record does not already carry, so a first
     // visit grants nothing - see the accept resource's own header.
     const GRANT = grant === true;
-    const NAME = GRANT ? 'usercentrics-accept' : 'usercentrics-reject';
+    // reject-unblock: the same refusal, with the tenant's maps and videos on
+    // - see EMBED_NAME.
+    const UNBLOCK = grant === 'reject-unblock';
+    const NAME = GRANT ? 'usercentrics-accept'
+        : UNBLOCK ? 'usercentrics-reject-unblock' : 'usercentrics-reject';
+    // The embeds reject-unblock turns on, by the tenant's own service names:
+    // a map or a video, which a page withholds until it is on - gls-pakete.de
+    // draws its store finder only with Amazon Web Services, its AWS Location
+    // map. Names, not categories: GLS files Google Tag Manager, Datadog and
+    // Firebase as functional beside its map.
+    const EMBED_NAME = /google maps|youtube|vimeo|openstreetmap|mapbox|bing maps|amazon location|amazon web services|^here( maps| wego)?$/i;
 
     // Does nothing the second time it is injected - unless the first time was
     // blind. Injected as a scriptlet and as the loader's redirect both, the
@@ -1057,7 +1067,8 @@ function consentRRUsercentrics(grant) {
                 const input = make('input');
                 input.type = 'checkbox';
                 const current = refused.services[service.id];
-                const locked = service.essential || CAPTCHA_NAME.test(service.name);
+                const locked = service.essential || CAPTCHA_NAME.test(service.name) ||
+                    (UNBLOCK && EMBED_NAME.test(service.name));
                 input.checked = locked || (current !== undefined && current.consent === true);
                 input.disabled = locked;
                 row.append(input, make('span', service.name));
@@ -2056,12 +2067,15 @@ function consentRRUsercentrics(grant) {
                     const id = template.templateId;
                     if ( typeof id !== 'string' || /^[\w-]+$/.test(id) === false ) { continue; }
                     const essential = slugs.has(template.categorySlug);
+                    const embed = UNBLOCK && EMBED_NAME.test(
+                        template._meta !== null && typeof template._meta === 'object' &&
+                        typeof template._meta.name === 'string' ? template._meta.name : '');
                     const title = template._meta !== null && typeof template._meta === 'object' &&
                         typeof template._meta.name === 'string' ? template._meta.name : '';
                     if ( title !== '' ) { tenant.services.push({ id, name: title, essential }); }
                     const service = refused.services[id];
                     if ( service !== undefined &&
-                        (service.consent === true || essential === false) &&
+                        (service.consent === true || (essential === false && embed === false)) &&
                         typeof service.name === 'string' )
                     {
                         continue;
@@ -2072,7 +2086,7 @@ function consentRRUsercentrics(grant) {
                         ? { name: meta.name }
                         : {};
                     // A captcha is never refused - see refuse().
-                    const on = GRANT || essential ||
+                    const on = GRANT || essential || embed ||
                         (service !== undefined && service.consent === true) ||
                         (typeof named.name === 'string' && CAPTCHA_NAME.test(named.name));
                     refused.services[id] = Object.assign(named, service, { consent: on });

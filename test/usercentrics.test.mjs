@@ -146,11 +146,13 @@ const BLOCKER = `(function() {
 
 let accept;
 let reject;
+let unblock;
 
 before(async ( ) => {
     const loaded = await loadResources();
     reject = loaded.get('usercentrics-reject.js');
     accept = loaded.get('usercentrics-accept.js');
+    unblock = loaded.get('usercentrics-reject-unblock.js');
 });
 
 // As the loader.js replacement: their blocker is already there, because the
@@ -266,7 +268,7 @@ describe('usercentrics-reject', ( ) => {
         const names = Array.from((await loadResources()).keys())
             .filter(name => name.startsWith('usercentrics-'));
         assert.deepEqual(names, [
-            'usercentrics-accept.js', 'usercentrics-reject.js',
+            'usercentrics-accept.js', 'usercentrics-reject-unblock.js', 'usercentrics-reject.js',
         ]);
         assert.equal(/^[ \t]*$/m.test(reject), false);
         assert.equal(/[^\x20-\x7e\t\n]/.test(reject), false);
@@ -4034,5 +4036,59 @@ describe('usercentrics-reject, the tenant\'s essential services', ( ) => {
     it('opens nothing under accept, or where the settings were not read', async ( ) => {
         assert.equal((await opened(fetcher(), accept)).roots.length, 0);
         assert.equal((await opened(fetcher(( ) => new Error('blocked')))).roots.length, 0);
+    });
+
+    // reject-unblock: the same refusal, with the tenant's maps and videos on.
+    const AWS = 'J39GyuWQq';
+    const EMBEDS = Object.assign({}, SETTINGS, {
+        consentTemplates: SETTINGS.consentTemplates.concat([
+            { templateId: AWS, categorySlug: 'functional', _meta: { name: 'Amazon Web Services' } },
+            { templateId: 'gtm_1', categorySlug: 'functional', _meta: { name: 'Google Tag Manager' } },
+            { templateId: 'hj_1', categorySlug: 'marketing', _meta: { name: 'Hotjar' } },
+            { templateId: 'yt_1', categorySlug: 'marketing', _meta: { name: 'YouTube Video' } },
+        ]),
+    });
+
+    it('reject-unblock turns on the maps and videos, by name, and nothing beside them', async ( ) => {
+        const fake = fetcher(( ) => EMBEDS);
+        fake.release();
+        const { w, heard } = boot(fake, unblock);
+        await settle(30);
+        const said = heard.find(([ name ]) => name === 'ucEvent')[1];
+        assert.equal(said['Amazon Web Services'], true);
+        assert.equal(said['Google Maps'], true);
+        assert.equal(said['YouTube Video'], true, 'in any category');
+        assert.equal(said['Google Tag Manager'], false, 'not what is filed beside them');
+        assert.equal(said.Hotjar, false);
+        const stored = JSON.parse(w.localStorage.getItem('ucData')).consent.services;
+        assert.equal(stored[AWS].consent, true);
+        // The refusal itself is reject's: consent mode still denied.
+        const update = Array.from(w.dataLayer).find(entry =>
+            entry[0] === 'consent' && entry[1] === 'update');
+        assert.equal(update[2].ad_storage, 'denied');
+    });
+
+    it('reject leaves them off, and reject-unblock turns on one reject stored off', async ( ) => {
+        const fake = fetcher(( ) => EMBEDS);
+        fake.release();
+        const first = boot(fake).w;
+        await settle(30);
+        const stored = first.localStorage.getItem('ucData');
+        assert.equal(JSON.parse(stored).consent.services[AWS].consent, false);
+        const dom = runDom(unblock, URL, page(TAG), w_ => {
+            w_.localStorage.setItem('ucData', stored);
+            w_.fetch = fake.fetch;
+        });
+        await settle(30);
+        const services = (await dom.window.__ucCmp.getConsentDetails()).services;
+        assert.equal(services[AWS].consent.given, true);
+    });
+
+    it('reject-unblock shows them on, and locked, in the settings list', async ( ) => {
+        const { roots } = await opened(fetcher(( ) => EMBEDS), unblock);
+        const row = rows(roots[0]).find(([ name ]) => name === 'Amazon Web Services');
+        assert.deepEqual(row, [ 'Amazon Web Services', true, true ]);
+        const gtm = rows(roots[0]).find(([ name ]) => name === 'Google Tag Manager');
+        assert.deepEqual(gtm, [ 'Google Tag Manager', false, false ]);
     });
 });

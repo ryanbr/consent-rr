@@ -96,6 +96,7 @@ describe('resources file', ( ) => {
                 'transcend-reject.js',
                 'trustarc-reject.js',
                 'usercentrics-accept.js',
+                'usercentrics-reject-unblock.js',
                 'usercentrics-reject.js',
                 'webtoffee-reject-unblock.js',
                 'webtoffee-reject.js',

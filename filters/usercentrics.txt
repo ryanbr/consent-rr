@@ -18,6 +18,10 @@
 !
 ! The regional host varies by tenant (eu1, us1 and the rest), which the leading
 ! || covers.
+!
+! Swap in usercentrics-reject-unblock.js on a site that withholds a map or a
+! video: same stored refusal, and the tenant's maps and videos turned on by
+! name. Its tag manager and its tracking stay off.
 ! -----------------------------------------------------------------------------
 ||cmp.usercentrics.eu/ui/loader.js$script,redirect=usercentrics-reject.js
 

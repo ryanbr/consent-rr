@@ -806,6 +806,7 @@ const FIXTURES = [
             '</head><body><p>x</p></body></html>',
     },
     { resource: 'usercentrics-accept.js', cmp: 'Usercentrics', sameAs: 'usercentrics-reject.js' },
+    { resource: 'usercentrics-reject-unblock.js', cmp: 'Usercentrics', sameAs: 'usercentrics-reject.js' },
     {
         resource: 'sourcepoint-reject.js',
         cmp: 'Sourcepoint',
