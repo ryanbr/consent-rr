@@ -4041,6 +4041,30 @@ describe('usercentrics-reject, the tenant\'s essential services', ( ) => {
         assert.equal(JSON.parse(w.localStorage.getItem('ucData')).consent.services[MAPS].consent, false);
     });
 
+    it('opens again after the page dropped it', async ( ) => {
+        const { w, roots } = await opened(fetcher());
+        roots[0].host.remove();
+        await w.UC_UI.showSecondLayer();
+        assert.equal(roots.length, 2);
+        assert.equal(roots[1].host.isConnected, true);
+    });
+
+    it('counts no category without a slug as essential', async ( ) => {
+        const fake = fetcher(( ) => Object.assign({}, SETTINGS, {
+            categories: [ { isEssential: true }, { categorySlug: '', isEssential: true } ],
+            consentTemplates: [
+                { templateId: 'fbp_1', _meta: { name: 'Facebook Pixel' } },
+                { templateId: 'fbp_2', categorySlug: '', _meta: { name: 'Facebook Pixel 2' } },
+            ],
+        }));
+        fake.release();
+        const { w } = boot(fake);
+        await settle(30);
+        const stored = JSON.parse(w.localStorage.getItem('ucData')).consent.services;
+        assert.equal(stored.fbp_1.consent, false);
+        assert.equal(stored.fbp_2.consent, false);
+    });
+
     it('closes without a change', async ( ) => {
         const { w, roots } = await opened(fetcher());
         roots[0].querySelectorAll('input')[1].checked = true;

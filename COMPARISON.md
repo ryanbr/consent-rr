@@ -361,8 +361,8 @@ uBlock Origin does the blocking.
 [consent-rr] pubtech-reject 1.0.6 pc=0-000 tcf=refused cc=AA/default ac=empty queues=drained gtm=sent
 [consent-rr] opencmp-reject 1.0.0 tcf=refused cookie=written gcm=later
 [consent-rr] rcs-reject 1.0.1 cmpId=218 purposes=0 vendors=0 lang=EN replayed=0 stored=euconsent-v2 cmp=absent banner=none
-[consent-rr] usercentrics-reject 1.10.1 settings=sROYKApBP lang=de revoked=none gcm=denied status=pushed gpc=off cmp=v3 answered=true iab=off gpp=off usp=off data=written clarity=denied
-[consent-rr] usercentrics-accept 1.10.1 settings=sROYKApBP lang=de granted=1 gcm=granted status=pushed gpc=off cmp=v3 answered=true iab=off gpp=off usp=off data=written
-[consent-rr] usercentrics-reject-unblock 1.10.1 settings=sROYKApBP lang=de revoked=none gcm=denied status=pushed gpc=off cmp=v3 answered=true iab=off gpp=off usp=off data=written clarity=denied
+[consent-rr] usercentrics-reject 1.10.2 settings=sROYKApBP lang=de revoked=none gcm=denied status=pushed gpc=off cmp=v3 answered=true iab=off gpp=off usp=off data=written clarity=denied
+[consent-rr] usercentrics-accept 1.10.2 settings=sROYKApBP lang=de granted=1 gcm=granted status=pushed gpc=off cmp=v3 answered=true iab=off gpp=off usp=off data=written
+[consent-rr] usercentrics-reject-unblock 1.10.2 settings=sROYKApBP lang=de revoked=none gcm=denied status=pushed gpc=off cmp=v3 answered=true iab=off gpp=off usp=off data=written clarity=denied
 [consent-rr] sourcepoint-reject 1.2.4 campaigns=gdpr tcf=refused us=off written=1 cleared=0 events=0 queued=0 banner=none
 ```

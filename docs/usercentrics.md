@@ -89,6 +89,13 @@ tracks nothing either. A service it turns on shows on, and locked, in the
 settings list below. Where the settings cannot be read it is reject, and
 turns nothing on.
 
+What it turns on stays on for the site. Each variant writes its record as
+their deny-all does, and a deny-all record's consented services are read as
+ones their deny kept - so after reject-unblock, plain reject on the same site
+keeps the map and the video on too, as it keeps a service the tenant has since
+moved out of its essential category. Undoing that would make the two variants
+fight where both run on one site. Clearing the site's data resets it.
+
 ```
 ||usercentrics.eu^$script,third-party,redirect=usercentrics-reject-unblock.js:10,domain=gls-pakete.de
 ```
@@ -110,9 +117,11 @@ settings read, under its own title and button labels:
 - Nothing ticked that the visitor did not turn on. What their deny keeps, and
   captchas, are shown on and cannot be changed.
 - Save and Close only - no accept-all. Escape closes too.
-- Save counts a real click only (`isTrusted`); a page's `.click()` grants
-  nothing. It goes through the same save as a clicked `acceptService`: the
-  record, `UC_CONSENT`, `ucEvent`. Turning one off stops it from the next load;
+- Save counts a real click on it (`isTrusted`); a page's `.click()` grants
+  nothing. The page's own API is another matter: `updateServicesConsents` and
+  `acceptService` ask only for a click somewhere on the page
+  (`userActivation`), as before the dialog. Save goes through the same save as
+  a clicked `acceptService`: the record, `UC_CONSENT`, `ucEvent`. Turning one off stops it from the next load;
   a tag already freed has already run.
 - In a closed shadow root, so the page can neither read nor tick it, nor
   restyle it. Its styles are a constructed sheet, which a page's `style-src`

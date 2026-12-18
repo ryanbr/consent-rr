@@ -1039,9 +1039,12 @@ function consentRRUsercentrics(grant) {
     // no accept-all; a closed shadow root the page cannot reach into; and a
     // save that counts only a real click. Reject only, and only where the
     // settings read named the services.
-    let dialogOpen = false;
+    // Open while its host is in the page: a page that re-renders may drop it.
+    let dialogHost = null;
     const showSettings = ( ) => {
-        if ( GRANT || dialogOpen || tenant.services.length === 0 || clicked() === false ) {
+        if ( GRANT || (dialogHost !== null && dialogHost.isConnected) ||
+            tenant.services.length === 0 || clicked() === false )
+        {
             return Promise.resolve();
         }
         try {
@@ -1085,10 +1088,7 @@ function consentRRUsercentrics(grant) {
             buttons.className = 'btns';
             buttons.append(close, save);
             box.appendChild(buttons);
-            const shut = ( ) => {
-                dialogOpen = false;
-                host.remove();
-            };
+            const shut = ( ) => { host.remove(); };
             close.addEventListener('click', shut);
             box.addEventListener('keydown', ev => {
                 if ( ev.key === 'Escape' ) { shut(); }
@@ -1121,10 +1121,9 @@ function consentRRUsercentrics(grant) {
             if ( adopted === false ) { root.appendChild(make('style', DIALOG_CSS)); }
             root.appendChild(back);
             (doc.body !== null ? doc.body : doc.documentElement).appendChild(host);
-            dialogOpen = true;
+            dialogHost = host;
             save.focus();
         } catch(ex) {
-            dialogOpen = false;
         }
         return Promise.resolve();
     };
@@ -2045,8 +2044,11 @@ function consentRRUsercentrics(grant) {
                 if ( settings === null || typeof settings !== 'object' ) { return 0; }
                 const slugs = new Set();
                 for ( const category of list(settings.categories) ) {
+                    // Only a real slug: otherwise a template with none would
+                    // match a category with none, and count as essential.
                     if ( category !== null && typeof category === 'object' &&
-                        category.isEssential === true )
+                        category.isEssential === true &&
+                        typeof category.categorySlug === 'string' && category.categorySlug !== '' )
                     {
                         slugs.add(category.categorySlug);
                     }
