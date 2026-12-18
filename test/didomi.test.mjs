@@ -252,6 +252,14 @@ describe('didomi-reject', ( ) => {
         assert.ok(out.length === 0 || out.join(' ').includes('kept=theirs'));
     });
 
+    it('takes a page element with id Didomi for nothing of theirs', ( ) => {
+        const w = boot(reject, {
+            html: '<html><head></head><body><div id="Didomi"></div></body></html>',
+        });
+        assert.equal(typeof w.Didomi.getUserStatus, 'function');
+        assert.equal(token(w).purposes.enabled.length, 0);
+    });
+
     it('says what it did', ( ) => {
         let out;
         boot(reject, { before: w_ => { out = lines(w_); } });

@@ -701,6 +701,9 @@ function consentRRDidomi(mode, tcfLayer) {
     let there = null;
     try {
         there = w.Didomi;
+        // A page element with id="Didomi" is a named property of the
+        // window, not their SDK.
+        if ( typeof w.Node === 'function' && there instanceof w.Node ) { there = null; }
     } catch(ex) {
     }
     if ( there !== null && there !== undefined ) {
