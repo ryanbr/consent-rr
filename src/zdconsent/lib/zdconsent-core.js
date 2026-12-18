@@ -342,7 +342,9 @@ function consentRRZdConsent(mode, installOneTrust) {
     };
 
     // Their dispatcher: a plain Event at the window - not the document - once
-    // per name, and the same name into the data layer as { event: name }.
+    // per name, and the same name into the data layer as { event: name } -
+    // and for the targeting, analytics and functional ones { [name]: true }
+    // after it, a variable their tag manager triggers read.
     const fired = Object.create(null);
     let events = 0;
     const fire = name => {
@@ -355,6 +357,9 @@ function consentRRZdConsent(mode, installOneTrust) {
         }
         try {
             layer().push({ event: name });
+            if ( /zdconsent-targeting|zdconsent-analytics|zdconsent-functional/i.test(name) ) {
+                layer().push({ [name]: true });
+            }
         } catch ( ex ) {
         }
     };
@@ -370,9 +375,11 @@ function consentRRZdConsent(mode, installOneTrust) {
         if ( typeof spec === 'string' ) {
             node.src = spec;
         } else {
+            // As attributes, as theirs sets them: a data-* key or a class is
+            // an attribute a script reads back off itself.
             for ( const key of Object.keys(spec) ) {
                 try {
-                    node[key] = spec[key];
+                    node.setAttribute(key, spec[key]);
                 } catch ( ex ) {
                 }
             }

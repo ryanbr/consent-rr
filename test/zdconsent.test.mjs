@@ -147,12 +147,17 @@ describe('zdconsent-reject', ( ) => {
     it('loads a queued url, as their own runner does', async ( ) => {
         const w = boot(reject);
         w.zdconsent.run.push('https://cdn.static.zdbb.net/js/x.min.js');
-        w.zdconsent.run.push({ src: '/iterable/push-consent.js', type: 'module' });
+        w.zdconsent.run.push({ src: '/iterable/push-consent.js', type: 'module',
+            'data-domain': 'pcmag.com' });
         await settle(40);
         const srcs = [ ...w.document.querySelectorAll('script') ]
             .map(node => node.getAttribute('src'));
         assert.ok(srcs.includes('https://cdn.static.zdbb.net/js/x.min.js'));
         assert.ok(srcs.includes('/iterable/push-consent.js'));
+        // Set as attributes, as theirs sets them.
+        const own = w.document.querySelector('script[src="/iterable/push-consent.js"]');
+        assert.equal(own.getAttribute('data-domain'), 'pcmag.com');
+        assert.equal(own.getAttribute('type'), 'module');
     });
 
     it('keeps the original push as _push and marks the queue processed', ( ) => {
@@ -473,6 +478,14 @@ describe('zdconsent-accept', ( ) => {
         ] ) {
             assert.equal(fired.includes(name), true, name);
         }
+        // Their flag for three of them, each right after its event.
+        for ( const name of [
+            'zdconsent-targeting', 'zdconsent-analytics', 'zdconsent-functional',
+        ] ) {
+            const at = w.dataLayer.findIndex(entry => entry && entry.event === name);
+            assert.equal(w.dataLayer[at + 1][name], true, name);
+        }
+        assert.equal(w.dataLayer.some(entry => entry && entry['zdconsent-social']), false);
     });
 
     it('does not overrule a GPC header where their script reads one', ( ) => {
