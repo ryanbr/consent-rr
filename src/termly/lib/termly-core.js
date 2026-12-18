@@ -98,6 +98,7 @@
 */
 
 // @include ../../shared/lib/deferred.js
+// @include ../../shared/lib/scheme.js
 
 function consentRRTermly() {
     const w = window;
@@ -249,7 +250,8 @@ function consentRRTermly() {
             }
             if ( clone.hasAttribute('data-src') ) {
                 const src = element.getAttribute('data-src');
-                if ( src && src !== 'null' && src !== 'undefined' ) {
+                if ( src && src !== 'null' && src !== 'undefined' &&
+                    consentRRRunsAsCode(src) === false ) {
                     clone.setAttribute('src', src);
                 }
                 clone.removeAttribute('data-src');
