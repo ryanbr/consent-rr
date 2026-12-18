@@ -512,6 +512,10 @@ function consentRRCookieYes(mode, installTcf) {
                     copy.setAttribute(attribute.name, attribute.value);
                 }
                 copy.type = 'text/javascript';
+                // Off the element: the browser empties the attribute once
+                // parsed, and a CSP that asks for one refuses the copy.
+                const nonce = node.nonce || node.getAttribute('nonce') || '';
+                if ( nonce !== '' ) { copy.setAttribute('nonce', nonce); }
                 if ( node.src === '' && node.textContent !== '' ) {
                     copy.textContent = node.textContent;
                 }

@@ -641,6 +641,22 @@ describe('cookieyes-reject-unblock', ( ) => {
             'cookieyes-analytics');
     });
 
+    it('carries the nonce a browser hides off the attribute', ( ) => {
+        const w = boot(unblock, {
+            html: '<!doctype html><html><head></head><body>' +
+                '<script id="p" type="text/plain" nonce="n0nce"' +
+                ' data-cookieyes="cookieyes-analytics" src="https://a.example/a.js">' +
+                '</script></body></html>',
+            before: w_ => {
+                const parked = w_.document.getElementById('p');
+                parked.setAttribute('nonce', '');
+                Object.defineProperty(parked, 'nonce', { value: 'n0nce' });
+            },
+        });
+        assert.equal(w.document.getElementById('p').getAttribute('nonce'), 'n0nce');
+        assert.equal(w.document.getElementById('p').type, 'text/javascript');
+    });
+
     it('frees what their runtime blocker parked', ( ) => {
         const w = boot(unblock);
         const freed = [ ...w.document.querySelectorAll('script') ]
