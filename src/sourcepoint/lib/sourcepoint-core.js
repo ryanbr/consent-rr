@@ -402,10 +402,11 @@ function consentRRSourcepoint(installTcf, installUs, mode) {
     };
 
     const gdprApi = tcString => {
-        // Their getCustomVendorConsentFromMemory shape, answered off a
-        // refusal: nothing consented, no grants. newUser is false because a
-        // decision does exist - theirs reads a stored consentStatus to say
-        // the same thing. consentedAll is false for the same reason; both
+        // Their getCustomVendorConsentFromMemory shape: nothing consented by
+        // id and no grants, under accept too, as those ids are minted by
+        // their service. newUser is false because a decision does exist -
+        // theirs reads a stored consentStatus to say the same thing.
+        // consentedAll follows the resource, false or true; both
         // their builds add it ("!(!c || true !== c.consentedAll)"), and
         // contentpass reads it to decide whether everything was accepted.
         const consents = ( ) => ({

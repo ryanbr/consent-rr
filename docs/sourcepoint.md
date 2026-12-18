@@ -15,7 +15,7 @@ are chunks it fetches itself, off its own publicPath:
 
 ```js
 window._sp_.config.baseEndpoint || "https://cdn.privacy-mgmt.com"
-    + "/unified/4.40.3/"
+    + "/unified/4.42.0/"
 ```
 
 `ccpa`, `ccpa-gpp`, `custom`, `gdpr`, `gdpr-tcf`, `globalcmp`, `hbbtv`,
