@@ -66,7 +66,7 @@ function consentRROsano(installUsp, installTcf, installGpp) {
     const MAX_AGE = 31536000;
     // The build this was read off. A page reading it wants a version, not this
     // resource's own.
-    const CMP_VERSION = '2026.11.6';
+    const CMP_VERSION = '2026.12.4';
     const ACCEPT = 'ACCEPT';
     const DENY = 'DENY';
     const OPT_OUT = 'OPT_OUT';

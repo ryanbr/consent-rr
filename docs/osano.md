@@ -42,7 +42,7 @@ which: `C({usp: ...})` for a tenant with the IAB module off, or
 because that switch lives in configuration a page cannot be asked, and a vendor
 stalled on an API that never answers is the worse failure.
 
-`__tcfapi` carries their own values - cmpId 279, cmpVersion 3332, policy version
+`__tcfapi` carries their own values - cmpId 279, cmpVersion 3460, policy version
 5, GVL fallback 187 - and their own default IAB state: no purpose consents,
 legitimate interest for purposes 2, 7, 8, 9, 10 and 11, and **no vendors at
 all**, which is where this differs from the OneTrust and InMobi resources, both

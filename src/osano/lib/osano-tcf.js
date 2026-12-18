@@ -16,7 +16,7 @@
     and refusing is the conservative direction to be wrong in.
 
     Values are read off an IAB-enabled bundle rather than from documentation:
-      cmpId 279, cmpVersion 3332, policy version 5, GVL fallback 187
+      cmpId 279, cmpVersion 3460, policy version 5, GVL fallback 187
       purpose consents all false, legitimate interests true for 2, 7, 8, 9,
         10 and 11 - their own default IAB state
       no vendors at all, which is that state too
@@ -41,7 +41,7 @@ function consentRROsanoTcf(gpc, language) {
     const B64 =
         'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_';
     const CMP_ID = 279;             // Osano's own IAB CMP id
-    const CMP_VERSION = 3332;       // their IAB_CMP_VERSION
+    const CMP_VERSION = 3460;       // their IAB_CMP_VERSION
     const POLICY_VERSION = 5;
     const VENDOR_LIST_VERSION = 187;    // their fallbackGvlVersion
     const PUBLISHER_CC = 'AA';

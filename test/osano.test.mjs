@@ -436,7 +436,7 @@ describe('osano-reject', ( ) => {
     });
 
     it('reports the build it was read off as cmpVersion', ( ) => {
-        assert.equal(boot().window.Osano.cm.cmpVersion, '2026.11.6');
+        assert.equal(boot().window.Osano.cm.cmpVersion, '2026.12.4');
     });
 
     it('answers the CCPA API their bundle installs', ( ) => {
@@ -542,7 +542,7 @@ describe('osano-reject', ( ) => {
             cmpId: 279,
             cmpLoaded: true,
             cmpStatus: 'loaded',
-            cmpVersion: 3332,
+            cmpVersion: 3460,
             displayStatus: 'hidden',
             gdprApplies: true,
             gvlVersion: 187,
@@ -563,7 +563,7 @@ describe('osano-reject', ( ) => {
         const w = boot().window;
         const decoded = TCString.decode(tcData(w).tcString);
         assert.equal(decoded.cmpId, 279);
-        assert.equal(decoded.cmpVersion, 3332);
+        assert.equal(decoded.cmpVersion, 3460);
         assert.equal(decoded.policyVersion, 5);
         assert.equal(decoded.vendorListVersion, 187);
         assert.equal(decoded.isServiceSpecific, true);
