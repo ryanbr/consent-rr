@@ -240,6 +240,48 @@ function consentRRInMobi(installTcf, installGpp, grantAll) {
         ? 'skipped'
         : gppStored ? 'written' : 'refused';
 
+    // Their setGbcConsents, where the tenant turned Google consent mode on:
+    // the default from its own applicablePurposes - unless the page sent one
+    // - then the update, every type the decision, and their refresh event.
+    // Theirs also gates on gbcConfig.locations by the visitor's country,
+    // which comes from a lookup this does not make; a refusal restricts, so
+    // it goes in wherever the tenant enabled it.
+    const GBC_TYPES = {
+        1: 'ad_storage', 2: 'ad_user_data', 3: 'ad_personalization',
+        4: 'analytics_storage', 5: 'functionality_storage',
+        6: 'personalization_storage', 7: 'security_storage',
+    };
+    let gcm = 'off';
+    try {
+        const gbc = core.gbcConfig;
+        if ( gbc !== null && typeof gbc === 'object' && gbc.enabled === true &&
+            Array.isArray(gbc.applicablePurposes) && typeof w.gtag === 'function' ) {
+            const defaults = {};
+            const update = {};
+            for ( const purpose of gbc.applicablePurposes ) {
+                const type = GBC_TYPES[String(purpose && purpose.id).trim()];
+                if ( type === undefined ) { continue; }
+                if ( typeof purpose.defaultValue === 'string' ) {
+                    defaults[type] = purpose.defaultValue.toLowerCase();
+                }
+                update[type] = grantAll === true ? 'granted' : 'denied';
+            }
+            const layer = Array.isArray(w.dataLayer) ? w.dataLayer : [];
+            const hasDefault = layer.some(entry => entry !== null &&
+                typeof entry === 'object' && entry[0] === 'consent' &&
+                entry[1] === 'default');
+            if ( hasDefault === false ) { w.gtag('consent', 'default', defaults); }
+            w.gtag('consent', 'update', update);
+            if ( gbc.adsDataRedaction ) { w.gtag('set', 'ads_data_redaction', true); }
+            if ( gbc.urlPassThrough ) { w.gtag('set', 'url_passthrough', true); }
+            if ( Array.isArray(w.dataLayer) ) {
+                w.dataLayer.push({ event: 'consent_cookie_refresh' });
+            }
+            gcm = grantAll === true ? 'granted' : 'denied';
+        }
+    } catch(ex) {
+    }
+
     if ( typeof console === 'object' && typeof console.info === 'function' ) {
         console.info(
             '[consent-rr] ' + NAME + ' ' + VERSION +
@@ -251,7 +293,8 @@ function consentRRInMobi(installTcf, installGpp, grantAll) {
             ' gpp=refused' +
             ' usp=' + USP_STRING +
             ' cookie=' + (stored ? 'written' : 'refused') +
-            ' gppcookie=' + gppReport
+            ' gppcookie=' + gppReport +
+            ' gcm=' + gcm
         );
     }
 }

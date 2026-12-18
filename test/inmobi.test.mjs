@@ -625,6 +625,41 @@ describe('inmobi-reject', ( ) => {
         assert.deepEqual(Array.from(own.dataLayer), [ 'kept' ]);
     });
 
+    // Their setGbcConsents, where the tenant turned consent mode on.
+    it('tells Google consent mode as their gbcConfig asks', ( ) => {
+        const gbc = {
+            enabled: true, locations: [ 'WORLDWIDE' ], adsDataRedaction: true,
+            applicablePurposes: [
+                { id: 1, defaultValue: 'DENIED' }, { id: 4, defaultValue: 'GRANTED' },
+                { id: 7, defaultValue: 'GRANTED' }, { id: 5 },
+            ],
+        };
+        const w = boot({ core: Object.assign({}, CORE, { gbcConfig: gbc }) }).window;
+        const sent = Array.from(w.dataLayer).map(entry =>
+            entry.event !== undefined ? entry.event : JSON.stringify(Array.from(entry)));
+        assert.deepEqual(sent, [
+            JSON.stringify([ 'consent', 'default', { ad_storage: 'denied',
+                analytics_storage: 'granted', security_storage: 'granted' } ]),
+            JSON.stringify([ 'consent', 'update', { ad_storage: 'denied',
+                analytics_storage: 'denied', security_storage: 'denied',
+                functionality_storage: 'denied' } ]),
+            JSON.stringify([ 'set', 'ads_data_redaction', true ]),
+            'consent_cookie_refresh',
+        ]);
+        // A default the page sent stays the only one.
+        const own = boot({
+            core: Object.assign({}, CORE, { gbcConfig: gbc }),
+            before: w_ => { w_.eval('window.dataLayer = [[ "consent", "default", {} ]];'); },
+        }).window;
+        assert.equal(Array.from(own.dataLayer).filter(entry =>
+            entry[0] === 'consent' && entry[1] === 'default').length, 1);
+        // Off where the tenant has it off.
+        assert.equal(Array.from(boot().window.dataLayer || []).length, 0);
+        const off = boot({ core: Object.assign({}, CORE,
+            { gbcConfig: Object.assign({}, gbc, { enabled: false }) }) }).window;
+        assert.equal(Array.from(off.dataLayer || []).length, 0);
+    });
+
     it('says on the console what went in', ( ) => {
         let out;
         const w = boot({ before: w_ => { out = lines(w_); } }).window;
@@ -632,7 +667,7 @@ describe('inmobi-reject', ( ) => {
         assert.equal(out[0],
             '[consent-rr] inmobi-reject ' + versions.inmobi +
             ' config=read cc=IT lang=IT tcf=refused li=kept gpp=refused' +
-            ' usp=1--- cookie=written gppcookie=written'
+            ' usp=1--- cookie=written gppcookie=written gcm=off'
         );
         assert.equal(w.__tcfapi.consentRR.mode, 'reject');
         assert.equal(w.__tcfapi.consentRR.version, versions.inmobi);

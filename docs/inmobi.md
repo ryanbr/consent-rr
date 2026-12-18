@@ -22,7 +22,13 @@ commands plus the custom ones the page itself calls, `init`, `getConfig` and the
 `displayConsentUi` behind a privacy-settings button), `window.__gpp` with a
 `tcfeuv2` section, `window.__uspapi`, `window.__tcfapiui`, both locator frames and
 both `postMessage` bridges, and a `gtag` shim on `dataLayer` where the page has
-none. Anything the page parked before the redirect landed is replayed. The TC
+none. Anything the page parked before the redirect landed is replayed. Where
+the tenant turned Google consent mode on (`gbcConfig.enabled`), their
+`setGbcConsents` is reproduced: the default from its `applicablePurposes`
+unless the page sent one, an update with every type the decision, their
+`ads_data_redaction` and `url_passthrough` sets, and `consent_cookie_refresh`.
+Theirs also gates that on `gbcConfig.locations` by the visitor's country, from a
+lookup this does not make, so it goes in wherever the tenant enabled it. The TC
 string goes into `euconsent-v2` and the GPP string into `IABGPP_HDR_GppString`,
 with the attributes and the 390-day life `cmp2.js` uses - scoped to the hostname,
 as its own writer scopes it, rather than to the registered domain.
