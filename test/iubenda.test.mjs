@@ -6,7 +6,7 @@
 
     iubenda's Cookie Solution. Everything asserted here was read out of the
     two files this family replaces - cdn.iubenda.com/cs/iubenda_cs.js and the
-    450KB cookie_solution/iubenda_cs/1.111.1/core-en.js it fetches - and the
+    450KB cookie_solution/iubenda_cs/1.112.0/core-en.js it fetches - and the
     TC strings are decoded with the IAB's own library rather than compared
     against themselves.
 
@@ -66,14 +66,18 @@ before(async ( ) => {
 
 // These pages fetch nothing, so a freed external script would never say it
 // loaded, and the release queue - one at a time, as theirs - would hold every
-// tag behind it. A browser always answers, load or error: this answers load,
-// a turn after the script goes in.
+// tag behind it. A browser answers, load or error, for a script it fetches:
+// this answers load, a turn after the script goes in. Not for a type that is
+// not JavaScript or a module - text/babel - which a browser never fetches and
+// never answers.
 const answerLoads = w => {
     new w.MutationObserver(records => {
         for ( const record of records ) {
             for ( const node of record.addedNodes ) {
                 if ( node.nodeName !== 'SCRIPT' ) { continue; }
                 if ( node.hasAttribute('src') === false ) { continue; }
+                const type = (node.getAttribute('type') || '').toLowerCase();
+                if ( /^(module|text\/javascript)?$/.test(type) === false ) { continue; }
                 w.setTimeout(( ) => { node.dispatchEvent(new w.Event('load')); }, 0);
             }
         }
@@ -123,7 +127,7 @@ describe('iubenda-reject', ( ) => {
         const stored = record(w);
         assert.equal(typeof stored.timestamp, 'string');
         assert.match(stored.timestamp, /^\d{4}-\d{2}-\d{2}T/);
-        assert.equal(stored.version, '1.111.1');
+        assert.equal(stored.version, '1.112.0');
         // Purpose 1 is true in every mode: their own storeConsent forces it.
         assert.deepEqual(
             JSON.parse(JSON.stringify(stored.purposes)),
@@ -566,17 +570,17 @@ describe('iubenda, the IAB layer', ( ) => {
             ),
         });
         assert.equal(TCString.decode(cookies(w).get('euconsent-v2')).cmpVersion, 7);
-        // And their TCF module's own 397 where it is undefined, or not a
+        // And their TCF module's own 398 where it is undefined, or not a
         // version - theirs takes it with ||, so 0 is none too.
         const plain = win(reject);
         assert.equal(
-            TCString.decode(cookies(plain).get('euconsent-v2')).cmpVersion, 397
+            TCString.decode(cookies(plain).get('euconsent-v2')).cmpVersion, 398
         );
         for ( const bad of [ '0', '-1', '4096', '2.5', '"7"' ] ) {
             const other = win(reject, {
                 config: CONFIG.replace('enableTcf: true', 'enableTcf: true, cmpVersion: { tcf: ' + bad + ' }'),
             });
-            assert.equal(TCString.decode(cookies(other).get('euconsent-v2')).cmpVersion, 397, 'for ' + bad);
+            assert.equal(TCString.decode(cookies(other).get('euconsent-v2')).cmpVersion, 398, 'for ' + bad);
         }
     });
 
@@ -1498,7 +1502,7 @@ describe('iubenda, the console line and the lists', ( ) => {
     });
 
     it('is pinned at the version the package names', ( ) => {
-        assert.equal(versions.iubenda, '1.0.18');
+        assert.equal(versions.iubenda, '1.0.19');
     });
 
     it('names their loader and both of their cores', ( ) => {

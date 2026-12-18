@@ -11,7 +11,7 @@
     _iub.csConfiguration, install window._cmp.pubSub, set a handful of _iub
     fields and fetch the real thing:
 
-        "https://cdn.iubenda.com/cookie_solution/iubenda_cs/1.111.1/core-"
+        "https://cdn.iubenda.com/cookie_solution/iubenda_cs/1.112.0/core-"
             + o.lang + ".js"
 
     which is 450KB. Replacing the loader means neither arrives, so everything
@@ -210,7 +210,7 @@ function consentRRIubendaInstall(mode, installTcf) {
     // The bundle version their loader names in the url it fetches. Nothing
     // reads it back - their own invalidation works off invalidateConsentBefore
     // timestamps - but their record carries it, so this one does too.
-    const BUNDLE_VERSION = '1.111.1';
+    const BUNDLE_VERSION = '1.112.0';
 
     const accept = mode === 'accept';
     const unblockAll = mode === 'reject-unblock';
@@ -988,7 +988,10 @@ function consentRRIubendaInstall(mode, installTcf) {
     // what a freed snippet writes; only an external script holds the queue
     // here. One queue for the page: a tag a later pass finds joins it.
     // Listened for, not assigned, so an onload the page wrote still runs;
-    // a nomodule one, never fetched where modules work, is not waited for.
+    // a nomodule one, never fetched where modules work, is not waited for,
+    // nor one whose type is not JavaScript or a module - text/babel and
+    // the like - which a browser never fetches and never answers.
+    const RUNS = /^(module|(text|application)\/(x-)?(java|ecma)script|text\/javascript1\.[0-5]|text\/jscript|text\/livescript)?$/i;
     const queue = [];
     let waiting = false;
     const drain = ( ) => {
@@ -1001,6 +1004,7 @@ function consentRRIubendaInstall(mode, installTcf) {
             }
             if ( copy === null || copy === undefined ) { continue; }
             if ( copy.hasAttribute('nomodule') ) { continue; }
+            if ( RUNS.test((copy.getAttribute('type') || '').trim()) === false ) { continue; }
             waiting = true;
             const next = ( ) => {
                 waiting = false;

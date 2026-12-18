@@ -7,7 +7,7 @@ Part of [consent-rr](../README.md).
 fields and fetches the real thing -
 
 ```js
-"https://cdn.iubenda.com/cookie_solution/iubenda_cs/1.111.1/core-" + o.lang + ".js"
+"https://cdn.iubenda.com/cookie_solution/iubenda_cs/1.112.0/core-" + o.lang + ".js"
 ```
 
 — 450KB of it. Replace the loader and neither arrives.
@@ -19,7 +19,7 @@ encodes a value that looks like JSON for a cookie and leaves it decoded for
 `localStorage`.
 
 ```json
-{"timestamp":"2026-10-06T00:00:00.000Z","version":"1.111.1",
+{"timestamp":"2026-10-06T00:00:00.000Z","version":"1.112.0",
  "purposes":{"1":true,"2":false,"3":false,"4":false,"5":false}}
 ```
 
@@ -131,8 +131,8 @@ Installed only where their tenant sets `"enableTcf": true`, and every constant
 read off something of theirs: cmp id **123** from the IAB's published list
 (their own bundle reads `_iub.IUBENDA_CMP_ID`, which arrives with the per-tenant
 configuration) - or, since 1.0.11, the tenant's own `cmpId.tcf` where it sets
-one, as their TCF module (`cs/tcf/versions/tcf-v2-0.31.15.js`) puts it first -
-cmp version **397**, that module's own default behind the tenant's
+one, as their TCF module (`cs/tcf/versions/tcf-v2-0.31.16.js`) puts it first -
+cmp version **398** (397 until their 0.31.16), that module's own default behind the tenant's
 `cmpVersion.tcf` (1.0.13; until then 1, which no iubenda page writes), vendor
 list **189** from their
 loader's `_iub.GVL3`, policy version **5** from their own TCF module, publisher

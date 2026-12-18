@@ -19,13 +19,14 @@
                         configuration, and carries a migration that rewrites a
                         cmpId of 31 to it. A tenant's own cmpId.tcf comes
                         first: their TCF module, cs/tcf/versions/
-                        tcf-v2-0.31.15.js, takes options.cmpId.tcf || 123.
-      cmpVersion 397    their TCF module's own: options.cmpVersion.tcf ||
-                        397, the tenant's where it set one. Their safe mode
-                        falls back to 390, an older build's. Informational in
+                        tcf-v2-0.31.16.js, takes options.cmpId.tcf || 123.
+      cmpVersion 398    their TCF module's own: options.cmpVersion.tcf ||
+                        398, the tenant's where it set one; their safe mode
+                        falls back to 398 too (397 until 0.31.16, December
+                        2026). Informational in
                         the string - but 1, which no iubenda page writes,
                         told the string apart from theirs.
-      vendor list 189   their own loader sets _iub.GVL3 = 189 (1.111.1,
+      vendor list 189   their own loader sets _iub.GVL3 = 189 (1.112.0,
                         mid-December 2026; 188 a week before).
       policy version 5  their own TCF module sets B.tcfPolicyVersion = 5.
       vendors 1-1679    the highest vendor id in list 189, which the grant
@@ -69,12 +70,12 @@ function consentRRIubendaTcf(grant, tenantVersion, tenantCmpId, tenantPublisher)
         : 123;
     // Their cmpVersion.tcf where the tenant set one - a whole number the
     // string's 12 bits can hold; theirs takes it with ||, so 0 is none -
-    // and their module's own 397 otherwise.
+    // and their module's own 398 otherwise.
     const CMP_VERSION = typeof tenantVersion === 'number' &&
         Number.isInteger(tenantVersion) && tenantVersion > 0 &&
         tenantVersion < 4096
         ? tenantVersion
-        : 397;
+        : 398;
     const POLICY_VERSION = 5;       // their own TCF module sets this
     const VENDOR_LIST_VERSION = 189; // their loader: _iub.GVL3
     // Vendor ids are granted as one range, up to the highest id in list 189
