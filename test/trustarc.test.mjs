@@ -633,6 +633,16 @@ describe('their auto-blocker', ( ) => {
         assert.deepEqual(made(div), [ 'https://forms.example/captcha.php', null, null ]);
     });
 
+    it('hands back what theirs made where its src cannot be redefined', async ( ) => {
+        const fixed = MAKER.replace('configurable: true', 'configurable: false');
+        assert.notEqual(fixed, MAKER);
+        const w = page(reject, '', { head: fixed });
+        await settle(50);
+        const script = w.document.createElement('script');
+        script.src = 'https://other.example/x.js';
+        assert.deepEqual(made(script), [ null, '1', null ]);
+    });
+
     it('leaves theirs to hold whatever else a script makes', async ( ) => {
         const w = page(reject, '', { head: MAKER });
         await settle(50);

@@ -131,7 +131,7 @@ fixture: `onetrust-accept`, `onetrust-reject-unblock`, `inmobi-accept`, `sourcep
 | `civic-reject-unblock` | 28.0 KB | `CookieControl` |
 | `cookiebot-reject` | 21.6 KB | `CookieConsent`, `Cookiebot`, `__uspapi`, `uetq`, `CB_OnTagsExecuted_Processed` |
 | `securiti-reject` | 11.7 KB | `SecuritiDataLayer`, `SecuritiSDK`, `__ScrtSdkApiOps`, `initCmp`, `setConsentBannerParams`, `showConsentPreferencesPopup` +5 more |
-| `trustarc-reject` | 22.6 KB | `truste`, `PrivacyManagerAPI`, `__uspapi` |
+| `trustarc-reject` | 22.7 KB | `truste`, `PrivacyManagerAPI`, `__uspapi` |
 | `transcend-reject` | 15.3 KB | - |
 | `complianz-reject` | 34.4 KB | `cmplz_get_cookie`, `cmplz_set_cookie`, `cmplz_has_consent`, `cmplz_in_array`, `cmplz_get_banner_status`, `cmplz_set_banner_status` +13 more |
 | `complianz-accept` | 24.1 KB | `cmplz_get_cookie`, `cmplz_set_cookie`, `cmplz_has_consent`, `cmplz_in_array`, `cmplz_get_banner_status`, `cmplz_set_banner_status` +13 more |
@@ -315,7 +315,7 @@ uBlock Origin does the blocking.
 [consent-rr] civic-reject-unblock 1.4.6 mode=gdpr revoked=analytics accepted=embedded iab=off cookie=written
 [consent-rr] cookiebot-reject 1.0.7 necessary=true denied=preferences,statistics,marketing iab=off blocking=manual cookie=written
 [consent-rr] securiti-reject 1.0.3 consents=none tenant=read gcm=denied cookie=written
-[consent-rr] trustarc-reject 1.0.5 domain=mindbodyonline-business.com store=top id=new consent=required usp=1YYN blocker=none banner=none
+[consent-rr] trustarc-reject 1.0.6 domain=mindbodyonline-business.com store=top id=new consent=required usp=1YYN blocker=none banner=none
 [consent-rr] transcend-reject 1.5.6 refused=Advertising,Analytics,Functional,SaleOfInfo via=setConsent
 [consent-rr] complianz-reject 1.3.4 categories=functional cookies=4 services=2 revived=0 told=8 prefix=cmplz_ policy=kept consenttype=optin tcf=off
 [consent-rr] complianz-accept 1.3.4 categories=all cookies=4 services=2 revived=2 told=15 prefix=cmplz_ policy=kept consenttype=optin tcf=off

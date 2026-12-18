@@ -479,11 +479,17 @@ function consentRRTrustArc(mode) {
                 return true;
             };
             // Their getter stays: a redefinition keeps what it does not name.
-            Object.defineProperty(node, 'src', {
-                set: function(url) {
-                    if ( pass(url) === false ) { own.set.call(node, url); }
-                },
-            });
+            // One theirs made fixed is theirs alone: a throw here would be
+            // the page's own createElement throwing.
+            try {
+                Object.defineProperty(node, 'src', {
+                    set: function(url) {
+                        if ( pass(url) === false ) { own.set.call(node, url); }
+                    },
+                });
+            } catch ( ex ) {
+                return node;
+            }
             // Their setAttribute on a script hands src to their setter
             // directly, past the property.
             node.setAttribute = function(name, value) {
