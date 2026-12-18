@@ -33,6 +33,8 @@
 
 */
 
+// @include ../../shared/lib/scheme.js
+
 function consentRRCookieInformation(mode = 'reject') {
     const w = window;
     const doc = w.document;
@@ -428,7 +430,7 @@ function consentRRCookieInformation(mode = 'reject') {
                 }
                 continue;
             }
-            if ( src === null || src === '' ) { continue; }
+            if ( src === null || src === '' || consentRRRunsAsCode(src) ) { continue; }
             // A freed copy keeps the attributes and has its src from
             // data-consent-src, theirs as well as ours, so without this the
             // observer would see that work and free it again, and again. Any
