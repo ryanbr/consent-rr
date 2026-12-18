@@ -152,13 +152,16 @@ describe('consentmanager-reject', ( ) => {
         assert.equal(data.cmpLoaded, true);
         assert.equal(data.cmpStatus, 'loaded');
         assert.equal(data.displayStatus, 'hidden');
-        // Theirs says 2.3, and carries the list and policy versions.
-        assert.equal(data.apiVersion, '2.3');
+        // Theirs says 2.4, and carries the list and policy versions.
+        assert.equal(data.apiVersion, '2.4');
         assert.equal(data.cmpId, 31);
         assert.equal(data.tcfPolicyVersion, 5);
         assert.equal(data.gdprApplies, true);
         // gdprAppliesGlobally was invented; theirs has no such field.
         assert.equal(data.gdprAppliesGlobally, undefined);
+        let tcf;
+        boot(reject).__tcfapi('ping', 2, value => { tcf = value; });
+        assert.equal(tcf.apiVersion, '2.4');
     });
 
     it('answers a ping of the wrong version with false, as theirs does', ( ) => {
@@ -736,7 +739,7 @@ describe('consentmanager, the IAB layer', ( ) => {
         assert.equal(decoded.vendorLegitimateInterests.size, 0);
         assert.equal(decoded.specialFeatureOptins.size, 0);
         assert.equal(decoded.publisherConsents.size, 0);
-        assert.equal(decoded.vendorListVersion, 179);
+        assert.equal(decoded.vendorListVersion, 189);
         assert.equal(decoded.policyVersion, 5);
     });
 
@@ -808,6 +811,51 @@ describe('consentmanager-reject-unblock', ( ) => {
         assert.equal(freed[0].getAttribute('data-cmp-ab'), '1');
         // And their attributes came along.
         assert.equal(freed[0].getAttribute('data-cmp-vendor'), 's1');
+    });
+
+    it('frees only to an address theirs would, with a nonce off the element', ( ) => {
+        const w = boot(unblock, {
+            html: '<!doctype html><html><head></head><body>' +
+                '<script id="n" class="cmplazyload" type="text/plain" nonce="n0nce"' +
+                ' data-cmp-src="https://n.example/n.js"></script>' +
+                '<script class="cmplazyload" type="text/plain"' +
+                ' data-cmp-src="data:text/javascript,1"></script>' +
+                '<iframe id="js" class="cmplazyload"' +
+                ' data-cmp-src=" javascript:parent.x=1"></iframe>' +
+                '<iframe id="rel" class="cmplazyload" data-cmp-src="/embed/x"></iframe>' +
+                '</body></html>',
+            before: ww => {
+                const parked = ww.document.getElementById('n');
+                parked.setAttribute('nonce', '');
+                Object.defineProperty(parked, 'nonce', { value: 'n0nce' });
+            },
+        });
+        const freed = w.document.querySelector('[src="https://n.example/n.js"]');
+        assert.ok(freed);
+        assert.equal(freed.getAttribute('nonce'), 'n0nce');
+        assert.equal(w.document.querySelector('[src^="data:"]'), null);
+        assert.equal(w.document.getElementById('js').getAttribute('src'), null);
+        assert.equal(w.document.getElementById('rel').getAttribute('src'), '/embed/x');
+    });
+
+    it('puts back an onload only with their page key, as theirs', ( ) => {
+        const KEY = 'k1234567890abcdef';
+        const html = '<!doctype html><html><head></head><body>' +
+            '<iframe id="bare" class="cmplazyload" data-cmp-src="https://e.example/"' +
+            ' data-cmp-onload="window.x=1"></iframe>' +
+            '<iframe id="keyed" class="cmplazyload" data-cmp-src="https://e.example/"' +
+            ' data-cmp-onload="window.x=1" data-cmp-onload-key="' + KEY + '"></iframe>' +
+            '</body></html>';
+        const w = boot(unblock, { html, before: ww => { ww.cmp_abkey = KEY; } });
+        assert.equal(w.document.getElementById('bare').getAttribute('onload'), null);
+        assert.equal(w.document.getElementById('bare').getAttribute('src'), 'https://e.example/');
+        assert.equal(w.document.getElementById('keyed').getAttribute('onload'), 'window.x=1');
+        // Theirs makes a key of its own where the page's is short.
+        const short = boot(unblock, {
+            html: html.split(KEY).join('short'),
+            before: ww => { ww.cmp_abkey = 'short'; },
+        });
+        assert.equal(short.document.getElementById('keyed').getAttribute('onload'), null);
     });
 
     it('honours their data-cmp-type', ( ) => {

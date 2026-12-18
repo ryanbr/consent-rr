@@ -142,8 +142,8 @@ fixture: `onetrust-accept`, `onetrust-reject-unblock`, `inmobi-accept`, `sourcep
 | `cookiefirst-reject` | 18.5 KB | `CookieFirst`, `CF_visiblity`, `cookiefirst_show_settings`, `addCFGTMConsentListener`, `initCookieFirstBannerInstance`, `CF_CUSTOM_INIT_BANNER` +1 more |
 | `cookiefirst-reject-unblock` | 18.5 KB | `CookieFirst`, `CF_visiblity`, `cookiefirst_show_settings`, `addCFGTMConsentListener`, `initCookieFirstBannerInstance`, `CF_CUSTOM_INIT_BANNER` +1 more |
 | `cookietractor-reject` | 15.0 KB | `uetq`, `cookieTractor` |
-| `consentmanager-reject` | 39.5 KB | `cmpmngr`, `__cmp`, `__cmapi`, `__uspapi`, `__tcfapi`, `cmp_dataLayer` +5 more |
-| `consentmanager-reject-unblock` | 39.5 KB | `cmpmngr`, `__cmp`, `__cmapi`, `__uspapi`, `__tcfapi`, `cmp_dataLayer` +5 more |
+| `consentmanager-reject` | 40.5 KB | `cmpmngr`, `__cmp`, `__cmapi`, `__uspapi`, `__tcfapi`, `cmp_dataLayer` +5 more |
+| `consentmanager-reject-unblock` | 40.5 KB | `cmpmngr`, `__cmp`, `__cmapi`, `__uspapi`, `__tcfapi`, `cmp_dataLayer` +5 more |
 | `ampconsent-reject` | 18.6 KB | `AMP` |
 | `ampconsent-reject-unblock` | 18.6 KB | `AMP` |
 | `iubenda-reject` | 48.5 KB | `__tcfapi`, `_cmp` |
@@ -326,8 +326,8 @@ uBlock Origin does the blocking.
 [consent-rr] cookiefirst-reject 1.0.1 settings=none store=cookie+local categories=necessary gcm=denied/update freed=0 parked=1 banner=none
 [consent-rr] cookiefirst-reject-unblock 1.0.1 settings=none store=cookie+local categories=necessary,performance,functional,advertising gcm=denied/update freed=1 parked=0 banner=none
 [consent-rr] cookietractor-reject 1.0.0 store=cookie consents=necessary,undefined gcm=advanced/default+update clarity=none embeds=0 freed=0 parked=1 banner=none
-[consent-rr] consentmanager-reject 1.2.2 purposes=none vendors=none api=__cmp+__uspapi tcf=refused gpp=absent gcm=denied signals=uet+hubspot+etracker freed=0 events=1 told=waiting banner=none crossdomain=none
-[consent-rr] consentmanager-reject-unblock 1.2.2 purposes=none vendors=none api=__cmp+__uspapi tcf=refused gpp=absent gcm=denied signals=uet+hubspot+etracker freed=1 events=1 told=waiting banner=none crossdomain=none
+[consent-rr] consentmanager-reject 1.2.3 purposes=none vendors=none api=__cmp+__uspapi tcf=refused gpp=absent gcm=denied signals=uet+hubspot+etracker freed=0 events=1 told=waiting banner=none crossdomain=none
+[consent-rr] consentmanager-reject-unblock 1.2.3 purposes=none vendors=none api=__cmp+__uspapi tcf=refused gpp=absent gcm=denied signals=uet+hubspot+etracker freed=1 events=1 told=waiting banner=none crossdomain=none
 [consent-rr] iubenda-reject 1.0.19 cookie=_iub_cs-7654321 stored=cookie mode=per-purpose accepted=necessary surface=denied tcf=refused told=2 banner=none sent=none
 [consent-rr] iubenda-reject-unblock 1.0.19 cookie=_iub_cs-7654321 stored=cookie mode=per-purpose accepted=necessary surface=granted tcf=refused told=2 banner=none sent=none
 [consent-rr] iubenda-accept 1.0.19 cookie=_iub_cs-7654321 stored=cookie mode=per-purpose accepted=necessary,functionality,experience,measurement,marketing surface=granted tcf=granted told=2 banner=none sent=none

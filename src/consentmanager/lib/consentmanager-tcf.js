@@ -32,8 +32,9 @@
       cmpVersion 1              not derivable: theirs comes down with the
                                 per-tenant configuration in the file being
                                 replaced. Informational in the string.
-      vendor list 179           and policy version 5, the current published
-                                list. Unlike CookieYes, who ship their own
+      vendor list 189           and policy version 5: a snapshot of the
+                                published list, and a lag leaves it valid.
+                                Unlike CookieYes, who ship their own
                                 copy of the global vendor list and declare a
                                 version in it, nothing in the four files
                                 consentmanager serves states one.
@@ -69,7 +70,7 @@ function consentRRConsentManagerTcf() {
 
     const CMP_ID = 31;
     const CMP_VERSION = 1;
-    const VENDOR_LIST_VERSION = 179;
+    const VENDOR_LIST_VERSION = 189;
     const POLICY_VERSION = 5;
     const PUBLISHER_CC = 'AA';
 
@@ -259,7 +260,7 @@ function consentRRConsentManagerTcf() {
                     cmpLoaded: true,
                     cmpStatus: 'loaded',
                     displayStatus: 'hidden',
-                    apiVersion: '2',
+                    apiVersion: '2.4',
                     cmpVersion: CMP_VERSION,
                     cmpId: CMP_ID,
                     gvlVersion: VENDOR_LIST_VERSION,

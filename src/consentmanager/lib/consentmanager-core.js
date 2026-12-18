@@ -245,7 +245,7 @@ function consentRRConsentManager(mode, installTcf) {
             cmpLoaded: true,
             cmpStatus: 'loaded',
             displayStatus: 'hidden',
-            apiVersion: '2.3',
+            apiVersion: '2.4',
             // Theirs is wsid % 2000, from the website id in the replaced
             // file. Informational.
             cmpVersion: 1,
@@ -274,7 +274,9 @@ function consentRRConsentManager(mode, installTcf) {
     //   data-cmp-type                the type to restore, text/javascript
     //                                where it is absent or text/plain
     //   data-cmp-hide-display        the display to put back
-    //   data-cmp-onload              an onload to reattach
+    //   data-cmp-onload              an onload to reattach, only with
+    //                                their page key: data-cmp-onload-key
+    //                                equal to cmp_abkey
     //   data-cmp-ab="1"              "leave this alone" to their blocker:
     //                                on a freed copy, and on every copy
     //                                cookieblock.min.js parks itself
@@ -290,6 +292,30 @@ function consentRRConsentManager(mode, installTcf) {
     // insertion is a mutation, so an observer would do it without end. Held
     // here rather than written onto the page, because the page is theirs.
     const seen = new WeakSet();
+    // Their isSafeUnblockUrl: no scheme, or one of theirs - and data: never
+    // for a script. A javascript: address in an attribute a page lets
+    // through is not freed to.
+    const safeUrl = (url, named) => {
+        if ( typeof url !== 'string' ) { return false; }
+        const scheme = /^([a-z][a-z0-9+.-]*):/.exec(
+            url.replace(/[\u0000-\u0020\u007f]+/g, '').toLowerCase());
+        if ( scheme === null ) { return true; }
+        if ( scheme[1] === 'data' ) { return named !== 'script'; }
+        return [ 'http', 'https', 'blob', 'about', 'mailto', 'tel' ]
+            .includes(scheme[1]);
+    };
+    // Their getTrustedOnload: data-cmp-onload only with the key their bundle
+    // makes for the page, cmp_abkey, so markup alone cannot carry one.
+    const trustedOnload = node => {
+        try {
+            const key = w.cmp_abkey;
+            if ( typeof key !== 'string' || key.length < 16 ) { return null; }
+            if ( node.getAttribute('data-cmp-onload-key') !== key ) { return null; }
+            return node.getAttribute('data-cmp-onload');
+        } catch ( ex ) {
+        }
+        return null;
+    };
     const revive = added => {
         if ( reviveAll === false ) { return 0; }
         let freed = 0;
@@ -311,6 +337,7 @@ function consentRRConsentManager(mode, installTcf) {
             try {
                 const src = node.getAttribute('data-cmp-src');
                 const named = node.nodeName.toLowerCase();
+                if ( src !== null && safeUrl(src, named) === false ) { continue; }
                 let type = node.getAttribute('data-cmp-type') || '';
                 if ( type === '' || type === 'text/plain' ) {
                     type = 'text/javascript';
@@ -322,7 +349,7 @@ function consentRRConsentManager(mode, installTcf) {
                 }
                 if ( named === 'iframe' ) {
                     if ( src === null ) { continue; }
-                    const onload = node.getAttribute('data-cmp-onload');
+                    const onload = trustedOnload(node);
                     if ( onload !== null ) {
                         node.setAttribute('onload', onload);
                     }
@@ -340,6 +367,10 @@ function consentRRConsentManager(mode, installTcf) {
                     copy.setAttribute(attribute.name, attribute.value);
                 }
                 copy.setAttribute('data-cmp-ab', '1');
+                // Theirs, off the element: the browser empties the attribute
+                // once parsed, and a CSP that asks for one refuses the copy.
+                const nonce = node.nonce || node.getAttribute('nonce') || '';
+                if ( nonce !== '' ) { copy.setAttribute('nonce', nonce); }
                 copy.type = type;
                 copy.async = true;
                 if ( src !== null ) {

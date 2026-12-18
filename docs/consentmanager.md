@@ -85,7 +85,7 @@ its own payload**, not one for all:
 | `getVendorList` | `{}`, as theirs does |
 | `checkConsent` | `{consent: false, vendors: {}}` |
 | `getUserLocation` / `getUserGeo` | `{cmpUserCountry, cmpUserRegion}`, empty rather than invented - theirs comes from the replaced file |
-| `ping` | `apiVersion: "2.3"`, `cmpId: 31`, `tcfPolicyVersion: 5` - and **false for any version but 2**, which is theirs |
+| `ping` | `apiVersion: "2.4"`, `cmpId: 31`, `tcfPolicyVersion: 5` - and **false for any version but 2**, which is theirs |
 
 `consentExists` and `userChoiceExists` are both true, so nothing re-prompts, and
 a page cannot set a consent or open a screen: `setConsent`, `showScreen` and the
