@@ -166,8 +166,8 @@ the page is parsed:
   name the record carries that is taken for essential, a service the visitor
   clicked on in their blocker's placeholder - and nothing the record does not
   name, as `getServicesBaseInfo()` and their blocker read the same record. A
-  first visit names nothing but reCAPTCHA, and frees only a captcha - see
-  below.
+  first visit whose settings read fails names nothing but reCAPTCHA, and frees
+  only a captcha - see below.
 
 **A captcha is never refused**, since usercentrics 1.9.24, under either
 resource. A form cannot be sent without one, and nothing would put it back:
@@ -326,7 +326,8 @@ decision on load, not only when one is made - does more than `consent_status`:
 - on an explicit decision it pushes `{ event: "<service name> EXPLICIT_DENY" }`
   for each service refused, right after `consent_status` - unless the tag
   carries `data-block-data-layer-push`, which stops that push and no other. A
-  first visit names no service but reCAPTCHA, which is on, and pushes none;
+  first visit whose settings read fails names no service but reCAPTCHA, which
+  is on, and pushes none;
   under the accept resource none is refused. A redirect that finds the scriptlet's `consent_status` still in
   the layer pushes neither again.
 - the scriptlet runs before the tag exists, so it cannot tell v3 or see
@@ -399,7 +400,8 @@ Its overlay over a blocked embed has an Accept button, which calls
 `__ucCmp.updateServicesConsents([ { id, consent: true } ])` and
 `saveConsents()` and waits for `UC_CONSENT`. That is honoured for the one
 service, under the refusal and under accept alike - accept grants only what the
-record names, which on a first visit is nothing - and only while the click is
+record names, which on a first visit with no settings read is nothing - and
+only while the click is
 live (`navigator.userActivation.isActive`): the record names it consented and
 `UC_CONSENT` lets the embed go. A page calling the same functions without a
 click changes nothing, and nothing is ever turned off through them.
@@ -443,7 +445,7 @@ service ids in the decision, so a record naming none says nothing:
 - **Clarity**, where it names theirs, `jzMEq56vW`:
   `clarity('consentv2', { source: 151, ad_Storage, analytics_Storage })` and
   `UC_CLARITY_UPDATE`. Theirs also needs Clarity switched on in the tenant's
-  settings, which this never fetches, so Clarity is only ever told a refusal:
+  settings, which this does not read, so Clarity is only ever told a refusal:
   a grant theirs might not have sent is not sent.
 
 UET is not given the same care, and may be told a grant theirs would not send:
@@ -558,7 +560,7 @@ it.
 **US Privacy goes in on evidence too, since usercentrics 1.9.16.** v2 puts
 `__uspapi` up for a CCPA tenant, and v3's US controller for one still on CCPA
 rather than GPP (browser-ui 3.116.0, UsCmpController 4.37.0). Whether a tenant
-is CCPA is in settings this never fetches, so it goes in where the page shows
+is CCPA is in settings this does not read, so it goes in where the page shows
 it: a string in their `uc_usprivacy` from a previous visit, in their form
 `1[YN-]{3}`, a `__uspapi` stub of the page's own, or a `__uspapiLocator` frame.
 v2's loader puts no stub up, so a v2 tenant's first visit carries none of them
@@ -581,9 +583,9 @@ The IAB has retired US Privacy in favour of GPP, but some vendors still ask it.
 
 ## Deliberate gaps
 
-- **The service names are only known where the visitor had accepted**, since
-  that is the only place they appear. A first visit writes a map holding
-  only reCAPTCHA, on, so a site driving a preference centre off
+- **Where the settings read fails, the service names are only known where the
+  visitor had accepted**, since that is then the only place they appear. Such
+  a first visit writes a map holding only reCAPTCHA, on, so a site driving a preference centre off
   `getServicesBaseInfo()` sees that one rather than a list of refusals.
   **Tealium is the common case of it.** Their Usercentrics v2 consent
   integration (`usercentrics-1.1.0`, in Tealium's docs) decides off that list
@@ -593,11 +595,12 @@ The IAB has retired US Privacy in favour of GPP, but some vendors still ask it.
   page naming only a ruleset reports an empty id, which Tealium takes as a
   mismatched vendor id and blocks every tag. Under **`-accept`** a returning
   visitor whose record names the services gets them all as consented groups,
-  but a first visit gets reCAPTCHA alone - until 1.9.24 an empty list, which
+  but a first visit with no settings read gets reCAPTCHA alone - until 1.9.24
+  an empty list, which
   Tealium calls not well-formed and treats as an opt-out - so only a tag in a
   reCAPTCHA group fires, and none of the rest on a page `-accept` was meant to
-  open. Closing it needs the site's services from their settings API, a
-  request this never makes. Until 1.9.12 the lookup key threw instead -
+  open. Since 1.9.28 the settings read closes it wherever that request gets
+  through. Until 1.9.12 the lookup key threw instead -
   `getSettingsCore()` answered `undefined` on a v2 page.
 - **No `ucString`.** That is their cross-domain record, lz-string-compressed,
   and it is what carries a decision to a sibling domain. It is not written:

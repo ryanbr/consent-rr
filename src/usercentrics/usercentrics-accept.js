@@ -26,13 +26,15 @@
 
     This one grants, so read what it cannot do before pointing a site at it.
 
-    It can only name services the record already carries. Their ids come from
-    the settings API this resource exists to avoid calling, so a visitor
-    arriving with no record of their own gets an empty services map - and their
+    It names every service in the tenant's published settings, on, as their
+    accept-all records them - since usercentrics 1.9.28, which reads them.
+    Where that read fails - a list that blocks api.usercentrics.eu, no settings
+    id - it can only name services the record already carries, so a visitor
+    arriving with no record of their own gets reCAPTCHA alone, and their
     blocker treats an id it was never told about as blocked.
 
-    So a first visit consents to no service, while still granting their Google
-    consent mode: ad_storage and the rest go out as granted, with redaction
+    So such a first visit consents to no other service, while still granting
+    their Google consent mode: ad_storage and the rest go out as granted, with redaction
     off. Usually that reaches nobody, because the tag manager which would read
     it is itself a service the blocker is blocking - but on a site that loads
     one regardless, the grant lands with nothing behind it. That pairing is the
@@ -42,7 +44,7 @@
     It grants their services, not IAB consent. On a TCF tenant the TC string
     this still answers with refuses every purpose and vendor, because consenting
     there means naming the purposes, special features and vendors in the
-    tenant's own configuration, which is in the payload this never fetches. A
+    tenant's own configuration, which is not in the settings file this reads. A
     wall gated on __tcfapi stays shut; one gated on their own record opens.
     GPP carries the same TC string, and says the same.
 

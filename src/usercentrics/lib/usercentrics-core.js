@@ -80,8 +80,8 @@
     are for the SDK that is not.
 
     The service ids are the part no page can supply. They come back from their
-    settings API, keyed per tenant, so a first visit can only write a services
-    map naming reCAPTCHA alone, on - which is enough, because the blocker's
+    settings API, keyed per tenant, so a first visit whose settings read fails
+    can only write a services map naming reCAPTCHA alone, on - which is enough, because the blocker's
     disabledProviders is every provider NOT in its whitelist, so an id it was
     never told about stays blocked.
 
@@ -106,9 +106,10 @@ function consentRRUsercentrics(grant) {
     const w = window;
     const doc = w.document;
     const VERSION = '@@VERSION@@';
-    // Granting is the same record with the answer the other way round. What it
-    // cannot do is name a service the record does not already carry, so a first
-    // visit grants nothing - see the accept resource's own header.
+    // Granting is the same record with the answer the other way round. Where
+    // the settings read fails it cannot name a service the record does not
+    // already carry, so such a first visit grants nothing - see the accept
+    // resource's own header.
     const GRANT = grant === true;
     // reject-unblock: the same refusal, with the tenant's maps and videos on
     // - see EMBED_NAME.
