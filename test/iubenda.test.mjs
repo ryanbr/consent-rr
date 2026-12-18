@@ -683,8 +683,12 @@ describe('iubenda-reject-unblock, as their activator frees', ( ) => {
             '<script id="c" class="_iub_cs_activate" type="text/plain"' +
             ' data-suppressedsrc="https://a.example/c.js"></script>' +
             '</body></html>' });
-        await settle(40);
         const by = id => w.document.getElementById(id);
+        // Freed one at a time, each after the last one's load or error,
+        // which jsdom fires when its fetch fails - later under a busy run.
+        for ( let i = 0; i < 100 && by('c').getAttribute('type') !== null; i++ ) {
+            await settle(20);
+        }
         assert.equal(by('m').getAttribute('type'), 'module');
         assert.equal(by('m').getAttribute('src'), 'https://a.example/m.js');
         assert.equal(by('t').getAttribute('type'), 'text/babel');
