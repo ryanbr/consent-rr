@@ -58,6 +58,7 @@
 */
 
 // @include ../../shared/lib/deferred.js
+// @include ../../shared/lib/scheme.js
 
 function consentRRCookieFirst(mode) {
     'use strict';
@@ -383,6 +384,9 @@ function consentRRCookieFirst(mode) {
                 'iframe[data-cookiefirst-category]') ) {
                 if ( node.src ) { continue; }
                 if ( allowed(node) === false ) { continue; }
+                if ( consentRRRunsAsCode(node.getAttribute('data-src') || '') ) {
+                    continue;
+                }
                 node.src = node.getAttribute('data-src') || '';
                 node.removeAttribute('data-src');
                 freed += 1;
