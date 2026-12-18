@@ -37,7 +37,7 @@
     this answers, and both keys are rewritten with the refusal.
 
       cmpId 340, cmpVersion 1   their SDK's own new CmpApi(340, 1, true)
-      vendor list 188           and policy version 5, from the list their
+      vendor list 189           and policy version 5, from the list their
                                 SDK fetches, global.ketchcdn.com/gvl/eu/
                                 vendor-list.json
       publisher country AA      "not stated"; theirs is in the config this
@@ -62,7 +62,7 @@ function consentRRKetchTcf() {
 
     const CMP_ID = 340;
     const CMP_VERSION = 1;
-    const VENDOR_LIST_VERSION = 188;
+    const VENDOR_LIST_VERSION = 189;
     const POLICY_VERSION = 5;
     const PUBLISHER_CC = 'AA';
 

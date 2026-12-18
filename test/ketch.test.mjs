@@ -924,6 +924,8 @@ describe('ketch-reject, their TCF stub', ( ) => {
         const replies = await frameCall(w, 'ping');
         assert.equal(replies.length, 1);
         assert.equal(replies[0].returnValue.cmpId, 340);
+        // A snapshot of the list their SDK fetches.
+        assert.equal(replies[0].returnValue.gvlVersion, 189);
         w.close();
     });
 });
