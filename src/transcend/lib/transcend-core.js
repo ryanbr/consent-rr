@@ -243,8 +243,19 @@ function consentRRTranscend() {
             : BASE_COOKIE;
     };
 
-    const writeCookie = value => {
+    // Their waf option, for a site whose firewall refuses raw JSON in a
+    // Cookie header: "esc" writes it URI-encoded and "b64" as base64, and
+    // their reader takes either back.
+    const wafEncode = raw => {
+        const waf = option('waf');
+        if ( waf === 'esc' ) { return encodeURIComponent(raw); }
+        if ( waf === 'b64' ) { return btoa(unescape(encodeURIComponent(raw))); }
+        return raw;
+    };
+
+    const writeCookie = raw => {
         const COOKIE = cookieName();
+        const value = wafEncode(raw);
         if ( cookieDomain === undefined ) {
             try {
                 cookieDomain = findCookieDomain();

@@ -294,6 +294,11 @@ A partitioned tenant gets their partitioned shapes: the record under its
 partition key inside `tcmMPConsent`, merged into whatever other partitions are
 there, and the cookie named `tcm-<partition>`.
 
+A tenant whose firewall refuses raw JSON in a Cookie header sets their `waf`
+load option, and theirs then encodes the cookie - `"esc"` URI-encoded, `"b64"`
+as base64 - and reads either back. The cookie here is encoded the same way
+(1.5.7); `localStorage` keeps the plain JSON, as theirs does.
+
 ## On their object (1.5.5)
 
 `airgap.consentRR` answers in one expression what the line says:

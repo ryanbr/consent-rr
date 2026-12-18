@@ -972,6 +972,21 @@ describe('transcend-reject, both of their stores', ( ) => {
         assert.equal(JSON.parse(inStorage).confirmed, true);
     });
 
+    // Their waf option: a site whose firewall refuses raw JSON in a Cookie
+    // header has theirs encode the cookie, and their reader takes it back.
+    it('encodes the cookie the way their waf option asks', ( ) => {
+        const raw = w => String(w.document.cookie).split('; ')
+            .find(pair => pair.startsWith('tcm='))
+            .slice(4);
+        const esc = refusedByCookie({ load: { waf: 'esc' } }).w;
+        const stored = esc.localStorage.getItem('tcmConsent');
+        assert.equal(raw(esc), encodeURIComponent(stored));
+        const b64 = refusedByCookie({ load: { waf: 'b64' } }).w;
+        assert.equal(atob(raw(b64)), b64.localStorage.getItem('tcmConsent'));
+        const plain = refusedByCookie().w;
+        assert.equal(raw(plain), plain.localStorage.getItem('tcmConsent'));
+    });
+
     // Their reader only looks at the cookie where localSync is not
     // private-only - the read is behind the same flag - so there is nothing
     // to gain by writing one there.
