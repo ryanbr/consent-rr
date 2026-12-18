@@ -224,6 +224,10 @@ vendors: []}, true` at once and `postRejectAllUsnat` `(null, true)` once its
 post is back - the same as `_sp_.usnat`. viki.com asks the first before its
 player starts and reads `.applies` off the answer; a `(null, false)` threw
 there and the page never loaded. `ccpa-gpp` registers none of them.
+`GetCustomVendorRejectsUspv1` (1.2.7), which both usnat chunks add, is their
+`__uspapi`'s `getCustomVendorRejects` again and answers as that does here,
+`(null, false)` after the caller: theirs asks their service for the lists, and
+empty ones are what it hands back for a visitor who consented to all.
 
 **Their legacy wrapper** (1.1.1). The root path still serves their pre-unified
 GDPR wrapper, build `2.19.0-dev`: one file, `__tcfapi` built into it, and a

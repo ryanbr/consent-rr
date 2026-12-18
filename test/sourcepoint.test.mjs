@@ -1263,6 +1263,11 @@ describe('Sourcepoint, the US layer', ( ) => {
         assert.equal(posted, undefined, 'after the caller, as theirs posts');
         await settle(1);
         assert.deepEqual(posted, [ null, true ]);
+        let rejects;
+        w.__gpp('GetCustomVendorRejectsUspv1', (value, ok) => { rejects = [ value, ok ]; });
+        assert.equal(rejects, undefined, 'after the caller, as their __uspapi\'s');
+        await settle(1);
+        assert.deepEqual(rejects, [ null, false ]);
         // Not their ccpa-gpp chunk's.
         const ccpa = (await booted({ config: { ccpa: { includeGppApi: {} } } })).window;
         assert.deepEqual(gppCall(ccpa, 'getUserConsentsUsnat'), [ null, false ]);

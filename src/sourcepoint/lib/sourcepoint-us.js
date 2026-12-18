@@ -187,8 +187,14 @@ function consentRRSourcepointUs(config, gpc) {
     // their usnat API with Usnat on the end, answered as _sp_.usnat answers.
     // viki.com asks getUserConsentsUsnat before it plays anything and reads
     // .applies off the answer, so a (null, false) threw there and the page
-    // never loaded. ccpa-gpp registers none of these.
+    // never loaded. ccpa-gpp registers none of these. Both usnat chunks add
+    // GetCustomVendorRejectsUspv1, their __uspapi's getCustomVendorRejects
+    // again, and it is answered as that is: empty lists would read as
+    // consented to all, which is what theirs hands back for one.
     const custom = usnat === null ? {} : {
+        GetCustomVendorRejectsUspv1: callback => {
+            uspCommands.getcustomvendorrejects(1, callback);
+        },
         getUserConsentsUsnat: callback => {
             callSafely(callback, { categories: [], vendors: [] }, true);
         },
