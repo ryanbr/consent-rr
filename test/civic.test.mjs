@@ -50,18 +50,6 @@ before(async ( ) => {
 
 const plain = value => JSON.parse(JSON.stringify(value));
 
-// uBlock Origin passes a scriptlet's arguments to a resource like this one by
-// substituting {{1}}, {{2}}... textually - see patchScriptlet in
-// scriptlet-filtering-core.js. This is that substitution, argument for
-// argument, so the tests exercise what uBO would actually inject.
-const withArgs = (...args) => {
-    let out = reject;
-    args.forEach((value, i) => {
-        out = out.replace('{{' + (i + 1) + '}}', value);
-    });
-    return out;
-};
-
 const open = (options = {}) => {
     const dom = runDom(options.code || reject, options.url || URL,
         options.html || PAGE, w => {
@@ -202,10 +190,6 @@ describe('civic-reject', ( ) => {
             ' { name: "embedded" } ] }';
         assert.equal(gate(open({ config }).window), false);
         assert.equal(gate(open({ config, code: unblock }).window), true);
-        assert.equal(
-            gate(open({ config, code: withArgs('embedded') }).window),
-            true
-        );
     });
 
     it('matches the record their own script writes, saying no out loud', ( ) => {
@@ -252,7 +236,7 @@ describe('civic-reject', ( ) => {
             analytics: 'revoked',
             embedded: 'revoked',
         });
-        const accepted = record(open({ config, code: withArgs('embedded') }).window);
+        const accepted = record(open({ config, code: unblock }).window);
         assert.deepEqual(accepted.optionalCookies, {
             analytics: 'revoked',
             embedded: 'accepted',
@@ -372,85 +356,6 @@ describe('civic-reject', ( ) => {
         assert.deepEqual(saved.optionalCookies, { sale: 'revoked' });
     });
 
-    it('takes its arguments the way uBO hands them to a resource', ( ) => {
-        // uBO calls a resource that opens with "function name(" by name, and
-        // substitutes {{1}} into anything else. This one has to stay the
-        // second kind: were it the first, the placeholders would ship as
-        // written and a filter naming a category would do nothing at all,
-        // silently - uBO wraps scriptlets in an empty catch.
-        assert.equal(/^function\s+([^(\s]+)\s*\(/.test(reject), false);
-        // And served as a redirect, which takes no arguments, they stay as
-        // they are and nothing is accepted.
-        assert.ok(reject.includes("'{{1}}', '{{2}}', '{{3}}'"));
-        const w = open().window;
-        assert.deepEqual(record(w).optionalCookies, {
-            analytics: 'revoked',
-            marketingsocial: 'revoked',
-        });
-    });
-
-    it('accepts a category the filter names, and runs their onAccept', ( ) => {
-        let out;
-        const w = open({
-            code: withArgs('analytics'),
-            before: w_ => { out = lines(w_); },
-        }).window;
-        // A site that withholds content behind a category gates it on this
-        // callback, which is what their own accept path calls.
-        assert.deepEqual(plain(w.marks), [ 'accept:analytics' ]);
-        assert.deepEqual(record(w).optionalCookies, {
-            analytics: 'accepted',
-            marketingsocial: 'revoked',
-        });
-        assert.equal(w.CookieControl.getCategoryConsent(0), true);
-        assert.equal(w.CookieControl.getCategoryConsent(1), false);
-        // The tag parked for it gets its real url back, as theirs does.
-        assert.equal(
-            w.document.getElementById('parked').getAttribute('src'),
-            'https://tracker.example/a.js'
-        );
-        assert.equal(out[0],
-            '[consent-rr] civic-reject ' + versions.civic +
-            ' mode=gdpr revoked=marketing (social) accepted=analytics' +
-            ' iab=off cookie=written'
-        );
-    });
-
-    it('matches a category by its stored key as well as its name', ( ) => {
-        const w = open({ code: withArgs('marketingsocial') }).window;
-        assert.deepEqual(record(w).optionalCookies, {
-            analytics: 'revoked',
-            marketingsocial: 'accepted',
-        });
-        assert.deepEqual(plain(w.marks), [ 'accept:marketing' ]);
-    });
-
-    it('accepts every category on a star, and none on a name that is not one',
-        ( ) => {
-            const all = open({ code: withArgs('*') }).window;
-            assert.deepEqual(record(all).optionalCookies, {
-                analytics: 'accepted',
-                marketingsocial: 'accepted',
-            });
-            const none = open({ code: withArgs('nothing-called-this') }).window;
-            assert.deepEqual(record(none).optionalCookies, {
-                analytics: 'revoked',
-                marketingsocial: 'revoked',
-            });
-            assert.deepEqual(plain(none.marks), []);
-        }
-    );
-
-    it('takes more than one name, as uBO passes more than one argument', ( ) => {
-        const w = open({ code: withArgs('analytics', 'marketing (social)') }).window;
-        assert.deepEqual(record(w).optionalCookies, {
-            analytics: 'accepted',
-            marketingsocial: 'accepted',
-        });
-        assert.deepEqual(plain(w.marks).sort(),
-            [ 'accept:analytics', 'accept:marketing' ]);
-    });
-
     it('frees what withholds content and refuses the tracking, unasked', ( ) => {
         // Goldsmiths' own three categories. A redirect carries no arguments, so
         // this resource decides from what the site called them.
@@ -517,17 +422,15 @@ describe('civic-reject', ( ) => {
         });
     });
 
-    it('takes an exact name where that judgement goes the wrong way', ( ) => {
+    it('refuses a category called marketing, embeds and all', ( ) => {
         // Plenty of sites park their embeds under a category called marketing.
-        // The guess refuses that one; naming it overrules the guess.
+        // The guess refuses that one, and no filter can overrule it.
         const config = '{ optionalCookies: [ { name: "marketing",' +
             ' label: "Marketing", onAccept: function() {' +
             ' window.marks.push("marketing"); } } ] }';
         const guessed = open({ code: unblock, config }).window;
         assert.deepEqual(record(guessed).optionalCookies, { marketing: 'revoked' });
-        const told = open({ code: withArgs('marketing'), config }).window;
-        assert.deepEqual(record(told).optionalCookies, { marketing: 'accepted' });
-        assert.deepEqual(plain(told.marks), [ 'marketing' ]);
+        assert.deepEqual(plain(guessed.marks), []);
     });
 
     it('still refuses the IAB layer from the unblock resource', ( ) => {
@@ -843,17 +746,6 @@ describe('civic, a tag parked below the call to load', ( ) => {
             // load, and the observer's pass for the late tag, both come after
             // the video was freed.
             assert.equal(w.__srcWrites, 0, 'written again after it was freed');
-        } finally {
-            w.close();
-        }
-    });
-
-    it('frees late for a category the filter names, too', async ( ) => {
-        const w = await open_(withArgs('embedded'));
-        try {
-            await settle(300);
-            assert.equal(w.document.getElementById('late').getAttribute('src'),
-                'https://player.vimeo.com/video/2');
         } finally {
             w.close();
         }

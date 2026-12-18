@@ -219,6 +219,16 @@ const startServices = w => w.eval(`
 `);
 
 describe('attacker markup, under every resource', ( ) => {
+    // A filter's +js() arguments are its own markup. Brave pastes them over a
+    // {{1}} as text, escaping " but not ', and uBO before 1.75.1 escaped
+    // nothing, so a placeholder lets any list run code on the page:
+    // +js(civic-reject, x' ]; alert(1); void[ 'y). No resource reads one.
+    it('takes no argument from a filter', ( ) => {
+        for ( const [ name, code ] of resources ) {
+            assert.equal(/\{\{\d\}\}/.test(code), false, name);
+        }
+    });
+
     it('finds every resource, and markup to run them over', ( ) => {
         const entries = globSync('*/*.js', {
             cwd: new URL('../src/', import.meta.url), withFileTypes: true,

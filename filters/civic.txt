@@ -41,26 +41,19 @@
 ! Refusing is the point, but a site may gate its videos, maps or embeds on one
 ! of its own categories and show a placeholder until that category's onAccept
 ! has run - "We cannot show you this content because it uses cookies" and the
-! like. The category is the site's own, so no resource can know its name: name
-! it in the filter instead, and the redirect above keeps doing the rest.
+! like. The category is the site's own, so no resource can know its name:
+! civic-reject-unblock.js decides from what the site called it. Point it at the
+! sites that need it, with its priority raised above the plain rule, which
+! matches the same request.
 !
-! Up to three names, and * for all of them. The name is the one the site's own
-! CookieControl.load() call uses, which the console line prints.
-!
-! Arguments only reach the scriptlet form. Where one line is wanted instead,
-! civic-reject-unblock.js does the same for every category the site declares,
-! as a redirect - point it at the sites that need it, and raise its priority
-! above the rule below, which matches the same request:
-!
-! ||cc.cdn.civiccomputing.com/9/cookieControl-9*.js$script,redirect=civic-reject-unblock.js:10,domain=example.com
-!
-! That one accepts the categories whose name and label do not read as tracking
-! and refuses the ones that do, which on Goldsmiths is embedded accepted with
+! It accepts the categories whose name and label do not read as tracking and
+! refuses the ones that do, which on Goldsmiths is embedded accepted with
 ! analytics and advertising refused. It is a guess at what a category is for -
-! the only one in this repo - so where a site parks its embeds under a category
-! called marketing, name it here instead and the guess is overruled.
+! the only one in this repo - so a site that parks its embeds under a category
+! called marketing keeps them parked. A filter cannot name a category instead:
+! no resource takes +js() arguments, since an engine pastes them in as code.
 ! -----------------------------------------------------------------------------
-gold.ac.uk##+js(civic-reject, embedded)
+||cc.cdn.civiccomputing.com/9/cookieControl-9*.js$script,redirect=civic-reject-unblock.js:10,domain=gold.ac.uk
 
 ! -----------------------------------------------------------------------------
 ! The script is what asks for these, so with it replaced they are never

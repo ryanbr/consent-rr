@@ -33,9 +33,6 @@
     The :10 raises its priority above the plain civic-reject.js rule, which
     matches the same request.
 
-    Where one category is enough, civic-reject.js takes its name as a scriptlet
-    argument and refuses the rest - the surgical version of this.
-
 */
 
 (function() {

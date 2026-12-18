@@ -42,12 +42,12 @@
     Their own load only calls onAccept, and only for categories that are
     accepted; onRevoke fires when someone changes a category, not on load. So
     under a plain refusal neither is called: nothing is accepted, and nobody
-    changed anything. A category named in the filter, or let through by
-    civic-reject-unblock, is accepted, and its onAccept runs.
+    changed anything. A category civic-reject-unblock lets through is
+    accepted, and its onAccept runs.
 
     A tag parked for a category carries data-cc-category and data-src, and is
     freed by copying data-src into src when that category is accepted. Under a
-    plain refusal nothing is, so parked tags stay parked; those of a named or
+    plain refusal nothing is, so parked tags stay parked; those of an
     unblocked category are freed.
 
 */
@@ -69,16 +69,10 @@ function consentRRCivic(installTcf, unblockAll) {
         if ( existing.consentRR !== undefined ) { return; }
     }
 
-    // Categories to accept anyway, named by the filter that injected this.
-    // uBlock Origin substitutes a scriptlet's arguments for these; where there
-    // are none, and where the resource is served as a redirect - which takes no
-    // arguments at all - they stay as they are, and a placeholder matches no
-    // category name, so nothing is accepted.
-    //
-    // A site that withholds content behind a category needs this: refusing is
-    // the whole point, but a page gating its videos on "embedded" shows a
-    // placeholder until that category's onAccept has run.
-    const named = [ '{{1}}', '{{2}}', '{{3}}' ];
+    // No argument is read from a filter. An engine that pastes one into the
+    // code as text - Brave's escapes no ', uBO before 1.75.1 escaped nothing
+    // - lets any list that can write +js() run what it likes here. A site
+    // that gates its videos on a category is civic-reject-unblock's to free.
 
     const CC_COOKIE = 'CookieControl';
     const TC_COOKIE = 'CookieControlTC';
@@ -251,20 +245,8 @@ function consentRRCivic(installTcf, unblockAll) {
     const reTracking =
         /analyt|statistic|performance|advertis|marketing|targeting|tracking|remarket|personali[sz]/i;
 
-    const isNamed = (name, label) => {
-        if ( unblockAll === true ) {
-            const text = String(name) + ' ' + String(label || '');
-            return reTracking.test(text) === false;
-        }
-        const plain = String(name).toLowerCase();
-        const key = validName(name).toLowerCase();
-        for ( const entry of named ) {
-            const wanted = entry.trim().toLowerCase();
-            if ( wanted === '*' ) { return true; }
-            if ( wanted === plain || wanted === key ) { return true; }
-        }
-        return false;
-    };
+    const isNamed = (name, label) => unblockAll === true &&
+        reTracking.test(String(name) + ' ' + String(label || '')) === false;
 
     const categories = ( ) => {
         const out = [];

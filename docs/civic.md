@@ -76,23 +76,8 @@ run. Goldsmiths does exactly that, from the configuration on its own page:
   } }
 ```
 
-The category is the site's own, so no resource can know its name. Name it in
-the filter instead, alongside the redirect:
-
-```
-gold.ac.uk##+js(civic-reject, embedded)
-```
-
-That category is then recorded as `accepted`, its `onAccept` runs, and anything
-parked for it with `data-cc-category` gets its `data-src` back - their own accept
-path, for that one category. Everything else stays refused. Up to three names,
-and `*` for all of them; the console line prints the names a site uses.
-
-Both lines are needed: the scriptlet supplies the stub with its argument at
-`document_start`, and the redirect keeps the real script from replacing it.
-
-Arguments only reach the scriptlet form - a `$redirect=` takes none. Where one
-line is wanted instead, `civic-reject-unblock.js` decides for itself:
+The category is the site's own, so no resource can know its name.
+`civic-reject-unblock.js` decides from what the site called it:
 
 ```
 ||cc.cdn.civiccomputing.com/9/cookieControl-9*.js$script,redirect=civic-reject-unblock.js:10,domain=example.com
@@ -116,9 +101,17 @@ somebody's code**, so the console line prints both lists:
 ```
 
 Plenty of sites park their embeds under a category called `marketing`, where
-that guess refuses the thing you wanted. Name it instead - an argument overrules
-the guess, in either direction. Either way the IAB layer still refuses:
-unblocking a site's own content is no reason to consent for a vendor list.
+that guess refuses the thing you wanted, and nothing overrules it. The IAB layer
+still refuses: unblocking a site's own content is no reason to consent for a
+vendor list.
+
+**A filter cannot name the categories, since civic 1.4.7.** Before that,
+`+js(civic-reject, embedded)` filled three `{{1}}` placeholders in the code. An
+engine fills those in as plain text - Brave's escapes `"` but not `'`, and uBO
+before 1.75.1 escaped nothing - so an argument such as
+`x' ]; alert(document.domain); void[ 'y` ran as code, from any list that can
+write a `+js()` line. uBO 1.75.1 and later fill in nothing at all, so the names
+had already stopped working there.
 
 ## Deliberate gaps
 
