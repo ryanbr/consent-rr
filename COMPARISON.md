@@ -11,7 +11,7 @@ repo side by side.
 
 # The three OneTrust modes
 
-From the OneTrust resources at **1.6.16**.
+From the OneTrust resources at **1.6.17**.
 A row in bold is one where the three differ.
 
 ## What is stored
@@ -100,9 +100,9 @@ and a vendor receiving that string is entitled to act on it.
 Keep `reject` global and escalate per site. The console line names which one ran:
 
 ```
-[consent-rr] onetrust-reject 1.6.16 groups=,C0001, tcf=refused gpp=refused
-[consent-rr] onetrust-reject-unblock 1.6.16 groups=,C0001,C0002,C0003,C0004,C0005,V2STACK42, stored=,C0001, tcf=refused gpp=refused
-[consent-rr] onetrust-accept 1.6.16 groups=,C0001,C0002,C0003,C0004,C0005,V2STACK42, tcf=granted gpp=granted
+[consent-rr] onetrust-reject 1.6.17 groups=,C0001, tcf=refused gpp=refused
+[consent-rr] onetrust-reject-unblock 1.6.17 groups=,C0001,C0002,C0003,C0004,C0005,V2STACK42, stored=,C0001, tcf=refused gpp=refused
+[consent-rr] onetrust-accept 1.6.17 groups=,C0001,C0002,C0003,C0004,C0005,V2STACK42, tcf=granted gpp=granted
 ```
 
 Sizes: `reject` 56.8 KB, `reject-unblock` 56.8 KB, `accept` 56.8 KB.
@@ -301,9 +301,9 @@ uBlock Origin does the blocking.
 ## What each one says
 
 ```
-[consent-rr] onetrust-reject 1.6.16 groups=,C0001, tcf=refused gpp=refused
-[consent-rr] onetrust-accept 1.6.16 groups=,C0001,C0002,C0003,C0004,C0005,V2STACK42, tcf=granted gpp=granted
-[consent-rr] onetrust-reject-unblock 1.6.16 groups=,C0001,C0002,C0003,C0004,C0005,V2STACK42, stored=,C0001, tcf=refused gpp=refused
+[consent-rr] onetrust-reject 1.6.17 groups=,C0001, tcf=refused gpp=refused
+[consent-rr] onetrust-accept 1.6.17 groups=,C0001,C0002,C0003,C0004,C0005,V2STACK42, tcf=granted gpp=granted
+[consent-rr] onetrust-reject-unblock 1.6.17 groups=,C0001,C0002,C0003,C0004,C0005,V2STACK42, stored=,C0001, tcf=refused gpp=refused
 [consent-rr] chcookieconsent-reject 1.2.2 cookie=Cookie_Consent written=4 blocked=0 refused=analytics,tracking allowed=none removed=1 told=1 banner=none parked=none posted=none logged=none
 [consent-rr] cookieinformation-reject 1.1.2 approved=cookie_cat_necessary denied=cookie_cat_functional,cookie_cat_statistic,cookie_cat_marketing,cookie_cat_unclassified cookie=written
 [consent-rr] cookieinformation-reject-unblock 1.1.2 approved=cookie_cat_necessary denied=cookie_cat_functional,cookie_cat_statistic,cookie_cat_marketing,cookie_cat_unclassified told=cookie_cat_necessary,cookie_cat_functional cookie=written
@@ -319,8 +319,8 @@ uBlock Origin does the blocking.
 [consent-rr] transcend-reject 1.5.6 refused=Advertising,Analytics,Functional,SaleOfInfo via=setConsent
 [consent-rr] complianz-reject 1.3.3 categories=functional cookies=4 services=2 revived=0 told=8 prefix=cmplz_ policy=kept consenttype=optin tcf=off
 [consent-rr] complianz-accept 1.3.3 categories=all cookies=4 services=2 revived=2 told=15 prefix=cmplz_ policy=kept consenttype=optin tcf=off
-[consent-rr] zdconsent-reject/onetrust 1.0.27 groups=,C0001, tcf=refused gpp=refused
-[consent-rr] zdconsent-accept/onetrust 1.0.27 groups=,C0001,C0002,C0003,C0004,C0005,V2STACK42, tcf=granted gpp=granted
+[consent-rr] zdconsent-reject/onetrust 1.0.28 groups=,C0001, tcf=refused gpp=refused
+[consent-rr] zdconsent-accept/onetrust 1.0.28 groups=,C0001,C0002,C0003,C0004,C0005,V2STACK42, tcf=granted gpp=granted
 [consent-rr] consently-reject 1.0.3 store=cookie id=new categories=none gcm=denied gpp=refused freed=0 queued=0 parked=1 banner=none
 [consent-rr] consently-reject-unblock 1.0.3 store=cookie id=new categories=advertising,analytics,essential,performance,social,unclassified gcm=denied gpp=refused freed=1 queued=0 parked=0 banner=none
 [consent-rr] cookiefirst-reject 1.0.1 settings=none store=cookie+local categories=necessary gcm=denied/update freed=0 parked=1 banner=none
