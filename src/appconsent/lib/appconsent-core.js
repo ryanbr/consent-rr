@@ -238,7 +238,7 @@ function consentRRAppConsent(grantAll) {
                 apiVersion: '2',
                 cmpVersion: tcf.cmpVersion,
                 cmpId: tcf.cmpId,
-                gvlVersion: 178,
+                gvlVersion: 189,
                 tcfPolicyVersion: 5,
             }, true);
             return;

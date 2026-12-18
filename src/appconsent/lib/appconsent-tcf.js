@@ -68,8 +68,9 @@ function consentRRAppConsentTcf(grantAll, previousString, language) {
     const SPECIAL_FEATURES = 2;
     const PUBLISHER_PURPOSES = 24;
     // Pinned rather than observed: the list version arrives with the
-    // configuration a replaced bundle never fetches.
-    const VENDOR_LIST_VERSION = 178;
+    // configuration a replaced bundle never fetches. A snapshot of the
+    // published list, and a lag leaves it valid.
+    const VENDOR_LIST_VERSION = 189;
 
     const decodeIdentity = tcString => {
         try {
