@@ -497,7 +497,7 @@ describe('fundingchoices-reject, the IAB layer', ( ) => {
         const decoded = TCString.decode(data.tcString);
         assert.equal(assertDisclosure(data), 0);
         assert.equal(decoded.cmpVersion, 1);
-        assert.equal(decoded.vendorListVersion, 179);
+        assert.equal(decoded.vendorListVersion, 189);
         assert.equal(decoded.policyVersion, 5);
         assert.equal(decoded.isServiceSpecific, true);
         assert.equal(decoded.publisherCountryCode, 'AA');
@@ -549,7 +549,7 @@ describe('fundingchoices-reject, the IAB layer', ( ) => {
         assert.equal(data.displayStatus, 'hidden');
         assert.equal(data.apiVersion, '2');
         assert.equal(data.cmpId, 300);
-        assert.equal(data.gvlVersion, 179);
+        assert.equal(data.gvlVersion, 189);
         assert.equal(data.tcfPolicyVersion, 5);
     });
 
