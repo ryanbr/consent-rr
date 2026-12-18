@@ -64,6 +64,7 @@
 */
 
 // @include ../../shared/lib/relay.js
+// @include ../../shared/lib/scheme.js
 
 function consentRRCookiebot() {
     const w = window;
@@ -464,12 +465,14 @@ function consentRRCookiebot() {
                 }
                 if ( mayRun(node) === false ) { continue; }
                 try {
+                    const src = node.getAttribute(blocked ? 'data-cookieblock-src' : 'data-src');
+                    if ( consentRRRunsAsCode(src) ) { continue; }
                     if ( blocked ) {
-                        node.src = node.getAttribute('data-cookieblock-src');
+                        node.src = src;
                         node.removeAttribute('data-cookieblock-src');
                         continue;
                     }
-                    node.src = node.getAttribute('data-src');
+                    node.src = src;
                 } catch(ex) {
                 }
             }
