@@ -183,11 +183,29 @@ function consentRRSourcepointUs(config, gpc) {
         : [ [ 'cmpDisplayStatus', 'hidden' ], [ 'sectionChange', SECTION_NAME ],
             [ 'signalStatus', 'ready' ] ];
 
+    // Their usnat chunks hand their CmpApi custom commands: each function of
+    // their usnat API with Usnat on the end, answered as _sp_.usnat answers.
+    // viki.com asks getUserConsentsUsnat before it plays anything and reads
+    // .applies off the answer, so a (null, false) threw there and the page
+    // never loaded. ccpa-gpp registers none of these.
+    const custom = usnat === null ? {} : {
+        getUserConsentsUsnat: callback => {
+            callSafely(callback, { categories: [], vendors: [] }, true);
+        },
+        postRejectAllUsnat: callback => {
+            later(( ) => { callSafely(callback, null, true); });
+        },
+    };
+
     // Their library's commands, answer for answer: by section name, null
     // where there is nothing, and (null, false) for what it does not know.
     const gpp = function(command, callback, parameter) {
         if ( typeof command !== 'string' ) {
             callSafely(callback, null, false);
+            return;
+        }
+        if ( Object.prototype.hasOwnProperty.call(custom, command) ) {
+            custom[command](callback, parameter);
             return;
         }
         switch ( command ) {

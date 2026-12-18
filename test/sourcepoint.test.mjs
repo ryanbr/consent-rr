@@ -1245,6 +1245,29 @@ describe('Sourcepoint, the US layer', ( ) => {
         });
     }
 
+    // Their usnat chunks' custom commands. viki.com's own check, which threw
+    // on (null, false) and left its player waiting.
+    it('answers their usnat chunks\' custom commands, as viki.com asks them', async ( ) => {
+        const w = (await booted({
+            config: { usnat: { includeUspApi: true, transitionCCPAAuth: true }, gdpr: {} },
+        })).window;
+        assert.deepEqual(gppCall(w, 'getUserConsentsUsnat'),
+            [ { categories: [], vendors: [] }, true ]);
+        let path = null;
+        w.__gpp('getUserConsentsUsnat', (e, t) => {
+            path = e.applies && t ? 'usnat' : 'tcf';
+        });
+        assert.equal(path, 'tcf');
+        let posted;
+        w.__gpp('postRejectAllUsnat', (value, ok) => { posted = [ value, ok ]; });
+        assert.equal(posted, undefined, 'after the caller, as theirs posts');
+        await settle(1);
+        assert.deepEqual(posted, [ null, true ]);
+        // Not their ccpa-gpp chunk's.
+        const ccpa = (await booted({ config: { ccpa: { includeGppApi: {} } } })).window;
+        assert.deepEqual(gppCall(ccpa, 'getUserConsentsUsnat'), [ null, false ]);
+    });
+
     it('puts up __gpp with no stub, and __uspapi only over one', async ( ) => {
         let said;
         const w = (await booted({

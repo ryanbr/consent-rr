@@ -217,6 +217,14 @@ answer as their library's do, down to `(null, false)` for what it does not
 know. `onConsentReady` is handed `1YYN` for ccpa and the GPP string for a
 usnat chunk with `__gpp`, as theirs is.
 
+**Their usnat chunks' custom commands** (sourcepoint 1.2.6). Their usnat
+chunks hand `CmpApi` every function of their usnat API with `Usnat` on the
+end, so `__gpp('getUserConsentsUsnat', cb)` answers `{categories: [],
+vendors: []}, true` at once and `postRejectAllUsnat` `(null, true)` once its
+post is back - the same as `_sp_.usnat`. viki.com asks the first before its
+player starts and reads `.applies` off the answer; a `(null, false)` threw
+there and the page never loaded. `ccpa-gpp` registers none of them.
+
 **Their legacy wrapper** (1.1.1). The root path still serves their pre-unified
 GDPR wrapper, build `2.19.0-dev`: one file, `__tcfapi` built into it, and a
 config with no campaigns in it - account, property, events. Until 1.1.1 such
