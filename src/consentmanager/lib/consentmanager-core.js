@@ -277,10 +277,12 @@ function consentRRConsentManager(mode, installTcf) {
     //   data-cmp-onload              an onload to reattach, only with
     //                                their page key: data-cmp-onload-key
     //                                equal to cmp_abkey
-    //   data-cmp-ab="1"              "leave this alone" to their blocker:
-    //                                on a freed copy, and on every copy
-    //                                cookieblock.min.js parks itself
-    //   data-cmp-done                what their bundle frees by; not read
+    //   data-cmp-ab="1"              "leave this alone" to their
+    //                                autoblocker, not to their unblock:
+    //                                sites put it on their own parked tags
+    //                                (nn.de, every one), and theirs frees
+    //                                those, then sets it on what it freed
+    //   data-cmp-done                what their unblock skips by
     //
     // A script gets a COPY inserted before it, which is what theirs does: a
     // type alone does not run a script already in the document.
@@ -292,6 +294,8 @@ function consentRRConsentManager(mode, installTcf) {
     // insertion is a mutation, so an observer would do it without end. Held
     // here rather than written onto the page, because the page is theirs.
     const seen = new WeakSet();
+    // The copies this made, which carry the class and data-cmp-ab over.
+    const made = new WeakSet();
     // Their isSafeUnblockUrl: no scheme, or one of theirs - and data: never
     // for a script. A javascript: address in an attribute a page lets
     // through is not freed to.
@@ -326,12 +330,12 @@ function consentRRConsentManager(mode, installTcf) {
             return 0;
         }
         for ( const node of nodes ) {
-            // The copy carries the class over, so it matches the selector
-            // too, and data-cmp-ab keeps it from being freed again. That
-            // skips what cookieblock.min.js parked as well, which marks its
-            // copies the same way: theirs frees those, by data-cmp-done, and
-            // this does not - see "Not done" in docs/consentmanager.md.
-            if ( node.hasAttribute('data-cmp-ab') ) { continue; }
+            // Their unblock skips by data-cmp-done alone. A copy made here
+            // carries the class over and matches too, so it is skipped by
+            // being remembered.
+            if ( node.hasAttribute('data-cmp-done') || made.has(node) ) {
+                continue;
+            }
             if ( seen.has(node) ) { continue; }
             seen.add(node);
             try {
@@ -360,6 +364,11 @@ function consentRRConsentManager(mode, installTcf) {
                     continue;
                 }
                 if ( named !== 'script' ) { continue; }
+                // Theirs: without data-cmp-src, only a script still parked as
+                // text/plain - one that already ran would run twice.
+                if ( src === null && node.getAttribute('type') !== 'text/plain' ) {
+                    continue;
+                }
                 const copy = doc.createElement('script');
                 for ( const attribute of Array.from(node.attributes) ) {
                     if ( attribute.name === 'type' ) { continue; }
@@ -367,6 +376,7 @@ function consentRRConsentManager(mode, installTcf) {
                     copy.setAttribute(attribute.name, attribute.value);
                 }
                 copy.setAttribute('data-cmp-ab', '1');
+                made.add(copy);
                 // Theirs, off the element: the browser empties the attribute
                 // once parsed, and a CSP that asks for one refuses the copy.
                 const nonce = node.nonce || node.getAttribute('nonce') || '';

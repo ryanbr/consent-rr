@@ -158,6 +158,17 @@ through the page's own queue. Their `__cmapi`, the older name for `__cmp`, and
 their `cmp_gtag` - a `gtag` that passes calls to the data layer once a choice
 is stored - are put up as theirs puts them up.
 
+**unblock frees every parked tag their own unblock would, by
+`data-cmp-done` alone (1.2.4).** Until 1.2.3 it skipped anything marked
+`data-cmp-ab="1"`, taking that for "already freed". It is their
+autoblocker's "leave this alone", and sites put it on their own parked
+tags: nn.de has it on all eleven, its "Aktuelle Videos" glomex player
+included, so nothing there was freed. Their bundle skips only
+`data-cmp-done`. That also frees what their `cookieblock.min.js` parks, where
+a site loads it - mostly trackers, many of which uBO's lists stop. As
+theirs does, a script with no `data-cmp-src` is copied only while it is still
+`text/plain`, so one that already ran is not run again.
+
 **Not done, deliberately:**
 
 - **no banner**, and their own markup is left as the page wrote it.
@@ -172,11 +183,3 @@ is stored - are put up as theirs puts them up.
 - **no cookie purge.** Theirs deletes the cookies of non-consented vendors from
   a per-tenant list in the replaced file. uBlock Origin blocks the requests
   that would set them.
-- **unblock frees only what the site parked.** Their `cookieblock.min.js`, where
-  a site loads it, parks tags of its own as the page loads - scripts and
-  iframes from domains in its vendor list - as copies marked `data-cmp-ab="1"`.
-  Their bundle frees those too, by `data-cmp-done`; the unblock variant skips
-  anything marked `data-cmp-ab`, so they stay parked. What it parks is mostly
-  trackers, and under the plain refusal that is welcome. Freeing them would
-  make the variant let more go, so it waits for a site where their blocker
-  holds back something a visitor wants - a video, a map.

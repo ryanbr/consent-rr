@@ -978,7 +978,7 @@ describe('consentmanager, as the document arrives', ( ) => {
     });
 
     // Their copy carries the class over, so it matches .cmplazyload as well,
-    // and their own data-cmp-ab marker is what stops a second pass.
+    // and remembering the copies it made is what stops a second pass.
     it('does not free its own work over and over', async ( ) => {
         const w = boot(unblock);
         late(w);
@@ -986,6 +986,54 @@ describe('consentmanager, as the document arrives', ( ) => {
         const settled = copies(w);
         await settle(250);
         assert.equal(copies(w), settled);
+    });
+
+    // nn.de parks every tag with data-cmp-ab="1", its "Aktuelle Videos"
+    // glomex player among them, and their unblock frees them: it skips by
+    // data-cmp-done alone. A tag it already freed stays as it is.
+    it('frees a tag the site marked data-cmp-ab, as theirs does', async ( ) => {
+        const w = boot(unblock);
+        const park = (id, done) => {
+            const node = w.document.createElement('script');
+            node.id = id;
+            node.className = 'cmplazyload';
+            node.type = 'text/plain';
+            node.setAttribute('data-cmp-vendor', 's2429');
+            node.setAttribute('data-cmp-src', 'https://player.glomex.com/' + id + '.js');
+            node.setAttribute('data-cmp-ab', '1');
+            if ( done ) { node.setAttribute('data-cmp-done', '1'); }
+            w.document.body.append(node);
+        };
+        park('glomex', false);
+        park('freed', true);
+        await settle(200);
+        const live = ( ) => [ ...w.document.querySelectorAll('script[src*="glomex"]') ]
+            .map(node => node.getAttribute('src'));
+        assert.deepEqual(live(), [ 'https://player.glomex.com/glomex.js' ]);
+        await settle(250);
+        assert.deepEqual(live(), [ 'https://player.glomex.com/glomex.js' ]);
+    });
+
+    // A script that has run already, class and marker left on: theirs copies
+    // one without data-cmp-src only while it is still text/plain. One with
+    // data-cmp-src is parked whatever its type, and freed.
+    it('does not run a live script again', async ( ) => {
+        const w = boot(unblock);
+        const live = w.document.createElement('script');
+        live.className = 'cmplazyload';
+        live.setAttribute('data-cmp-ab', '1');
+        live.setAttribute('src', 'https://live.example/live.js');
+        w.document.body.append(live);
+        const typeless = w.document.createElement('script');
+        typeless.className = 'cmplazyload';
+        typeless.setAttribute('data-cmp-src', 'https://live.example/parked.js');
+        w.document.body.append(typeless);
+        await settle(200);
+        const srcs = [ ...w.document.querySelectorAll('script[src*="live.example"]') ]
+            .map(node => node.getAttribute('src'));
+        assert.deepEqual(srcs.sort(), [
+            'https://live.example/live.js', 'https://live.example/parked.js',
+        ]);
     });
 
     it('the plain refusal leaves a late tag parked too', async ( ) => {
