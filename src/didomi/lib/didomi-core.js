@@ -591,6 +591,7 @@ function consentRRDidomi(mode, tcfLayer) {
     // Their UI, which is not here. hide() answering is what matters: a page
     // that closes the banner itself must not throw.
     api.notice = {
+        configure: noop,
         show: noop,
         hide: noop,
         isVisible: noopFalse,
@@ -602,6 +603,11 @@ function consentRRDidomi(mode, tcfLayer) {
         isVisible: noopFalse,
     };
     api.openCurrentIABVendor = noopFalse;
+    // netzwelt.de, through contentpass, calls configure() from didomiOnReady
+    // to bring the notice back when contentpass fails. Theirs takes the new
+    // config and redraws; there is no notice here to bring back, and a
+    // TypeError stopped the rest of the page's callback.
+    api.configure = noop;
 
     // A page may drive the decision itself. The call that matches this
     // resource's answer is the status the visitor already has, and theirs

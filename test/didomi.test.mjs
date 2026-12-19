@@ -362,6 +362,21 @@ describe('didomi, their public surface', ( ) => {
         assert.equal(typeof D.clearUser().then, 'function');
         assert.equal(D.getUserConsentStatusForPurpose('cookies'), false);
     });
+
+    // netzwelt.de's contentpass fallback, as it runs: from didomiOnReady,
+    // with the rest of its callback after the call.
+    it('takes configure() from a page, as netzwelt.de calls it', ( ) => {
+        const w = boot(reject);
+        let after = false;
+        w.didomiOnReady.push(D => {
+            const config = D.getConfig() || {};
+            D.configure({ ...config, notice: { ...config.notice, enable: true } });
+            after = true;
+        });
+        assert.equal(after, true);
+        assert.equal(w.Didomi.notice.configure({}), undefined);
+        assert.equal(w.Didomi.notice.isVisible(), false);
+    });
 });
 
 describe('didomi, a visit that is not the first', ( ) => {

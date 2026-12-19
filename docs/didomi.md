@@ -78,6 +78,10 @@ driven through their own refusal and acceptance. Three things came of it:
   they now answer as theirs does. The undocumented rest is left out, and so
   are the documented numeric-id lookups, `openCurrentUserStatusTransaction`,
   `syncUser` and `getRemoteConsentsFromAPI`, which no page seen calls.
+- `configure()` and `notice.configure()` (1.0.9) take a config and do
+  nothing: netzwelt.de, through contentpass, calls `configure()` from
+  `didomiOnReady` to bring the notice back when contentpass fails, and the
+  `TypeError` stopped the rest of its callback.
 - **No DOM event.** Earlier versions fired `didomi-ready` at the window as
   theirs; their SDK and loader dispatch none. `didomi-ready` is only a type
   their tag-manager integrations pass, and it goes to the data layer as above.
