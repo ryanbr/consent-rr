@@ -1802,6 +1802,19 @@ describe('reject-unblock', ( ) => {
         const strict = await load(reject);
         assert.deepEqual(strict.asked, []);
         assert.equal(strict.win.OnetrustActiveGroups, ',C0001,');
+        // A CookiePro tenant's files are on CookiePro's CDN only, beside the
+        // stub, as observatornews.ro's are; cdn.cookielaw.org has none.
+        const asked2 = [];
+        run(unblock, page.replace('cdn.cookielaw.org', 'cookie-cdn.cookiepro.com'), w => {
+            w.fetch = async url => {
+                asked2.push(url);
+                return { ok: false };
+            };
+        });
+        await settle(5);
+        assert.deepEqual(asked2, [
+            `https://cookie-cdn.cookiepro.com/consent/${id}/${id}.json`,
+        ]);
     });
 
     // GTM adds their CCPA tag after the page is ready, and the tag reads

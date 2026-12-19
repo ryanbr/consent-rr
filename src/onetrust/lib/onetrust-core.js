@@ -884,9 +884,12 @@ function consentRROneTrust(mode, installTcf, installGpp, named, deferred) {
     // with what the page shows, as before.
     const learnTenantGroups = ( ) => {
         if ( mode !== 'reject-unblock' ) { return; }
-        const id = doc.querySelector('script[data-domain-script]')
-            .getAttribute('data-domain-script');
-        const base = 'https://cdn.cookielaw.org/consent/' + id + '/';
+        // Where their stub looks: beside its own scripttemplates/, so on
+        // CookiePro's CDN, onetrust.com or a site's own host as well.
+        const tag = doc.querySelector('script[data-domain-script]');
+        const id = tag.getAttribute('data-domain-script');
+        const base = tag.getAttribute('src').split('/scripttemplates/')[0] +
+            '/consent/' + id + '/';
         // No cookies and no referrer: where this stands in for their stub,
         // nothing else on the page asks OneTrust for anything.
         const json = url => w.fetch(url, {

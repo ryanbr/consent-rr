@@ -333,9 +333,11 @@ reproduced.
   groups can gate content that nothing on the page names until it opens:
   blog.it.playstation.com plays a YouTube embed only once
   `OnetrustActiveGroups` has `SEU21`, checked on the click. So reject-unblock
-  fetches the two files their banner SDK reads -
-  `cdn.cookielaw.org/consent/<id>/<id>.json` for the default ruleset, then
-  `<ruleset>/<lang>.json` for its `Groups` - and reports every
+  fetches the two files their banner SDK reads - `consent/<id>/<id>.json`
+  for the default ruleset, then `<ruleset>/<lang>.json` for its `Groups` -
+  from where their stub would, beside the tag's `scripttemplates/`, so
+  CookiePro's CDN, onetrust.com and self-hosted stubs too (1.6.20) - and
+  reports every
   `OptanonGroupId` there, refused in the cookie like the rest. Where it stands
   in for `otSDKStub.js` nothing else on the page contacts OneTrust, so these
   two requests are new there: sent with no cookies and no referrer, but
