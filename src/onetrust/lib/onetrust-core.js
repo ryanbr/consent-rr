@@ -18,7 +18,8 @@
 
     Home: https://github.com/ryanbr/consent-rr
 
-    Shared implementation for onetrust-accept.js / onetrust-reject.js.
+    Shared implementation for onetrust-accept.js, onetrust-reject.js and
+    onetrust-reject-unblock.js.
 
     The globals, cookie fields, class names and event names below were read off
     OneTrust's own otSDKStub.js and otBannerSdk.js so that page code cannot
@@ -401,7 +402,7 @@ function consentRROneTrust(mode, installTcf, installGpp, named, deferred) {
     // with a stored decision - through the page's gtag, or one of its own
     // that pushes onto this same data layer - and never a default: that is
     // the page's, or its GTM template's. Which key follows which group is
-    // the tenant's mapping, in the configuration this never fetches, so the
+    // the tenant's mapping, in the configuration this never reads, so the
     // page having pushed a default is taken as the sign the tenant uses it,
     // and the keys go as the stored decision has them: granted under accept,
     // denied otherwise - reject-unblock tells the page more, but stores and
@@ -564,7 +565,7 @@ function consentRROneTrust(mode, installTcf, installGpp, named, deferred) {
         // populateGPCSignal and populateGPCBrowserSignal write them on every
         // load whatever the decision - Allow All never touches them. Theirs
         // has isGpcEnabled also need a group the tenant set to honour GPC, a
-        // setting in the configuration this never fetches, so the signal is
+        // setting in the configuration this never reads, so the signal is
         // taken as honoured. A 0 under accept would read, to their SDK on a
         // later load, as GPC newly turned on.
         const gpc = w.navigator.globalPrivacyControl === true ? '1' : '0';
@@ -637,8 +638,9 @@ function consentRROneTrust(mode, installTcf, installGpp, named, deferred) {
     };
 
     // How many groups the stored decision names. Their SDK writes every group
-    // the tenant has; this learns a site's own ids (C0007, SPD_BG...) only as
-    // the page shows them, so the record is written again whenever that list
+    // the tenant has; this learns a site's own ids (C0007, SPD_BG...) as the
+    // page shows them - and reject-unblock from the tenant's own list, see
+    // learnTenantGroups - so the record is written again whenever that list
     // grows - otherwise the globals would carry a group the cookie does not,
     // and a server reading the cookie would answer differently from the page.
     let recordedGroups = 0;

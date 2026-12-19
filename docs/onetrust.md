@@ -97,7 +97,7 @@ reproduced.
   1.6.12 and zdconsent 1.0.22). Where a tenant has it on, their banner SDK
   sends `gtag('consent', 'update', ...)` on every load with a stored decision,
   never a default. Which key follows which group is in the tenant's
-  configuration, which this never fetches, so the page's own `consent default`
+  configuration, which this never reads, so the page's own `consent default`
   in the data layer is taken as the sign: then `ad_storage`,
   `analytics_storage`, `functionality_storage`, `personalization_storage`,
   `ad_user_data` and `ad_personalization` go `denied` under reject and
@@ -116,7 +116,7 @@ reproduced.
   on any later load where it ran, would read as GPC newly turned on: it would
   revoke the groups set to honour GPC and log a "GPC value changed"
   transaction. Theirs also needs a group the tenant set to honour GPC before it
-  writes `1`; that setting is in the configuration this never fetches, so the
+  writes `1`; that setting is in the configuration this never reads, so the
   signal is taken as honoured.
 - **The TCF layer answers as their loaded `otTCF.js` does** (since onetrust
   1.6.7 and zdconsent 1.0.17): calls queued on the IAB's own `@iabtcf/stub`,
@@ -248,7 +248,7 @@ reproduced.
 - **The IAB layer goes in whether or not the tenant had one.** Plenty of
   OneTrust tenants run with the IAB module off and write no `eupubconsent-v2` at
   all, and a replacement cannot tell which, since that lives in domain data it
-  never fetches. So those pages get a CMP where they had none, and anything
+  never reads. So those pages get a CMP where they had none, and anything
   probing `window.__tcfapi` - Google's ad stack, mostly - starts taking TCF into
   account. On reject that is the conservative direction, non-personalised or
   limited ads; on accept it grants. It goes in unconditionally because the
@@ -256,13 +256,14 @@ reproduced.
   starts without one, with no banner left to click.
 - Category sets are tenant-specific - one site defines `C0001` to `C0004` plus an
   IAB stack group, another only `C0001`, `C0002` and `C0004` - so the cookie
-  carries `C0001` to `C0005` plus whatever the page's own class names mention.
+  carries `C0001` to `C0005` plus whatever the page's own class names mention -
+  and, under reject-unblock, the tenant's own list where it could be fetched.
   Deliberately a superset: a site asking about a category its tenant never
   defined still gets an answer rather than nothing.
 - **A group the tenant's rule marks "always active" is still refused.** Their
   Reject All leaves such a group on - `rejectAll` skips any group whose status
   is "always active" - and which groups those are is per rule, in configuration
-  this never fetches. One tenant's GDPR rule had only `C0001` so, and its
+  this never reads. One tenant's GDPR rule had only `C0001` so, and its
   California rule `C0003` Functional as well. On a rule like that, reject
   stores `C0003` refused, leaves it out of `OnetrustActiveGroups`, and sends
   `functionality_storage` and `personalization_storage` - the two keys that
