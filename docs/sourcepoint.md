@@ -278,6 +278,15 @@ as theirs branches on `config.isSPA ? ...` (1.1.4). The custom-vendor answer als
 carries `consentedAll: false`, which both their builds include and
 contentpass reads.
 
+Their unified wrapper does the same, which went unnoticed until 1.2.9: it
+builds `_sp_`, `version` included, in the function it hands over as
+`executeMessaging` with `isSPA`, so before the page calls it there is no
+version. Ours set the unified one at install whatever `isSPA` said, so
+contentpass's own snippet - on goal.com, standard.co.uk and bbcgoodfood.com,
+`else if (window._sp_.version) ... already running` - never called it, and
+`onConsentReady` never fired there. The unified version now goes up at the
+pass with `isSPA` too, and at install without it, as before.
+
 **Their standalone `ccpa.js`** (1.2.0). Older than either wrapper and still
 served at `ccpa.sp-prod.net/ccpa.js` and `cdn.privacy-mgmt.com/ccpa.js`, it is
 configured through `window._sp_ccpa` rather than `_sp_` and does nothing

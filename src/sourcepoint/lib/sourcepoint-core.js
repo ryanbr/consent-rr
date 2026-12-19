@@ -601,18 +601,17 @@ function consentRRSourcepoint(installTcf, installUs, mode) {
         // Any truthy isSPA, as both their wrappers branch on it:
         // "window._sp_.config.isSPA ? executeMessaging = ... : ...".
         const spa = Boolean(config.isSPA);
-        // Unified hangs its version on _sp_ as it loads. The legacy wrapper
-        // sets it at the start of its message pass, which with isSPA waits
-        // for the page to call executeMessaging - and contentpass, which
-        // drives it that way, reads a version already there as "Sourcepoint
-        // already running" and never makes the call. So for legacy it is set
-        // where theirs sets it: at once without isSPA, at the pass with it.
-        if ( legacy ) {
-            if ( spa ) {
-                delete surface.version;
-            } else {
-                surface.version = LEGACY_VERSION;
-            }
+        // Both their wrappers hang the version on _sp_ in their message pass
+        // - unified in its m(), with the rest of the object - and with isSPA
+        // that pass waits for the page to call executeMessaging. contentpass,
+        // which drives it that way on goal.com, standard.co.uk and
+        // bbcgoodfood.com, reads a version already there as "Sourcepoint
+        // already running" and never makes the call. So it is set where
+        // theirs sets it: at once without isSPA, at the pass with it.
+        if ( spa ) {
+            delete surface.version;
+        } else if ( legacy ) {
+            surface.version = LEGACY_VERSION;
         }
 
         for ( const key of Object.keys(surface) ) {
@@ -770,6 +769,10 @@ function consentRRSourcepoint(installTcf, installUs, mode) {
             if ( legacy ) {
                 legacyMessaging();
                 return;
+            }
+            try {
+                sp.version = SCRIPT_VERSION;
+            } catch ( ex ) {
             }
             putUs();
             // A USP stub the page put up after its config, taken now - see

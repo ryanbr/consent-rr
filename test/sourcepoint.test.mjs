@@ -1117,9 +1117,22 @@ describe('Sourcepoint, their legacy wrapper', ( ) => {
         assert.deepEqual(calls, []);
     });
 
-    it('carries the unified version from the start with isSPA', async ( ) => {
-        const dom = boot({ config: { isSPA: true } });
-        assert.equal(dom.window._sp_.version, '4.42.0');
+    // Unified sets the version in its m(), which with isSPA is the
+    // executeMessaging it hands over. contentpass's own Sourcepoint snippet,
+    // on goal.com, standard.co.uk and bbcgoodfood.com, calls it only while
+    // there is none: "else if (window._sp_.version) ... already running".
+    it('sets the unified version at the pass with isSPA, as contentpass reads it', async ( ) => {
+        const { calls, events } = recorder();
+        const w = (await booted({ config: { events, gdpr: {}, isSPA: true } })).window;
+        assert.equal(w._sp_.version, undefined);
+        assert.equal(typeof w._sp_.executeMessaging, 'function');
+        // contentpass's [SPCP] check, as those pages carry it.
+        if ( w._sp_.config.isSPA && !w._sp_.version ) { w._sp_.executeMessaging(); }
+        await settle(5);
+        assert.equal(w._sp_.version, '4.42.0');
+        assert.equal(calls.find(call => call[0] === 'onConsentReady')[1], 'gdpr');
+        const plain = (await booted({ config: { gdpr: {} } })).window;
+        assert.equal(plain._sp_.version, '4.42.0', 'at once without isSPA');
     });
 
     // A scriptlet installs the moment the config has anything in it; a page
