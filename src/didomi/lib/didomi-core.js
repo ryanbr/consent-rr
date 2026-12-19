@@ -564,10 +564,23 @@ function consentRRDidomi(mode, tcfLayer) {
     // Theirs answers 2.2, the version their encoder writes; null where no
     // string was written, so a page does not go looking for one.
     api.getTCFVersion = ( ) => tcString !== '' ? 2.2 : null;
-    api.getObservableOnUserConsentStatusForVendor = ( ) => ({
-        subscribe: noop,
-        unsubscribe: noop,
-    });
+    // Theirs calls the subscriber on the page with the status, then on each
+    // change: kleber.pl's video waits for that first call. This answer never
+    // changes, so once is all. Their docs name three operators, which chain;
+    // a filter that rejects the answer leaves nothing to call.
+    const observable = emits => {
+        const self = {
+            subscribe: fn => {
+                if ( emits ) { fn(accept); }
+            },
+            unsubscribe: noop,
+            filter: fn => observable(emits && fn(accept) ? true : false),
+            first: ( ) => self,
+            distinctUntilChanged: ( ) => self,
+        };
+        return self;
+    };
+    api.getObservableOnUserConsentStatusForVendor = ( ) => observable(true);
 
     // The questions a page asks before deciding to show anything of its own.
     // A visitor who has already answered is the whole point of this resource,

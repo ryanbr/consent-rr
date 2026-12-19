@@ -82,6 +82,12 @@ driven through their own refusal and acceptance. Three things came of it:
   nothing: netzwelt.de, through contentpass, calls `configure()` from
   `didomiOnReady` to bring the notice back when contentpass fails, and the
   `TypeError` stopped the rest of its callback.
+- `getObservableOnUserConsentStatusForVendor()` (1.0.10) calls its subscriber
+  once with the answer - true under accept, false under refusal - as their
+  docs say theirs does on the page, and chains the `filter`, `first` and
+  `distinctUntilChanged` their docs name. It called nobody before, so
+  kleber.pl's YouTube player, which waits for that call, never appeared even
+  under accept.
 - **No DOM event.** Earlier versions fired `didomi-ready` at the window as
   theirs; their SDK and loader dispatch none. `didomi-ready` is only a type
   their tag-manager integrations pass, and it goes to the data layer as above.

@@ -336,6 +336,30 @@ describe('didomi-accept', ( ) => {
 describe('didomi, their public surface', ( ) => {
     const plain = value => JSON.parse(JSON.stringify(value));
 
+    // kleber.pl shows its YouTube player only once this calls back.
+    it('calls a vendor status subscriber with the answer', ( ) => {
+        for ( const [ which, given ] of [ [ reject, false ], [ accept, true ] ] ) {
+            const w = boot(which);
+            const seen = [];
+            w.Didomi.getObservableOnUserConsentStatusForVendor('c:youtube')
+                .subscribe(status => { seen.push(status); });
+            assert.deepEqual(seen, [ given ]);
+        }
+    });
+
+    // Their documented chain: filter, first, distinctUntilChanged.
+    it('chains the operators their docs name', ( ) => {
+        const w = boot(accept);
+        const seen = [];
+        const observe = ( ) =>
+            w.Didomi.getObservableOnUserConsentStatusForVendor('c:youtube');
+        observe().filter(status => status !== undefined).first()
+            .distinctUntilChanged().subscribe(status => { seen.push(status); });
+        observe().filter(status => status === false)
+            .subscribe(status => { seen.push(status); });
+        assert.deepEqual(seen, [ true ]);
+    });
+
     it('keys getCurrentUserStatus by id, as theirs does', ( ) => {
         for ( const [ which, enabled ] of [ [ reject, false ], [ accept, true ] ] ) {
             const w = boot(which);
