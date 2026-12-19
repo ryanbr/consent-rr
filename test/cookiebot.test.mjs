@@ -35,9 +35,12 @@ const PAGE = '<html lang="en"><head>' +
     '<p id="content">x</p></body></html>';
 
 let reject;
+let unblock;
 
 before(async ( ) => {
-    reject = (await loadResources()).get('cookiebot-reject.js');
+    const resources = await loadResources();
+    reject = resources.get('cookiebot-reject.js');
+    unblock = resources.get('cookiebot-reject-unblock.js');
 });
 
 const plain = value => JSON.parse(JSON.stringify(value));
@@ -69,13 +72,15 @@ const lines = w => {
 /******************************************************************************/
 
 describe('cookiebot-reject', ( ) => {
-    it('ships as one resource, in the format uBO parses', async ( ) => {
+    it('ships as two resources, in the format uBO parses', async ( ) => {
         const names = Array.from((await loadResources()).keys())
             .filter(name => name.startsWith('cookiebot-'));
-        assert.deepEqual(names, [ 'cookiebot-reject.js' ]);
-        assert.equal(/^[ \t]*$/m.test(reject), false);
-        assert.equal(/[^\x20-\x7e\t\n]/.test(reject), false);
-        assert.ok(reject.includes("const VERSION = '" + versions.cookiebot + "'"));
+        assert.deepEqual(names, [ 'cookiebot-reject-unblock.js', 'cookiebot-reject.js' ]);
+        for ( const text of [ reject, unblock ] ) {
+            assert.equal(/^[ \t]*$/m.test(text), false);
+            assert.equal(/[^\x20-\x7e\t\n]/.test(text), false);
+            assert.ok(text.includes("const VERSION = '" + versions.cookiebot + "'"));
+        }
     });
 
     it('answers as their own default state does: necessary and no more', ( ) => {
@@ -737,6 +742,48 @@ describe('cookiebot-reject', ( ) => {
 });
 
 /******************************************************************************/
+
+// japan.go.jp builds its video only when Cookiebot.consent says all three.
+describe('cookiebot-reject-unblock', ( ) => {
+    const openUnblock = ( ) => runDom(unblock, URL, PAGE, ( ) => { }).window;
+
+    it('reads all three categories as on to the page', ( ) => {
+        const w = openUnblock();
+        const c = w.Cookiebot.consent;
+        assert.equal(c.preferences && c.statistics && c.marketing, true);
+        assert.equal(w.Cookiebot.consentRR.mode, 'reject-unblock');
+    });
+
+    it('lets the parked tags go, and keeps ignore parked', async ( ) => {
+        const w = openUnblock();
+        await settle(30);
+        const doc = w.document;
+        // One at a time, as theirs: the freed necessary tag holds the rest
+        // until it loads, which jsdom never does on its own.
+        doc.getElementById('nec').dispatchEvent(new w.Event('load'));
+        await settle(30);
+        assert.equal(doc.getElementById('stat').type, 'text/javascript');
+        assert.equal(doc.getElementById('yt').getAttribute('src'),
+            'https://www.youtube.com/embed/x');
+        assert.equal(doc.getElementById('px').getAttribute('src'),
+            'https://p.example/p.gif');
+        assert.equal(doc.getElementById('ignored').type, 'text/plain');
+    });
+
+    it('stores and signals the same refusal', async ( ) => {
+        const w = openUnblock();
+        await settle(30);
+        const theirs = theirParse(w);
+        assert.equal(theirs.preferences || theirs.statistics || theirs.marketing,
+            false);
+        const update = Array.from(w.dataLayer).map(entry =>
+            Array.prototype.slice.call(entry)).find(entry =>
+            entry[0] === 'consent' && entry[1] === 'update');
+        assert.equal(update[2].ad_storage, 'denied');
+        assert.equal(update[2].analytics_storage, 'denied');
+        assert.equal(w.Cookiebot.declined, true);
+    });
+});
 
 describe('filters, cookiebot', ( ) => {
     const active = filtersText.split('\n')

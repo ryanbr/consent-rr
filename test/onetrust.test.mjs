@@ -52,6 +52,7 @@ describe('resources file', ( ) => {
                 'consently-reject.js',
                 'consentmanager-reject-unblock.js',
                 'consentmanager-reject.js',
+                'cookiebot-reject-unblock.js',
                 'cookiebot-reject.js',
                 'cookieconsent-accept.js',
                 'cookieconsent-reject-unblock.js',

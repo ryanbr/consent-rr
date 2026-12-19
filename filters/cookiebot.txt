@@ -15,6 +15,13 @@
 ||consent.cookiebot.com/uc.js$script,redirect=cookiebot-reject.js
 ||consent.cookiebot.eu/uc.js$script,redirect=cookiebot-reject.js
 
+! Swap in cookiebot-reject-unblock.js on a site that withholds something until
+! a category is on - japan.go.jp builds its videos only when Cookiebot.consent
+! says all three. Same cookie and denied consent mode; the page reads the
+! categories as on, and the tags their blocker parked are let go.
+! ||consent.cookiebot.com/uc.js$script,redirect=cookiebot-reject-unblock.js:10,domain=example.com
+! ||consent.cookiebot.eu/uc.js$script,redirect=cookiebot-reject-unblock.js:10,domain=example.com
+
 ! -----------------------------------------------------------------------------
 ! Where a redirect cannot land.
 !

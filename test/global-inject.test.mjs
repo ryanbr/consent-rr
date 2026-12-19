@@ -43,7 +43,7 @@ const UNGATED = new Set([
     'complianz-accept.js', 'complianz-reject.js',
     'consently-reject-unblock.js', 'consently-reject.js',
     'consentmanager-reject-unblock.js', 'consentmanager-reject.js',
-    'cookiebot-reject.js',
+    'cookiebot-reject-unblock.js', 'cookiebot-reject.js',
     'cookieconsent-accept.js', 'cookieconsent-reject-unblock.js',
     'cookieconsent-reject.js',
     'cookiefirst-reject-unblock.js', 'cookiefirst-reject.js',

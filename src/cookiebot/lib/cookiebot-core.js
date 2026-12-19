@@ -66,11 +66,15 @@
 // @include ../../shared/lib/relay.js
 // @include ../../shared/lib/scheme.js
 
-function consentRRCookiebot() {
+function consentRRCookiebot(mode = 'reject') {
     const w = window;
     const doc = w.document;
     const VERSION = '@@VERSION@@';
-    const NAME = 'cookiebot-reject';
+    const NAME = 'cookiebot-' + mode;
+    // reject-unblock: the page reads the three categories as on, so its own
+    // checks and their tag rules let parked content go. The cookie, the
+    // consent-mode signal and the decline events stay the refusal.
+    const unblock = mode === 'reject-unblock';
 
     const existing = w.CookieConsent;
     if ( existing !== null && typeof existing === 'object' ) {
@@ -232,9 +236,9 @@ function consentRRCookiebot() {
     const consent = {
         stamp,
         necessary: true,
-        preferences: false,
-        statistics: false,
-        marketing: false,
+        preferences: unblock,
+        statistics: unblock,
+        marketing: unblock,
         method: 'explicit',
     };
 
@@ -630,7 +634,7 @@ function consentRRCookiebot() {
         // calling onload; a page that finds it false waits for OnLoad.
         loaded: false,
         consentRR: {
-            mode: 'reject',
+            mode,
             version: VERSION,
         },
     };

@@ -260,6 +260,7 @@ const FIXTURES = [
         },
     },
     { resource: 'civic-reject-unblock.js', cmp: 'Civic Cookie Control', sameAs: 'civic-reject.js' },
+    { resource: 'cookiebot-reject-unblock.js', cmp: 'Cookiebot', sameAs: 'cookiebot-reject.js' },
     {
         resource: 'cookiebot-reject.js',
         cmp: 'Cookiebot',

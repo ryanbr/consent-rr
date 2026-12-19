@@ -32,6 +32,7 @@ Control**, **Cookiebot**, **Securiti**, **Transcend**, **Usercentrics**,
 | `civic-reject.js` | Civic Cookie Control: every optional category the site declares recorded as `revoked`, the necessary ones untouched, and `CookieControl` answering. |
 | `civic-reject-unblock.js` | Civic, for a site that withholds content until a category is on: accepts the categories that do not read as tracking, refuses the ones that do, and still refuses the IAB layer. |
 | `cookiebot-reject.js` | Cookiebot: their own default state, which is already a refusal - `necessary` true, `preferences`, `statistics` and `marketing` false - with `CookieConsent` answering and parked tags left parked. |
+| `cookiebot-reject-unblock.js` | Cookiebot, for a site that withholds something until a category is on: the same stored cookie and denied consent mode, while the page reads `preferences`, `statistics` and `marketing` as on, so its own checks pass and parked tags go. |
 | `securiti-reject.js` | Securiti: a refusal recorded in their own `__privaci_cookie_consents`, with the API their loader parks answering instead of queueing for an SDK that never arrives. |
 | `transcend-reject.js` | Transcend: no banner, and the refusal recorded through airgap's own API - which leaves airgap itself in place, blocking by that refusal. |
 | `trustarc-reject.js` | TrustArc (`consent.trustarc.com/notice?domain=<domain>`, the older `consent.truste.com/notice`, or CCM Pro's `/v2/notice/<cmId>`): stands in for the notice a site loads for its own domain. No banner, and their own refusal in their own cookies and localStorage, written where theirs writes them - `notice_preferences` and `notice_gdpr_prefs` at required only, their `cmapi_cookie_privacy` and tag manager blocklist, a `TAconsentID`. `truste.cma` / `PrivacyManagerAPI` answer as theirs does after it, by call and by postMessage, and their returning-visit events go to `document.body`. `__uspapi` answers opted out (`1YYN`), and a captcha their auto-blocker holds is let go. |
@@ -150,6 +151,7 @@ files, not described.
    https://raw.githubusercontent.com/ryanbr/consent-rr/v1.69.0/dist/civic-reject.js
    https://raw.githubusercontent.com/ryanbr/consent-rr/v1.69.0/dist/civic-reject-unblock.js
    https://raw.githubusercontent.com/ryanbr/consent-rr/v1.69.0/dist/cookiebot-reject.js
+   https://raw.githubusercontent.com/ryanbr/consent-rr/v1.69.0/dist/cookiebot-reject-unblock.js
    https://raw.githubusercontent.com/ryanbr/consent-rr/v1.69.0/dist/cookieconsent-reject.js
    https://raw.githubusercontent.com/ryanbr/consent-rr/v1.69.0/dist/cookieconsent-reject-unblock.js
    https://raw.githubusercontent.com/ryanbr/consent-rr/v1.69.0/dist/cookieconsent-accept.js

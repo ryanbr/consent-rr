@@ -109,11 +109,11 @@ Sizes: `reject` 58.2 KB, `reject-unblock` 58.2 KB, `accept` 58.2 KB.
 
 # Every resource, side by side
 
-37 consent managers, 66 resources. Each one was booted on a page its own
+37 consent managers, 67 resources. Each one was booted on a page its own
 consent manager would recognise, and the rows below are what it did there - the
-globals it defined, the cookies it wrote, the signals it sent. 14 of them share a
+globals it defined, the cookies it wrote, the signals it sent. 15 of them share a
 page with a sibling of the same consent manager, and were measured on its
-fixture: `onetrust-accept`, `onetrust-reject-unblock`, `inmobi-accept`, `sourcepoint-accept`, `civic-reject-unblock`, `webtoffee-reject-unblock`, `webtoffee-wcc-reject-unblock`, `cookieyes-wp-reject-unblock`, `cookiescript-reject-unblock`, `appconsent-accept`, `ketch-reject-unblock`, `chcookieconsent-reject-unblock`, `usercentrics-accept`, `usercentrics-reject-unblock`.
+fixture: `onetrust-accept`, `onetrust-reject-unblock`, `inmobi-accept`, `sourcepoint-accept`, `civic-reject-unblock`, `cookiebot-reject-unblock`, `webtoffee-reject-unblock`, `webtoffee-wcc-reject-unblock`, `cookieyes-wp-reject-unblock`, `cookiescript-reject-unblock`, `appconsent-accept`, `ketch-reject-unblock`, `chcookieconsent-reject-unblock`, `usercentrics-accept`, `usercentrics-reject-unblock`.
 
 | Resource | Size | What it defines |
 | --- | --- | --- |
@@ -129,7 +129,8 @@ fixture: `onetrust-accept`, `onetrust-reject-unblock`, `inmobi-accept`, `sourcep
 | `osano-reject` | 36.3 KB | `Osano`, `uetq`, `__uspapi`, `__tcfapi`, `__gpp` |
 | `civic-reject` | 27.8 KB | `CookieControl` |
 | `civic-reject-unblock` | 27.8 KB | `CookieControl` |
-| `cookiebot-reject` | 21.9 KB | `CookieConsent`, `Cookiebot`, `__uspapi`, `uetq`, `CB_OnTagsExecuted_Processed` |
+| `cookiebot-reject-unblock` | 22.0 KB | `CookieConsent`, `Cookiebot`, `__uspapi`, `uetq`, `CB_OnTagsExecuted_Processed` |
+| `cookiebot-reject` | 22.0 KB | `CookieConsent`, `Cookiebot`, `__uspapi`, `uetq`, `CB_OnTagsExecuted_Processed` |
 | `securiti-reject` | 11.7 KB | `SecuritiDataLayer`, `SecuritiSDK`, `__ScrtSdkApiOps`, `initCmp`, `setConsentBannerParams`, `showConsentPreferencesPopup` +5 more |
 | `trustarc-reject` | 22.7 KB | `truste`, `PrivacyManagerAPI`, `__uspapi` |
 | `transcend-reject` | 15.5 KB | - |
@@ -200,6 +201,7 @@ fixture: `onetrust-accept`, `onetrust-reject-unblock`, `inmobi-accept`, `sourcep
 | `osano-reject` | `osano_consentmanager`, `osano_consentmanager_uuid` | `osano_consentmanager`, `osano_consentmanager_uuid` | default: granted security_storage, functionality_storage | `__tcfapi`, `__gpp`, `__uspapi` | yes |
 | `civic-reject` | `CookieControl` | - | - | - | no |
 | `civic-reject-unblock` | `CookieControl` | - | - | - | no |
+| `cookiebot-reject-unblock` | `CookieConsent` | - | update: granted security_storage | `__uspapi` | no |
 | `cookiebot-reject` | `CookieConsent` | - | update: granted security_storage | `__uspapi` | no |
 | `securiti-reject` | `__privaci_cookie_consents`, `__privaci_cookie_consent_uuid` | - | update: granted security_storage | - | no |
 | `trustarc-reject` | `notice_preferences`, `notice_gdpr_prefs`, `cmapi_gtm_bl`, `cmapi_cookie_privacy`, `TAconsentID`, `optout_domains_pc` | `truste.eu.cookie.TAconsentID`, `truste.eu.cookie.cmapi_cookie_privacy`, `truste.eu.cookie.cmapi_gtm_bl`, `truste.eu.cookie.notice_gdpr_prefs` +1 more | - | `__uspapi` | no |
@@ -255,7 +257,7 @@ fixture: `onetrust-accept`, `onetrust-reject-unblock`, `inmobi-accept`, `sourcep
 | `usercentrics-reject-unblock` | - | `ucData`, `uc_interaction_type`, `uc_user_interaction` | update: granted nothing | - | no |
 | `sourcepoint-reject` | `euconsent-v2` ×2 | - | - | `__tcfapi` | no |
 
-10 of them grant - the `-accept` ones - and the other 56 refuse; what
+10 of them grant - the `-accept` ones - and the other 57 refuse; what
 differs is what each consent manager gives a page to read, and therefore what
 an answer has to cover. A cookie marked ×2 is one name written twice -
 once for the host alone and once for the site's domain - so a page on either
@@ -265,7 +267,7 @@ The last column is measured by booting each one twice, with the clock and the
 randomness pinned so the two runs differ in nothing but the signal, and then
 comparing what the visitor is left carrying. The 13 it changes carry a
 field for it to change - OneTrust's own `browserGpcFlag`, InMobi's
-legitimate interest, Osano's opt-out. The 53 it does not have nowhere to
+legitimate interest, Osano's opt-out. The 54 it does not have nowhere to
 put it: the answer is the same with or without the signal.
 
 ## What each one does to a parked tag
@@ -282,6 +284,7 @@ its necessary category, on the fixtures that have them.
 | `cookieinformation-reject-unblock` | `nec: freed`, `stat: parked` |
 | `civic-reject` | `stat: parked`, `content: parked` |
 | `civic-reject-unblock` | `stat: parked`, `content: freed` |
+| `cookiebot-reject-unblock` | `nec: freed`, `stat: parked` |
 | `cookiebot-reject` | `nec: freed`, `stat: parked` |
 | `complianz-reject` | `stat: parked` |
 | `complianz-accept` | `stat: freed` |
@@ -313,7 +316,8 @@ uBlock Origin does the blocking.
 [consent-rr] osano-reject 1.2.5 consent=ESSENTIAL denied=STORAGE,MARKETING,PERSONALIZATION,ANALYTICS,OPT_OUT tcf=refused li=kept gpp=refused usp=1--- consentmode=gtag uet=told cookie=written
 [consent-rr] civic-reject 1.4.8 mode=gdpr revoked=analytics,embedded iab=off cookie=written
 [consent-rr] civic-reject-unblock 1.4.8 mode=gdpr revoked=analytics accepted=embedded iab=off cookie=written
-[consent-rr] cookiebot-reject 1.0.8 necessary=true denied=preferences,statistics,marketing iab=off blocking=manual cookie=written
+[consent-rr] cookiebot-reject-unblock 1.0.9 necessary=true denied=preferences,statistics,marketing iab=off blocking=manual cookie=written
+[consent-rr] cookiebot-reject 1.0.9 necessary=true denied=preferences,statistics,marketing iab=off blocking=manual cookie=written
 [consent-rr] securiti-reject 1.0.3 consents=none tenant=read gcm=denied cookie=written
 [consent-rr] trustarc-reject 1.0.6 domain=mindbodyonline-business.com store=top id=new consent=required usp=1YYN blocker=none banner=none
 [consent-rr] transcend-reject 1.5.7 refused=Advertising,Analytics,Functional,SaleOfInfo via=setConsent

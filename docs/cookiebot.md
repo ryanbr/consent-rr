@@ -71,6 +71,17 @@ replaced with an empty array.
 it before listening for `CookiebotOnLoad` is not left waiting for an event
 that has already gone.
 
+**`cookiebot-reject-unblock.js`** (1.0.9), for a site that withholds
+something until a category is on. japan.go.jp builds its video player only
+when `Cookiebot.consent.preferences`, `statistics` and `marketing` are all
+true, so under the refusal its videos open empty, as they do after their own
+"deny". This variant answers those three as true to the page, and their own
+tag rule then lets the parked scripts, iframes and images go. What is stored
+and sent stays the refusal: the cookie is written with `necessary` alone,
+Google's consent mode is denied, `declined` is true and the decline events
+fire. Un-parking a tag claims no consent, and uBlock Origin still blocks
+whatever it asks for.
+
 ## Deliberate gaps
 
 - **A tag marked `necessary` runs; everything else stays parked.** Their own
