@@ -875,6 +875,41 @@ function consentRROneTrust(mode, installTcf, installGpp, named, deferred) {
         }
     };
 
+    // A site's own groups can be gates nothing on the page names until they
+    // open: Sony's blogs play a YouTube embed only once OnetrustActiveGroups
+    // has SEU21, checked on the click, before any tag carries it. Their
+    // banner SDK has the tenant's whole list from consent/<id>/<ruleset>/
+    // <lang>.json, the ruleset named in the <id>.json their stub fetched
+    // first. reject-unblock reads the same two files; a failure leaves it
+    // with what the page shows, as before.
+    const learnTenantGroups = ( ) => {
+        if ( mode !== 'reject-unblock' ) { return; }
+        const id = doc.querySelector('script[data-domain-script]')
+            .getAttribute('data-domain-script');
+        const base = 'https://cdn.cookielaw.org/consent/' + id + '/';
+        // No cookies and no referrer: where this stands in for their stub,
+        // nothing else on the page asks OneTrust for anything.
+        const json = url => w.fetch(url, {
+            credentials: 'omit',
+            referrerPolicy: 'no-referrer',
+        }).then(response => response.ok ? response.json() : null);
+        json(base + id + '.json').then(data => {
+            const sets = data.RuleSet;
+            const set = sets.find(entry => entry.Default === true) || sets[0];
+            const lang = (set.LanguageSwitcherPlaceholder || {}).default || 'en';
+            return json(base + set.Id + '/' + lang + '.json');
+        }).then(data => {
+            for ( const group of data.DomainData.Groups ) {
+                const groupId = group.OptanonGroupId;
+                if ( typeof groupId === 'string' && groupId !== '' ) {
+                    groupIds.add(groupId);
+                }
+            }
+            setGlobals();
+            recordNewGroups();
+        }).catch(( ) => { });
+    };
+
     // Gated tags and the banner markup arrive as the document is parsed, and
     // single-page apps keep adding them after that, so the observer stays. It
     // looks only at what was added: a document-wide pass costs the same whether
@@ -1380,6 +1415,10 @@ function consentRROneTrust(mode, installTcf, installGpp, named, deferred) {
     const active = safeScan();
     try {
         writeConsentCookies();
+    } catch(ex) {
+    }
+    try {
+        learnTenantGroups();
     } catch(ex) {
     }
 

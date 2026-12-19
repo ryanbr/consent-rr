@@ -329,6 +329,19 @@ reproduced.
   below); where GPC does not hang on a group setting it is carried - the
   cookie's two GPC fields, GPP's `Gpc` bit, and a refusal's TC string, which
   drops legitimate interest under it.
+- **reject-unblock reads the tenant's group list (1.6.19).** A site's own
+  groups can gate content that nothing on the page names until it opens:
+  blog.it.playstation.com plays a YouTube embed only once
+  `OnetrustActiveGroups` has `SEU21`, checked on the click. So reject-unblock
+  fetches the two files their banner SDK reads -
+  `cdn.cookielaw.org/consent/<id>/<id>.json` for the default ruleset, then
+  `<ruleset>/<lang>.json` for its `Groups` - and reports every
+  `OptanonGroupId` there, refused in the cookie like the rest. Where it stands
+  in for `otSDKStub.js` nothing else on the page contacts OneTrust, so these
+  two requests are new there: sent with no cookies and no referrer, but
+  OneTrust's CDN still sees the visitor's address. Reject
+  and accept fetch nothing. Where a list blocks those files, or the tag has no
+  `data-domain-script`, it reports what the page shows, as before.
 - **reject-unblock tells the page every group is on, GPC or not.** Without a
   decision, their SDK leaves a group the tenant set to honour GPC
   (`IsGpcEnabled`) out of `OptanonActiveGroups` on a GPC browser

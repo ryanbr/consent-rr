@@ -1757,6 +1757,53 @@ describe('reject-unblock', ( ) => {
         assert.match(record, /USP:0/);
     });
 
+    // blog.it.playstation.com plays a YouTube embed only once
+    // OnetrustActiveGroups has SEU21, checked on the click; no tag names it
+    // before then. The tenant's list is in their two configuration files.
+    it('reports the tenant groups their configuration lists', async ( ) => {
+        const id = '0194a27f-57a3-7617-afa7-86ca2a2123a3';
+        const page = '<!DOCTYPE html><html><head><script ' +
+            'src="https://cdn.cookielaw.org/scripttemplates/otSDKStub.js" ' +
+            `data-domain-script="${id}"></script></head><body></body></html>`;
+        const base = `https://cdn.cookielaw.org/consent/${id}/`;
+        const files = {
+            [`${base}${id}.json`]: { RuleSet: [
+                { Id: 'gdpr', Default: false },
+                { Id: 'global', Default: true, LanguageSwitcherPlaceholder: { default: 'it' } },
+            ] },
+            [`${base}global/it.json`]: { DomainData: { Groups: [
+                { OptanonGroupId: 'C0001' }, { OptanonGroupId: 'C0004' },
+                { OptanonGroupId: 'SEU21' },
+            ] } },
+        };
+        const load = async code => {
+            const asked = [];
+            const win = run(code, page, w => {
+                w.fetch = async (url, init) => {
+                    asked.push([ url, init.credentials, init.referrerPolicy ]);
+                    const body = files[url];
+                    return { ok: body !== undefined, json: async ( ) => body };
+                };
+            });
+            await settle(5);
+            return { win, asked };
+        };
+        const { win, asked } = await load(unblock);
+        assert.deepEqual(asked, [
+            [ `${base}${id}.json`, 'omit', 'no-referrer' ],
+            [ `${base}global/it.json`, 'omit', 'no-referrer' ],
+        ]);
+        // The player's own check, as their bundle carries it.
+        assert.ok(win.OnetrustActiveGroups.split(',').includes('SEU21'));
+        assert.match(win.OptanonActiveGroups, /,SEU21,/);
+        // Stored, it is refused like every other group.
+        assert.match(consentParams(win).get('groups'), /SEU21:0/);
+        // Reject reads nothing.
+        const strict = await load(reject);
+        assert.deepEqual(strict.asked, []);
+        assert.equal(strict.win.OnetrustActiveGroups, ',C0001,');
+    });
+
     // GTM adds their CCPA tag after the page is ready, and the tag reads
     // OnetrustActiveGroups as soon as it runs - which can be inside the
     // batched scan's 100ms. The observer is told first, so it goes in there.
