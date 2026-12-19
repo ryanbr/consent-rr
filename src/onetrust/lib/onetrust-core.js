@@ -893,7 +893,10 @@ function consentRROneTrust(mode, installTcf, installGpp, named, deferred) {
         const base = tag.getAttribute('src').split('/scripttemplates/')[0] +
             '/consent/' + id + '/';
         // No cookies and no referrer: where this stands in for their stub,
-        // nothing else on the page asks OneTrust for anything.
+        // nothing else on the page asks OneTrust for anything. The site is
+        // still known to them - its id is in the url, its origin goes with
+        // the fetch - but not the page path, nor anything tying it to a
+        // visitor's record.
         const json = url => w.fetch(url, {
             credentials: 'omit',
             referrerPolicy: 'no-referrer',

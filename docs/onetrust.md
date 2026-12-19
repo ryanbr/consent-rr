@@ -341,8 +341,11 @@ reproduced.
   reports every
   `OptanonGroupId` there, refused in the cookie like the rest. Where it stands
   in for `otSDKStub.js` nothing else on the page contacts OneTrust, so these
-  two requests are new there: sent with no cookies and no referrer, but
-  OneTrust's CDN still sees the visitor's address. Reject
+  two requests are new there. They carry no cookies and no referrer, so
+  nothing ties them to a visitor's record, but OneTrust's CDN still learns the
+  visitor's address and which site this is: the site's id is in the url, and
+  the browser sends the site's origin with any cross-origin fetch. The
+  browser caches both files for a day. Reject
   and accept fetch nothing. Where a list blocks those files, or the tag has no
   `data-domain-script`, it reports what the page shows, as before.
 - **reject-unblock tells the page every group is on, GPC or not.** Without a
