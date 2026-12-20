@@ -103,19 +103,28 @@ parked tag:
 ```
 
 The freed tag loads its vendor's script. That vendor reads the refusal
-through `__tcfapi`, but it can see the visit. Use that rule per site, where the
-site is broken without it.
+through `__tcfapi`, but it can see the visit. Use that rule per site,
+where the site is broken without it.
 
-Their `cdn.sirdata.eu/youtube-iframe.js`, on Kotaku as well, wraps every
-YouTube embed in a wall at `cdn.sirdata.eu/load_with_tcf.php`. The wall
-asks `__tcfapi` and plays only with purposes 1, 3 and 4 granted, which
-neither resource grants. Its button asks for their banner again, and with
-`displayUI` doing nothing here, the video stays behind it. Blocking the
-wrapper leaves the embed as the page wrote it:
+Their `cdn.sirdata.eu/youtube-iframe.js`, on Kotaku as well, points every
+YouTube embed at a wall, `cdn.sirdata.eu/load_with_tcf.php?url=<embed>`.
+The wall asks `__tcfapi` and plays only with purposes 1, 3 and 4 granted,
+which neither resource grants. Its "Update my choices" button asks for
+their banner again, and with `displayUI` doing nothing here, the video
+stays behind it under `sirdata-reject.js`.
 
-```
-||cdn.sirdata.eu/youtube-iframe.js$script,domain=kotaku.com|gizmodo.com
-```
+`sirdata-reject-unblock.js` puts the embed back. The wrapper walls a frame
+by setting its `src`: when the page is parsed, as a frame goes in, and
+through the `createElement` it replaces, whose frames get a `src` setter
+and `setAttribute` of their own. Unblock watches for that change and sets
+the `url=` back with the element's own `setAttribute`, so the wrapper does
+not catch it. Only a url on the YouTube hosts their wrapper checks is put
+back, and only in a frame pointed at the wall. The embed then loads with
+the page, no click asked, so YouTube sees the visit as the vendor of a
+freed tag does; it too reads the refusal through `__tcfapi`. Vimeo and the
+rest are not wrapped by theirs. A frame a page builds in script, a player
+made with the YouTube API among them, goes in already walled and is put
+back as it goes in. A frame inside a shadow root is out of reach.
 
 AdGuard's Cookie Notices list allowlists their stub and loader on these two
 sites, and any exception cancels a redirect that is not `$important`. With

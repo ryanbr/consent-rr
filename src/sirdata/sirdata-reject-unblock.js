@@ -20,8 +20,10 @@
 
     Sirdata's CMP, consentframework.com, refused as sirdata-reject.js does,
     but every tag the site parked with data-cmp-src is freed, as theirs
-    frees one only on consent. For a site whose comments or video wait on
-    consent; the record, the TCF answer and consent mode stay a refusal.
+    frees one only on consent, and YouTube embeds are taken back from the
+    wall their youtube-iframe.js puts them behind. For a site whose comments
+    or video wait on consent; the record, the TCF answer and consent mode
+    stay a refusal.
 
 */
 

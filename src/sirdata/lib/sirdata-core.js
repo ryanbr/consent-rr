@@ -39,6 +39,11 @@
                       settings" link calls
       parked tags     any element with data-cmp-src, freed once its
                       conditions pass - see revive below
+      YouTube         their cdn.sirdata.eu/youtube-iframe.js, which a site
+                      may load beside them, points every YouTube embed at
+                      a wall, cdn.sirdata.eu/load_with_tcf.php?url=<embed>,
+                      that plays only with purposes 1, 3 and 4 granted -
+                      see unwall below
 
 */
 
@@ -159,6 +164,26 @@ function consentRRSirdata(mode = 'reject') {
     };
     const EMBEDS = [ 'IMG', 'IFRAME', 'EMBED', 'VIDEO', 'AUDIO', 'SOURCE', 'TRACK' ];
 
+    // The reject-unblock resource takes a frame back from their YouTube
+    // wall: the embed the page wrote, from the wall's url=, where it is one
+    // their wrapper wraps. Their wrapper gives the frame a src setter and a
+    // setAttribute of its own, which would wall it again, so the element's
+    // own setAttribute puts it back.
+    const WALL = 'https://cdn.sirdata.eu/load_with_tcf.php';
+    const YOUTUBE = /^(?:https:)?\/\/(?:www\.youtube-nocookie\.com|www\.youtube\.com|youtu\.be)(?:[/?#]|$)/;
+    const unwall = frame => {
+        try {
+            const src = frame.getAttribute('src');
+            if ( src === null || src.indexOf(WALL) !== 0 ) { return false; }
+            const embed = new URL(src).searchParams.get('url');
+            if ( embed === null || YOUTUBE.test(embed) === false ) { return false; }
+            w.Element.prototype.setAttribute.call(frame, 'src', embed);
+            return true;
+        } catch(ex) {
+        }
+        return false;
+    };
+
     // Their pass: each data-cmp-src tag marked handled, and once it passes
     // a script is copied into <head> - or the element whose id its
     // data-cmp-parent names - with every attribute but theirs; any other
@@ -207,9 +232,41 @@ function consentRRSirdata(mode = 'reject') {
                 } catch(ex) {
                 }
             }
+            if ( unblock ) {
+                for ( const frame of consentRRDeferredFind(doc, added, 'iframe[src^="' + WALL + '"]') ) {
+                    if ( unwall(frame) ) { freed += 1; }
+                }
+            }
             return freed - before;
         };
         consentRRDeferred(w, doc, pass, NAME);
+        // Their wrapper points a frame at the wall by setting its src: when
+        // the page is parsed, as a frame goes in, and through the
+        // createElement it replaces - before the frame is in the page, so it
+        // arrives walled. Either is put back here at once, before the wall
+        // has loaded, rather than at the next pass.
+        if ( unblock ) {
+            try {
+                new w.MutationObserver(records => {
+                    for ( const record of records ) {
+                        if ( record.type === 'attributes' ) {
+                            if ( record.target.nodeName === 'IFRAME' ) { unwall(record.target); }
+                            continue;
+                        }
+                        for ( const node of record.addedNodes ) {
+                            if ( node.nodeType !== 1 ) { continue; }
+                            if ( node.nodeName === 'IFRAME' ) { unwall(node); }
+                            for ( const frame of node.querySelectorAll('iframe[src^="' + WALL + '"]') ) {
+                                unwall(frame);
+                            }
+                        }
+                    }
+                }).observe(doc.documentElement, {
+                    attributes: true, attributeFilter: [ 'src' ], childList: true, subtree: true,
+                });
+            } catch(ex) {
+            }
+        }
     };
 
     const start = ( ) => {

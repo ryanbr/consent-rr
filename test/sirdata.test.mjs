@@ -401,6 +401,111 @@ describe('sirdata-reject-unblock', ( ) => {
     });
 });
 
+// Their cdn.sirdata.eu/youtube-iframe.js, cut to how it walls a frame: a
+// createElement whose frames get a src setter and setAttribute of their own,
+// and an observer that walls a frame as it goes in.
+const WRAPPER = '(function() {' +
+    ' var wall = function(u) { return "https://cdn.sirdata.eu/load_with_tcf.php?url=" + encodeURIComponent(u) + "&bg=ffffff"; };' +
+    ' var yt = function(u) { return String(u || "").indexOf("https://www.youtube") === 0; };' +
+    ' var make = document.createElement;' +
+    ' document.createElement = function(t) {' +
+    '  var e = make.call(document, t);' +
+    '  if ( String(t).toLowerCase() !== "iframe" ) { return e; }' +
+    '  Object.defineProperty(e, "src", { configurable: true,' +
+    '   get: function() { return e.getAttribute("src"); },' +
+    '   set: function(v) { Element.prototype.setAttribute.call(e, "src", yt(v) ? wall(v) : v); } });' +
+    '  e.setAttribute = function(n, v) { if ( n === "src" ) { e.src = v; } else { Element.prototype.setAttribute.call(e, n, v); } };' +
+    '  return e;' +
+    ' };' +
+    ' new MutationObserver(function(records) { records.forEach(function(r) {' +
+    '  r.addedNodes.forEach(function(n) {' +
+    '   if ( n.nodeName === "IFRAME" && yt(n.getAttribute("src")) ) { n.src = wall(n.getAttribute("src")); }' +
+    '  }); }); }).observe(document.documentElement, { childList: true, subtree: true });' +
+    '})();';
+
+const WALLED = 'https://cdn.sirdata.eu/load_with_tcf.php?url=' +
+    encodeURIComponent('https://www.youtube.com/embed/AAA') + '&bg=ffffff';
+
+describe('sirdata YouTube wall', ( ) => {
+    const walled = (code, html) => {
+        const dom = boot({ code, html: page(html) });
+        dom.window.eval(WRAPPER);
+        return dom.window;
+    };
+    const add = (w, make) => {
+        const frame = make();
+        w.document.body.appendChild(frame);
+        return frame;
+    };
+
+    it('unblock takes back a frame walled before it ran', async ( ) => {
+        const w = walled(unblock, '<iframe id="p" src="' + WALLED + '"></iframe>');
+        await settle(10);
+        assert.equal(w.document.getElementById('p').getAttribute('src'), 'https://www.youtube.com/embed/AAA');
+    });
+
+    it('unblock takes back a frame their wrapper walls as it goes in, made either way', async ( ) => {
+        const w = walled(unblock, '<p>x</p>');
+        const made = add(w, ( ) => {
+            const f = w.document.createElement('iframe');
+            f.src = 'https://www.youtube.com/embed/BBB';
+            return f;
+        });
+        w.document.body.insertAdjacentHTML('beforeend',
+            '<iframe id="h" src="https://www.youtube.com/embed/CCC"></iframe>');
+        await settle(20);
+        assert.equal(made.getAttribute('src'), 'https://www.youtube.com/embed/BBB');
+        assert.equal(w.document.getElementById('h').getAttribute('src'), 'https://www.youtube.com/embed/CCC');
+        // A frame already in the page, given another video: walled again by
+        // its setter, with nothing added to the page.
+        made.src = 'https://www.youtube.com/embed/DDD';
+        await settle(20);
+        assert.equal(made.getAttribute('src'), 'https://www.youtube.com/embed/DDD');
+    });
+
+    it('unblock takes back a frame that goes in walled at once, before the next pass', async ( ) => {
+        const w = walled(unblock, '<p>x</p>');
+        await settle(150);
+        // Made through their createElement, so walled before it is in the
+        // page; and one inside another element.
+        const made = add(w, ( ) => {
+            const f = w.document.createElement('iframe');
+            f.src = 'https://www.youtube.com/embed/BBB';
+            return f;
+        });
+        const box = w.document.createElement('div');
+        box.innerHTML = '<iframe id="in" src="' + WALLED + '"></iframe>';
+        w.document.body.appendChild(box);
+        await settle(5);
+        assert.equal(made.getAttribute('src'), 'https://www.youtube.com/embed/BBB');
+        assert.equal(w.document.getElementById('in').getAttribute('src'), 'https://www.youtube.com/embed/AAA');
+    });
+
+    it('unblock leaves a wall alone whose url is not YouTube', async ( ) => {
+        const other = 'https://cdn.sirdata.eu/load_with_tcf.php?url=' +
+            encodeURIComponent('https://evil.example/x') + '&bg=ffffff';
+        // Nor a frame that is not the wall, carrying a YouTube url= of its own.
+        const elsewhere = 'https://other.example/p?url=' +
+            encodeURIComponent('https://www.youtube.com/embed/AAA');
+        const w = walled(unblock, '<iframe id="p" src="' + other + '"></iframe>' +
+            '<iframe id="q"></iframe>');
+        await settle(10);
+        w.document.getElementById('q').setAttribute('src', elsewhere);
+        await settle(10);
+        assert.equal(w.document.getElementById('p').getAttribute('src'), other);
+        assert.equal(w.document.getElementById('q').getAttribute('src'), elsewhere);
+    });
+
+    it('reject leaves their wall, as their refusal does', async ( ) => {
+        const w = walled(reject, '<iframe id="p" src="' + WALLED + '"></iframe>');
+        w.document.body.insertAdjacentHTML('beforeend',
+            '<iframe id="h" src="https://www.youtube.com/embed/CCC"></iframe>');
+        await settle(20);
+        assert.equal(w.document.getElementById('p').getAttribute('src'), WALLED);
+        assert.match(w.document.getElementById('h').getAttribute('src'), /^https:\/\/cdn\.sirdata\.eu\//);
+    });
+});
+
 describe('filters, sirdata', ( ) => {
     it('replaces every file of theirs under /js/, and nothing else', ( ) => {
         const rules = filtersText.split('\n')

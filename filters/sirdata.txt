@@ -33,13 +33,9 @@
 !
 ! ||consentframework.com/js/$script,redirect=sirdata-reject-unblock.js:10,domain=kotaku.com|gizmodo.com
 !
-! Their cdn.sirdata.eu/youtube-iframe.js wraps every YouTube embed in a wall,
-! cdn.sirdata.eu/load_with_tcf.php, that plays only with purposes 1, 3 and 4
-! granted; its button reopens their banner, which is not there. Neither
-! resource grants those, so on such a site the video stays behind the wall
-! unless the wrapper is blocked, and the embed loads as the page wrote it:
-!
-! ||cdn.sirdata.eu/youtube-iframe.js$script,domain=kotaku.com|gizmodo.com
+! The same resource takes YouTube embeds back from the wall their
+! cdn.sirdata.eu/youtube-iframe.js puts them behind, which plays only with
+! purposes 1, 3 and 4 granted; no rule is needed for it.
 !
 ! A list that allowlists their CMP there - AdGuard's Cookie Notices does, for
 ! these two sites - cancels the consentframework.com redirect; add important
