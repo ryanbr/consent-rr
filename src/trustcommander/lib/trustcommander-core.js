@@ -45,6 +45,9 @@
                       callbacks wait on
       their log       saveConsent sends the choice to their servers unless
                       sendHit is false; here it is false
+      the IAB         on a tenant that runs it, the container's __tcfapi
+                      stub, for their iab-tcfapi/tcfapi.js - see
+                      trustcommander-tcf.js
       their window    tC.privacyCenter.showPrivacyCenter, which a site's
                       "cookie settings" link calls, and the banner's other
                       entry points and cact('consentCenter.show') and kin
@@ -60,6 +63,7 @@
 */
 
 // @include ../../shared/lib/present.js
+// @include trustcommander-tcf.js
 
 function consentRRTrustCommander(mode = 'reject') {
     const w = window;
@@ -167,6 +171,24 @@ function consentRRTrustCommander(mode = 'reject') {
         } catch(ex) {
         }
 
+        // On a tenant that runs the IAB's framework, their container has put
+        // up a __tcfapi stub - a queue - for their tcfapi.js, which waits on
+        // the banner: answered here instead, with the refusal, before the
+        // save, whose own getTCData call it answers too. A __tcfapi that is
+        // not such a queue is somebody else's, and left alone.
+        let tcf = 'none';
+        try {
+            if ( typeof w.__tcfapi === 'function' && Array.isArray(w.__tcfapi()) ) {
+                let language = 'en';
+                try {
+                    language = w.navigator.language || 'en';
+                } catch(ex) {
+                }
+                tcf = consentRRTrustCommanderTcf(language).install() ? 'refused' : 'theirs';
+            }
+        } catch(ex) {
+        }
+
         // A stored refusal is left as it is: their container read it as it
         // loaded and has said so. Anything else - no record, or a choice
         // that consents to something - is saved over with a refusal.
@@ -203,7 +225,7 @@ function consentRRTrustCommander(mode = 'reject') {
         } else {
             gcm = consentMode();
         }
-        say('consent=' + consent + ' gcm=' + gcm);
+        say('consent=' + consent + ' tcf=' + tcf + ' gcm=' + gcm);
     };
 
     // Served in place of the banner, this runs at once: the container that

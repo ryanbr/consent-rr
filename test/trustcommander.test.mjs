@@ -8,6 +8,7 @@
 
 import { strict as assert } from 'node:assert';
 import { before, describe, it } from 'node:test';
+import { TCString } from '@iabtcf/core';
 import { cookies, loadResources, runDom, settle } from './helpers.mjs';
 
 const URL = 'https://www.group.vig/en/';
@@ -50,6 +51,10 @@ const CONTAINER = '(function() {' +
     '    "@098|38|5384@" + e.categoryList + "@@1,1,1@" + e.vendorList) + "; path=/";' +
     '   if ( e.sendHit !== false ) { hits.push(e.action); }' +
     '   if ( tC.privacy.gcmEnabled ) { tC.privacy.init(); }' +
+    // Their cok, where __tcfapi is up: it asks for the TC data and files it
+    // under the banner's vendor list version, which is not there.
+    '   if ( window.__tcfapi ) { __tcfapi("getTCData", 2, function(d) {' +
+    '    d.vendorListVersion = tC.privacy.iabVendorList.vendorListVersion; }); }' +
     '   if ( first ) { tC.eventTarget.dispatchEvent("consent-ready"); }' +
     '   tC.eventTarget.dispatchEvent("consent-update");' +
     '  }' +
@@ -91,10 +96,28 @@ const boot = (options = {}) => {
         if ( options.cookie ) { w.document.cookie = options.cookie; }
         if ( options.container !== false ) { w.eval(CONTAINER); }
         if ( options.gcm === false ) { w.tC.privacy.gcmEnabled = 0; }
+        if ( options.tcf ) { w.eval(options.tcf); }
         if ( options.served !== false ) { servedAsBanner(w); }
     });
     dom.window.said = said;
     return dom;
+};
+
+// Their container's __tcfapi stub, on a tenant that runs the IAB's
+// framework: a queue, handed back to a call with no arguments, and one call
+// already parked on it.
+const TCF_STUB = '(function() { var q = [];' +
+    ' window.__tcfapi = function() { var a = [].slice.call(arguments);' +
+    '  if ( !a.length ) { return q; }' +
+    '  if ( a[0] === "ping" ) { a[2]({ cmpLoaded: false }, true); return; } q.push(a); };' +
+    ' window.parked = [];' +
+    ' __tcfapi("getTCData", 2, function(d, ok) { parked.push([ d && d.cmpId, ok ]); });' +
+    '})();';
+
+const tcf = (w, command, version, parameter) => {
+    let out;
+    w.__tcfapi(command, version, (...args) => { out = args; }, parameter);
+    return out;
 };
 
 const plain = value => JSON.parse(JSON.stringify(value));
@@ -109,7 +132,7 @@ describe('trustcommander-reject', ( ) => {
         assert.deepEqual(plain(w.hits), [], 'sendHit false: no consent log');
         assert.deepEqual(plain(w.fired),
             [ 'before-consent-update', 'consent-ready', 'consent-update' ]);
-        assert.match(w.said[0], /trustcommander-reject \S+ consent=refused gcm=/);
+        assert.match(w.said[0], /trustcommander-reject \S+ consent=refused tcf=none gcm=/);
     });
 
     it('wakes what the page left waiting on consent.onReady, with the refusal', ( ) => {
@@ -142,6 +165,55 @@ describe('trustcommander-reject', ( ) => {
         const w = boot({ gcm: false }).window;
         assert.equal(record(w).split('@')[0], '1');
         assert.match(w.said[0], /consent=refused/);
+    });
+
+    it('answers their container\'s __tcfapi stub with the refusal, under their cmpId 90', ( ) => {
+        const w = boot({ tcf: TCF_STUB }).window;
+        assert.deepEqual(plain(w.parked), [ [ 90, true ] ], 'the parked call answered');
+        const ping = tcf(w, 'ping', 2)[0];
+        assert.equal(ping.cmpId, 90);
+        assert.equal(ping.cmpVersion, 3);
+        assert.equal(ping.apiVersion, '2.2');
+        assert.equal(ping.displayStatus, 'hidden');
+        const model = TCString.decode(tcf(w, 'getTCData', 2)[0].tcString);
+        assert.equal(model.cmpId, 90);
+        assert.equal(model.purposeConsents.size, 0);
+        assert.equal(model.vendorConsents.size, 0);
+        assert.notEqual(w.frames.__tcfapiLocator, undefined);
+        // Their save asked too, and threw on the vendor list it has not got.
+        assert.equal(record(w).split('@')[0], '1');
+        assert.match(w.said[0], /consent=refused tcf=refused/);
+    });
+
+    it('takes a version as theirs does: 5 or less, and not 1', ( ) => {
+        const w = boot({ tcf: TCF_STUB }).window;
+        assert.equal(tcf(w, 'ping', '2')[1], true);
+        assert.equal(tcf(w, 'ping', 0)[1], true);
+        assert.equal(tcf(w, 'ping', 1)[1], false);
+        assert.equal(tcf(w, 'ping', 6)[1], false);
+        assert.equal(tcf(w, 'ping')[1], false);
+    });
+
+    it('answers a framed caller over postMessage', ( ) => {
+        const w = boot({ tcf: TCF_STUB }).window;
+        const replies = [];
+        const ev = new w.MessageEvent('message', {
+            data: { __tcfapiCall: { command: 'ping', version: 2, callId: 'c1' } },
+            origin: 'https://ads.example',
+        });
+        Object.defineProperty(ev, 'source', { value: { postMessage: r => { replies.push(r); } } });
+        w.dispatchEvent(ev);
+        assert.equal(replies.length, 1);
+        assert.equal(replies[0].__tcfapiReturn.callId, 'c1');
+        assert.equal(replies[0].__tcfapiReturn.returnValue.cmpId, 90);
+    });
+
+    it('leaves a __tcfapi that is not their stub alone, and puts none up', ( ) => {
+        const w = boot({ tcf: 'window.__tcfapi = function() { return "other"; };' }).window;
+        assert.equal(w.__tcfapi(), 'other');
+        assert.match(w.said[0], /tcf=none/);
+        const v = boot().window;
+        assert.equal(v.__tcfapi, undefined);
     });
 
     it('leaves a stored refusal as it is', ( ) => {

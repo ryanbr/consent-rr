@@ -181,7 +181,7 @@ fixture: `onetrust-accept`, `onetrust-reject-unblock`, `inmobi-accept`, `sourcep
 | `opencmp-reject` | 18.2 KB | `__cmpConfig`, `__tcfapi` |
 | `sirdata-reject` | 25.8 KB | `Sddan`, `__tcfapi`, `__sdcmpapi` |
 | `sirdata-reject-unblock` | 25.8 KB | `Sddan`, `__tcfapi`, `__sdcmpapi` |
-| `trustcommander-reject` | 7.0 KB | - |
+| `trustcommander-reject` | 17.9 KB | - |
 | `rcs-reject` | 9.5 KB | `__tcfapi` |
 | `usercentrics-reject` | 78.5 KB | `__ucCmp`, `UC_UI` |
 | `usercentrics-accept` | 78.5 KB | `__ucCmp`, `UC_UI` |
@@ -372,7 +372,7 @@ uBlock Origin does the blocking.
 [consent-rr] opencmp-reject 1.0.0 tcf=refused cookie=written gcm=later
 [consent-rr] sirdata-reject 1.0.2 tcf=refused cookie=written gcm=later
 [consent-rr] sirdata-reject-unblock 1.0.2 tcf=refused cookie=written gcm=later
-[consent-rr] trustcommander-reject 1.0.0 consent=refused gcm=later
+[consent-rr] trustcommander-reject 1.0.1 consent=refused tcf=none gcm=later
 [consent-rr] rcs-reject 1.0.2 cmpId=218 purposes=0 vendors=0 lang=EN replayed=0 stored=euconsent-v2 cmp=absent banner=none
 [consent-rr] usercentrics-reject 1.10.2 settings=sROYKApBP lang=de revoked=none gcm=denied status=pushed gpc=off cmp=v3 answered=true iab=off gpp=off usp=off data=written clarity=denied
 [consent-rr] usercentrics-accept 1.10.2 settings=sROYKApBP lang=de granted=1 gcm=granted status=pushed gpc=off cmp=v3 answered=true iab=off gpp=off usp=off data=written

@@ -4,6 +4,7 @@ Part of [consent-rr](../README.md).
 
 ```
 ||cdn.trustcommander.net/privacy/*/privacy_v2_$script,redirect=trustcommander-reject.js
+||cdn.trustcommander.net/iab-tcfapi/tcfapi.js$script,redirect=trustcommander-reject.js
 ```
 
 TrustCommander is the consent banner of Commanders Act's TagCommander tag
@@ -49,6 +50,27 @@ reads the record back and says `consent=blocked`.
 Why blocking alone is not enough: with the banner blocked, nothing is ever
 saved, the status stays `unset`, and a `cact('consent.onReady')` callback
 waits for good - a player, a form, a login step a site put behind it.
+
+## The IAB's framework
+
+On a tenant that runs it - edf.fr and lecomparateurassurance.com among the
+containers read - the container itself puts up a `__tcfapi` stub, a queue
+with its locator frame, and adds their module,
+`cdn.trustcommander.net/iab-tcfapi/tcfapi.js` (0.8.37, cmpId 90). That
+module takes the stub over only once the banner has set the vendor list, or
+a record is cached from an earlier visit, and looks again every 100ms until
+then. With the banner replaced, nothing would ever answer: the queue grows
+and whatever waits on it - an ad stack - waits for good.
+
+So where the container has put up such a stub, the resource answers it, with
+a refusal under their cmpId 90 and cmpVersion 3, as their module would:
+`ping`, `getTCData`, `addEventListener` and `removeEventListener`; a version
+of 5 or less and not 1, so `2`, `"2"` and `0`; the calls already queued; and
+a framed caller over `postMessage`, once. The string's vendor list (190) and
+policy version (5) are fixed: theirs takes the banner's. A `__tcfapi` that
+is not such a queue is someone else's and left alone. Their module is
+replaced too, so it never loads to poll; whichever file is served first
+answers, and the second does nothing.
 
 ## No unblock
 
@@ -96,10 +118,9 @@ either list is also in use, add `important` to the rule.
   differ by site and the container does not say which is required, so it
   cannot be supplied. A site that loses something by it needs a rule of its
   own; none has been seen.
-- **edf.fr's `__tcfapi`.** Of 16 banners read, edf.fr's alone is an IAB TCF
-  tenant: its banner puts up the `__tcfapi` stub and locator frame. Here
-  there is none, which a page reads as no framework - not a queue that
-  never answers.
+- **A record cached by their module.** A visitor who chose with their
+  banner before may have a TC string cached in `TC_PRIVACY_TCF`. Their
+  module is replaced, so nothing reads it; the refusal here answers instead.
 
 - **Tested against a stand-in.** The tests run a cut-down copy of the
   container's privacy module, written from their code; the container itself
