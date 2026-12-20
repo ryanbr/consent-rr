@@ -110,6 +110,12 @@ const TCF_STUB = '(function() { var q = [];' +
     ' window.__tcfapi = function() { var a = [].slice.call(arguments);' +
     '  if ( !a.length ) { return q; }' +
     '  if ( a[0] === "ping" ) { a[2]({ cmpLoaded: false }, true); return; } q.push(a); };' +
+    // Their relay: a framed call, passed on to whatever __tcfapi is now.
+    ' window.addEventListener("message", function(ev) {' +
+    '  var c = ev.data && ev.data.__tcfapiCall; if ( !c ) { return; }' +
+    '  window.__tcfapi(c.command, c.version, function(r, ok) {' +
+    '   ev.source.postMessage({ __tcfapiReturn: { returnValue: r, success: ok, callId: c.callId } }, "*");' +
+    '  }, c.parameter); });' +
     ' window.parked = [];' +
     ' __tcfapi("getTCData", 2, function(d, ok) { parked.push([ d && d.cmpId, ok ]); });' +
     '})();';
@@ -194,7 +200,7 @@ describe('trustcommander-reject', ( ) => {
         assert.equal(tcf(w, 'ping')[1], false);
     });
 
-    it('answers a framed caller over postMessage', ( ) => {
+    it('answers a framed caller over postMessage once, beside their stub\'s relay', ( ) => {
         const w = boot({ tcf: TCF_STUB }).window;
         const replies = [];
         const ev = new w.MessageEvent('message', {
@@ -206,6 +212,20 @@ describe('trustcommander-reject', ( ) => {
         assert.equal(replies.length, 1);
         assert.equal(replies[0].__tcfapiReturn.callId, 'c1');
         assert.equal(replies[0].__tcfapiReturn.returnValue.cmpId, 90);
+    });
+
+    it('is quiet to a framed caller once their module has taken __tcfapi over', ( ) => {
+        const w = boot({ tcf: TCF_STUB }).window;
+        w.eval('window.__tcfapi = function(c, v, cb) { if ( cb ) { cb({ cmpId: 90, theirs: true }, true); } };');
+        const replies = [];
+        const ev = new w.MessageEvent('message', {
+            data: { __tcfapiCall: { command: 'ping', version: 2, callId: 'c2' } },
+            origin: 'https://ads.example',
+        });
+        Object.defineProperty(ev, 'source', { value: { postMessage: r => { replies.push(r); } } });
+        w.dispatchEvent(ev);
+        assert.equal(replies.length, 1);
+        assert.equal(replies[0].__tcfapiReturn.returnValue.theirs, true);
     });
 
     it('leaves a __tcfapi that is not their stub alone, and puts none up', ( ) => {

@@ -38,7 +38,7 @@
     "rcs": "1.0.2",
     "opencmp": "1.0.0",
     "sirdata": "1.0.2",
-    "trustcommander": "1.0.1"
+    "trustcommander": "1.0.2"
   },
   "description": "Cookie-consent resource replacements for uBlock Origin and Brave",
   "files": [

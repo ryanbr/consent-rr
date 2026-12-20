@@ -30,15 +30,6 @@
 ||cdn.trustcommander.net/privacy/*/privacy_v2_$script,redirect=trustcommander-reject.js
 
 ! -----------------------------------------------------------------------------
-! Their IAB module, on a tenant that runs the IAB's framework - edf.fr's, and
-! lecomparateurassurance.com's. Their container puts up a __tcfapi stub and
-! adds this; it takes the stub over only once the banner has set the vendor
-! list, and looks again every 100ms until it has. Replaced too, it never
-! loads; either file served answers the stub, and the second does nothing.
-! -----------------------------------------------------------------------------
-||cdn.trustcommander.net/iab-tcfapi/tcfapi.js$script,redirect=trustcommander-reject.js
-
-! -----------------------------------------------------------------------------
 ! Per site, where the site serves the banner from its own host, which the
 ! rule above does not reach - promod.com's, for one:
 !

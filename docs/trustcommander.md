@@ -4,7 +4,6 @@ Part of [consent-rr](../README.md).
 
 ```
 ||cdn.trustcommander.net/privacy/*/privacy_v2_$script,redirect=trustcommander-reject.js
-||cdn.trustcommander.net/iab-tcfapi/tcfapi.js$script,redirect=trustcommander-reject.js
 ```
 
 TrustCommander is the consent banner of Commanders Act's TagCommander tag
@@ -66,11 +65,22 @@ So where the container has put up such a stub, the resource answers it, with
 a refusal under their cmpId 90 and cmpVersion 3, as their module would:
 `ping`, `getTCData`, `addEventListener` and `removeEventListener`; a version
 of 5 or less and not 1, so `2`, `"2"` and `0`; the calls already queued; and
-a framed caller over `postMessage`, once. The string's vendor list (190) and
-policy version (5) are fixed: theirs takes the banner's. A `__tcfapi` that
-is not such a queue is someone else's and left alone. Their module is
-replaced too, so it never loads to poll; whichever file is served first
-answers, and the second does nothing.
+a framed caller over `postMessage`, once - their stub's own relay passes it
+on and answers, so this one stays quiet. The string's vendor list (190) and
+policy version (5) are fixed: theirs takes the banner's.
+
+Their module is not replaced. It still loads: where it finds a record it
+cached on an earlier visit it takes `__tcfapi` over, and this answers framed
+callers no more; elsewhere it keeps looking for a vendor list that never
+comes - a check of two properties every 100ms. Replacing it as well would
+break the one case that matters: where a list allows their banner -
+EasyList Cookie does on edf.fr - only the banner's rule is cancelled, and
+nothing would answer their real banner's `__tcfapi` at all.
+
+The check is for an IAB stub, a queue: their container puts one up only
+where there is no `__tcfapi` yet, but another CMP's stub looks the same. A
+page with both another CMP and their banner would have its `__tcfapi`
+answered by this; none has been seen.
 
 ## No unblock
 
@@ -120,7 +130,13 @@ either list is also in use, add `important` to the rule.
   own; none has been seen.
 - **A record cached by their module.** A visitor who chose with their
   banner before may have a TC string cached in `TC_PRIVACY_TCF`. Their
-  module is replaced, so nothing reads it; the refusal here answers instead.
+  container's save removes it; it stays only where the stored record is
+  already a refusal, so the save is skipped - and then it is one too.
+- **Their module first.** Should their `tcfapi.js` run before this - it
+  comes over the network, this is served locally, so it seldom will - and
+  find an acceptance it cached, it takes the stub over with that, and this
+  leaves it alone (`tcf=none`). The save then removes the record, and their
+  `__tcfapi` answers with a failure after it.
 
 - **Tested against a stand-in.** The tests run a cut-down copy of the
   container's privacy module, written from their code; the container itself

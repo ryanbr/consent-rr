@@ -39,7 +39,9 @@
     Theirs answers ping, getTCData, addEventListener and
     removeEventListener, and refuses anything else. It takes a version that
     is a number of 5 or less and not 1 - so 2, "2" and 0, but not none.
-    removeEventListener answers with one argument, true or false.
+    removeEventListener answers with one argument, true or false. Their
+    module still loads, and takes __tcfapi over wherever it finds a record
+    it cached; this relay is quiet from then on.
 
 */
 
@@ -303,6 +305,9 @@ function consentRRTrustCommanderTcf(language) {
                 const call = payload[callKey];
                 if ( typeof call !== 'object' || call === null ) { continue; }
                 if ( ev.source === null || ev.source === undefined ) { return; }
+                // Their module has taken __tcfapi over - from a record it
+                // cached - and their stub's relay answers by it now.
+                if ( w.__tcfapi !== api ) { return; }
                 // Answered already, by a relay of the page's own that runs
                 // first - their container's stub's.
                 if ( relay.answered(call.command, call.version) ) { return; }
