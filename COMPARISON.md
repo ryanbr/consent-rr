@@ -109,7 +109,7 @@ Sizes: `reject` 58.2 KB, `reject-unblock` 58.2 KB, `accept` 58.2 KB.
 
 # Every resource, side by side
 
-38 consent managers, 69 resources. Each one was booted on a page its own
+39 consent managers, 70 resources. Each one was booted on a page its own
 consent manager would recognise, and the rows below are what it did there - the
 globals it defined, the cookies it wrote, the signals it sent. 16 of them share a
 page with a sibling of the same consent manager, and were measured on its
@@ -181,6 +181,7 @@ fixture: `onetrust-accept`, `onetrust-reject-unblock`, `inmobi-accept`, `sourcep
 | `opencmp-reject` | 18.2 KB | `__cmpConfig`, `__tcfapi` |
 | `sirdata-reject` | 25.8 KB | `Sddan`, `__tcfapi`, `__sdcmpapi` |
 | `sirdata-reject-unblock` | 25.8 KB | `Sddan`, `__tcfapi`, `__sdcmpapi` |
+| `trustcommander-reject` | 7.0 KB | - |
 | `rcs-reject` | 9.5 KB | `__tcfapi` |
 | `usercentrics-reject` | 78.5 KB | `__ucCmp`, `UC_UI` |
 | `usercentrics-accept` | 78.5 KB | `__ucCmp`, `UC_UI` |
@@ -255,13 +256,14 @@ fixture: `onetrust-accept`, `onetrust-reject-unblock`, `inmobi-accept`, `sourcep
 | `opencmp-reject` | `euconsent-v2` | - | default: granted nothing | `__tcfapi` | no |
 | `sirdata-reject` | `euconsent-v2` | - | default: granted nothing | `__tcfapi` | no |
 | `sirdata-reject-unblock` | `euconsent-v2` | - | default: granted nothing | `__tcfapi` | no |
+| `trustcommander-reject` | `TC_PRIVACY` | - | default: granted nothing | - | no |
 | `rcs-reject` | `euconsent-v2` | - | - | `__tcfapi` | no |
 | `usercentrics-reject` | - | `ucData`, `uc_interaction_type`, `uc_user_interaction` | update: granted nothing | - | no |
 | `usercentrics-accept` | - | `ucData`, `uc_interaction_type`, `uc_user_interaction` | update: granted ad_storage, ad_personalization, ad_user_data, analytics_storage | - | no |
 | `usercentrics-reject-unblock` | - | `ucData`, `uc_interaction_type`, `uc_user_interaction` | update: granted nothing | - | no |
 | `sourcepoint-reject` | `euconsent-v2` ×2 | - | - | `__tcfapi` | no |
 
-10 of them grant - the `-accept` ones - and the other 59 refuse; what
+10 of them grant - the `-accept` ones - and the other 60 refuse; what
 differs is what each consent manager gives a page to read, and therefore what
 an answer has to cover. A cookie marked ×2 is one name written twice -
 once for the host alone and once for the site's domain - so a page on either
@@ -271,7 +273,7 @@ The last column is measured by booting each one twice, with the clock and the
 randomness pinned so the two runs differ in nothing but the signal, and then
 comparing what the visitor is left carrying. The 13 it changes carry a
 field for it to change - OneTrust's own `browserGpcFlag`, InMobi's
-legitimate interest, Osano's opt-out. The 56 it does not have nowhere to
+legitimate interest, Osano's opt-out. The 57 it does not have nowhere to
 put it: the answer is the same with or without the signal.
 
 ## What each one does to a parked tag
@@ -370,6 +372,7 @@ uBlock Origin does the blocking.
 [consent-rr] opencmp-reject 1.0.0 tcf=refused cookie=written gcm=later
 [consent-rr] sirdata-reject 1.0.2 tcf=refused cookie=written gcm=later
 [consent-rr] sirdata-reject-unblock 1.0.2 tcf=refused cookie=written gcm=later
+[consent-rr] trustcommander-reject 1.0.0 consent=refused gcm=later
 [consent-rr] rcs-reject 1.0.2 cmpId=218 purposes=0 vendors=0 lang=EN replayed=0 stored=euconsent-v2 cmp=absent banner=none
 [consent-rr] usercentrics-reject 1.10.2 settings=sROYKApBP lang=de revoked=none gcm=denied status=pushed gpc=off cmp=v3 answered=true iab=off gpp=off usp=off data=written clarity=denied
 [consent-rr] usercentrics-accept 1.10.2 settings=sROYKApBP lang=de granted=1 gcm=granted status=pushed gpc=off cmp=v3 answered=true iab=off gpp=off usp=off data=written

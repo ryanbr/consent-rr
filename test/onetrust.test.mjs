@@ -98,6 +98,7 @@ describe('resources file', ( ) => {
                 'termly-reject.js',
                 'transcend-reject.js',
                 'trustarc-reject.js',
+                'trustcommander-reject.js',
                 'usercentrics-accept.js',
                 'usercentrics-reject-unblock.js',
                 'usercentrics-reject.js',

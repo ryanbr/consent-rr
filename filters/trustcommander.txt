@@ -1,0 +1,43 @@
+! Title: consent-rr - TrustCommander
+! Description: Replaces Commanders Act's TrustCommander banner with one that
+!              saves a refusal through the site's own TagCommander container.
+! Expires: 7 days
+! Homepage: https://github.com/ryanbr/consent-rr
+!
+! These filters do nothing on their own: the resources they name have to be
+! installed through uBlock Origin's userResourcesLocation setting first. See the
+! README.
+
+! -----------------------------------------------------------------------------
+! Commanders Act's TrustCommander. A site loads its TagCommander container,
+!
+!   <script src="https://cdn.tagcommander.com/<site>/tc_<name>_<n>.js"></script>
+!
+! which carries the privacy module and then adds the banner itself:
+!
+!   https://cdn.trustcommander.net/privacy/<site>/privacy_v2_<id>.js
+!
+! The banner is what this replaces. The container is left alone: it is the
+! site's tag manager, and it is what reads the refusal and holds its tags
+! back by it. The resource saves that refusal with the container's own code,
+! with the choice not logged to their servers.
+!
+! Redirect only. The container is window.tC on sites that use the tag
+! manager without this banner, so as a scriptlet the resource does nothing.
+! On Chromium, where a redirect to a user resource fails, the banner is
+! simply blocked, and anything waiting on cact('consent.onReady') waits.
+! -----------------------------------------------------------------------------
+||cdn.trustcommander.net/privacy/*/privacy_v2_$script,redirect=trustcommander-reject.js
+
+! -----------------------------------------------------------------------------
+! Per site, where the site serves the banner from its own host, which the
+! rule above does not reach - promod.com's, for one:
+!
+! ||asset.promod.com/utils/privacy.js$script,redirect=trustcommander-reject.js,domain=promod.com
+! -----------------------------------------------------------------------------
+
+! -----------------------------------------------------------------------------
+! AdGuard and EasyList Cookie allowlist cdn.trustcommander.net/privacy/ per
+! site, which cancels a redirect without important. Where those lists are
+! also in use, add important to the rule above.
+! -----------------------------------------------------------------------------

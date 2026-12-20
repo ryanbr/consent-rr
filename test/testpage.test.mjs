@@ -357,8 +357,11 @@ describe('testpage, what a row says', ( ) => {
             if ( s.version !== want ) { wrong.push(name + ': version ' + s.version + ', not ' + want); }
             // transcend-reject stands in for their ui.js, and waits for the
             // airgap object their other file makes - which a bare page has
-            // not got. It says its line, and installs nothing.
-            if ( s.globals.length === 0 && name !== 'transcend-reject.js' ) {
+            // not got. It says its line, and installs nothing. So does
+            // trustcommander-reject, which works through the TagCommander
+            // container that loads the banner, and a bare page has none.
+            if ( s.globals.length === 0 && name !== 'transcend-reject.js' &&
+                name !== 'trustcommander-reject.js' ) {
                 wrong.push(name + ': installed nothing');
             }
             for ( const check of s.checks ) {

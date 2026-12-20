@@ -807,6 +807,28 @@ const FIXTURES = [
     },
     { resource: 'sirdata-reject-unblock.js', cmp: 'Sirdata', sameAs: 'sirdata-reject.js' },
     {
+        resource: 'trustcommander-reject.js',
+        cmp: 'TrustCommander',
+        page: '<html lang="de"><head>' +
+            '<script src="https://cdn.tagcommander.com/5384/tc_VIGViennaInsuranceGroup_33.js"></' + 'script>' +
+            '</head><body><p>x</p></body></html>',
+        // Their container's privacy module, cut down: the record, and the
+        // save that writes it. Then this, served in place of the banner the
+        // container adds.
+        drive: w => {
+            w.eval('window.tC = function() {}; tC.eventTarget = { dispatchEvent: function() {} };' +
+                'tC.privacy = { getConsent: function() { return { consent: { status:' +
+                ' /TC_PRIVACY=1/.test(document.cookie) ? "all-off" : "unset" } }; },' +
+                ' saveConsent: function(e) { document.cookie = "TC_PRIVACY=" +' +
+                ' encodeURIComponent(Number(!e.optin) + "@098|38|5384@" + e.categoryList + "@@@") + "; path=/"; } };');
+            const tag = w.document.createElement('script');
+            tag.src = 'https://cdn.trustcommander.net/privacy/5384/privacy_v2_38.js';
+            Object.defineProperty(w.document, 'currentScript', {
+                get: ( ) => tag, configurable: true,
+            });
+        },
+    },
+    {
         resource: 'rcs-reject.js',
         cmp: 'RCS MediaGroup',
         page: '<html lang="it"><head>' +
