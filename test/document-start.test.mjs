@@ -198,6 +198,9 @@ const LOCATORS = [
     // Once their stub has put up window.__cmpConfig, which is what it waits on.
     { name: 'opencmp-reject.js', frame: '__tcfapiLocator', settings: 'window.__cmpConfig = {};' },
     { name: 'rcs-reject.js', frame: '__tcfapiLocator' },
+    // Once their stub has put up __sdcmpapi; theirs adds both frames.
+    { name: 'sirdata-reject.js', frame: '__tcfapiLocator', settings: 'window.__sdcmpapi = function() {};' },
+    { name: 'sirdata-reject.js', frame: '__sdcmpapiLocator', settings: 'window.__sdcmpapi = function() {};' },
     { name: 'cookieyes-reject.js', frame: '__tcfapiLocator' },
     { name: 'consentmanager-reject.js', frame: '__tcfapiLocator' },
     // Their GPP layer goes in only on the page's own evidence that GPP is

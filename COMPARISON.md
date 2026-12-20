@@ -109,11 +109,11 @@ Sizes: `reject` 58.2 KB, `reject-unblock` 58.2 KB, `accept` 58.2 KB.
 
 # Every resource, side by side
 
-37 consent managers, 67 resources. Each one was booted on a page its own
+38 consent managers, 69 resources. Each one was booted on a page its own
 consent manager would recognise, and the rows below are what it did there - the
-globals it defined, the cookies it wrote, the signals it sent. 15 of them share a
+globals it defined, the cookies it wrote, the signals it sent. 16 of them share a
 page with a sibling of the same consent manager, and were measured on its
-fixture: `onetrust-accept`, `onetrust-reject-unblock`, `inmobi-accept`, `sourcepoint-accept`, `civic-reject-unblock`, `cookiebot-reject-unblock`, `webtoffee-reject-unblock`, `webtoffee-wcc-reject-unblock`, `cookieyes-wp-reject-unblock`, `cookiescript-reject-unblock`, `appconsent-accept`, `ketch-reject-unblock`, `chcookieconsent-reject-unblock`, `usercentrics-accept`, `usercentrics-reject-unblock`.
+fixture: `onetrust-accept`, `onetrust-reject-unblock`, `inmobi-accept`, `sourcepoint-accept`, `civic-reject-unblock`, `cookiebot-reject-unblock`, `webtoffee-reject-unblock`, `webtoffee-wcc-reject-unblock`, `cookieyes-wp-reject-unblock`, `cookiescript-reject-unblock`, `appconsent-accept`, `ketch-reject-unblock`, `chcookieconsent-reject-unblock`, `sirdata-reject-unblock`, `usercentrics-accept`, `usercentrics-reject-unblock`.
 
 | Resource | Size | What it defines |
 | --- | --- | --- |
@@ -179,6 +179,8 @@ fixture: `onetrust-accept`, `onetrust-reject-unblock`, `inmobi-accept`, `sourcep
 | `termly-reject` | 19.2 KB | `TERMLY_RESOURCE_BLOCKER_LOADED`, `displayPreferenceModal`, `Termly`, `wp_consent_type` |
 | `pubtech-reject` | 19.1 KB | `__tcfapi`, `__pubtech_queue_on_consent__pre`, `__pubtech_queue_on_consent`, `__pub_tech_cmp_on_consent_queue__pre`, `__pub_tech_cmp_on_consent_queue`, `__pub_tech_cmp_consent_rr` |
 | `opencmp-reject` | 18.2 KB | `__cmpConfig`, `__tcfapi` |
+| `sirdata-reject` | 23.6 KB | `Sddan`, `__tcfapi`, `__sdcmpapi` |
+| `sirdata-reject-unblock` | 23.7 KB | `Sddan`, `__tcfapi`, `__sdcmpapi` |
 | `rcs-reject` | 9.5 KB | `__tcfapi` |
 | `usercentrics-reject` | 78.5 KB | `__ucCmp`, `UC_UI` |
 | `usercentrics-accept` | 78.5 KB | `__ucCmp`, `UC_UI` |
@@ -251,13 +253,15 @@ fixture: `onetrust-accept`, `onetrust-reject-unblock`, `inmobi-accept`, `sourcep
 | `termly-reject` | - | `TERMLY_API_CACHE` | default: granted security_storage | - | no |
 | `pubtech-reject` | `pubtech-cmp-pcstring`, `euconsent-v2`, `ac_euconsent-v2` | `ac_euconsent-v2` | - | `__tcfapi` | no |
 | `opencmp-reject` | `euconsent-v2` | - | default: granted nothing | `__tcfapi` | no |
+| `sirdata-reject` | `euconsent-v2` | - | default: granted nothing | `__tcfapi` | no |
+| `sirdata-reject-unblock` | `euconsent-v2` | - | default: granted nothing | `__tcfapi` | no |
 | `rcs-reject` | `euconsent-v2` | - | - | `__tcfapi` | no |
 | `usercentrics-reject` | - | `ucData`, `uc_interaction_type`, `uc_user_interaction` | update: granted nothing | - | no |
 | `usercentrics-accept` | - | `ucData`, `uc_interaction_type`, `uc_user_interaction` | update: granted ad_storage, ad_personalization, ad_user_data, analytics_storage | - | no |
 | `usercentrics-reject-unblock` | - | `ucData`, `uc_interaction_type`, `uc_user_interaction` | update: granted nothing | - | no |
 | `sourcepoint-reject` | `euconsent-v2` ×2 | - | - | `__tcfapi` | no |
 
-10 of them grant - the `-accept` ones - and the other 57 refuse; what
+10 of them grant - the `-accept` ones - and the other 59 refuse; what
 differs is what each consent manager gives a page to read, and therefore what
 an answer has to cover. A cookie marked ×2 is one name written twice -
 once for the host alone and once for the site's domain - so a page on either
@@ -267,7 +271,7 @@ The last column is measured by booting each one twice, with the clock and the
 randomness pinned so the two runs differ in nothing but the signal, and then
 comparing what the visitor is left carrying. The 13 it changes carry a
 field for it to change - OneTrust's own `browserGpcFlag`, InMobi's
-legitimate interest, Osano's opt-out. The 54 it does not have nowhere to
+legitimate interest, Osano's opt-out. The 56 it does not have nowhere to
 put it: the answer is the same with or without the signal.
 
 ## What each one does to a parked tag
@@ -364,6 +368,8 @@ uBlock Origin does the blocking.
 [consent-rr] termly-reject 1.3.4 consented=essential denied=advertising,analytics,performance,social_networking,unclassified dns=true gcm=denied freed=1 api=ready tcf=off wp=waiting cache=written
 [consent-rr] pubtech-reject 1.0.8 pc=0-000 tcf=refused cc=AA/default ac=empty queues=drained gtm=sent
 [consent-rr] opencmp-reject 1.0.0 tcf=refused cookie=written gcm=later
+[consent-rr] sirdata-reject 1.0.0 tcf=refused cookie=written gcm=later
+[consent-rr] sirdata-reject-unblock 1.0.0 tcf=refused cookie=written gcm=later
 [consent-rr] rcs-reject 1.0.2 cmpId=218 purposes=0 vendors=0 lang=EN replayed=0 stored=euconsent-v2 cmp=absent banner=none
 [consent-rr] usercentrics-reject 1.10.2 settings=sROYKApBP lang=de revoked=none gcm=denied status=pushed gpc=off cmp=v3 answered=true iab=off gpp=off usp=off data=written clarity=denied
 [consent-rr] usercentrics-accept 1.10.2 settings=sROYKApBP lang=de granted=1 gcm=granted status=pushed gpc=off cmp=v3 answered=true iab=off gpp=off usp=off data=written

@@ -1,0 +1,47 @@
+! Title: consent-rr - Sirdata
+! Description: Replaces Sirdata's CMP (consentframework.com) with one that
+!              records a refusal in euconsent-v2 and answers __tcfapi and
+!              __sdcmpapi with it.
+! Expires: 7 days
+! Homepage: https://github.com/ryanbr/consent-rr
+!
+! These filters do nothing on their own: the resources they name have to be
+! installed through uBlock Origin's userResourcesLocation setting first. See the
+! README.
+
+! -----------------------------------------------------------------------------
+! Sirdata's CMP. A site puts two tags in its page:
+!
+!   <script src="https://cache.consentframework.com/js/pa/<partner>/c/<config>/stub"></script>
+!   <script src="https://cache.consentframework.com/js/pa/<partner>/c/<config>/cmp" async></script>
+!
+! The first is their stub, the second their loader, which adds their engine
+! from choices.consentframework.com/js/b/gdpr-v3/<hash>/banner.js, or cmp.js
+! where that fails. Every one of them is under /js/, so one rule replaces the
+! lot; the resource does nothing the second time, so the stub and the loader
+! both answered with it is fine. With the loader replaced the engine is never
+! requested, and nor is api.consentframework.com, where theirs logs a choice.
+! -----------------------------------------------------------------------------
+||consentframework.com/js/$script,redirect=sirdata-reject.js
+
+! -----------------------------------------------------------------------------
+! Per site, where something the site parked with data-cmp-src waits for
+! consent. kotaku.com's and gizmodo.com's comments are such a tag: theirs
+! frees it only with purpose 1 and one other granted, so a refusal - theirs
+! or this - leaves the comments off. The same refusal, with every parked tag
+! freed:
+!
+! ||consentframework.com/js/$script,redirect=sirdata-reject-unblock.js:10,domain=kotaku.com|gizmodo.com
+!
+! Their cdn.sirdata.eu/youtube-iframe.js wraps every YouTube embed in a wall,
+! cdn.sirdata.eu/load_with_tcf.php, that plays only with purposes 1, 3 and 4
+! granted; its button reopens their banner, which is not there. Neither
+! resource grants those, so on such a site the video stays behind the wall
+! unless the wrapper is blocked, and the embed loads as the page wrote it:
+!
+! ||cdn.sirdata.eu/youtube-iframe.js$script,domain=kotaku.com|gizmodo.com
+!
+! A list that allowlists their CMP there - AdGuard's Cookie Notices does, for
+! these two sites - cancels the consentframework.com redirect; add important
+! to that rule then.
+! -----------------------------------------------------------------------------

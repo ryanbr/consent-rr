@@ -89,6 +89,8 @@ describe('resources file', ( ) => {
                 'pubtech-reject.js',
                 'rcs-reject.js',
                 'securiti-reject.js',
+                'sirdata-reject-unblock.js',
+                'sirdata-reject.js',
                 'sourcepoint-accept.js',
                 'sourcepoint-reject.js',
                 'tarteaucitron-reject-unblock.js',

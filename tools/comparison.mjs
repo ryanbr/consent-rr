@@ -792,6 +792,21 @@ const FIXTURES = [
         },
     },
     {
+        resource: 'sirdata-reject.js',
+        cmp: 'Sirdata',
+        page: '<html lang="fr"><head>' +
+            '<script src="https://cache.consentframework.com/js/pa/24697/c/7n5p2/stub" id="sd-stub"></' + 'script>' +
+            '</head><body><p>x</p></body></html>',
+        // Served in place of their stub, as the redirect does.
+        drive: w => {
+            const tag = w.document.getElementById('sd-stub');
+            Object.defineProperty(w.document, 'currentScript', {
+                get: ( ) => tag, configurable: true,
+            });
+        },
+    },
+    { resource: 'sirdata-reject-unblock.js', cmp: 'Sirdata', sameAs: 'sirdata-reject.js' },
+    {
         resource: 'rcs-reject.js',
         cmp: 'RCS MediaGroup',
         page: '<html lang="it"><head>' +

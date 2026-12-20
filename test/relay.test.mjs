@@ -69,6 +69,11 @@ const CASES = [
     { resource: 'opencmp-reject.js', api: '__tcfapi', command: 'ping', version: 2,
         before: 'window.__cmpConfig = {};' },
     { resource: 'rcs-reject.js', api: '__tcfapi', command: 'ping', version: 2 },
+    // Sirdata answers once their stub has put up __sdcmpapi.
+    { resource: 'sirdata-reject.js', api: '__tcfapi', command: 'ping', version: 2,
+        before: 'window.__sdcmpapi = function() {};' },
+    { resource: 'sirdata-reject.js', api: '__sdcmpapi', command: 'ping', version: 2,
+        before: 'window.__sdcmpapi = function() {};' },
     { resource: 'appconsent-reject.js', api: '__tcfapi', command: 'ping', version: 2 },
     { resource: 'fundingchoices-reject.js', api: '__tcfapi', command: 'ping', version: 2 },
     // Funding Choices leaves a __uspapi it finds alone, as their own re-entry
