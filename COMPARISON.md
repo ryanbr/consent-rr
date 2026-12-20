@@ -179,8 +179,8 @@ fixture: `onetrust-accept`, `onetrust-reject-unblock`, `inmobi-accept`, `sourcep
 | `termly-reject` | 19.2 KB | `TERMLY_RESOURCE_BLOCKER_LOADED`, `displayPreferenceModal`, `Termly`, `wp_consent_type` |
 | `pubtech-reject` | 19.1 KB | `__tcfapi`, `__pubtech_queue_on_consent__pre`, `__pubtech_queue_on_consent`, `__pub_tech_cmp_on_consent_queue__pre`, `__pub_tech_cmp_on_consent_queue`, `__pub_tech_cmp_consent_rr` |
 | `opencmp-reject` | 18.2 KB | `__cmpConfig`, `__tcfapi` |
-| `sirdata-reject` | 25.5 KB | `Sddan`, `__tcfapi`, `__sdcmpapi` |
-| `sirdata-reject-unblock` | 25.5 KB | `Sddan`, `__tcfapi`, `__sdcmpapi` |
+| `sirdata-reject` | 25.8 KB | `Sddan`, `__tcfapi`, `__sdcmpapi` |
+| `sirdata-reject-unblock` | 25.8 KB | `Sddan`, `__tcfapi`, `__sdcmpapi` |
 | `rcs-reject` | 9.5 KB | `__tcfapi` |
 | `usercentrics-reject` | 78.5 KB | `__ucCmp`, `UC_UI` |
 | `usercentrics-accept` | 78.5 KB | `__ucCmp`, `UC_UI` |
@@ -368,8 +368,8 @@ uBlock Origin does the blocking.
 [consent-rr] termly-reject 1.3.4 consented=essential denied=advertising,analytics,performance,social_networking,unclassified dns=true gcm=denied freed=1 api=ready tcf=off wp=waiting cache=written
 [consent-rr] pubtech-reject 1.0.8 pc=0-000 tcf=refused cc=AA/default ac=empty queues=drained gtm=sent
 [consent-rr] opencmp-reject 1.0.0 tcf=refused cookie=written gcm=later
-[consent-rr] sirdata-reject 1.0.1 tcf=refused cookie=written gcm=later
-[consent-rr] sirdata-reject-unblock 1.0.1 tcf=refused cookie=written gcm=later
+[consent-rr] sirdata-reject 1.0.2 tcf=refused cookie=written gcm=later
+[consent-rr] sirdata-reject-unblock 1.0.2 tcf=refused cookie=written gcm=later
 [consent-rr] rcs-reject 1.0.2 cmpId=218 purposes=0 vendors=0 lang=EN replayed=0 stored=euconsent-v2 cmp=absent banner=none
 [consent-rr] usercentrics-reject 1.10.2 settings=sROYKApBP lang=de revoked=none gcm=denied status=pushed gpc=off cmp=v3 answered=true iab=off gpp=off usp=off data=written clarity=denied
 [consent-rr] usercentrics-accept 1.10.2 settings=sROYKApBP lang=de granted=1 gcm=granted status=pushed gpc=off cmp=v3 answered=true iab=off gpp=off usp=off data=written

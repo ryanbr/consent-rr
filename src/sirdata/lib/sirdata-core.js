@@ -213,6 +213,11 @@ function consentRRSirdata(mode = 'reject') {
                     // runs one as code.
                     if ( consentRRRunsAsCode(src) ) { continue; }
                     if ( node.nodeName === 'SCRIPT' ) {
+                        // Nor a data: url, which would carry the code in the
+                        // attribute itself: theirs loads it, this does not.
+                        const plain = src.replace(/[\t\n\r]/g, '')
+                            .replace(/^[\u0000-\u0020]+/, '');
+                        if ( /^data:/i.test(plain) ) { continue; }
                         const copy = doc.createElement('script');
                         copy.src = src;
                         for ( const attr of Array.from(node.attributes) ) {
@@ -256,7 +261,10 @@ function consentRRSirdata(mode = 'reject') {
                         for ( const node of record.addedNodes ) {
                             if ( node.nodeType !== 1 ) { continue; }
                             if ( node.nodeName === 'IFRAME' ) { unwall(node); }
-                            for ( const frame of node.querySelectorAll('iframe[src^="' + WALL + '"]') ) {
+                            // The parser adds an element before its
+                            // children: most have none to look through yet.
+                            if ( node.firstElementChild === null ) { continue; }
+                            for ( const frame of node.getElementsByTagName('iframe') ) {
                                 unwall(frame);
                             }
                         }

@@ -131,5 +131,6 @@ sites, and any exception cancels a redirect that is not `$important`. With
 that list on, add `,important` to the `consentframework.com` rule.
 
 Neither resource runs a `data-cmp-src` as code. If the attribute reads as a
-function, theirs calls it; here a `javascript:` url is skipped, and anything
-else is loaded as a url.
+function, theirs calls it; here a `javascript:` url is skipped, and so is a
+`data:` url on a script, which would carry its code in the attribute
+itself. Theirs loads both. Anything else is loaded as a url.

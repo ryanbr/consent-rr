@@ -362,6 +362,18 @@ describe('sirdata-reject-unblock', ( ) => {
         assert.equal(w.document.getElementById('n').getAttribute('src'), null);
     });
 
+    it('never copies a script whose url is data:, however it is written', async ( ) => {
+        const html = page(
+            '<script data-cmp-src="data:text/javascript,window.ranA=1"></script>' +
+            '<script data-cmp-src=" DA&#9;TA:text/javascript,window.ranB=1"></script>' +
+            '<img id="i" data-cmp-src="data:image/gif;base64,R0lGODlhAQABAAAAACw=">');
+        const { window: w } = boot({ code: unblock, html });
+        await settle(10);
+        assert.equal(w.document.querySelectorAll('script[src]').length, 1, 'only their stub');
+        // An image is no code: it is freed as theirs frees it.
+        assert.match(w.document.getElementById('i').getAttribute('src'), /^data:image\/gif/);
+    });
+
     it('frees a tag once, and never a javascript: one', async ( ) => {
         const html = page(COMMENTS +
             '<img id="j" data-cmp-src="javascript:alert(1)">');
