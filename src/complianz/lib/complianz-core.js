@@ -585,7 +585,7 @@ function consentRRComplianz(mode) {
             try {
                 if ( tag === 'LINK' ) {
                     const href = attr('data-href');
-                    if ( href !== null ) { node.setAttribute('href', href); }
+                    if ( href !== null && isWebUrl(href) ) { node.setAttribute('href', href); }
                     count += 1;
                     continue;
                 }

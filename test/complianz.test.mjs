@@ -690,12 +690,18 @@ describe('complianz-accept', ( ) => {
             ' data-src-cmplz=" javascript:alert(1)"></iframe>' +
             '<iframe id="r" data-category="marketing"' +
             ' data-src-cmplz="/embed/x"></iframe>' +
+            '<link id="lj" rel="stylesheet" data-category="marketing" data-href=" javascript:alert(1)">' +
+            '<link id="ld" rel="stylesheet" data-category="marketing" data-href="DATA:text/css,a{}">' +
+            '<link id="lr" rel="stylesheet" data-category="marketing" data-href="/c.css">' +
             '</body></html>' });
         const doc = w.document;
         assert.equal(doc.querySelectorAll('script[src^="data:"]').length, 0);
         assert.equal(doc.getElementById('d').type, 'text/plain');
         assert.equal(doc.getElementById('j').getAttribute('src'), null);
         assert.equal(doc.getElementById('r').getAttribute('src'), '/embed/x');
+        assert.equal(doc.getElementById('lj').getAttribute('href'), null);
+        assert.equal(doc.getElementById('ld').getAttribute('href'), null);
+        assert.equal(doc.getElementById('lr').getAttribute('href'), '/c.css');
     });
 
     // Their data-waitfor: a parked script held until one whose src - or,

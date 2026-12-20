@@ -257,7 +257,14 @@ function consentRRTermly() {
                 clone.removeAttribute('data-src');
             }
             if ( clone.hasAttribute('data-href') ) {
-                clone.setAttribute('href', element.getAttribute('data-href'));
+                // A web address only, or one relative to the page: never a
+                // scheme that would carry its own content.
+                const href = element.getAttribute('data-href');
+                const scheme = String(href).replace(/[\u0000-\u0020]+/g, '')
+                    .match(/^([a-z][a-z0-9+.-]*):/i);
+                if ( scheme === null || /^https?$/i.test(scheme[1]) ) {
+                    clone.setAttribute('href', href);
+                }
                 clone.removeAttribute('data-href');
             }
             clone.removeAttribute('data-autoblocked');

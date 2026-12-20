@@ -136,6 +136,9 @@ describe('termly-reject', ( ) => {
             '<embed id="emb" ' + ess + ' data-src="https://m.test/m">' +
             '<object id="obj" ' + ess + ' data-src="https://o.test/o"></object>' +
             '<link id="css" rel="stylesheet" ' + ess + ' data-href="https://c.test/c.css">' +
+            '<link id="cssj" rel="stylesheet" ' + ess + ' data-href=" JAVA&#9;SCRIPT:alert(1)">' +
+            '<link id="cssd" rel="stylesheet" ' + ess + ' data-href="data:text/css,a{}">' +
+            '<link id="cssr" rel="stylesheet" ' + ess + ' data-href="/c.css">' +
             '<script id="typed" type="text/javascript" ' + ess +
             ' data-src="https://t.test/t.js"></script>' +
             '</body></html>' }).window;
@@ -149,6 +152,10 @@ describe('termly-reject', ( ) => {
         assert.equal(node(w, 'emb').getAttribute('src'), 'https://m.test/m');
         assert.equal(node(w, 'obj').getAttribute('src'), 'https://o.test/o');
         assert.equal(node(w, 'css').getAttribute('href'), 'https://c.test/c.css');
+        // A link freed to a web address only, or one relative to the page.
+        assert.equal(node(w, 'cssj').hasAttribute('href'), false);
+        assert.equal(node(w, 'cssd').hasAttribute('href'), false);
+        assert.equal(node(w, 'cssr').getAttribute('href'), '/c.css');
         // Theirs, but not parked: a src already there, a script not text/plain.
         assert.equal(node(w, 'kept').getAttribute('src'), 'about:blank');
         assert.equal(node(w, 'bare').style.display, 'none', 'nothing parked, so not shown');

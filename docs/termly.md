@@ -55,7 +55,9 @@ data-href="javascript:...">` left in a page's comments - `data-*` attributes
 survive a sanitiser - came out a live `javascript:` link that ran in the site's
 origin when clicked. Theirs leaves it dead, and so does this one now. Everything their
 own auto-blocker parks passes the gate: it moves `src` to `data-src` and types
-scripts `text/plain`.
+scripts `text/plain`. A released link takes its `data-href` only when that is
+a web address or one relative to the page (1.3.5); a `data:` or `javascript:`
+one is dropped.
 
 **A captcha is released whatever it was parked under** (1.3.1). A site files a
 tag by hand, and an hCaptcha or a Turnstile filed as `advertising` or

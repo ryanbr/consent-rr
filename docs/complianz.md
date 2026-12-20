@@ -63,8 +63,10 @@ moves a blocked frame's or image's `src` to `data-src-cmplz`, a script's to
 `data-cmplz-src`, and a stylesheet's to `data-href`, and leaves a
 `.cmplz-blocked-content-notice` over it; accept walks those back for LINK, IMG,
 IFRAME and SCRIPT using their own attribute names, marks each `cmplz-activated`
-and removes the notice. A reject leaves all of it exactly as it is, which is
-the blocking the plugin is for.
+and removes the notice. A stylesheet is freed only to a web address or one
+relative to the page, as their scripts and frames already were (1.3.5). A
+reject leaves all of it exactly as it is, which is the blocking the plugin
+is for.
 
 Up to 1.3.0 a parked script was read from `data-src`, which their blocker
 never writes - so accept put an empty script beside each one and the real
