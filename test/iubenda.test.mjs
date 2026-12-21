@@ -678,6 +678,36 @@ const live = (body, before) => {
 };
 
 describe('iubenda-reject-unblock, as their activator frees', ( ) => {
+    it('frees a script only to a url that is not code', async ( ) => {
+        // restore() refuses one on everything it frees in place, and this
+        // path did not, so the same markup was left parked on an iframe and
+        // freed onto a script. DOMPurify's default keeps class and data-*,
+        // so a visitor's post can carry their activator class.
+        const w = win(unblock, { html: '<!doctype html><html><head></head><body>' +
+            '<script id="js" class="_iub_cs_activate" type="text/plain"' +
+            ' data-suppressedsrc="javascript:window.pwned = 1"></script>' +
+            '<script id="tab" class="_iub_cs_activate" type="text/plain"' +
+            ' data-suppressedsrc="java&#9;script:window.pwned = 1"></script>' +
+            // Their other spelling of the same attribute.
+            '<script id="plainname" class="_iub_cs_activate" type="text/plain"' +
+            ' suppressedsrc="javascript:window.pwned = 1"></script>' +
+            '<script id="ok" class="_iub_cs_activate" type="text/plain"' +
+            ' data-suppressedsrc="https://a.example/c.js"></script>' +
+            '</body></html>' });
+        const by = id => w.document.getElementById(id);
+        for ( let i = 0; i < 100 && by('ok').getAttribute('type') !== null; i++ ) {
+            await settle(20);
+        }
+        // The one that is not code is freed, so the pass is seen to have run.
+        assert.equal(by('ok').getAttribute('src'), 'https://a.example/c.js');
+        // The rest stay parked, as their type still says, and nothing ran.
+        for ( const id of [ 'js', 'tab', 'plainname' ] ) {
+            assert.equal(by(id).getAttribute('type'), 'text/plain', id);
+            assert.equal(by(id).hasAttribute('src'), false, id);
+        }
+        assert.equal(w.pwned, undefined);
+    });
+
     it('gives a freed script the type their blocker kept', async ( ) => {
         const w = win(unblock, { html: '<!doctype html><html><head></head><body>' +
             '<script id="m" class="_iub_cs_activate" type="text/plain"' +
@@ -1502,7 +1532,7 @@ describe('iubenda, the console line and the lists', ( ) => {
     });
 
     it('is pinned at the version the package names', ( ) => {
-        assert.equal(versions.iubenda, '1.0.20');
+        assert.equal(versions.iubenda, '1.0.21');
     });
 
     it('names their loader and both of their cores', ( ) => {

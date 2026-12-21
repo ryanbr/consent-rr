@@ -136,7 +136,11 @@ releases everything but the "do not sell" tags below.
 A released script is typed `text/javascript`, as theirs is:
 `data-cli-script-type` is the category, not a MIME type. It runs from its own
 `src`, which is where theirs looks, or from `data-cli-src` where that is all the
-tag carries. Read off their 2.6.6 file.
+tag carries. Read off their 2.6.6 file. **Either only where it isn't a url that
+runs as code** (1.1.17): `releaseElement` refused one and `releaseScript` didn't,
+so the same markup was left parked on an iframe and freed onto a script. A
+refusal releases nothing and counts nothing - the tag keeps their type and stays
+inert, and `pump()` has already seen it, so it isn't tried again.
 
 **When and in what order** (1.1.8), as their `renderScripts` and `seq()` do it,
 from their jQuery ready handler:

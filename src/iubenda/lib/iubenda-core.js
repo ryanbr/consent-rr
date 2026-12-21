@@ -931,6 +931,13 @@ function consentRRIubendaInstall(mode, installTcf) {
         // same way - every attribute but the suppressed ones and the type.
         // Order is the queue's: async stays as the tag had it, as theirs.
         const src = suppressed(node, 'src');
+        // As restore() refuses one on everything it frees in place: a
+        // suppressedsrc that runs as code is not copied onto a live script.
+        // That guard was on the element path and not on this one, so the same
+        // markup was left parked on an iframe and freed onto a script. Left
+        // parked and uncounted - the seen set below holds it, so the pass
+        // does not come back to it.
+        if ( src !== '' && consentRRRunsAsCode(src) ) { return; }
         const copy = doc.createElement('script');
         for ( const attribute of Array.from(node.attributes) ) {
             const name = attribute.name;

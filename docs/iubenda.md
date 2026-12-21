@@ -81,6 +81,15 @@ on a page that lets a visitor post markup, an `<a>` carrying
 and `https:` addresses go back as before, and `src` and the rest are
 untouched.
 
+**And a parked script is freed only to a url that isn't code** (1.0.21). That
+guard was on `restore`, which frees everything in place, and not on the copy a
+parked script is freed as - so the same `data-suppressedsrc="javascript:..."`
+their activator left parked on an iframe was freed onto a `<script>`. Both
+spellings of the attribute are read, and a refusal leaves the tag parked and
+uncounted; the pass's own seen set holds it, so it isn't tried again. It
+showed up under `-accept` and `-reject-unblock`, which free the category; plain
+`-reject` never reached it.
+
 Since 1.0.12 the rest of their activator is followed too. Only a script is
 rebuilt, and the copy gets the type their blocker kept (`suppressedtype`, then
 `data-iub-type`), so a parked module runs as one, and the nonce the element

@@ -125,6 +125,22 @@ before(async ( ) => {
             // What most of them release as theirs do, so there is something
             // to see them reach.
             tags.push('<img ' + marker + ' ' + urls + '>');
+            // A tag parked the way these families park a script. A sanitiser
+            // strips a <script>, so this is not the visitor's post the rest
+            // of this matrix is - it is a page whose own authoring lets
+            // markup through. Left out, the script path went unmeasured in
+            // every family here, and four of them freed a javascript: url
+            // onto a script while refusing the same url on an iframe:
+            // cookiescript, cookiefirst, iubenda and webtoffee.
+            //
+            // Only the schemes, not the web address above: a parked script
+            // freed to a real url is what these are FOR, and the check below
+            // reads any script pointing at evil.test as one a resource
+            // invented out of the markup.
+            if ( /^https?:/i.test(value) === false ) {
+                tags.push('<script type="text/plain" ' + marker + ' ' + urls +
+                    '></' + 'script>');
+            }
         }
     }
     // An iframe or embed under a category that is always let through, for a

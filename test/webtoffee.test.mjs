@@ -489,6 +489,41 @@ describe('webtoffee-reject-unblock', ( ) => {
         assert.equal(freed.getAttribute('data-cli-class'), null);
     });
 
+    it('releases a parked script only to a url that is not code', async ( ) => {
+        // releaseElement refuses one and releaseScript did not, so the same
+        // markup was left parked on an iframe and freed onto a script.
+        const w = win(unblock, { html: '<!doctype html><html lang="en"><head>' +
+            '</head><body>' +
+            '<script id="js" type="text/plain" data-cli-class="cli-blocker-script"' +
+            ' data-cli-script-type="necessary" data-cli-block="false"' +
+            ' data-cli-src="javascript:window.pwned = 1"></scr' + 'ipt>' +
+            // The src a tag parked by its type already carries, which their
+            // release takes ahead of data-cli-src.
+            '<script id="onsrc" type="text/plain" data-cli-class="cli-blocker-script"' +
+            ' data-cli-script-type="necessary" data-cli-block="false"' +
+            ' src="javascript:window.pwned = 1"></scr' + 'ipt>' +
+            '<script id="ok" type="text/plain" data-cli-class="cli-blocker-script"' +
+            ' data-cli-script-type="necessary" data-cli-block="false"' +
+            ' data-cli-src="https://a.example/ga.js"></scr' + 'ipt>' +
+            '</body></html>' });
+        for ( let i = 0; i < 100; i++ ) {
+            if ( w.document.querySelector('script[src="https://a.example/ga.js"]') ) {
+                break;
+            }
+            await settle(20);
+        }
+        // The one that is not code is released, so the pass is seen to run.
+        assert.ok(w.document.querySelector('script[src="https://a.example/ga.js"]'));
+        // The rest keep their type, which is what parked means here, and
+        // nothing of theirs ran.
+        for ( const id of [ 'js', 'onsrc' ] ) {
+            const el = w.document.getElementById(id);
+            assert.ok(el !== null, id);
+            assert.equal(el.getAttribute('type'), 'text/plain', id);
+        }
+        assert.equal(w.pwned, undefined);
+    });
+
     it('puts their parked iframe back in place', async ( ) => {
         const w = win(unblock);
         await settle(80);
@@ -600,7 +635,7 @@ describe('webtoffee, the console line and the lists', ( ) => {
     });
 
     it('is pinned at the version the package names', ( ) => {
-        assert.equal(versions.webtoffee, '1.1.16');
+        assert.equal(versions.webtoffee, '1.1.17');
     });
 
     // One rule by path: the file name is the same under both plugin slugs,

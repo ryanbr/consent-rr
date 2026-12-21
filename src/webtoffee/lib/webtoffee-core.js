@@ -746,6 +746,15 @@ function consentRRWebToffeeInstall(mode) {
         // or an image from data-cli-src; either is taken here.
         const own = node.getAttribute('src');
         const src = own !== null && own !== '' ? own : node.getAttribute('data-cli-src');
+        // As releaseElement above refuses one: a src that runs as code is not
+        // copied onto a live script. That guard was on the element path and
+        // not on this one, so the same markup was left parked on an iframe
+        // and freed onto a script. Nothing is released and nothing counted -
+        // the tag keeps their type and stays inert, and pump() has already
+        // put it in seen, so it is not tried again.
+        if ( src !== null && src !== '' && consentRRRunsAsCode(src) ) {
+            return null;
+        }
         const copy = doc.createElement('script');
         const cliId = node.getAttribute('data-cli-id');
         if ( cliId !== null && cliId !== '' ) { copy.id = cliId; }
