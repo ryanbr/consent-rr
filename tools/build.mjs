@@ -190,6 +190,19 @@ const build = async ( ) => {
     }
     entries.sort((a, b) => a.name.localeCompare(b.name));
     assert.ok(entries.length !== 0, 'no resources found under src/');
+    // dist/ is flat because uBO addresses a resource by name alone, so two
+    // families naming a resource the same way would write over each other and
+    // the one that sorted later would be the one that shipped - silently, with
+    // the build still reporting both.
+    const seen = new Map();
+    for ( const { name, family } of entries ) {
+        const already = seen.get(name);
+        assert.ok(
+            already === undefined,
+            `two families build ${name}: ${already} and ${family}`
+        );
+        seen.set(name, family);
+    }
     await fs.mkdir(outDir, { recursive: true });
 
     for ( const { name, family, path: entry } of entries ) {

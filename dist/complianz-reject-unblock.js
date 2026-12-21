@@ -520,14 +520,8 @@ function consentRRComplianz(mode) {
         } catch(ex) {
             return;
         }
-        for ( let node of nodes ) {
+        for ( const node of nodes ) {
             try {
-                const up = node.parentNode;
-                if ( up !== null && up.classList &&
-                    up.classList.contains('cmplz-blocked-content-notice') )
-                {
-                    node = up;
-                }
                 node.parentNode.removeChild(node);
             } catch(ex) {
             }
