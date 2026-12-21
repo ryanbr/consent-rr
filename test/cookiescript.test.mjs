@@ -730,6 +730,36 @@ describe('cookiescript-reject', ( ) => {
         assert.equal(node(w, 'abs').getAttribute('src'), 'https://t.test/t.js');
     });
 
+    it('frees a relative src whatever the page is served over', ( ) => {
+        // The rule reads the scheme off the string. Resolving the protocol
+        // against doc.baseURI instead reads a relative "/t.js" on a file: page
+        // as file: and refuses it, which parked every relative src there - a
+        // regression this caught once already.
+        const mark = ' data-cookiescript="accepted" data-cookiecategory="strict"';
+        const html = '<!doctype html><html><head></head><body>' +
+            '<script id="rel" type="text/plain"' + mark +
+            ' data-src="/t.js"></scr' + 'ipt>' +
+            '<script id="proto" type="text/plain"' + mark +
+            ' data-src="//cdn.test/t.js"></scr' + 'ipt>' +
+            '<script id="data" type="text/plain"' + mark +
+            ' data-src="data:text/javascript,1"></scr' + 'ipt>' +
+            '</body></html>';
+        for ( const url of [ URL, 'file:///tmp/page.html' ] ) {
+            const w = boot({ html, url }).window;
+            for ( const id of [ 'rel', 'proto' ] ) {
+                assert.equal(
+                    node(w, id).getAttribute('type'), 'text/javascript',
+                    id + ' under ' + url
+                );
+            }
+            // And the scheme rule still holds off http, both ways.
+            assert.equal(
+                node(w, 'data').getAttribute('type'), 'text/plain',
+                'data: under ' + url
+            );
+        }
+    });
+
     it('does not keep freeing a refused script on every pass', async ( ) => {
         // The sweep selects on [data-cookiescript="accepted"], which freeing
         // takes off by replacing the node. A refusal that left it on would

@@ -779,12 +779,27 @@ function consentRRIubendaInstall(mode, installTcf) {
     // included, so there only a web address: a page that lets a visitor
     // post class and data-* would otherwise have a javascript: link made
     // live.
+    // Whether a scheme is present at all, not what the page's own protocol
+    // resolves to: a relative url carries no scheme and is the page's own,
+    // whatever it is served over. Resolving the protocol against doc.baseURI
+    // instead reads "/t.js" on a file: page as file: and refuses it, which
+    // parked every relative src there once this gated scripts as well as
+    // links.
     const web = value => {
-        try {
-            return /^https?:$/.test(new URL(value, doc.baseURI).protocol);
-        } catch(ex) {
+        const plain = String(value).replace(/[\t\n\r]/g, '')
+            .replace(/^[\u0000-\u0020]+/, '');
+        const scheme = /^([a-z][a-z0-9+.-]*):/i.exec(plain);
+        if ( scheme !== null && /^https?$/i.test(scheme[1]) === false ) {
+            return false;
         }
-        return false;
+        // And it has to parse: "http://[" is refused where "http://a/" is
+        // taken.
+        try {
+            new URL(plain, doc.baseURI);
+        } catch ( ex ) {
+            return false;
+        }
+        return true;
     };
 
     const restore = node => {

@@ -341,11 +341,22 @@ function consentRRCookieFirst(mode) {
     // code this origin executes. The iframe pass keeps the looser test, since
     // data: on an image or a frame is not that.
     const web = value => {
-        try {
-            return /^https?:$/.test(new URL(value, doc.baseURI).protocol);
-        } catch ( ex ) {
+        const plain = String(value).replace(/[\t\n\r]/g, '')
+            .replace(/^[\u0000-\u0020]+/, '');
+        const scheme = /^([a-z][a-z0-9+.-]*):/i.exec(plain);
+        if ( scheme !== null && /^https?$/i.test(scheme[1]) === false ) {
+            return false;
         }
-        return false;
+        // And it has to parse: "http://[" is refused where "http://a/" is
+        // taken. Only the scheme is read off the string - resolving the
+        // protocol against doc.baseURI instead reads a relative "/t.js" on a
+        // file: page as file: and refuses it.
+        try {
+            new URL(plain, doc.baseURI);
+        } catch ( ex ) {
+            return false;
+        }
+        return true;
     };
 
     // The url release() would put on the live copy: their data-src, or the

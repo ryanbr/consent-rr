@@ -627,11 +627,18 @@ function consentRRWebToffeeInstall(mode) {
         return type !== null && strictlyEnabled().indexOf(type) !== -1;
     };
     const web = value => {
-        try {
-            return /^https?:$/.test(new URL(value, doc.baseURI).protocol);
-        } catch ( ex ) {
+        const plain = String(value).replace(/[\t\n\r]/g, '')
+            .replace(/^[\u0000-\u0020]+/, '');
+        const scheme = /^([a-z][a-z0-9+.-]*):/i.exec(plain);
+        if ( scheme !== null && /^https?$/i.test(scheme[1]) === false ) {
+            return false;
         }
-        return false;
+        try {
+            new URL(plain, doc.baseURI);
+        } catch ( ex ) {
+            return false;
+        }
+        return true;
     };
     const releaseElement = node => {
         const src = node.getAttribute('data-cli-src');
