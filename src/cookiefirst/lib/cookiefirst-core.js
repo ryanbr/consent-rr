@@ -423,7 +423,7 @@ function consentRRCookieFirst(mode) {
                 'iframe[data-cookiefirst-category]') ) {
                 if ( node.src ) { continue; }
                 if ( allowed(node) === false ) { continue; }
-                if ( consentRRRunsAsCode(node.getAttribute('data-src') || '') ) {
+                if ( consentRRFreeable(node.getAttribute('data-src') || '', node) === false ) {
                     continue;
                 }
                 node.src = node.getAttribute('data-src') || '';

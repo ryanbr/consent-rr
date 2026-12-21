@@ -470,7 +470,7 @@ function consentRRCookiebot(mode = 'reject') {
                 if ( mayRun(node) === false ) { continue; }
                 try {
                     const src = node.getAttribute(blocked ? 'data-cookieblock-src' : 'data-src');
-                    if ( consentRRRunsAsCode(src) ) { continue; }
+                    if ( consentRRFreeable(src, node) === false ) { continue; }
                     if ( blocked ) {
                         node.src = src;
                         node.removeAttribute('data-cookieblock-src');

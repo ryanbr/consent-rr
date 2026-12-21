@@ -358,7 +358,7 @@ function consentRRCivic(installTcf, unblockAll) {
             for ( const node of parked ) {
                 const source = node.getAttribute('data-src');
                 if ( source === null || source === '' ) { continue; }
-                if ( consentRRRunsAsCode(source) ) { continue; }
+                if ( consentRRFreeable(source, node) === false ) { continue; }
                 // Freed already. Setting an iframe's src to what it holds
                 // loads it again, so a pass that comes round twice must not.
                 if ( node.getAttribute('src') === source ) { continue; }

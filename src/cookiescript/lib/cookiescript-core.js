@@ -600,7 +600,7 @@ function consentRRCookieScript(mode, installTcf) {
             const from = handler !== undefined ? handler.from : 'data-src';
             const attribute = handler !== undefined ? handler.attribute : 'src';
             const url = element.getAttribute(from);
-            if ( url && consentRRRunsAsCode(url) === false ) {
+            if ( url && consentRRFreeable(url, element) ) {
                 element.setAttribute(attribute, url);
                 element.removeAttribute(from);
             }

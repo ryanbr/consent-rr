@@ -742,7 +742,7 @@ function consentRROneTrust(mode, installTcf, installGpp, named, deferred) {
     // replaced by a live copy of itself.
     const reactivateSrcTag = node => {
         const src = node.getAttribute('data-src');
-        if ( src === null || consentRRRunsAsCode(src) ) { return; }
+        if ( src === null || consentRRFreeable(src, node) === false ) { return; }
         // Before the src, which is what OtAutoBlock.js's observer looks at.
         if ( isCaptcha(node) ) { node.setAttribute('data-ot-ignore', ''); }
         node.setAttribute('src', src);

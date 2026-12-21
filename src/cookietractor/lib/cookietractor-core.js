@@ -237,7 +237,7 @@ function consentRRCookieTractor(mode) {
                 }
                 try {
                     const src = node.getAttribute('data-consent-src');
-                    if ( src && consentRRRunsAsCode(src) ) { continue; }
+                    if ( src && consentRRFreeable(src, node) === false ) { continue; }
                     let live = node;
                     if ( src ) {
                         node.setAttribute('src', src);

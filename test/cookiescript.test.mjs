@@ -784,6 +784,33 @@ describe('cookiescript-reject', ( ) => {
         assert.equal(node(w, 'js').getAttribute('type'), 'text/plain');
     });
 
+    it('frees a data: url onto an image but not onto a frame', ( ) => {
+        // A data: document gets an opaque origin, so it cannot read the page
+        // that holds it - but it is a visitor's markup painted inside that
+        // page, and it can navigate the top window from there. No CMP parks
+        // one: a data: url makes no request, so a blocker has nothing to
+        // hold. An image is the opposite case and keeps it, which is what
+        // their own activator does.
+        const mark = ' data-cookiescript="accepted" data-cookiecategory="strict"';
+        const gif = 'data:image/gif;base64,R0lGODlhAQABAAAAACw=';
+        const html = '<!doctype html><html><head></head><body>' +
+            '<iframe id="frame"' + mark + ' data-src="data:text/html,x"></iframe>' +
+            '<embed id="emb"' + mark + ' data-src="data:text/html,x">' +
+            '<object id="obj"' + mark + ' data-data="data:text/html,x"></object>' +
+            '<img id="gif"' + mark + ' data-src="' + gif + '">' +
+            '<iframe id="ok"' + mark + ' data-src="https://e.test/e"></iframe>' +
+            '</body></html>';
+        const w = boot({ html }).window;
+        // Refused, and their url left where it was parked.
+        assert.equal(node(w, 'frame').hasAttribute('src'), false);
+        assert.equal(node(w, 'emb').hasAttribute('src'), false);
+        assert.equal(node(w, 'obj').hasAttribute('data'), false);
+        // An inline image is a real one.
+        assert.equal(node(w, 'gif').getAttribute('src'), gif);
+        // And a web address on a frame is freed as before, so the pass ran.
+        assert.equal(node(w, 'ok').getAttribute('src'), 'https://e.test/e');
+    });
+
     it('puts back the two tags theirs reinserts', ( ) => {
         const html = '<!doctype html><html><head></head><body>' +
             '<object id="obj" data-cookiescript="accepted"' +

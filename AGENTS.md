@@ -19,6 +19,22 @@ pointed at it. The notes below are the things that have actually gone wrong.
   - `deferred.js` - running a pass over the document again as the document
     arrives, for every resource that frees tags a CMP parked.
   - `present.js` - waiting for a CMP's own global before acting on it.
+  - `scheme.js` - what a parked url may be freed onto, asked per element.
+    `consentRRRunsAsCode` is the `javascript:` question and the answer is
+    never, on anything. `consentRRFreeable` adds the one that depends on the
+    tag: a `data:` url is refused where the thing it is freed onto renders a
+    document - an iframe, a frame, an embed, an object - and taken anywhere
+    else, because a `data:image/gif` is a real inline image and these CMPs
+    free them. **The frame half is a policy of ours, not a reading of a
+    CMP**: the only vendor rule here measured on the question is
+    consentmanager's `isSafeUnblockUrl`, which refuses `data:` for a script
+    and allows it everywhere else, and consentmanager keeps its own
+    `safeUrl` for that reason. A script's src is stricter still and is each
+    family's own local `web()` - a web address or one relative to the page -
+    because that is the one place a `data:` url is code this origin runs.
+    Read the scheme off the string, never by resolving the protocol against
+    `doc.baseURI`: that reads a relative `/t.js` on a `file:` page as `file:`
+    and parks it.
   - `relay.js` - answering a framed vendor's postMessage call once where the
     page brought its own IAB stub relay as well, without going quiet where
     the stub has no relay. Every `__tcfapiCall`, `__gppCall` and

@@ -806,7 +806,9 @@ function consentRRIubendaInstall(mode, installTcf) {
         let any = false;
         for ( const name of SUPPRESSED ) {
             const value = suppressed(node, name);
-            if ( value === '' || consentRRRunsAsCode(value) ) { continue; }
+            if ( value === '' || consentRRFreeable(value, node) === false ) {
+                continue;
+            }
             if ( name === 'href' && node.tagName !== 'LINK' && web(value) === false ) {
                 continue;
             }

@@ -211,7 +211,7 @@ function consentRRSirdata(mode = 'reject') {
                         .replace('${SDDAN_GDPR_APPLIES}', '1');
                     // Theirs runs a src that reads as a function; this never
                     // runs one as code.
-                    if ( consentRRRunsAsCode(src) ) { continue; }
+                    if ( consentRRFreeable(src, node) === false ) { continue; }
                     if ( node.nodeName === 'SCRIPT' ) {
                         // Nor a data: url, which would carry the code in the
                         // attribute itself: theirs loads it, this does not.

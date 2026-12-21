@@ -752,7 +752,7 @@ function consentRRWebToffeeInstall(mode) {
     // in place, at once - theirs never queues them behind a script.
     const releaseElement = node => {
         const src = node.getAttribute('data-cli-src');
-        if ( src !== null && consentRRRunsAsCode(src) === false ) {
+        if ( src !== null && consentRRFreeable(src, node) ) {
             node.setAttribute('src', src);
         }
         for ( const name of ALLOWED ) { node.removeAttribute(name); }

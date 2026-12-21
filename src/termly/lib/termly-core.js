@@ -266,7 +266,7 @@ function consentRRTermly() {
                 // test - a data: image is a real inline image.
                 const ok = clone.tagName === 'SCRIPT'
                     ? webAddress(src)
-                    : consentRRRunsAsCode(src) === false;
+                    : consentRRFreeable(src, clone);
                 if ( src && src !== 'null' && src !== 'undefined' && ok ) {
                     clone.setAttribute('src', src);
                 }
