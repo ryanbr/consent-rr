@@ -140,7 +140,11 @@ tag carries. Read off their 2.6.6 file. **Either only where it isn't a url that
 runs as code** (1.1.17): `releaseElement` refused one and `releaseScript` didn't,
 so the same markup was left parked on an iframe and freed onto a script. A
 refusal releases nothing and counts nothing - the tag keeps their type and stays
-inert, and `pump()` has already seen it, so it isn't tried again.
+inert, and `pump()` has already seen it, so it isn't tried again. **Since 1.1.18
+it has to be a web address**, or one relative to the page: a `data:` src on a
+script is code this origin runs, and their blocker parks network tags.
+`releaseElement` keeps the looser test, because a `data:` image is a real inline
+image.
 
 **When and in what order** (1.1.8), as their `renderScripts` and `seq()` do it,
 from their jQuery ready handler:

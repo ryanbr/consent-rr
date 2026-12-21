@@ -502,6 +502,12 @@ describe('webtoffee-reject-unblock', ( ) => {
             '<script id="onsrc" type="text/plain" data-cli-class="cli-blocker-script"' +
             ' data-cli-script-type="necessary" data-cli-block="false"' +
             ' src="javascript:window.pwned = 1"></scr' + 'ipt>' +
+            // On a script a data: src is code this origin runs, so it has to
+            // be a web address outright (1.1.18). releaseElement still takes
+            // a data: one for an image.
+            '<script id="data" type="text/plain" data-cli-class="cli-blocker-script"' +
+            ' data-cli-script-type="necessary" data-cli-block="false"' +
+            ' data-cli-src="data:text/javascript,window.pwned = 1"></scr' + 'ipt>' +
             '<script id="ok" type="text/plain" data-cli-class="cli-blocker-script"' +
             ' data-cli-script-type="necessary" data-cli-block="false"' +
             ' data-cli-src="https://a.example/ga.js"></scr' + 'ipt>' +
@@ -516,7 +522,7 @@ describe('webtoffee-reject-unblock', ( ) => {
         assert.ok(w.document.querySelector('script[src="https://a.example/ga.js"]'));
         // The rest keep their type, which is what parked means here, and
         // nothing of theirs ran.
-        for ( const id of [ 'js', 'onsrc' ] ) {
+        for ( const id of [ 'js', 'onsrc', 'data' ] ) {
             const el = w.document.getElementById(id);
             assert.ok(el !== null, id);
             assert.equal(el.getAttribute('type'), 'text/plain', id);
@@ -635,7 +641,7 @@ describe('webtoffee, the console line and the lists', ( ) => {
     });
 
     it('is pinned at the version the package names', ( ) => {
-        assert.equal(versions.webtoffee, '1.1.17');
+        assert.equal(versions.webtoffee, '1.1.18');
     });
 
     // One rule by path: the file name is the same under both plugin slugs,

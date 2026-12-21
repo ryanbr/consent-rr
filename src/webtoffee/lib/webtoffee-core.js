@@ -724,6 +724,19 @@ function consentRRWebToffeeInstall(mode) {
         return type !== null && strictlyEnabled().indexOf(type) !== -1;
     };
 
+    // A url safe to put on a script that is about to run: a web address, or
+    // one relative to the page. Their blocker parks third-party network tags,
+    // so a data: or blob: src is never the real one - and on a script it is
+    // code this origin executes. releaseElement below keeps the looser test:
+    // data: on an image is a real inline image.
+    const web = value => {
+        try {
+            return /^https?:$/.test(new URL(value, doc.baseURI).protocol);
+        } catch ( ex ) {
+        }
+        return false;
+    };
+
     // Their renderSrcElement: an iframe or an image goes back to its own src
     // in place, at once - theirs never queues them behind a script.
     const releaseElement = node => {
@@ -752,7 +765,7 @@ function consentRRWebToffeeInstall(mode) {
         // and freed onto a script. Nothing is released and nothing counted -
         // the tag keeps their type and stays inert, and pump() has already
         // put it in seen, so it is not tried again.
-        if ( src !== null && src !== '' && consentRRRunsAsCode(src) ) {
+        if ( src !== null && src !== '' && web(src) === false ) {
             return null;
         }
         const copy = doc.createElement('script');

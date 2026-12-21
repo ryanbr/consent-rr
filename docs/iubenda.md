@@ -88,7 +88,10 @@ their activator left parked on an iframe was freed onto a `<script>`. Both
 spellings of the attribute are read, and a refusal leaves the tag parked and
 uncounted; the pass's own seen set holds it, so it isn't tried again. It
 showed up under `-accept` and `-reject-unblock`, which free the category; plain
-`-reject` never reached it.
+`-reject` never reached it. **Since 1.0.22 that url has to be a web address**,
+or one relative to the page: a `data:` src on a script is code this origin runs.
+`restore`, which frees everything else in place, keeps the looser test - their
+own activator frees a `data:` image, and that is a real inline image.
 
 Since 1.0.12 the rest of their activator is followed too. Only a script is
 rebuilt, and the copy gets the type their blocker kept (`suppressedtype`, then

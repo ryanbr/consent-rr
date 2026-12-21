@@ -140,8 +140,8 @@ fixture: `onetrust-accept`, `onetrust-reject-unblock`, `inmobi-accept`, `sourcep
 | `zdconsent-accept` | 71.2 KB | `Optanon`, `OneTrust`, `OnetrustActiveGroups`, `OptanonActiveGroups`, `__tcfapi`, `__gpp` +2 more |
 | `consently-reject` | 16.7 KB | `Consently`, `__consentlyLibraryLoaded`, `__gpp`, `showConsentPreferences`, `showConsentUI`, `hideConsentUI` |
 | `consently-reject-unblock` | 16.7 KB | `Consently`, `__consentlyLibraryLoaded`, `__gpp`, `showConsentPreferences`, `showConsentUI`, `hideConsentUI` |
-| `cookiefirst-reject` | 19.3 KB | `CookieFirst`, `CF_visiblity`, `cookiefirst_show_settings`, `addCFGTMConsentListener`, `initCookieFirstBannerInstance`, `CF_CUSTOM_INIT_BANNER` +1 more |
-| `cookiefirst-reject-unblock` | 19.3 KB | `CookieFirst`, `CF_visiblity`, `cookiefirst_show_settings`, `addCFGTMConsentListener`, `initCookieFirstBannerInstance`, `CF_CUSTOM_INIT_BANNER` +1 more |
+| `cookiefirst-reject` | 19.4 KB | `CookieFirst`, `CF_visiblity`, `cookiefirst_show_settings`, `addCFGTMConsentListener`, `initCookieFirstBannerInstance`, `CF_CUSTOM_INIT_BANNER` +1 more |
+| `cookiefirst-reject-unblock` | 19.4 KB | `CookieFirst`, `CF_visiblity`, `cookiefirst_show_settings`, `addCFGTMConsentListener`, `initCookieFirstBannerInstance`, `CF_CUSTOM_INIT_BANNER` +1 more |
 | `cookietractor-reject` | 15.3 KB | `uetq`, `cookieTractor` |
 | `consentmanager-reject` | 40.7 KB | `cmpmngr`, `__cmp`, `__cmapi`, `__uspapi`, `__tcfapi`, `cmp_dataLayer` +5 more |
 | `consentmanager-reject-unblock` | 40.7 KB | `cmpmngr`, `__cmp`, `__cmapi`, `__uspapi`, `__tcfapi`, `cmp_dataLayer` +5 more |
@@ -154,8 +154,8 @@ fixture: `onetrust-accept`, `onetrust-reject-unblock`, `inmobi-accept`, `sourcep
 | `cookieconsent-reject-unblock` | 27.4 KB | `CookieConsent`, `_ccRun` |
 | `cookieconsent-accept` | 27.4 KB | `CookieConsent`, `_ccRun` |
 | `cookielawinfo-reject` | 8.4 KB | `cli_show_cookiebar`, `l1hs` |
-| `webtoffee-reject` | 30.7 KB | `CLI_ACCEPT_COOKIE_NAME`, `CLI_PREFERNCE_COOKIE`, `CLI_ACCEPT_COOKIE_EXPIRE`, `CLI_COOKIEBAR_AS_POPUP`, `CLI`, `CLI_Cookie` +1 more |
-| `webtoffee-reject-unblock` | 30.7 KB | `CLI_ACCEPT_COOKIE_NAME`, `CLI_PREFERNCE_COOKIE`, `CLI_ACCEPT_COOKIE_EXPIRE`, `CLI_COOKIEBAR_AS_POPUP`, `CLI`, `CLI_Cookie` +1 more |
+| `webtoffee-reject` | 30.9 KB | `CLI_ACCEPT_COOKIE_NAME`, `CLI_PREFERNCE_COOKIE`, `CLI_ACCEPT_COOKIE_EXPIRE`, `CLI_COOKIEBAR_AS_POPUP`, `CLI`, `CLI_Cookie` +1 more |
+| `webtoffee-reject-unblock` | 30.9 KB | `CLI_ACCEPT_COOKIE_NAME`, `CLI_PREFERNCE_COOKIE`, `CLI_ACCEPT_COOKIE_EXPIRE`, `CLI_COOKIEBAR_AS_POPUP`, `CLI`, `CLI_Cookie` +1 more |
 | `webtoffee-wcc-reject` | 22.7 KB | `webtoffee`, `getWccConsent`, `revisitWccConsent` |
 | `webtoffee-wcc-reject-unblock` | 22.8 KB | `webtoffee`, `getWccConsent`, `revisitWccConsent` |
 | `cookiez-reject` | 12.5 KB | - |
@@ -169,14 +169,14 @@ fixture: `onetrust-accept`, `onetrust-reject-unblock`, `inmobi-accept`, `sourcep
 | `fundingchoices-reject` | 27.7 KB | `googlefc`, `__fcInternalApiManager`, `__fcInternalApiPostMessageReady`, `__tcfapi`, `__uspapi`, `__uspapiPostMessageReady` |
 | `didomi-reject` | 30.5 KB | `Didomi`, `didomiState`, `didomiEventListeners`, `didomiOnReady` |
 | `didomi-accept` | 30.5 KB | `Didomi`, `didomiState`, `didomiEventListeners`, `didomiOnReady` |
-| `cookiescript-reject` | 37.6 KB | `__tcfapi`, `uetq`, `CookieScriptData`, `CookieScript` |
-| `cookiescript-reject-unblock` | 37.6 KB | `__tcfapi`, `uetq`, `CookieScriptData`, `CookieScript` |
+| `cookiescript-reject` | 37.8 KB | `__tcfapi`, `uetq`, `CookieScriptData`, `CookieScript` |
+| `cookiescript-reject-unblock` | 37.8 KB | `__tcfapi`, `uetq`, `CookieScriptData`, `CookieScript` |
 | `appconsent-reject` | 18.2 KB | `__tcfapi`, `appconsent` |
 | `appconsent-accept` | 18.2 KB | `__tcfapi`, `appconsent` |
 | `ketch-reject` | 37.1 KB | - |
 | `ketch-reject-unblock` | 37.1 KB | - |
 | `chcookieconsent-reject-unblock` | 20.4 KB | `serializeForm` |
-| `termly-reject` | 19.5 KB | `TERMLY_RESOURCE_BLOCKER_LOADED`, `displayPreferenceModal`, `Termly`, `wp_consent_type` |
+| `termly-reject` | 19.6 KB | `TERMLY_RESOURCE_BLOCKER_LOADED`, `displayPreferenceModal`, `Termly`, `wp_consent_type` |
 | `pubtech-reject` | 19.1 KB | `__tcfapi`, `__pubtech_queue_on_consent__pre`, `__pubtech_queue_on_consent`, `__pub_tech_cmp_on_consent_queue__pre`, `__pub_tech_cmp_on_consent_queue`, `__pub_tech_cmp_consent_rr` |
 | `opencmp-reject` | 18.2 KB | `__cmpConfig`, `__tcfapi` |
 | `sirdata-reject` | 25.8 KB | `Sddan`, `__tcfapi`, `__sdcmpapi` |
@@ -333,22 +333,22 @@ uBlock Origin does the blocking.
 [consent-rr] zdconsent-accept/onetrust 1.0.33 groups=,C0001,C0002,C0003,C0004,C0005,V2STACK42, tcf=granted gpp=granted
 [consent-rr] consently-reject 1.0.4 store=cookie id=new categories=none gcm=denied gpp=refused freed=0 queued=0 parked=1 banner=none
 [consent-rr] consently-reject-unblock 1.0.4 store=cookie id=new categories=advertising,analytics,essential,performance,social,unclassified gcm=denied gpp=refused freed=1 queued=0 parked=0 banner=none
-[consent-rr] cookiefirst-reject 1.0.4 settings=none store=cookie+local categories=necessary gcm=denied/update freed=0 parked=1 banner=none
-[consent-rr] cookiefirst-reject-unblock 1.0.4 settings=none store=cookie+local categories=necessary,performance,functional,advertising gcm=denied/update freed=1 parked=0 banner=none
+[consent-rr] cookiefirst-reject 1.0.5 settings=none store=cookie+local categories=necessary gcm=denied/update freed=0 parked=1 banner=none
+[consent-rr] cookiefirst-reject-unblock 1.0.5 settings=none store=cookie+local categories=necessary,performance,functional,advertising gcm=denied/update freed=1 parked=0 banner=none
 [consent-rr] cookietractor-reject 1.0.1 store=cookie consents=necessary,undefined gcm=advanced/default+update clarity=none embeds=0 freed=0 parked=1 banner=none
 [consent-rr] consentmanager-reject 1.2.4 purposes=none vendors=none api=__cmp+__uspapi tcf=refused gpp=absent gcm=denied signals=uet+hubspot+etracker freed=0 events=1 told=waiting banner=none crossdomain=none
 [consent-rr] consentmanager-reject-unblock 1.2.4 purposes=none vendors=none api=__cmp+__uspapi tcf=refused gpp=absent gcm=denied signals=uet+hubspot+etracker freed=1 events=1 told=waiting banner=none crossdomain=none
-[consent-rr] iubenda-reject 1.0.21 cookie=_iub_cs-7654321 stored=cookie mode=per-purpose accepted=necessary surface=denied tcf=refused told=2 banner=none sent=none
-[consent-rr] iubenda-reject-unblock 1.0.21 cookie=_iub_cs-7654321 stored=cookie mode=per-purpose accepted=necessary surface=granted tcf=refused told=2 banner=none sent=none
-[consent-rr] iubenda-accept 1.0.21 cookie=_iub_cs-7654321 stored=cookie mode=per-purpose accepted=necessary,functionality,experience,measurement,marketing surface=granted tcf=granted told=2 banner=none sent=none
+[consent-rr] iubenda-reject 1.0.22 cookie=_iub_cs-7654321 stored=cookie mode=per-purpose accepted=necessary surface=denied tcf=refused told=2 banner=none sent=none
+[consent-rr] iubenda-reject-unblock 1.0.22 cookie=_iub_cs-7654321 stored=cookie mode=per-purpose accepted=necessary surface=granted tcf=refused told=2 banner=none sent=none
+[consent-rr] iubenda-accept 1.0.22 cookie=_iub_cs-7654321 stored=cookie mode=per-purpose accepted=necessary,functionality,experience,measurement,marketing surface=granted tcf=granted told=2 banner=none sent=none
 [consent-rr] cookieconsent-reject 1.0.4 store=cookie name=cc_cookie accepted=necessary type=necessary surface=necessary parked=1 freed=0 cleared=0 told=2 banner=none
 [consent-rr] cookieconsent-reject-unblock 1.0.4 store=cookie name=cc_cookie accepted=necessary type=necessary surface=all parked=1 freed=1 cleared=0 told=2 banner=none
 [consent-rr] cookieconsent-accept 1.0.4 store=cookie name=cc_cookie accepted=necessary,analytics type=all surface=all parked=1 freed=1 cleared=0 told=2 banner=none
 [consent-rr] cookielawinfo-reject 1.0.5 cookie=viewed_cookie_policy=no stored=yes was=absent removed=2 banner=none blocked=none sent=none
-[consent-rr] webtoffee-reject 1.1.17 cookie=viewed_cookie_policy=no written=4 erased=0 categories=necessary,analytics surface=necessary removed=3 parked=1 freed=0 told=1 banner=none logged=none
-[consent-rr] webtoffee-reject-unblock 1.1.17 cookie=viewed_cookie_policy=no written=4 erased=0 categories=necessary,analytics surface=all removed=3 parked=1 freed=0 told=1 banner=none logged=none
-[consent-rr] webtoffee-wcc-reject 1.1.17 law=gdpr categories=necessary config=page cookie=written path=/ consentid=none erased=0 events=2 gpc=unset banner=none log=none
-[consent-rr] webtoffee-wcc-reject-unblock 1.1.17 law=gdpr categories=necessary+analytics+advertisement config=page cookie=written path=/ consentid=none erased=0 events=2 gpc=unset banner=none log=none
+[consent-rr] webtoffee-reject 1.1.18 cookie=viewed_cookie_policy=no written=4 erased=0 categories=necessary,analytics surface=necessary removed=3 parked=1 freed=0 told=1 banner=none logged=none
+[consent-rr] webtoffee-reject-unblock 1.1.18 cookie=viewed_cookie_policy=no written=4 erased=0 categories=necessary,analytics surface=all removed=3 parked=1 freed=0 told=1 banner=none logged=none
+[consent-rr] webtoffee-wcc-reject 1.1.18 law=gdpr categories=necessary config=page cookie=written path=/ consentid=none erased=0 events=2 gpc=unset banner=none log=none
+[consent-rr] webtoffee-wcc-reject-unblock 1.1.18 law=gdpr categories=necessary+analytics+advertisement config=page cookie=written path=/ consentid=none erased=0 events=2 gpc=unset banner=none log=none
 [consent-rr] cookiez-reject 1.1.6 categories=necessary cookie=written hash=theirs consentid=none told=1 freed=0 gpc=unset banner=none log=none
 [consent-rr] cookiez-reject-unblock 1.1.6 categories=necessary cookie=written hash=theirs consentid=none told=1 freed=1 gpc=unset banner=none log=none
 [consent-rr] cookieyes-reject 1.3.12 categories=necessary cookie=written consentid=none freed=0 events=2 tags=2 tcf=refused euconsent=none gpc=unset banner=none log=none
@@ -360,14 +360,14 @@ uBlock Origin does the blocking.
 [consent-rr] fundingchoices-reject 1.1.15 frames=2 answered=0 replied=0 cleared=0 tcf=refused usp=1--- queued=0
 [consent-rr] didomi-reject 1.0.10 purposes=none token=written ready=0 listeners=0 decision=new tcf=on
 [consent-rr] didomi-accept 1.0.10 purposes=all token=written ready=0 listeners=0 decision=new tcf=on
-[consent-rr] cookiescript-reject 1.1.9 action=reject categories=strict cookie=written freed=1 removed=0 gcm=denied/default uet=denied tcf=refused api=ready watch=watching reload=reloading
-[consent-rr] cookiescript-reject-unblock 1.1.9 action=reject categories=strict told=functionality,strict cookie=written freed=1 removed=0 gcm=denied/default uet=denied tcf=refused api=ready watch=watching reload=reloading
+[consent-rr] cookiescript-reject 1.1.10 action=reject categories=strict cookie=written freed=1 removed=0 gcm=denied/default uet=denied tcf=refused api=ready watch=watching reload=reloading
+[consent-rr] cookiescript-reject-unblock 1.1.10 action=reject categories=strict told=functionality,strict cookie=written freed=1 removed=0 gcm=denied/default uet=denied tcf=refused api=ready watch=watching reload=reloading
 [consent-rr] appconsent-reject 1.0.12 tcf=refused cmp=2/10/default cc=FR state=absent drained=0
 [consent-rr] appconsent-accept 1.0.12 tcf=granted cmp=2/10/default cc=FR state=absent drained=0
 [consent-rr] ketch-reject 1.4.7 purposes=2 denied record=revoked gcm=denied usprivacy=none tcf=waiting gpp=waiting queue=ready drained=0
 [consent-rr] ketch-reject-unblock 1.4.7 purposes=2 denied surface=untracked stored=denied record=revoked gcm=denied usprivacy=none tcf=waiting gpp=waiting queue=ready drained=0
 [consent-rr] chcookieconsent-reject-unblock 1.2.3 cookie=Cookie_Consent written=4 blocked=0 refused=analytics,tracking allowed=none removed=1 told=1 banner=none parked=none posted=none logged=none
-[consent-rr] termly-reject 1.3.5 consented=essential denied=advertising,analytics,performance,social_networking,unclassified dns=true gcm=denied freed=1 api=ready tcf=off wp=waiting cache=written
+[consent-rr] termly-reject 1.3.6 consented=essential denied=advertising,analytics,performance,social_networking,unclassified dns=true gcm=denied freed=1 api=ready tcf=off wp=waiting cache=written
 [consent-rr] pubtech-reject 1.0.8 pc=0-000 tcf=refused cc=AA/default ac=empty queues=drained gtm=sent
 [consent-rr] opencmp-reject 1.0.0 tcf=refused cookie=written gcm=later
 [consent-rr] sirdata-reject 1.0.2 tcf=refused cookie=written gcm=later

@@ -513,6 +513,21 @@ function consentRRCookieScript(mode, installTcf) {
         element.parentNode.removeChild(element);
     };
 
+    // A url safe to put on a script that is about to run: a web address, or
+    // one relative to the page. Their own blocker parks third-party network
+    // tags, so a data: or blob: src is never the real one - and on a script it
+    // is code the page's own origin executes, which is the one scheme that
+    // matters more than javascript: does, since a browser will not load a
+    // javascript: src at all. Asked of a script only: data: on an image is a
+    // real inline image, and theirs frees those.
+    const web = value => {
+        try {
+            return /^https?:$/.test(new URL(value, doc.baseURI).protocol);
+        } catch(ex) {
+        }
+        return false;
+    };
+
     const freeScript = element => {
         // The url that would go live: their data-src, or the src a
         // park-by-type tag already carries, since every attribute is copied
@@ -526,7 +541,7 @@ function consentRRCookieScript(mode, installTcf) {
         const url = parked !== null && parked !== ''
             ? parked
             : element.getAttribute('src') || '';
-        if ( url !== '' && consentRRRunsAsCode(url) ) {
+        if ( url !== '' && web(url) === false ) {
             element.removeAttribute('data-cookiescript');
             return false;
         }

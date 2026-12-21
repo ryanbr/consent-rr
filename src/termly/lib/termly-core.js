@@ -232,6 +232,15 @@ function consentRRTermly() {
     // next pass clones the clone - and each insertion is itself a mutation,
     // so with an observer watching it never stops. Remembering only the
     // original is not enough; that was tried, and it clones for ever.
+    // A web address, or one relative to the page: never a scheme that
+    // carries its own content. Their data-href rule, asked of a freed
+    // script's src as well now.
+    const webAddress = value => {
+        const scheme = String(value).replace(/[\u0000-\u0020]+/g, '')
+            .match(/^([a-z][a-z0-9+.-]*):/i);
+        return scheme === null || /^https?$/i.test(scheme[1]);
+    };
+
     const seen = new WeakSet();
 
     const release = element => {
@@ -250,8 +259,15 @@ function consentRRTermly() {
             }
             if ( clone.hasAttribute('data-src') ) {
                 const src = element.getAttribute('data-src');
-                if ( src && src !== 'null' && src !== 'undefined' &&
-                    consentRRRunsAsCode(src) === false ) {
+                // A script is retyped text/javascript above, so whatever goes
+                // in its src runs: there it has to be a web address, because
+                // a data: one is code this origin executes and their blocker
+                // parks network tags. An image or a frame keeps the looser
+                // test - a data: image is a real inline image.
+                const ok = clone.tagName === 'SCRIPT'
+                    ? webAddress(src)
+                    : consentRRRunsAsCode(src) === false;
+                if ( src && src !== 'null' && src !== 'undefined' && ok ) {
                     clone.setAttribute('src', src);
                 }
                 clone.removeAttribute('data-src');
@@ -260,11 +276,7 @@ function consentRRTermly() {
                 // A web address only, or one relative to the page: never a
                 // scheme that would carry its own content.
                 const href = element.getAttribute('data-href');
-                const scheme = String(href).replace(/[\u0000-\u0020]+/g, '')
-                    .match(/^([a-z][a-z0-9+.-]*):/i);
-                if ( scheme === null || /^https?$/i.test(scheme[1]) ) {
-                    clone.setAttribute('href', href);
-                }
+                if ( webAddress(href) ) { clone.setAttribute('href', href); }
                 clone.removeAttribute('data-href');
             }
             clone.removeAttribute('data-autoblocked');

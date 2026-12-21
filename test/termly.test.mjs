@@ -124,6 +124,40 @@ describe('termly-reject', ( ) => {
         assert.equal(node(w, 'emb').hasAttribute('src'), false);
     });
 
+    it('releases a parked script only to a web address', ( ) => {
+        // Their clone is retyped text/javascript, so whatever lands in its src
+        // runs: a data: one there is code this origin executes, and their
+        // blocker parks network tags. The same rule their data-href already
+        // had, asked of a script's src too. An image keeps a data: one.
+        const ess = 'data-categories="essential"';
+        const w = boot({ html: '<!doctype html><html><head></head><body>' +
+            '<script id="js" type="text/plain" ' + ess +
+            ' data-src="javascript:window.pwned = 1"></script>' +
+            '<script id="data" type="text/plain" ' + ess +
+            ' data-src="data:text/javascript,window.pwned = 1"></script>' +
+            '<script id="rel" type="text/plain" ' + ess +
+            ' data-src="/t.js"></script>' +
+            '<script id="abs" type="text/plain" ' + ess +
+            ' data-src="https://t.test/t.js"></script>' +
+            '<img id="gif" ' + ess +
+            ' data-src="data:image/gif;base64,R0lGODlhAQABAAAAACw=">' +
+            '</body></html>' }).window;
+        // Neither goes live, and nothing of theirs ran.
+        for ( const id of [ 'js', 'data' ] ) {
+            assert.equal(node(w, id).hasAttribute('src'), false, id);
+        }
+        assert.equal(w.pwned, undefined);
+        // A web address, or one relative to the page, is released as before.
+        assert.equal(node(w, 'rel').getAttribute('src'), '/t.js');
+        assert.equal(node(w, 'abs').getAttribute('src'), 'https://t.test/t.js');
+        assert.equal(node(w, 'abs').getAttribute('type'), 'text/javascript');
+        // And an image still takes a data: url, which is a real inline image.
+        assert.equal(
+            node(w, 'gif').getAttribute('src'),
+            'data:image/gif;base64,R0lGODlhAQABAAAAACw='
+        );
+    });
+
     it('releases only a tag they park, still parked, as their gate does', ( ) => {
         const ess = 'data-categories="essential"';
         const w = boot({ html: '<!doctype html><html><head></head><body>' +

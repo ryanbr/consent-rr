@@ -691,6 +691,11 @@ describe('iubenda-reject-unblock, as their activator frees', ( ) => {
             // Their other spelling of the same attribute.
             '<script id="plainname" class="_iub_cs_activate" type="text/plain"' +
             ' suppressedsrc="javascript:window.pwned = 1"></script>' +
+            // On a script a data: src is code this origin runs, so it has to
+            // be a web address outright (1.0.22). Their img path still takes
+            // a data: one - that is a real inline image.
+            '<script id="data" class="_iub_cs_activate" type="text/plain"' +
+            ' data-suppressedsrc="data:text/javascript,window.pwned = 1"></script>' +
             '<script id="ok" class="_iub_cs_activate" type="text/plain"' +
             ' data-suppressedsrc="https://a.example/c.js"></script>' +
             '</body></html>' });
@@ -701,7 +706,7 @@ describe('iubenda-reject-unblock, as their activator frees', ( ) => {
         // The one that is not code is freed, so the pass is seen to have run.
         assert.equal(by('ok').getAttribute('src'), 'https://a.example/c.js');
         // The rest stay parked, as their type still says, and nothing ran.
-        for ( const id of [ 'js', 'tab', 'plainname' ] ) {
+        for ( const id of [ 'js', 'tab', 'plainname', 'data' ] ) {
             assert.equal(by(id).getAttribute('type'), 'text/plain', id);
             assert.equal(by(id).hasAttribute('src'), false, id);
         }
@@ -1532,7 +1537,7 @@ describe('iubenda, the console line and the lists', ( ) => {
     });
 
     it('is pinned at the version the package names', ( ) => {
-        assert.equal(versions.iubenda, '1.0.21');
+        assert.equal(versions.iubenda, '1.0.22');
     });
 
     it('names their loader and both of their cores', ( ) => {

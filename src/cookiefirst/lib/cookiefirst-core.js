@@ -335,6 +335,19 @@ function consentRRCookieFirst(mode) {
         'text/ecmascript', 'module',
     ];
 
+    // A url safe to put on a script that is about to run: a web address, or
+    // one relative to the page. Their blocker parks third-party network tags,
+    // so a data: or blob: src is never the real one - and on a script it is
+    // code this origin executes. The iframe pass keeps the looser test, since
+    // data: on an image or a frame is not that.
+    const web = value => {
+        try {
+            return /^https?:$/.test(new URL(value, doc.baseURI).protocol);
+        } catch ( ex ) {
+        }
+        return false;
+    };
+
     // The url release() would put on the live copy: their data-src, or the
     // src a tag parked by its type already carries, since every other
     // attribute is copied over as it stands.
@@ -389,7 +402,7 @@ function consentRRCookieFirst(mode) {
                 // as code is left parked. release() copies data-src onto a
                 // live script, so without this the same javascript: url that
                 // is refused on an iframe was freed onto a script.
-                if ( consentRRRunsAsCode(liveUrl(node)) ) { continue; }
+                if ( web(liveUrl(node)) === false ) { continue; }
                 try {
                     release(node);
                 } catch ( ex ) {
@@ -417,7 +430,7 @@ function consentRRCookieFirst(mode) {
                     const type = String(node.getAttribute('type') || '')
                         .trim().toLowerCase();
                     if ( type === '' || JS_TYPES.indexOf(type) !== -1 ) { continue; }
-                    if ( consentRRRunsAsCode(liveUrl(node)) ) { continue; }
+                    if ( web(liveUrl(node)) === false ) { continue; }
                     try {
                         release(node);
                     } catch ( ex ) {

@@ -421,8 +421,8 @@ describe('the page\'s parked tags', ( ) => {
     it('are released only to a url that is not code', async ( ) => {
         // Their iframe pass refused a javascript: data-src and the two script
         // passes did not, so the same markup was left parked on one tag and
-        // freed onto the other. data: is still released here: this guard is
-        // the javascript: one, and tightening it is a separate decision.
+        // freed onto the other. A script's src has to be a web address
+        // outright: a data: one is code this origin runs.
         const w = page(reject,
             '<script type="text/plain" data-cookiefirst-category="necessary"' +
             ' data-src="javascript:window.pwned = 1" id="js"></' + 'script>' +
@@ -453,11 +453,12 @@ describe('the page\'s parked tags', ( ) => {
             .map(el => el.id);
         assert.deepEqual(live, []);
         assert.equal(w.pwned, undefined);
-        // Everything that is not code is released as before.
+        // A data: src is refused here too (1.0.5): on a script it is code this
+        // origin runs. Their iframe pass still takes one.
         assert.equal(
-            w.document.getElementById('data').getAttribute('src'),
-            'data:text/javascript,1'
+            w.document.getElementById('data').getAttribute('type'), 'text/plain'
         );
+        // A web address is released as before.
         assert.equal(
             w.document.getElementById('ok').getAttribute('src'),
             'https://d.example/d.js'

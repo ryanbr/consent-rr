@@ -937,7 +937,12 @@ function consentRRIubendaInstall(mode, installTcf) {
         // markup was left parked on an iframe and freed onto a script. Left
         // parked and uncounted - the seen set below holds it, so the pass
         // does not come back to it.
-        if ( src !== '' && consentRRRunsAsCode(src) ) { return; }
+        // A web address or one relative to the page, not merely "not
+        // javascript:" - on a script a data: src is code this origin runs,
+        // and their blocker parks network tags. restore() keeps the looser
+        // test, because data: on an image is a real inline image and theirs
+        // frees those.
+        if ( src !== '' && web(src) === false ) { return; }
         const copy = doc.createElement('script');
         for ( const attribute of Array.from(node.attributes) ) {
             const name = attribute.name;

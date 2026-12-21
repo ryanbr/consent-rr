@@ -154,12 +154,14 @@ expired first, so nothing that takes the first match reads the older one.
   As measured, a necessary tag ran with no decision and after Reject all, and
   a performance one didn't. So necessary ones are freed here in every mode.
   Their release (`dn`) is copied:
-  - `data-src` becomes `src`, and only where it isn't a url that runs as code
-    (1.0.4) - their iframe pass refused a `javascript:` one and both script
-    passes didn't, so the same markup was parked on one tag and freed onto the
-    other. The `src` a tag parked by its type already carries is checked too,
-    since every other attribute rides along. A `data:` url is still released -
-    that one is a separate decision;
+  - `data-src` becomes `src`, and on a script only where that is a web address
+    or one relative to the page (1.0.4, tightened in 1.0.5) - their iframe pass
+    refused a `javascript:` one and both script passes didn't, so the same
+    markup was parked on one tag and freed onto the other. A `data:` src on a
+    script is code this origin runs, and their blocker parks network tags, so it
+    is never the real url; the iframe pass keeps the looser test. The `src` a
+    tag parked by its type already carries is checked too, since every other
+    attribute rides along;
   - a type that isn't JavaScript's becomes `application/javascript`;
   - everything else rides along;
   - all are freed at once, as theirs are.

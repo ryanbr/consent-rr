@@ -57,7 +57,11 @@ origin when clicked. Theirs leaves it dead, and so does this one now. Everything
 own auto-blocker parks passes the gate: it moves `src` to `data-src` and types
 scripts `text/plain`. A released link takes its `data-href` only when that is
 a web address or one relative to the page (1.3.5); a `data:` or `javascript:`
-one is dropped.
+one is dropped. **A released script's `src` is held to the same rule** (1.3.6):
+their clone is retyped `text/javascript`, so whatever lands in its `src` runs,
+and a `data:` one there is code the page's own origin executes. An `img`, an
+`iframe` and the rest keep the looser test, because a `data:` image is a real
+inline image.
 
 **A captcha is released whatever it was parked under** (1.3.1). A site files a
 tag by hand, and an hCaptcha or a Turnstile filed as `advertising` or

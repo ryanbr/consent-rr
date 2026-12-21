@@ -671,8 +671,8 @@ describe('cookiescript-reject', ( ) => {
     it('frees a parked script only to a url that is not code', ( ) => {
         // Their iframe path refused a javascript: data-src and this one did
         // not, so the same markup was left parked on one tag and freed onto
-        // the other. data: is still freed here: this guard is the javascript:
-        // one, and tightening it is a separate decision with its own evidence.
+        // the other. A script's src has to be a web address outright: a data:
+        // one is code this origin runs.
         const mark = ' data-cookiescript="accepted" data-cookiecategory="strict"';
         const html = '<!doctype html><html><head></head><body>' +
             '<script id="js" type="text/plain"' + mark +
@@ -716,13 +716,16 @@ describe('cookiescript-reject', ( ) => {
         for ( const id of [ 'js', 'onsrc' ] ) {
             assert.equal(node(w, id).hasAttribute('data-cookiescript'), false, id);
         }
-        // Everything that is not code is freed as before.
-        for ( const id of [ 'data', 'rel', 'abs' ] ) {
+        // A data: src is refused here too (1.1.10): on a script it is code
+        // this origin runs, and their blocker parks network tags, so it is
+        // never the real url. Their img and iframe paths still take one.
+        assert.equal(node(w, 'data').getAttribute('type'), 'text/plain');
+        // A web address, or one relative to the page, is freed as before.
+        for ( const id of [ 'rel', 'abs' ] ) {
             assert.equal(
                 node(w, id).getAttribute('type'), 'text/javascript', id
             );
         }
-        assert.equal(node(w, 'data').getAttribute('src'), 'data:text/javascript,1');
         assert.equal(node(w, 'rel').getAttribute('src'), '/t.js');
         assert.equal(node(w, 'abs').getAttribute('src'), 'https://t.test/t.js');
     });

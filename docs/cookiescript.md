@@ -107,9 +107,14 @@ was on the element path and not on the script one, so the same
 `<script>` - the same markup, the same resource, two answers. A script's
 `data-src`, or the `src` a tag parked by its type already carries, is checked
 the same way now; a refusal leaves the tag parked as `text/plain` and takes
-only the marker off, so the sweep doesn't answer it again on every pass. A
-`data:` url is still freed here - that one is a separate decision, with its own
-evidence to gather.
+only the marker off, so the sweep doesn't answer it again on every pass.
+
+**And on a script the url has to be a web address outright** (1.1.10), or one
+relative to the page. A `data:` src there is code the page's own origin runs -
+the scheme that matters more than `javascript:`, which a browser won't load as a
+script src at all - and their blocker parks third-party network tags, so a
+`data:` one is never the real url. Their img and iframe paths keep the looser
+test: a `data:` image is a real inline image.
 
 Their two data-layer events go out, `CookieScriptConsentUpdated[strict]` and
 `CookieScriptGoogleConsentUpdated`, and their consent mode is denied through
