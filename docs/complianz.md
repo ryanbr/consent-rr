@@ -140,6 +140,26 @@ control taken away with nothing put in its place, which is the ConnectHolland
 rule in reverse. A test holds an `<object>` carrying a Vimeo url: nothing
 released, button kept, `consented_services` still false for it.
 
+**And their event goes out for the freed service** (parity audit against
+7.5.10). Their `cmplz_enable_category('', service)` dispatches
+`cmplz_enable_category` with that service in its detail once the consent is
+stored, and their own `cmplzLoadConsentAreaContent` listens for it - as do nine
+of their plugin integrations, which all register
+`document.addEventListener("cmplz_enable_category", ...)`: divi (twice),
+elementor, hubspot, wp-rocket, lazy-loader, yotu and their own
+`class-document.php`. Freeing the embed without it left every one of them
+unaware the service was live. The payload is theirs field for field -
+`category` reads `do_not_match`, which is what theirs substitutes for the empty
+one it is called with, `categories` still answers `["functional"]`, and
+`services` is the map `cmplz_get_all_service_consents` answers. Once per
+service, not once per pass.
+
+**The surface was audited against their 7.5.10 bundle** and carries no
+invention: all eighteen `cmplz_*` names this installs exist in their file. The
+eighty-two it does not install are their internals - `cmplz_add_event`,
+`cmplz_escape_html`, the `cmplz_fired_*` state - and none of them is called
+from outside their own script anywhere in the plugin.
+
 **The service name is read, never written into a selector.** It is the page's
 own text - their own guard beside the class writer says exactly that - and
 building `[data-service="..."]` out of it closed the attribute and matched

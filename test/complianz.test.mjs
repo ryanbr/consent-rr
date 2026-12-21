@@ -586,6 +586,55 @@ describe('complianz-reject-unblock', ( ) => {
         assert.equal(w.cmplz_has_service_consent('facebook', 'marketing'), false);
     });
 
+    it('fires their enable-category event for the service it freed', async ( ) => {
+        // Their cmplz_enable_category('', service) dispatches the event with
+        // that service in its detail, and cmplzLoadConsentAreaContent listens
+        // for it, as do nine of their plugin integrations. Freeing the embed
+        // without it leaves all of them unaware the service is live. The
+        // category reads do_not_match, which is what theirs substitutes for
+        // the empty one it is called with.
+        const heard = [];
+        const w = boot(unblock, {
+            html: '<!doctype html><html lang="en"><head></head><body>' +
+                '<iframe id="yt" data-category="marketing" data-service="youtube"' +
+                ' data-src-cmplz="https://www.youtube.com/embed/x"></iframe>' +
+                '</body></html>',
+            before: w_ => {
+                w_.document.addEventListener('cmplz_enable_category', ev => {
+                    heard.push(JSON.parse(JSON.stringify({
+                        category: ev.detail.category,
+                        service: ev.detail.service,
+                        categories: ev.detail.categories,
+                        services: ev.detail.services,
+                        region: ev.detail.region,
+                    })));
+                });
+            },
+        });
+        await settle(250);
+        const one = heard.find(e => e.service === 'youtube');
+        assert.ok(one !== undefined, 'an event names the freed service');
+        assert.equal(one.category, 'do_not_match');
+        // Their payload, field for field: the categories still refuse while
+        // the service map says yes to this one.
+        assert.deepEqual(one.categories, [ 'functional' ]);
+        assert.equal(one.services.youtube, true);
+        assert.equal(one.region, 'eu');
+        // Once per service, and the pass that frees a SECOND one must not
+        // say the first again: a later embed is what makes the block run, so
+        // a test that only adds something inert never reaches the guard.
+        const late = w.document.createElement('iframe');
+        late.id = 'late';
+        late.setAttribute('data-category', 'marketing');
+        late.setAttribute('data-service', 'vimeo');
+        late.setAttribute('data-src-cmplz', 'https://player.vimeo.com/video/1');
+        w.document.body.appendChild(late);
+        await settle(250);
+        assert.equal(at(w, 'late').getAttribute('src'), 'https://player.vimeo.com/video/1');
+        assert.equal(heard.filter(e => e.service === 'vimeo').length, 1, 'the new one');
+        assert.equal(heard.filter(e => e.service === 'youtube').length, 1, 'not again');
+    });
+
     it('says which embeds it freed', async ( ) => {
         const said = [];
         boot(unblock, {

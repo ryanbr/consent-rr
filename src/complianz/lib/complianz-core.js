@@ -330,17 +330,8 @@ function consentRRComplianz(mode) {
         } catch(ex) {
         }
         const named = services();
-        const map = {};
-        for ( const service of named ) { map[service] = accept; }
-        // A service freed here says yes, and the categories still say no.
-        // Their own clean_cookies path writes exactly this pair -
-        // cmplz_set_service_consent(service, true) with no category touched -
-        // and without it the page shows a playing video while
-        // cmplz_has_service_consent tells the site there is no consent for
-        // it, which is the disagreement that makes a page believe the wrong
-        // record.
+        const map = consentedMap(named);
         for ( const service of unblocked ) {
-            map[service] = true;
             if ( named.includes(service) === false ) { named.push(service); }
         }
         try {
@@ -638,6 +629,21 @@ function consentRRComplianz(mode) {
         }
     };
 
+    // What their cmplz_get_all_service_consents answers: every service the
+    // page parked, against whether this resource consented to it. A service
+    // freed by the unblock says yes while the categories still say no - their
+    // own clean_cookies path writes exactly that pair, and without it the page
+    // shows a playing video while cmplz_has_service_consent tells the site
+    // there is no consent for it.
+    const consentedMap = known => {
+        const map = {};
+        for ( const service of (Array.isArray(known) ? known : services()) ) {
+            map[service] = accept;
+        }
+        for ( const service of unblocked ) { map[service] = true; }
+        return map;
+    };
+
     const noted = service => {
         if ( unblock === false ) { return; }
         if ( service !== '' && service !== 'general' ) { unblocked.add(service); }
@@ -915,13 +921,35 @@ function consentRRComplianz(mode) {
             // written before any of these tags existed. Whatever a later pass
             // frees has to reach the record too, or their own reader answers
             // no for a service whose video is already playing.
-            const before = unblocked.size;
+            const before = new Set(unblocked);
             const freed = revive(added);
             revived += freed;
-            if ( unblocked.size !== before ) {
+            if ( unblocked.size !== before.size ) {
                 try {
                     writeRecord();
                 } catch(ex) {
+                }
+                // Their cmplz_enable_category('', service) dispatches the
+                // event with that service in its detail, after the consent is
+                // stored - and their own cmplzLoadConsentAreaContent listens
+                // for it, as do nine of their plugin integrations (divi,
+                // elementor, hubspot, wp-rocket, lazy-loader, yotu). Freeing
+                // the embed without it leaves every one of those unaware that
+                // the service it waits on is live. category is do_not_match
+                // because theirs substitutes that for the empty one it is
+                // called with.
+                for ( const service of unblocked ) {
+                    if ( before.has(service) ) { continue; }
+                    try {
+                        fire('cmplz_enable_category', {
+                            category: 'do_not_match',
+                            service,
+                            categories: acceptedCategories(),
+                            services: consentedMap(),
+                            region: cfg.region,
+                        });
+                    } catch(ex) {
+                    }
                 }
             }
             return freed;

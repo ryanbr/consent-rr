@@ -289,10 +289,8 @@ function consentRRComplianz(mode) {
         } catch(ex) {
         }
         const named = services();
-        const map = {};
-        for ( const service of named ) { map[service] = accept; }
+        const map = consentedMap(named);
         for ( const service of unblocked ) {
-            map[service] = true;
             if ( named.includes(service) === false ) { named.push(service); }
         }
         try {
@@ -527,6 +525,14 @@ function consentRRComplianz(mode) {
             }
         }
     };
+    const consentedMap = known => {
+        const map = {};
+        for ( const service of (Array.isArray(known) ? known : services()) ) {
+            map[service] = accept;
+        }
+        for ( const service of unblocked ) { map[service] = true; }
+        return map;
+    };
     const noted = service => {
         if ( unblock === false ) { return; }
         if ( service !== '' && service !== 'general' ) { unblocked.add(service); }
@@ -748,13 +754,26 @@ function consentRRComplianz(mode) {
     let revived = 0;
     if ( accept || unblock ) {
         consentRRDeferred(w, doc, added => {
-            const before = unblocked.size;
+            const before = new Set(unblocked);
             const freed = revive(added);
             revived += freed;
-            if ( unblocked.size !== before ) {
+            if ( unblocked.size !== before.size ) {
                 try {
                     writeRecord();
                 } catch(ex) {
+                }
+                for ( const service of unblocked ) {
+                    if ( before.has(service) ) { continue; }
+                    try {
+                        fire('cmplz_enable_category', {
+                            category: 'do_not_match',
+                            service,
+                            categories: acceptedCategories(),
+                            services: consentedMap(),
+                            region: cfg.region,
+                        });
+                    } catch(ex) {
+                    }
                 }
             }
             return freed;
