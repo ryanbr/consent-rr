@@ -565,6 +565,27 @@ describe('complianz-reject-unblock', ( ) => {
         assert.equal(map.vimeo, false);
     });
 
+    it('does not let a crafted service name reach another notice', async ( ) => {
+        // data-service is the page's own text - their own guard beside the
+        // class writer says so - so it is read back off each notice rather
+        // than written into a selector. Built into one, this closed the
+        // attribute and matched wider, and a visitor's post carrying an
+        // embed-host url took away the button for a service nobody had
+        // consented to.
+        const crafted = 'a&quot;], .cmplz-blocked-content-notice[data-category=&quot;marketing';
+        const w = boot(unblock, { html:
+            '<!doctype html><html lang="en"><head></head><body>' +
+            '<button id="other" class="cmplz-blocked-content-notice"' +
+            ' data-service="facebook" data-category="marketing">click</button>' +
+            '<iframe id="evil" data-category="marketing" data-service="' + crafted + '"' +
+            ' data-src-cmplz="https://www.youtube.com/embed/x"></iframe>' +
+            '</body></html>' });
+        await settle(200);
+        assert.ok(at(w, 'other') !== null, 'another service keeps its notice');
+        // Facebook was never freed here, so it must not read as consented.
+        assert.equal(w.cmplz_has_service_consent('facebook', 'marketing'), false);
+    });
+
     it('says which embeds it freed', async ( ) => {
         const said = [];
         boot(unblock, {

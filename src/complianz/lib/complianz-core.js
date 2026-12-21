@@ -604,14 +604,29 @@ function consentRRComplianz(mode) {
     // Their own removal, for one service: the notice carrying that service,
     // or a notice holding an element that carries it, as their
     // cmplz_enable_category does with its '[data-service="x"]' selector.
+    // The service is read back off each notice rather than written into a
+    // selector: it is the page's own text - their own guard beside this one
+    // says so - and a crafted one closes the attribute and matches wider.
+    // Measured with data-service='a"], .cmplz-blocked-content-notice
+    // [data-category="marketing': a visitor's post carrying that and an
+    // embed-host url took away the notice for a service nobody consented to.
+    const noticeFor = (notice, service) => {
+        try {
+            if ( notice.getAttribute('data-service') === service ) { return true; }
+            for ( const inner of notice.querySelectorAll('[data-service]') ) {
+                if ( inner.getAttribute('data-service') === service ) { return true; }
+            }
+        } catch(ex) {
+        }
+        return false;
+    };
+
     const dropNotice = service => {
         if ( service === '' ) { return; }
         let nodes = [];
         try {
-            nodes = Array.from(doc.querySelectorAll(
-                '.cmplz-blocked-content-notice[data-service="' + service + '"],' +
-                '.cmplz-blocked-content-notice [data-service="' + service + '"]'
-            ));
+            nodes = Array.from(doc.querySelectorAll('.cmplz-blocked-content-notice'))
+                .filter(notice => noticeFor(notice, service));
         } catch(ex) {
             return;
         }

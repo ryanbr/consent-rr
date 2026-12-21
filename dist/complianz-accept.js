@@ -501,14 +501,22 @@ function consentRRComplianz(mode) {
             }
         }
     };
+    const noticeFor = (notice, service) => {
+        try {
+            if ( notice.getAttribute('data-service') === service ) { return true; }
+            for ( const inner of notice.querySelectorAll('[data-service]') ) {
+                if ( inner.getAttribute('data-service') === service ) { return true; }
+            }
+        } catch(ex) {
+        }
+        return false;
+    };
     const dropNotice = service => {
         if ( service === '' ) { return; }
         let nodes = [];
         try {
-            nodes = Array.from(doc.querySelectorAll(
-                '.cmplz-blocked-content-notice[data-service="' + service + '"],' +
-                '.cmplz-blocked-content-notice [data-service="' + service + '"]'
-            ));
+            nodes = Array.from(doc.querySelectorAll('.cmplz-blocked-content-notice'))
+                .filter(notice => noticeFor(notice, service));
         } catch(ex) {
             return;
         }

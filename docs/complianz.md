@@ -140,6 +140,14 @@ control taken away with nothing put in its place, which is the ConnectHolland
 rule in reverse. A test holds an `<object>` carrying a Vimeo url: nothing
 released, button kept, `consented_services` still false for it.
 
+**The service name is read, never written into a selector.** It is the page's
+own text - their own guard beside the class writer says exactly that - and
+building `[data-service="..."]` out of it closed the attribute and matched
+wider: measured with `data-service='a"], .cmplz-blocked-content-notice
+[data-category="marketing'`, a visitor's post carrying that and an embed-host
+url took away the notice for a service nobody had consented to. Each notice is
+asked for its own service instead.
+
 **Two gaps worth naming.** An embed with a category and no `data-service` is
 freed on its host like any other, but there is no service to record, so a site
 asking `cmplz_has_consent('marketing')` is still told no while the video plays
