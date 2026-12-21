@@ -74,12 +74,67 @@ const reInclude = /^\s*\/\/\s*@include\s+(\S+)\s*$/;
 // Drops blank lines, whole-line "//" comments and whole-line block comments.
 // Line-based, so a source file may not carry a template literal: a stripped
 // line inside one would change the string. Guarded against below.
+//
+// Being line-based, it drops a whole line to drop the comment on it - so a
+// line carrying both is a line whose code goes as well. "/* note */ var b = 2;"
+// opens a block the endsWith below never sees close, and every line after it is
+// dropped to the end of the file; " */ var b = 2;" does the same from inside
+// one; "/* a */ keep(); /* b */" ends with a close, so the line is simply
+// dropped. All of them leave valid JavaScript behind, so the vm.Script check
+// cannot see it either, and the resource ships truncated - the blank-line
+// failure in uBO's own parser, in the bundler that exists to prevent it.
 
-const compact = text => {
+// A line read as a comment reader reads it: what code is left once the
+// comments are off, and whether it leaves a block open. Both are needed,
+// because "it ends with */" answers neither - "/* a */ keep(); /* b */" ends
+// with a close and carries code in the middle, and "/* a */ // b" is all
+// comment and does not end with one.
+
+const commentState = (inBlock, trimmed) => {
+    let rest = trimmed;
+    let open = inBlock;
+    if ( open ) {
+        const closed = rest.indexOf('*/');
+        if ( closed === -1 ) { return { code: '', open: true }; }
+        rest = rest.slice(closed + 2);
+        open = false;
+    }
+    rest = rest.replace(/\/\*[\s\S]*?\*\//g, ' ');
+    const opens = rest.indexOf('/*');
+    if ( opens !== -1 ) {
+        rest = rest.slice(0, opens);
+        open = true;
+    }
+    const says = rest.indexOf('//');
+    if ( says !== -1 ) { rest = rest.slice(0, says); }
+    return { code: rest.trim(), open };
+};
+
+const compact = (text, name) => {
     const out = [];
     let inBlock = false;
     for ( const line of text.split('\n') ) {
         const trimmed = line.trim();
+        if ( inBlock || trimmed.startsWith('/*') ) {
+            const state = commentState(inBlock, trimmed);
+            assert.ok(
+                state.code === '',
+                `${name}: this line is dropped as a comment and the code on ` +
+                `it goes too, with every line after it: ` +
+                `${JSON.stringify(trimmed)}`
+            );
+            // The block state below is decided on endsWith alone. Where that
+            // disagrees with what the line does, every line after it is
+            // dropped as comment - so the line is refused rather than read
+            // two ways. Give the comment a line of its own.
+            assert.ok(
+                state.open === (trimmed.endsWith('*/') === false),
+                `${name}: a comment this leaves ` +
+                `${state.open ? 'open' : 'closed'} reads as ` +
+                `${state.open ? 'closed' : 'open'} to the line rules, which ` +
+                `drops every line after it: ${JSON.stringify(trimmed)}`
+            );
+        }
         if ( inBlock ) {
             if ( trimmed.endsWith('*/') ) { inBlock = false; }
             continue;
@@ -143,7 +198,7 @@ const build = async ( ) => {
             typeof resourceVersion === 'string',
             `no resourceVersions entry for ${family}`
         );
-        const lines = compact((await resolveIncludes(entry)).join('\n'));
+        const lines = compact((await resolveIncludes(entry)).join('\n'), name);
         const code = lines.join('\n')
             .replaceAll('@@VERSION@@', resourceVersion);
         assert.ok(
