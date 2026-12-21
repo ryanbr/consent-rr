@@ -440,6 +440,49 @@ describe('complianz-reject', ( ) => {
 // build (pro/tcf/) is kept out by the list, so nothing else answers.
 /******************************************************************************/
 
+describe('complianz, the three built files', ( ) => {
+    // The unblock's code is in all three, because the core is shared and the
+    // bundler emits one file per entry. So an edit meant for the unblock
+    // changes what every -reject user fetches, and the only thing stopping it
+    // changing their BEHAVIOUR is that every branch of it is gated on a mode
+    // they are not in. This holds that line: released against unreleased, the
+    // reject resource had to come out byte-identical, and a hand-built
+    // differential over sixteen fixtures is what established it once. This is
+    // the same question asked by the suite instead.
+    it('differ only in the mode they select', ( ) => {
+        for ( const [ mode, code ] of [
+            [ 'reject', reject ],
+            [ 'reject-unblock', unblock ],
+            [ 'accept', accept ],
+        ] ) {
+            assert.ok(
+                code.includes("consentRRComplianz('" + mode + "')"), mode
+            );
+        }
+        // reject and reject-unblock take the same includes, so once the mode
+        // argument is normalised nothing whatever may differ.
+        const strip = code =>
+            code.replace(/consentRRComplianz\('[a-z-]+'\)/, 'consentRRComplianz()');
+        assert.equal(strip(reject), strip(unblock));
+    });
+
+    it('give accept no IAB layer, which it answers for rather than assumes', ( ) => {
+        // accept is the one that differs by more than its mode: it leaves
+        // their TCF build alone, so the layer is not included and the core
+        // feature-detects it rather than calling into nothing. typeof on an
+        // undeclared name is safe, which is what makes that legal.
+        assert.ok(/function consentRRComplianzTcf/.test(reject));
+        assert.ok(/function consentRRComplianzTcf/.test(unblock));
+        assert.equal(/function consentRRComplianzTcf/.test(accept), false);
+        assert.ok(
+            accept.includes("typeof consentRRComplianzTcf !== 'function'"),
+            'accept checks before it calls'
+        );
+    });
+});
+
+/******************************************************************************/
+
 describe('complianz-reject-unblock', ( ) => {
     // Their own markup for a blocked embed, as a reporter pasted it off a
     // live page: the notice carries the service and the category, and the
