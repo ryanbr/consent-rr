@@ -13,6 +13,7 @@
 
 import { TCString } from '@iabtcf/core';
 import { JSDOM } from 'jsdom';
+import { strict as assert } from 'node:assert';
 import * as fs from 'node:fs/promises';
 import * as path from 'node:path';
 
@@ -21,6 +22,28 @@ const manifest = JSON.parse(
     await fs.readFile(path.join(root, 'package.json'), 'utf8')
 );
 const MODES = [ 'reject', 'reject-unblock', 'accept' ];
+
+// The clock every resource here is booted under, pinned so the two runs of
+// each one differ only in the GPC signal.
+//
+// Pinned to the start of the current UTC day, not to a constant, and that is
+// the whole point: a constant goes stale and then lies. jsdom reads a cookie's
+// expires against the real system clock, never the page's Date, so a record
+// written at a pinned clock that the real date has overtaken by more than the
+// record's own lifetime is set already expired. Every resource here verifies
+// its write by reading the cookie back, so the write reports as refused, and
+// the table says a resource stores nothing when it stores exactly what it
+// always did.
+//
+// It was 1790000000000 - 21 Sep 2026 - and civic's ninety days ran out on
+// 20 Dec 2026: four rows flipped to cookie=refused, cookiescript's guard
+// stood its reload down with reload=nocookie, and the only symptom was CI
+// failing the committed-output diff on whatever landed next.
+//
+// Flooring to the day keeps a regeneration stable for anyone who runs it
+// twice, and nothing date-derived reaches the file - asserted below, because
+// that is what makes a moving pin safe.
+const FIXED = Math.floor(Date.now() / 86400000) * 86400000;
 
 const PAGE = '<html lang="en"><head>' +
     '<script id="c1" type="text/plain" class="optanon-category-C0001">a</' + 'script>' +
@@ -883,7 +906,7 @@ const bootResource = async (fixture, source, gpc) => {
     // would differ anyway are pinned: the clock, because these records carry a
     // timestamp, and the randomness, because some of them mint a visitor id.
     w.eval('(function() {' +
-        'var fixed = 1790000000000;' +
+        'var fixed = ' + FIXED + ';' +
         'var Real = window.Date;' +
         'function Fixed() {' +
         ' if ( arguments.length === 0 ) { return new Real(fixed); }' +
@@ -1185,6 +1208,20 @@ uBlock Origin does the blocking.
 ${crossRows.map(row => row.plain.console).filter(line => line !== '').join('\n')}
 \`\`\`
 `;
+
+// The pinned clock moves with the day, so a regeneration tomorrow has to write
+// the same file as one today. It does for as long as nothing the resources are
+// booted under reaches the page: a timestamp in a console line or a cookie
+// value here would make the committed copy drift by a day and fail CI with no
+// cause named anywhere in the diff.
+for ( const leak of [ String(FIXED), String(Math.floor(FIXED / 1000)) ] ) {
+    assert.ok(
+        doc.includes(leak) === false,
+        'COMPARISON.md carries the pinned clock (' + leak + '), so the file ' +
+        'changes with the day it was written - record what the resource did ' +
+        'with the timestamp, not the timestamp'
+    );
+}
 
 await fs.writeFile(path.join(root, 'COMPARISON.md'), doc, 'utf8');
 console.log(`wrote COMPARISON.md from ${MODES.length} resources at ${manifest.version}`);
