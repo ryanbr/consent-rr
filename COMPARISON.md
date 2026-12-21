@@ -109,7 +109,7 @@ Sizes: `reject` 58.8 KB, `reject-unblock` 58.8 KB, `accept` 58.8 KB.
 
 # Every resource, side by side
 
-39 consent managers, 70 resources. Each one was booted on a page its own
+39 consent managers, 71 resources. Each one was booted on a page its own
 consent manager would recognise, and the rows below are what it did there - the
 globals it defined, the cookies it wrote, the signals it sent. 16 of them share a
 page with a sibling of the same consent manager, and were measured on its
@@ -134,8 +134,9 @@ fixture: `onetrust-accept`, `onetrust-reject-unblock`, `inmobi-accept`, `sourcep
 | `securiti-reject` | 11.7 KB | `SecuritiDataLayer`, `SecuritiSDK`, `__ScrtSdkApiOps`, `initCmp`, `setConsentBannerParams`, `showConsentPreferencesPopup` +5 more |
 | `trustarc-reject` | 22.7 KB | `truste`, `PrivacyManagerAPI`, `__uspapi` |
 | `transcend-reject` | 15.5 KB | - |
-| `complianz-reject` | 34.4 KB | `cmplz_get_cookie`, `cmplz_set_cookie`, `cmplz_has_consent`, `cmplz_in_array`, `cmplz_get_banner_status`, `cmplz_set_banner_status` +13 more |
-| `complianz-accept` | 24.1 KB | `cmplz_get_cookie`, `cmplz_set_cookie`, `cmplz_has_consent`, `cmplz_in_array`, `cmplz_get_banner_status`, `cmplz_set_banner_status` +13 more |
+| `complianz-reject-unblock` | 37.6 KB | `cmplz_get_cookie`, `cmplz_set_cookie`, `cmplz_has_consent`, `cmplz_in_array`, `cmplz_get_banner_status`, `cmplz_set_banner_status` +13 more |
+| `complianz-reject` | 37.6 KB | `cmplz_get_cookie`, `cmplz_set_cookie`, `cmplz_has_consent`, `cmplz_in_array`, `cmplz_get_banner_status`, `cmplz_set_banner_status` +13 more |
+| `complianz-accept` | 27.3 KB | `cmplz_get_cookie`, `cmplz_set_cookie`, `cmplz_has_consent`, `cmplz_in_array`, `cmplz_get_banner_status`, `cmplz_set_banner_status` +13 more |
 | `zdconsent-reject` | 71.8 KB | `Optanon`, `OneTrust`, `OnetrustActiveGroups`, `OptanonActiveGroups`, `__tcfapi`, `__gpp` +2 more |
 | `zdconsent-accept` | 71.8 KB | `Optanon`, `OneTrust`, `OnetrustActiveGroups`, `OptanonActiveGroups`, `__tcfapi`, `__gpp` +2 more |
 | `consently-reject` | 16.7 KB | `Consently`, `__consentlyLibraryLoaded`, `__gpp`, `showConsentPreferences`, `showConsentUI`, `hideConsentUI` |
@@ -209,6 +210,7 @@ fixture: `onetrust-accept`, `onetrust-reject-unblock`, `inmobi-accept`, `sourcep
 | `securiti-reject` | `__privaci_cookie_consents`, `__privaci_cookie_consent_uuid` | - | update: granted security_storage | - | no |
 | `trustarc-reject` | `notice_preferences`, `notice_gdpr_prefs`, `cmapi_gtm_bl`, `cmapi_cookie_privacy`, `TAconsentID`, `optout_domains_pc` | `truste.eu.cookie.TAconsentID`, `truste.eu.cookie.cmapi_cookie_privacy`, `truste.eu.cookie.cmapi_gtm_bl`, `truste.eu.cookie.notice_gdpr_prefs` +1 more | - | `__uspapi` | no |
 | `transcend-reject` | - | - | - | - | no |
+| `complianz-reject-unblock` | `cmplz_functional`, `cmplz_preferences`, `cmplz_statistics`, `cmplz_marketing`, `cmplz_policy_id`, `cmplz_banner-status`, `cmplz_saved_categories`, `cmplz_consented_services`, `cmplz_saved_services` | - | - | - | no |
 | `complianz-reject` | `cmplz_functional`, `cmplz_preferences`, `cmplz_statistics`, `cmplz_marketing`, `cmplz_policy_id`, `cmplz_banner-status`, `cmplz_saved_categories`, `cmplz_consented_services`, `cmplz_saved_services` | - | - | - | no |
 | `complianz-accept` | `cmplz_functional`, `cmplz_preferences`, `cmplz_statistics`, `cmplz_marketing`, `cmplz_policy_id`, `cmplz_banner-status`, `cmplz_saved_categories`, `cmplz_consented_services`, `cmplz_saved_services` | - | - | - | no |
 | `zdconsent-reject` | `OptanonConsent`, `OptanonAlertBoxClosed`, `OTAdditionalConsentString`, `eupubconsent-v2`, `zdconsent`, `opt_out`, `zd_core_lialready`, `usprivacy` | `cookieChoiceMade` | - | `__tcfapi`, `__gpp`, `__uspapi` | yes |
@@ -263,7 +265,7 @@ fixture: `onetrust-accept`, `onetrust-reject-unblock`, `inmobi-accept`, `sourcep
 | `usercentrics-reject-unblock` | - | `ucData`, `uc_interaction_type`, `uc_user_interaction` | update: granted nothing | - | no |
 | `sourcepoint-reject` | `euconsent-v2` ×2 | - | - | `__tcfapi` | no |
 
-10 of them grant - the `-accept` ones - and the other 60 refuse; what
+10 of them grant - the `-accept` ones - and the other 61 refuse; what
 differs is what each consent manager gives a page to read, and therefore what
 an answer has to cover. A cookie marked ×2 is one name written twice -
 once for the host alone and once for the site's domain - so a page on either
@@ -273,7 +275,7 @@ The last column is measured by booting each one twice, with the clock and the
 randomness pinned so the two runs differ in nothing but the signal, and then
 comparing what the visitor is left carrying. The 13 it changes carry a
 field for it to change - OneTrust's own `browserGpcFlag`, InMobi's
-legitimate interest, Osano's opt-out. The 57 it does not have nowhere to
+legitimate interest, Osano's opt-out. The 58 it does not have nowhere to
 put it: the answer is the same with or without the signal.
 
 ## What each one does to a parked tag
@@ -292,6 +294,7 @@ its necessary category, on the fixtures that have them.
 | `civic-reject-unblock` | `stat: parked`, `content: freed` |
 | `cookiebot-reject-unblock` | `nec: freed`, `stat: parked` |
 | `cookiebot-reject` | `nec: freed`, `stat: parked` |
+| `complianz-reject-unblock` | `stat: parked` |
 | `complianz-reject` | `stat: parked` |
 | `complianz-accept` | `stat: freed` |
 | `cookiescript-reject` | `nec: freed`, `stat: parked` |
@@ -327,8 +330,9 @@ uBlock Origin does the blocking.
 [consent-rr] securiti-reject 1.0.3 consents=none tenant=read gcm=denied cookie=written
 [consent-rr] trustarc-reject 1.0.6 domain=mindbodyonline-business.com store=top id=new consent=required usp=1YYN blocker=none banner=none
 [consent-rr] transcend-reject 1.5.7 refused=Advertising,Analytics,Functional,SaleOfInfo via=setConsent
-[consent-rr] complianz-reject 1.3.5 categories=functional cookies=4 services=2 revived=0 told=8 prefix=cmplz_ policy=kept consenttype=optin tcf=off
-[consent-rr] complianz-accept 1.3.5 categories=all cookies=4 services=2 revived=2 told=15 prefix=cmplz_ policy=kept consenttype=optin tcf=off
+[consent-rr] complianz-reject-unblock 1.3.6 categories=functional embeds=youtube cookies=4 services=2 revived=1 told=8 prefix=cmplz_ policy=kept consenttype=optin tcf=off
+[consent-rr] complianz-reject 1.3.6 categories=functional cookies=4 services=2 revived=0 told=8 prefix=cmplz_ policy=kept consenttype=optin tcf=off
+[consent-rr] complianz-accept 1.3.6 categories=all cookies=4 services=2 revived=2 told=15 prefix=cmplz_ policy=kept consenttype=optin tcf=off
 [consent-rr] zdconsent-reject/onetrust 1.0.34 groups=,C0001, tcf=refused gpp=refused
 [consent-rr] zdconsent-accept/onetrust 1.0.34 groups=,C0001,C0002,C0003,C0004,C0005,V2STACK42, tcf=granted gpp=granted
 [consent-rr] consently-reject 1.0.4 store=cookie id=new categories=none gcm=denied gpp=refused freed=0 queued=0 parked=1 banner=none

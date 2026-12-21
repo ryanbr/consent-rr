@@ -22,7 +22,14 @@
 ! rule matches the FILE under any plugins path, which is what keeps working
 ! when the next theme does the same thing.
 !
-! Swap in complianz-accept.js on a site that breaks under a refusal.
+! Swap in complianz-accept.js on a site that breaks under a refusal, or
+! complianz-reject-unblock.js to keep the refusal and get the embeds back:
+! it frees a parked YouTube, Vimeo or Google Maps tag by the host the tag
+! would load, records consent for that service alone the way their own
+! clean_cookies button does, and leaves every category denied - so a
+! marketing tag that is not one of those embeds stays parked. Neither is
+! listed here: a visitor who wants the video asks for it by swapping the
+! token, and what the embed then loads is still the network's to block.
 ! -----------------------------------------------------------------------------
 /wp-content/plugins/*/complianz.min.js$script,redirect=complianz-reject.js
 

@@ -269,8 +269,11 @@ describe('attacker markup, under every resource', ( ) => {
     });
 
     // Its own limit, past npm test's 15s: every resource over a large page,
-    // and CI took 10.8s of it on a runner slower than here.
-    it('turns none of it into a live url, a handler or a script', { timeout: 180000 }, async ( ) => {
+    // and CI took 10.8s of it on a runner slower than here. Raised to 300s
+    // when the parked-script shapes and a 71st resource took it past 180s -
+    // a timeout here starves the files running beside it and reads as half a
+    // dozen unrelated failures.
+    it('turns none of it into a live url, a handler or a script', { timeout: 300000 }, async ( ) => {
         const found = [];
         const released = [];
         const pass = (name, code, served) => async (w, report) => {

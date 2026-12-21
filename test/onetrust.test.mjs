@@ -47,6 +47,7 @@ describe('resources file', ( ) => {
                 'civic-reject-unblock.js',
                 'civic-reject.js',
                 'complianz-accept.js',
+                'complianz-reject-unblock.js',
                 'complianz-reject.js',
                 'consently-reject-unblock.js',
                 'consently-reject.js',

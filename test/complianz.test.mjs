@@ -49,11 +49,13 @@ const PAGE = '<!doctype html><html lang="en"><head>' +
 
 let reject;
 let accept;
+let unblock;
 
 before(async ( ) => {
     const resources = await loadResources();
     reject = resources.get('complianz-reject.js');
     accept = resources.get('complianz-accept.js');
+    unblock = resources.get('complianz-reject-unblock.js');
 });
 
 const boot = (which, options = {}) => runDom(
@@ -436,6 +438,126 @@ describe('complianz-reject', ( ) => {
 // Premium's TCF mode. Their stub (pro/tcf-stub/) is the IAB's standard one,
 // reduced: a queue, answered with itself when called with no arguments. Their
 // build (pro/tcf/) is kept out by the list, so nothing else answers.
+/******************************************************************************/
+
+describe('complianz-reject-unblock', ( ) => {
+    // Their own markup for a blocked embed, as a reporter pasted it off a
+    // live page: the notice carries the service and the category, and the
+    // iframe beside it carries the url their blocker moved.
+    const EMBEDS = '<!doctype html><html lang="en"><head></head><body>' +
+        '<div id="box" class="cmplz-blocked-content-container">' +
+        '<button id="notice" class="cmplz-blocked-content-notice' +
+        ' cmplz-accept-category cmplz-accept-marketing" data-service="youtube"' +
+        ' data-category="marketing">Click to accept marketing cookies</button>' +
+        '<iframe id="yt" data-category="marketing" data-service="youtube"' +
+        ' data-src-cmplz="https://www.youtube.com/embed/x"></iframe>' +
+        '</div>' +
+        '<iframe id="vim" data-category="marketing" data-service="vimeo"' +
+        ' data-src-cmplz="https://player.vimeo.com/video/1"></iframe>' +
+        '<iframe id="map" data-category="marketing" data-service="google-maps"' +
+        ' data-src-cmplz="https://maps.googleapis.com/maps/embed"></iframe>' +
+        // Not an embed: a marketing tag, which stays parked.
+        '<script id="mkt" type="text/plain" data-category="marketing"' +
+        ' data-service="facebook" data-cmplz-src="https://m.example/m.js"></scr' + 'ipt>' +
+        // An embed host under a category, with no service named at all.
+        '<iframe id="bare" data-category="marketing"' +
+        ' data-src-cmplz="https://www.youtube.com/embed/y"></iframe>' +
+        '</body></html>';
+
+    const at = (w, id) => w.document.getElementById(id);
+
+    it('frees the embeds and leaves every other marketing tag parked', async ( ) => {
+        const w = boot(unblock, { html: EMBEDS });
+        await settle(120);
+        assert.equal(at(w, 'yt').getAttribute('src'), 'https://www.youtube.com/embed/x');
+        assert.equal(at(w, 'vim').getAttribute('src'), 'https://player.vimeo.com/video/1');
+        assert.equal(at(w, 'map').getAttribute('src'), 'https://maps.googleapis.com/maps/embed');
+        assert.equal(at(w, 'bare').getAttribute('src'), 'https://www.youtube.com/embed/y');
+        // Their tracker is not an embed, whatever category it was filed under.
+        assert.equal(at(w, 'mkt').getAttribute('type'), 'text/plain');
+        assert.equal(at(w, 'mkt').hasAttribute('src'), false);
+    });
+
+    it('takes away only the freed service\'s own notice', async ( ) => {
+        const w = boot(unblock, { html: EMBEDS });
+        await settle(120);
+        assert.equal(at(w, 'notice'), null);
+    });
+
+    it('keeps every category denied while the service says yes', async ( ) => {
+        const w = boot(unblock, { html: EMBEDS });
+        await settle(120);
+        // The record their own readers consult, unchanged from a refusal.
+        assert.equal(cookies(w).get('cmplz_marketing'), 'deny');
+        assert.equal(cookies(w).get('cmplz_statistics'), 'deny');
+        assert.equal(w.cmplz_has_consent('marketing'), false);
+        // And the service half, which is their clean_cookies path: a freed
+        // one is consented, one that stayed parked is not.
+        const map = JSON.parse(
+            decodeURIComponent(cookies(w).get('cmplz_consented_services'))
+        );
+        assert.equal(map.youtube, true);
+        assert.equal(map.vimeo, true);
+        assert.equal(map['google-maps'], true);
+        assert.equal(map.facebook, false);
+        assert.equal(w.cmplz_has_service_consent('youtube', 'marketing'), true);
+        assert.equal(w.cmplz_is_service_denied('youtube'), false);
+        // The one that stayed parked must not read as consented, or a page
+        // would run it on the strength of the answer alone.
+        assert.equal(w.cmplz_has_service_consent('facebook', 'marketing'), false);
+        assert.equal(w.cmplz_is_service_denied('facebook'), true);
+    });
+
+    it('reaches an embed that arrives after it, and records it then', async ( ) => {
+        // A resource runs at document_start, so the first record is written
+        // before any of this exists. Without the second write their reader
+        // answers no for a video that is already playing.
+        const w = boot(unblock, { html:
+            '<!doctype html><html><head></head><body></body></html>' });
+        await settle(60);
+        const frame = w.document.createElement('iframe');
+        frame.id = 'late';
+        frame.setAttribute('data-category', 'marketing');
+        frame.setAttribute('data-service', 'youtube');
+        frame.setAttribute('data-src-cmplz', 'https://www.youtube.com/embed/z');
+        w.document.body.appendChild(frame);
+        await settle(250);
+        assert.equal(at(w, 'late').getAttribute('src'), 'https://www.youtube.com/embed/z');
+        const map = JSON.parse(
+            decodeURIComponent(cookies(w).get('cmplz_consented_services'))
+        );
+        assert.equal(map.youtube, true);
+        assert.equal(w.cmplz_has_service_consent('youtube', 'marketing'), true);
+    });
+
+    it('differs from the refusal by the embeds alone', async ( ) => {
+        const w = boot(reject, { html: EMBEDS });
+        await settle(120);
+        // Same page under the plain refusal: nothing freed, notice kept.
+        for ( const id of [ 'yt', 'vim', 'map', 'bare' ] ) {
+            assert.equal(at(w, id).hasAttribute('src'), false, id);
+        }
+        assert.ok(at(w, 'notice') !== null);
+        assert.equal(w.cmplz_has_service_consent('youtube', 'marketing'), false);
+    });
+
+    it('says which embeds it freed', async ( ) => {
+        const said = [];
+        boot(unblock, {
+            html: EMBEDS,
+            before: w_ => { w_.console.info = l => said.push(String(l)); },
+        });
+        await settle(120);
+        const line = said.find(l => l.indexOf('complianz-reject-unblock') !== -1);
+        assert.ok(line !== undefined, 'a line is said');
+        assert.match(line, /categories=functional/);
+        assert.match(line, /embeds=/);
+        for ( const service of [ 'youtube', 'vimeo', 'google-maps' ] ) {
+            assert.ok(line.indexOf(service) !== -1, service + ' in: ' + line);
+        }
+    });
+});
+
 const TCF_CONFIG = CONFIG.replace('tm_categories: 0 };',
     'tm_categories: 0, tcf_active: "1" };');
 const TCF_SETTINGS = 'window.cmplz_tcf = { publisherCountryCode: "DE",' +

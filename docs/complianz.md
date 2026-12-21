@@ -95,6 +95,43 @@ up: `cmplz_set_blocked_content_container` (Beaver Builder PowerPack, every two
 seconds), `cmplz_get_services_on_page` and `cmplz_remove_placeholder`
 (Elementor popups). Without them each call threw.
 
+## complianz-reject-unblock
+
+**The refusal, with the embeds a site most often withholds freed anyway**
+(1.3.6). Reported on a WordPress site where every article's YouTube video was
+gone: under a refusal their blocker's placeholder stays parked, so the visitor
+is offered a "click to accept marketing cookies" button that this resource
+answers no to - `cmplz_set_consent` refuses an `allow` that disagrees with the
+mode, which is deliberate and stays that way. There was no middle option, so
+this is it.
+
+Which tags: a parked `iframe`, `script` or image whose url - `data-src-cmplz`,
+`data-src`, `data-cmplz-src` or `data-href` - loads from YouTube, Vimeo or
+Google Maps, matched by host as cookiescript's unblock matches them. Not by the
+category the site filed it under: a marketing tag that is not one of those
+embeds stays parked, and so does a measuring one. What the embed then loads is
+still the network's to block, as anything else is. The url is freed as the page
+wrote it - no rewrite to `youtube-nocookie.com`, because a page whose CSP
+`frame-src` names YouTube alone would refuse that host.
+
+**The grant is per service, which is their path and not ours.** Read off
+7.5.10's `cookiebanner/js/complianz.js`, their click handler for
+`.cmplz-accept-category` branches on the tenant's `clean_cookies`: with it on
+they call `cmplz_set_service_consent(service, true)` and
+`cmplz_enable_category('', service)` and flip no category at all, and their
+`cmplz_enable_category` then removes `.cmplz-blocked-content-notice
+[data-service="x"]` for that service alone and skips anything
+`cmplz_is_service_denied` says no to. So this writes the same pair: every
+category stays `deny`, `cmplz_has_consent('marketing')` still answers false,
+and only the freed service turns true in `consented_services` and
+`saved_services`. Without that second half the page would show a playing video
+while their own reader told the site there was no consent for it, which is the
+disagreement that makes a page believe the wrong record.
+
+The record is written again whenever a later pass frees something: a resource
+runs at document_start, so the first write happened before any of those tags
+existed.
+
 **What a page load says is their `conditionally_show_banner`, in its order**,
 read off their 7.5.9 `cookiebanner/js/complianz.js`:
 

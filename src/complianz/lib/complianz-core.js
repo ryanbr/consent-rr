@@ -95,6 +95,14 @@ function consentRRComplianz(mode) {
     const doc = w.document;
 
     const accept = mode === 'accept';
+    // Refuse every category as the reject mode does, and free the embeds a
+    // site most often withholds anyway. Their own button takes this path on a
+    // clean_cookies tenant - complianz.js 7.5.10, their click handler for
+    // .cmplz-accept-category: cmplz_set_service_consent(service, true) and
+    // cmplz_enable_category('', service), with no category flipped. So the
+    // grant here is per service, and cmplz_has_consent still answers no for
+    // marketing: a tag that is not one of these embeds stays parked.
+    const unblock = mode === 'reject-unblock';
     const NAME = 'complianz-' + mode;
     const VERSION = '@@VERSION@@';
 
@@ -225,6 +233,48 @@ function consentRRComplianz(mode) {
     // Their auto-blocker parks a tag with the category and, optionally, the
     // service on the element. Both are read rather than assumed, because a
     // service is a tenant's own name.
+    // The embeds a site most often withholds, matched by host on the url the
+    // tag would load, as cookiescript's unblock matches them. What loads is
+    // still the network's to block, as anything else is.
+    const EMBED_HOST =
+        /(?:^|\.)(?:youtube\.com|youtube-nocookie\.com|youtu\.be|ytimg\.com|vimeo\.com|vimeocdn\.com)$/;
+    const MAPS_HOST =
+        /^maps\.(?:googleapis\.com|gstatic\.com|google\.[a-z]{2,3}(?:\.[a-z]{2})?)$/;
+
+    const isEmbed = value => {
+        if ( typeof value !== 'string' || value === '' ) { return false; }
+        try {
+            const url = new URL(value, doc.baseURI);
+            if ( url.protocol !== 'https:' && url.protocol !== 'http:' ) {
+                return false;
+            }
+            const host = url.hostname.toLowerCase();
+            return EMBED_HOST.test(host) || MAPS_HOST.test(host);
+        } catch(ex) {
+        }
+        return false;
+    };
+
+    // Where their blocker put the real url, in the order their own release
+    // reads them.
+    const parkedUrl = node => {
+        for ( const name of [
+            'data-src-cmplz', 'data-src', 'data-cmplz-src', 'data-href',
+        ] ) {
+            try {
+                const value = node.getAttribute(name);
+                if ( value !== null && value !== '' ) { return value; }
+            } catch(ex) {
+            }
+        }
+        return '';
+    };
+
+    // The services freed here, which is what the record says yes to and what
+    // their own readers are told. It grows as the document arrives, so the
+    // services half of the record is written again whenever it does.
+    const unblocked = new Set();
+
     const parked = added => {
         const out = [];
         try {
@@ -282,6 +332,17 @@ function consentRRComplianz(mode) {
         const named = services();
         const map = {};
         for ( const service of named ) { map[service] = accept; }
+        // A service freed here says yes, and the categories still say no.
+        // Their own clean_cookies path writes exactly this pair -
+        // cmplz_set_service_consent(service, true) with no category touched -
+        // and without it the page shows a playing video while
+        // cmplz_has_service_consent tells the site there is no consent for
+        // it, which is the disagreement that makes a page believe the wrong
+        // record.
+        for ( const service of unblocked ) {
+            map[service] = true;
+            if ( named.includes(service) === false ) { named.push(service); }
+        }
         try {
             writeCookie('consented_services', JSON.stringify(map));
             writeCookie('saved_services', JSON.stringify(map));
@@ -354,6 +415,12 @@ function consentRRComplianz(mode) {
         }
         for ( const category of acceptedCategories() ) {
             list.add('cmplz-' + category);
+        }
+        for ( const service of unblocked ) {
+            try {
+                list.add('cmplz-' + service);
+            } catch(ex) {
+            }
         }
         if ( accept ) {
             const named = Array.isArray(known) ? known : services();
@@ -534,14 +601,44 @@ function consentRRComplianz(mode) {
     // Reviving a parked tag the way theirs does, which is only reached in
     // accept mode. A refusal leaves every one of them exactly where it is -
     // that is the whole point of their blocker, and this does not undo it.
+    // Their own removal, for one service: the notice carrying that service,
+    // or a notice holding an element that carries it, as their
+    // cmplz_enable_category does with its '[data-service="x"]' selector.
+    const dropNotice = service => {
+        if ( service === '' ) { return; }
+        let nodes = [];
+        try {
+            nodes = Array.from(doc.querySelectorAll(
+                '.cmplz-blocked-content-notice[data-service="' + service + '"],' +
+                '.cmplz-blocked-content-notice [data-service="' + service + '"]'
+            ));
+        } catch(ex) {
+            return;
+        }
+        for ( let node of nodes ) {
+            try {
+                const up = node.parentNode;
+                if ( up !== null && up.classList &&
+                    up.classList.contains('cmplz-blocked-content-notice') )
+                {
+                    node = up;
+                }
+                node.parentNode.removeChild(node);
+            } catch(ex) {
+            }
+        }
+    };
+
     const revive = added => {
-        if ( accept === false ) { return 0; }
+        if ( accept === false && unblock === false ) { return 0; }
         let count = 0;
         // Their placeholder notices go first, so the page is not left with a
-        // "click to accept" box over content that has been released.
+        // "click to accept" box over content that has been released. Under
+        // unblock only the freed service's own notice goes, below: the rest
+        // are still a decision the visitor has not been asked for.
         try {
-            const notices = consentRRDeferredFind(doc, added,
-                '.cmplz-blocked-content-notice');
+            const notices = accept ? consentRRDeferredFind(doc, added,
+                '.cmplz-blocked-content-notice') : [];
             for ( const notice of Array.from(notices) ) {
                 try {
                     notice.parentNode.removeChild(notice);
@@ -560,6 +657,20 @@ function consentRRComplianz(mode) {
             try {
                 if ( node.classList.contains('cmplz-activated') ) { continue; }
             } catch(ex) {
+            }
+            // Under unblock, only the embeds - by the host the tag would
+            // load, not by the category a site filed it under.
+            let service = '';
+            try {
+                service = String(node.getAttribute('data-service') || '');
+            } catch(ex) {
+            }
+            if ( unblock ) {
+                if ( isEmbed(parkedUrl(node)) === false ) { continue; }
+                if ( service !== '' && service !== 'general' ) {
+                    unblocked.add(service);
+                }
+                dropNotice(service);
             }
             let tag = '';
             try {
@@ -690,10 +801,12 @@ function consentRRComplianz(mode) {
             // the mode, which is what this wrote there - a page that writes a
             // yes into that record is arguing with the filter, as below.
             cmplz_is_service_denied: service => {
+                if ( unblocked.has(String(service)) ) { return false; }
                 if ( listed(service) === false ) { return false; }
                 return accept === false;
             },
             cmplz_has_service_consent: (service, category) => {
+                if ( unblocked.has(String(service)) ) { return true; }
                 if ( listed(service) === false ) {
                     return api.cmplz_has_consent(category);
                 }
@@ -784,10 +897,21 @@ function consentRRComplianz(mode) {
     let revived = 0;
     // Only where there is something to free: a mode that frees nothing by
     // design does not want an observer watching the page for it.
-    if ( accept ) {
+    if ( accept || unblock ) {
         consentRRDeferred(w, doc, added => {
+            // A resource runs at document_start, so the first record was
+            // written before any of these tags existed. Whatever a later pass
+            // frees has to reach the record too, or their own reader answers
+            // no for a service whose video is already playing.
+            const before = unblocked.size;
             const freed = revive(added);
             revived += freed;
+            if ( unblocked.size !== before ) {
+                try {
+                    writeRecord();
+                } catch(ex) {
+                }
+            }
             return freed;
         }, NAME + ' ' + VERSION);
     }
@@ -807,6 +931,9 @@ function consentRRComplianz(mode) {
     }
 
     say('categories=' + (accept ? 'all' : 'functional') +
+        (unblock ? ' embeds=' + (unblocked.size !== 0
+            ? Array.from(unblocked).join(',')
+            : 'none-yet') : '') +
         ' cookies=' + record.wrote +
         ' services=' + record.services +
         ' revived=' + revived +

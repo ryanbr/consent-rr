@@ -55,6 +55,7 @@ Control**, **Cookiebot**, **Securiti**, **Transcend**, **Usercentrics**,
 | `didomi-reject.js` | Didomi: no banner, their own token with nothing consented - in the cookie and in localStorage, as their storage service writes both - and the three events their own refusal emits, in their order. Where the page put up their IAB stub, `__tcfapi` answers in its place with a refusal. |
 | `didomi-accept.js` | Didomi, granting: every purpose they define consented, plus any the tenant named in `didomiConfig`. Content a site gates on its own purpose read is shown. Where the page put up their IAB stub, `__tcfapi` answers with a TC string that grants. |
 | `complianz-reject.js` | Complianz (WordPress): their own refusal written per category under the site's own cookie prefix, with their policy id kept so the next page does not wipe it, and the tags their blocker parked left parked. |
+| `complianz-reject-unblock.js` | Complianz, refusing with the embeds back: every category still denied, and a parked YouTube, Vimeo or Google Maps tag freed by the host it would load, with consent recorded for that service alone the way their own `clean_cookies` button does. A marketing tag that is not one of those embeds stays parked. |
 | `complianz-accept.js` | Complianz, granting: every category consented, and the elements their blocker rewrote to `data-src-cmplz` put back - script, iframe, image and stylesheet - with their content notice removed. |
 | `zdconsent-reject.js` | Ziff Davis (mashable.com, speedtest.net, askmen.com): their own Deny All record, the OneTrust record underneath that their script actually reads, and the queued work a page waits on run - which blocking the file outright leaves unrun. |
 | `zdconsent-accept.js` | Ziff Davis, granting - for the EU build, where nothing is consented until a visitor answers, and for an accept-or-pay site where their script rewrites OneTrust's reject button into a subscribe link. It will not overrule a GPC header. |
@@ -178,6 +179,7 @@ files, not described.
    https://raw.githubusercontent.com/ryanbr/consent-rr/v1.70.0/dist/didomi-reject.js
    https://raw.githubusercontent.com/ryanbr/consent-rr/v1.70.0/dist/didomi-accept.js
    https://raw.githubusercontent.com/ryanbr/consent-rr/v1.70.0/dist/complianz-reject.js
+   https://raw.githubusercontent.com/ryanbr/consent-rr/v1.70.0/dist/complianz-reject-unblock.js
    https://raw.githubusercontent.com/ryanbr/consent-rr/v1.70.0/dist/complianz-accept.js
    https://raw.githubusercontent.com/ryanbr/consent-rr/v1.70.0/dist/zdconsent-reject.js
    https://raw.githubusercontent.com/ryanbr/consent-rr/v1.70.0/dist/zdconsent-accept.js

@@ -40,7 +40,8 @@ const UNGATED = new Set([
     'appconsent-accept.js', 'appconsent-reject.js',
     'chcookieconsent-reject-unblock.js', 'chcookieconsent-reject.js',
     'civic-reject-unblock.js', 'civic-reject.js',
-    'complianz-accept.js', 'complianz-reject.js',
+    'complianz-accept.js', 'complianz-reject-unblock.js',
+    'complianz-reject.js',
     'consently-reject-unblock.js', 'consently-reject.js',
     'consentmanager-reject-unblock.js', 'consentmanager-reject.js',
     'cookiebot-reject-unblock.js', 'cookiebot-reject.js',
@@ -151,7 +152,12 @@ describe('every resource, injected on a page that has no CMP', ( ) => {
         }
     });
 
-    it('is inert where it has been gated', async ( ) => {
+    // Its own limit, past npm test's 15s: it drops every resource onto a
+    // blank page one at a time, so it grows with the repo. It was taking
+    // 14.9s of the default 15s before a 71st resource tipped it over, and a
+    // timeout here reads as a failure of whatever was added rather than of
+    // the budget.
+    it('is inert where it has been gated', { timeout: 120000 }, async ( ) => {
         const names = Array.from(resources.keys())
             .filter(name => UNGATED.has(name) === false);
         assert.ok(names.length !== 0);
