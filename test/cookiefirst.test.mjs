@@ -418,6 +418,53 @@ describe('the page\'s parked tags', ( ) => {
         assert.equal(copy.getAttribute('data-cookiefirst-category'), 'necessary');
     });
 
+    it('are released only to a url that is not code', async ( ) => {
+        // Their iframe pass refused a javascript: data-src and the two script
+        // passes did not, so the same markup was left parked on one tag and
+        // freed onto the other. data: is still released here: this guard is
+        // the javascript: one, and tightening it is a separate decision.
+        const w = page(reject,
+            '<script type="text/plain" data-cookiefirst-category="necessary"' +
+            ' data-src="javascript:window.pwned = 1" id="js"></' + 'script>' +
+            '<script type="text/plain" data-cookiefirst-category="necessary"' +
+            ' data-src="java&#9;script:window.pwned = 1" id="tab"></' + 'script>' +
+            // Parked by its type with the real url still in src, which their
+            // release copies over with every other attribute.
+            '<script type="text/plain" data-cookiefirst-category="necessary"' +
+            ' src="javascript:window.pwned = 1" id="onsrc"></' + 'script>' +
+            '<script type="text/plain" data-cookiefirst-category="necessary"' +
+            ' data-src="data:text/javascript,1" id="data"></' + 'script>' +
+            '<script type="text/plain" data-cookiefirst-category="necessary"' +
+            ' data-src="https://d.example/d.js" id="ok"></' + 'script>');
+        await settle();
+        // Left parked, which is their type still on it: a script whose type
+        // is not JavaScript never loads its src.
+        for ( const id of [ 'js', 'tab', 'onsrc' ] ) {
+            const el = w.document.getElementById(id);
+            assert.equal(el.getAttribute('type'), 'text/plain', id);
+        }
+        // The invariant underneath: nothing live carries a url that runs as
+        // code, and nothing of theirs ran.
+        const live = Array.from(w.document.querySelectorAll('script[src]'))
+            .filter(el => /^\s*java\s*script:/i.test(
+                String(el.getAttribute('src')).replace(/[\t\n\r]/g, '')
+            ))
+            .filter(el => el.getAttribute('type') !== 'text/plain')
+            .map(el => el.id);
+        assert.deepEqual(live, []);
+        assert.equal(w.pwned, undefined);
+        // Everything that is not code is released as before.
+        assert.equal(
+            w.document.getElementById('data').getAttribute('src'),
+            'data:text/javascript,1'
+        );
+        assert.equal(
+            w.document.getElementById('ok').getAttribute('src'),
+            'https://d.example/d.js'
+        );
+        assert.equal(w.document.getElementById('ok').type, 'application/javascript');
+    });
+
     it('carry the nonce a browser hides off the attribute', async ( ) => {
         const w = page(reject, '');
         await settle();
@@ -460,6 +507,33 @@ describe('the page\'s parked tags', ( ) => {
         await settle();
         // The live one ran as it was parsed, and not again.
         assert.deepEqual(plain(w.ran), [ 'live', 'edit-nec' ]);
+    });
+
+    it('free an edit service\'s tag only to a url that is not code', async ( ) => {
+        // The other half of the same guard: their edit pass releases a tag
+        // marked with the service's key, by the same release() that copies
+        // data-src onto a live script.
+        const w = page(reject,
+            '<script type="text/plain" data-cookiefirst-script="necedit"' +
+            ' data-src="javascript:window.pwned = 1" id="js"></' + 'script>' +
+            '<script type="text/plain" data-cookiefirst-script="necedit"' +
+            ' data-src="https://d.example/d.js" id="ok"></' + 'script>',
+            { head: settingsTag({ scripts: [
+                { id: '1', categories: [ 'necessary' ], consent_key: 'necedit',
+                    integration: 'edit' },
+            ] }) });
+        await settle();
+        // Left parked, and nothing of theirs ran.
+        assert.equal(
+            w.document.getElementById('js').getAttribute('type'), 'text/plain'
+        );
+        assert.equal(w.pwned, undefined);
+        // The one beside it is released, so the pass is seen to have run.
+        assert.equal(
+            w.document.getElementById('ok').getAttribute('src'),
+            'https://d.example/d.js'
+        );
+        assert.equal(w.document.getElementById('ok').type, 'application/javascript');
     });
 
     // Their banner_load services: the tenant's HTML, in a hidden holder.

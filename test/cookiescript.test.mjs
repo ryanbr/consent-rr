@@ -668,6 +668,89 @@ describe('cookiescript-reject', ( ) => {
         assert.equal(node(w, 'plain').getAttribute('href'), 'http://s.test/page');
     });
 
+    it('frees a parked script only to a url that is not code', ( ) => {
+        // Their iframe path refused a javascript: data-src and this one did
+        // not, so the same markup was left parked on one tag and freed onto
+        // the other. data: is still freed here: this guard is the javascript:
+        // one, and tightening it is a separate decision with its own evidence.
+        const mark = ' data-cookiescript="accepted" data-cookiecategory="strict"';
+        const html = '<!doctype html><html><head></head><body>' +
+            '<script id="js" type="text/plain"' + mark +
+            ' data-src="javascript:alert(1)"></scr' + 'ipt>' +
+            '<script id="tab" type="text/plain"' + mark +
+            ' data-src="java&#9;script:alert(1)"></scr' + 'ipt>' +
+            '<script id="pad" type="text/plain"' + mark +
+            ' data-src=" JaVaScRiPt:alert(1)"></scr' + 'ipt>' +
+            // Parked by its type alone, with the real url still in src -
+            // every attribute is copied onto the live node, so this is the
+            // same hole by another route.
+            '<script id="onsrc" type="text/plain"' + mark +
+            ' src="javascript:alert(1)"></scr' + 'ipt>' +
+            '<script id="data" type="text/plain"' + mark +
+            ' data-src="data:text/javascript,1"></scr' + 'ipt>' +
+            '<script id="rel" type="text/plain"' + mark +
+            ' data-src="/t.js"></scr' + 'ipt>' +
+            '<script id="abs" type="text/plain"' + mark +
+            ' data-src="https://t.test/t.js"></scr' + 'ipt>' +
+            '</body></html>';
+        const w = boot({ html }).window;
+        // Left parked, which is their type still on it: a script whose type
+        // is not JavaScript never loads its src, so a url already in the
+        // markup stays as the page wrote it - the resource refuses to make
+        // it live, it does not rewrite the page.
+        for ( const id of [ 'js', 'tab', 'pad', 'onsrc' ] ) {
+            assert.equal(node(w, id).getAttribute('type'), 'text/plain', id);
+        }
+        // The invariant underneath all four: nothing in the document is both
+        // live and carrying a url that runs as code.
+        const live = Array.from(w.document.querySelectorAll('script[src]'))
+            .filter(el => /^\s*java\s*script:/i.test(
+                String(el.getAttribute('src')).replace(/[\t\n\r]/g, '')
+            ))
+            .filter(el => [ 'text/javascript', 'module', null ]
+                .indexOf(el.getAttribute('type')) !== -1)
+            .map(el => el.id);
+        assert.deepEqual(live, []);
+        // And the marker is off, so the sweep does not come back to it: the
+        // console line counts it once, not once per pass.
+        for ( const id of [ 'js', 'onsrc' ] ) {
+            assert.equal(node(w, id).hasAttribute('data-cookiescript'), false, id);
+        }
+        // Everything that is not code is freed as before.
+        for ( const id of [ 'data', 'rel', 'abs' ] ) {
+            assert.equal(
+                node(w, id).getAttribute('type'), 'text/javascript', id
+            );
+        }
+        assert.equal(node(w, 'data').getAttribute('src'), 'data:text/javascript,1');
+        assert.equal(node(w, 'rel').getAttribute('src'), '/t.js');
+        assert.equal(node(w, 'abs').getAttribute('src'), 'https://t.test/t.js');
+    });
+
+    it('does not keep freeing a refused script on every pass', async ( ) => {
+        // The sweep selects on [data-cookiescript="accepted"], which freeing
+        // takes off by replacing the node. A refusal that left it on would
+        // have the deferred pass answer the same tag for the life of the
+        // page, and cookiescript counts every non-null free() as one freed.
+        const mark = ' data-cookiescript="accepted" data-cookiecategory="strict"';
+        const html = '<!doctype html><html><head></head><body>' +
+            '<script id="js" type="text/plain"' + mark +
+            ' data-src="javascript:alert(1)"></scr' + 'ipt>' +
+            '</body></html>';
+        const dom = boot({ html });
+        const w = dom.window;
+        await settle(50);
+        const marked = ( ) => w.document
+            .querySelectorAll('[data-cookiescript="accepted"]').length;
+        assert.equal(marked(), 0);
+        // A later batch must not bring it back, and must not find it again.
+        const late = w.document.createElement('div');
+        w.document.body.appendChild(late);
+        await settle(150);
+        assert.equal(marked(), 0);
+        assert.equal(node(w, 'js').getAttribute('type'), 'text/plain');
+    });
+
     it('puts back the two tags theirs reinserts', ( ) => {
         const html = '<!doctype html><html><head></head><body>' +
             '<object id="obj" data-cookiescript="accepted"' +

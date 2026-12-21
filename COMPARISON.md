@@ -140,8 +140,8 @@ fixture: `onetrust-accept`, `onetrust-reject-unblock`, `inmobi-accept`, `sourcep
 | `zdconsent-accept` | 71.2 KB | `Optanon`, `OneTrust`, `OnetrustActiveGroups`, `OptanonActiveGroups`, `__tcfapi`, `__gpp` +2 more |
 | `consently-reject` | 16.7 KB | `Consently`, `__consentlyLibraryLoaded`, `__gpp`, `showConsentPreferences`, `showConsentUI`, `hideConsentUI` |
 | `consently-reject-unblock` | 16.7 KB | `Consently`, `__consentlyLibraryLoaded`, `__gpp`, `showConsentPreferences`, `showConsentUI`, `hideConsentUI` |
-| `cookiefirst-reject` | 18.9 KB | `CookieFirst`, `CF_visiblity`, `cookiefirst_show_settings`, `addCFGTMConsentListener`, `initCookieFirstBannerInstance`, `CF_CUSTOM_INIT_BANNER` +1 more |
-| `cookiefirst-reject-unblock` | 18.9 KB | `CookieFirst`, `CF_visiblity`, `cookiefirst_show_settings`, `addCFGTMConsentListener`, `initCookieFirstBannerInstance`, `CF_CUSTOM_INIT_BANNER` +1 more |
+| `cookiefirst-reject` | 19.3 KB | `CookieFirst`, `CF_visiblity`, `cookiefirst_show_settings`, `addCFGTMConsentListener`, `initCookieFirstBannerInstance`, `CF_CUSTOM_INIT_BANNER` +1 more |
+| `cookiefirst-reject-unblock` | 19.3 KB | `CookieFirst`, `CF_visiblity`, `cookiefirst_show_settings`, `addCFGTMConsentListener`, `initCookieFirstBannerInstance`, `CF_CUSTOM_INIT_BANNER` +1 more |
 | `cookietractor-reject` | 15.3 KB | `uetq`, `cookieTractor` |
 | `consentmanager-reject` | 40.7 KB | `cmpmngr`, `__cmp`, `__cmapi`, `__uspapi`, `__tcfapi`, `cmp_dataLayer` +5 more |
 | `consentmanager-reject-unblock` | 40.7 KB | `cmpmngr`, `__cmp`, `__cmapi`, `__uspapi`, `__tcfapi`, `cmp_dataLayer` +5 more |
@@ -169,8 +169,8 @@ fixture: `onetrust-accept`, `onetrust-reject-unblock`, `inmobi-accept`, `sourcep
 | `fundingchoices-reject` | 27.7 KB | `googlefc`, `__fcInternalApiManager`, `__fcInternalApiPostMessageReady`, `__tcfapi`, `__uspapi`, `__uspapiPostMessageReady` |
 | `didomi-reject` | 30.5 KB | `Didomi`, `didomiState`, `didomiEventListeners`, `didomiOnReady` |
 | `didomi-accept` | 30.5 KB | `Didomi`, `didomiState`, `didomiEventListeners`, `didomiOnReady` |
-| `cookiescript-reject` | 37.3 KB | `__tcfapi`, `uetq`, `CookieScriptData`, `CookieScript` |
-| `cookiescript-reject-unblock` | 37.3 KB | `__tcfapi`, `uetq`, `CookieScriptData`, `CookieScript` |
+| `cookiescript-reject` | 37.6 KB | `__tcfapi`, `uetq`, `CookieScriptData`, `CookieScript` |
+| `cookiescript-reject-unblock` | 37.6 KB | `__tcfapi`, `uetq`, `CookieScriptData`, `CookieScript` |
 | `appconsent-reject` | 18.2 KB | `__tcfapi`, `appconsent` |
 | `appconsent-accept` | 18.2 KB | `__tcfapi`, `appconsent` |
 | `ketch-reject` | 37.1 KB | - |
@@ -333,8 +333,8 @@ uBlock Origin does the blocking.
 [consent-rr] zdconsent-accept/onetrust 1.0.33 groups=,C0001,C0002,C0003,C0004,C0005,V2STACK42, tcf=granted gpp=granted
 [consent-rr] consently-reject 1.0.4 store=cookie id=new categories=none gcm=denied gpp=refused freed=0 queued=0 parked=1 banner=none
 [consent-rr] consently-reject-unblock 1.0.4 store=cookie id=new categories=advertising,analytics,essential,performance,social,unclassified gcm=denied gpp=refused freed=1 queued=0 parked=0 banner=none
-[consent-rr] cookiefirst-reject 1.0.3 settings=none store=cookie+local categories=necessary gcm=denied/update freed=0 parked=1 banner=none
-[consent-rr] cookiefirst-reject-unblock 1.0.3 settings=none store=cookie+local categories=necessary,performance,functional,advertising gcm=denied/update freed=1 parked=0 banner=none
+[consent-rr] cookiefirst-reject 1.0.4 settings=none store=cookie+local categories=necessary gcm=denied/update freed=0 parked=1 banner=none
+[consent-rr] cookiefirst-reject-unblock 1.0.4 settings=none store=cookie+local categories=necessary,performance,functional,advertising gcm=denied/update freed=1 parked=0 banner=none
 [consent-rr] cookietractor-reject 1.0.1 store=cookie consents=necessary,undefined gcm=advanced/default+update clarity=none embeds=0 freed=0 parked=1 banner=none
 [consent-rr] consentmanager-reject 1.2.4 purposes=none vendors=none api=__cmp+__uspapi tcf=refused gpp=absent gcm=denied signals=uet+hubspot+etracker freed=0 events=1 told=waiting banner=none crossdomain=none
 [consent-rr] consentmanager-reject-unblock 1.2.4 purposes=none vendors=none api=__cmp+__uspapi tcf=refused gpp=absent gcm=denied signals=uet+hubspot+etracker freed=1 events=1 told=waiting banner=none crossdomain=none
@@ -360,8 +360,8 @@ uBlock Origin does the blocking.
 [consent-rr] fundingchoices-reject 1.1.15 frames=2 answered=0 replied=0 cleared=0 tcf=refused usp=1--- queued=0
 [consent-rr] didomi-reject 1.0.10 purposes=none token=written ready=0 listeners=0 decision=new tcf=on
 [consent-rr] didomi-accept 1.0.10 purposes=all token=written ready=0 listeners=0 decision=new tcf=on
-[consent-rr] cookiescript-reject 1.1.8 action=reject categories=strict cookie=written freed=1 removed=0 gcm=denied/default uet=denied tcf=refused api=ready watch=watching reload=reloading
-[consent-rr] cookiescript-reject-unblock 1.1.8 action=reject categories=strict told=functionality,strict cookie=written freed=1 removed=0 gcm=denied/default uet=denied tcf=refused api=ready watch=watching reload=reloading
+[consent-rr] cookiescript-reject 1.1.9 action=reject categories=strict cookie=written freed=1 removed=0 gcm=denied/default uet=denied tcf=refused api=ready watch=watching reload=reloading
+[consent-rr] cookiescript-reject-unblock 1.1.9 action=reject categories=strict told=functionality,strict cookie=written freed=1 removed=0 gcm=denied/default uet=denied tcf=refused api=ready watch=watching reload=reloading
 [consent-rr] appconsent-reject 1.0.12 tcf=refused cmp=2/10/default cc=FR state=absent drained=0
 [consent-rr] appconsent-accept 1.0.12 tcf=granted cmp=2/10/default cc=FR state=absent drained=0
 [consent-rr] ketch-reject 1.4.7 purposes=2 denied record=revoked gcm=denied usprivacy=none tcf=waiting gpp=waiting queue=ready drained=0

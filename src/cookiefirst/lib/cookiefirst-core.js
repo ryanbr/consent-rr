@@ -335,6 +335,16 @@ function consentRRCookieFirst(mode) {
         'text/ecmascript', 'module',
     ];
 
+    // The url release() would put on the live copy: their data-src, or the
+    // src a tag parked by its type already carries, since every other
+    // attribute is copied over as it stands.
+    const liveUrl = node => {
+        const parked = node.getAttribute('data-src');
+        return parked !== null && parked !== ''
+            ? parked
+            : node.getAttribute('src') || '';
+    };
+
     // Their dn(): a new script with every attribute, data-src as src, the
     // tag's code, and application/javascript for a type that is not one.
     const release = node => {
@@ -375,6 +385,11 @@ function consentRRCookieFirst(mode) {
                 'script[data-cookiefirst-category]') ) {
                 if ( node.type !== 'text/plain' ) { continue; }
                 if ( allowed(node) === false ) { continue; }
+                // As the iframe pass below refuses one: a data-src that runs
+                // as code is left parked. release() copies data-src onto a
+                // live script, so without this the same javascript: url that
+                // is refused on an iframe was freed onto a script.
+                if ( consentRRRunsAsCode(liveUrl(node)) ) { continue; }
                 try {
                     release(node);
                 } catch ( ex ) {
@@ -402,6 +417,7 @@ function consentRRCookieFirst(mode) {
                     const type = String(node.getAttribute('type') || '')
                         .trim().toLowerCase();
                     if ( type === '' || JS_TYPES.indexOf(type) !== -1 ) { continue; }
+                    if ( consentRRRunsAsCode(liveUrl(node)) ) { continue; }
                     try {
                         release(node);
                     } catch ( ex ) {

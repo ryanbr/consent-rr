@@ -514,6 +514,22 @@ function consentRRCookieScript(mode, installTcf) {
     };
 
     const freeScript = element => {
+        // The url that would go live: their data-src, or the src a
+        // park-by-type tag already carries, since every attribute is copied
+        // onto the fresh node below. One that runs as code is refused the way
+        // the element path below refuses one - the tag is left parked, as
+        // text/plain and inert, and only the marker comes off, so the sweep
+        // does not come back to it on every pass for the life of the page.
+        // Without this the same javascript: data-src that is left parked on
+        // an iframe was freed onto a script.
+        const parked = element.getAttribute('data-src');
+        const url = parked !== null && parked !== ''
+            ? parked
+            : element.getAttribute('src') || '';
+        if ( url !== '' && consentRRRunsAsCode(url) ) {
+            element.removeAttribute('data-cookiescript');
+            return false;
+        }
         const fresh = doc.createElement('script');
         fresh.innerHTML = element.innerHTML;
         for ( const attribute of Array.from(element.attributes) ) {

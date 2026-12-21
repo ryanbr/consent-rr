@@ -101,6 +101,16 @@ lets a visitor post markup, `data-href="javascript:..."` would have become
 a live link. Only an address that resolves to `http:` or `https:`, relative
 ones included, is copied now; anything else stays parked.
 
+**A parked script is freed only to a url that isn't code** (1.1.9). That guard
+was on the element path and not on the script one, so the same
+`data-src="javascript:..."` the iframe path left parked was freed onto a
+`<script>` - the same markup, the same resource, two answers. A script's
+`data-src`, or the `src` a tag parked by its type already carries, is checked
+the same way now; a refusal leaves the tag parked as `text/plain` and takes
+only the marker off, so the sweep doesn't answer it again on every pass. A
+`data:` url is still freed here - that one is a separate decision, with its own
+evidence to gather.
+
 Their two data-layer events go out, `CookieScriptConsentUpdated[strict]` and
 `CookieScriptGoogleConsentUpdated`, and their consent mode is denied through
 the page's own `gtag` - where there is none, the console says `gcm=nogtag`
