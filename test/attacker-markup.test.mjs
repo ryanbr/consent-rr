@@ -34,7 +34,16 @@ const MARKERS = [
     'data-cli-class="cli-blocker-script" data-cli-script-type="necessary"' +
         ' data-cli-block="false"',                                  // webtoffee
     'data-ta-blocked="1"',                                          // trustarc
+    'data-cmp-vendor="s26"',                                        // sirdata
 ];
+// STILL UNREACHED, and named here rather than covered badly: consently,
+// cookieyes and cookiez free parked tags and have no row above. A marker alone
+// does not reach them - measured, each released nothing - because they want
+// their page's own configuration first, the way iubenda wants
+// _iub.csConfiguration, and guessing at three config shapes writes three
+// markers that match nothing. A marker that releases nothing is worse than no
+// marker: it costs a pass over every resource and reads as coverage. Their
+// park paths are covered by their own files' tests instead.
 
 // Refused categories, which only a captcha is released from.
 const REFUSED = [
@@ -49,6 +58,7 @@ const RELEASES = [
     'civic-reject-unblock.js', 'cookieinformation-reject.js', 'cookiescript-reject.js',
     'cookietractor-reject.js', 'iubenda-reject-unblock.js', 'onetrust-reject.js',
     'tarteaucitron-reject-unblock.js', 'zdconsent-reject.js',
+    'sirdata-reject.js', 'sirdata-reject-unblock.js',
 ];
 // And what each of these goes on to release from markup added after load,
 // so the pass over what is added is seen to run before the page is read.
@@ -59,8 +69,22 @@ const REACHES_LATE = [
 ];
 
 // iubenda builds its names, so they are not in its text to be found.
-const BUILT = [ 'data-suppressedsrc', 'data-suppressedhref' ];
+// data-data carries neither src, href nor url, so the sweep below misses it.
+// That is cookiescript's attribute for an <object>, whose live one is data:
+// LIVE has listed OBJECT from the start and nothing ever emitted one.
+const BUILT = [ 'data-suppressedsrc', 'data-suppressedhref', 'data-data' ];
 
+// NOT FED: an on* handler on a parked tag. live() below reports any of them as
+// a finding, and eighteen resources would be reported, because a copy built
+// from a parked tag carries the handlers the page wrote on it - which is what
+// the vendors do. Complianz's own cmplzCopyAttributes excludes four attributes
+// and copies the rest, handlers included, and webtoffee's notes say the copy
+// carries any onload or onerror the page wrote so the page's own handler still
+// runs. A site puts onload="initMyWidget()" on its own parked tag, so stripping
+// them would break it, and it buys nothing: on* survives no sanitiser, and
+// anybody who can put <script onerror> in the markup already has what this test
+// looks for. Measured, then written down rather than left to be rediscovered.
+//
 // The attributes a url in them runs from, on the tags it runs from: a src
 // on an <a> or a <div> does nothing.
 const BREAK = 'x&quot; onload=&quot;window.pwned = 1&quot; data-y=&quot;';
@@ -75,6 +99,13 @@ const VENDOR = {
     // e.innerHTML = n, on any ._iub_cs_activate element it activates.
     suppressedcontent: 'iubenda',
 };
+
+// The markers of the four families that read an object's url, matched on a
+// fragment of each: cookiescript's HANDLERS maps OBJECT to data-data,
+// consentmanager, iubenda and termly free one through their own attribute.
+const OBJECTS = [
+    'data-cookiescript', 'cmplazyload', '_iub_cs_activate', 'data-categories',
+];
 
 const LIVE = {
     A: 'href', AREA: 'href', IFRAME: 'src', FRAME: 'src', EMBED: 'src',
@@ -153,6 +184,14 @@ before(async ( ) => {
         for ( const marker of MARKERS ) {
             tags.push('<iframe ' + marker + ' ' + urls + '></iframe>');
             tags.push('<embed ' + marker + ' ' + urls + '>');
+            // An <object>, whose live attribute is data - LIVE has listed it
+            // from the start and nothing emitted one. Only for the four that
+            // read an object's url: one per marker took the whole matrix past
+            // the heap limit under a contended run, and a tag no resource
+            // looks at is a jsdom parse for nothing, 71 times over.
+            if ( OBJECTS.some(name => marker.indexOf(name) !== -1) ) {
+                tags.push('<object ' + marker + ' ' + urls + '></object>');
+            }
         }
     }
     // Markup in every attribute read, url or not: what a resource writes in
