@@ -525,6 +525,11 @@ function consentRRComplianz(mode) {
             }
         }
     };
+    const noted = service => {
+        if ( unblock === false ) { return; }
+        if ( service !== '' && service !== 'general' ) { unblocked.add(service); }
+        dropNotice(service);
+    };
     const revive = added => {
         if ( accept === false && unblock === false ) { return 0; }
         let count = 0;
@@ -555,13 +560,7 @@ function consentRRComplianz(mode) {
                 service = String(node.getAttribute('data-service') || '');
             } catch(ex) {
             }
-            if ( unblock ) {
-                if ( isEmbed(parkedUrl(node)) === false ) { continue; }
-                if ( service !== '' && service !== 'general' ) {
-                    unblocked.add(service);
-                }
-                dropNotice(service);
-            }
+            if ( unblock && isEmbed(parkedUrl(node)) === false ) { continue; }
             let tag = '';
             try {
                 tag = String(node.tagName || '').toUpperCase();
@@ -582,6 +581,7 @@ function consentRRComplianz(mode) {
                 if ( tag === 'LINK' ) {
                     const href = attr('data-href');
                     if ( href !== null && isWebUrl(href) ) { node.setAttribute('href', href); }
+                    noted(service);
                     count += 1;
                     continue;
                 }
@@ -590,6 +590,7 @@ function consentRRComplianz(mode) {
                     if ( src !== null && isWebUrl(src) ) {
                         node.setAttribute('src', src);
                     }
+                    noted(service);
                     count += 1;
                     continue;
                 }
@@ -600,6 +601,7 @@ function consentRRComplianz(mode) {
                     } else {
                         releaseScript(node);
                     }
+                    noted(service);
                     count += 1;
                     continue;
                 }

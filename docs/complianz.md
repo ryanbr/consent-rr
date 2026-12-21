@@ -132,6 +132,21 @@ The record is written again whenever a later pass frees something: a resource
 runs at document_start, so the first write happened before any of those tags
 existed.
 
+**The notice and the record follow a release, never precede it.** Their
+`revive` releases a link, an image, a frame and a script and has no branch for
+anything else, so noting the service first meant a tag it could not release
+lost its "click to accept" button anyway and read as consented - their own
+control taken away with nothing put in its place, which is the ConnectHolland
+rule in reverse. A test holds an `<object>` carrying a Vimeo url: nothing
+released, button kept, `consented_services` still false for it.
+
+**Two gaps worth naming.** An embed with a category and no `data-service` is
+freed on its host like any other, but there is no service to record, so a site
+asking `cmplz_has_consent('marketing')` is still told no while the video plays
+- their own model has nothing else to say about such a tag, and refusing to
+free it would leave the visitor where they started. And the other variants are
+unchanged: `complianz-reject.js` frees nothing, as before.
+
 **What a page load says is their `conditionally_show_banner`, in its order**,
 read off their 7.5.9 `cookiebanner/js/complianz.js`:
 

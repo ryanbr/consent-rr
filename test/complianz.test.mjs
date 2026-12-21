@@ -541,6 +541,30 @@ describe('complianz-reject-unblock', ( ) => {
         assert.equal(w.cmplz_has_service_consent('youtube', 'marketing'), false);
     });
 
+    it('leaves the notice and the record alone where it frees nothing', async ( ) => {
+        // revive() releases a link, an image, a frame and a script, and
+        // nothing else. A tag it has no branch for must not lose its "click
+        // to accept" button and must not read as consented: that is their own
+        // control taken away with nothing put in its place, and a record
+        // saying yes to something that never ran.
+        const w = boot(unblock, { html:
+            '<!doctype html><html lang="en"><head></head><body>' +
+            '<div class="cmplz-blocked-content-container">' +
+            '<button id="notice" class="cmplz-blocked-content-notice"' +
+            ' data-service="vimeo" data-category="marketing">click</button>' +
+            '<object id="obj" data-category="marketing" data-service="vimeo"' +
+            ' data-src-cmplz="https://player.vimeo.com/video/1"></object>' +
+            '</div></body></html>' });
+        await settle(200);
+        assert.equal(at(w, 'obj').hasAttribute('data'), false, 'nothing released');
+        assert.ok(at(w, 'notice') !== null, 'their button stays');
+        assert.equal(w.cmplz_has_service_consent('vimeo', 'marketing'), false);
+        const map = JSON.parse(
+            decodeURIComponent(cookies(w).get('cmplz_consented_services'))
+        );
+        assert.equal(map.vimeo, false);
+    });
+
     it('says which embeds it freed', async ( ) => {
         const said = [];
         boot(unblock, {
