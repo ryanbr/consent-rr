@@ -117,7 +117,7 @@ function consentRRComplianz(mode) {
     const w = window;
     const doc = w.document;
     const accept = mode === 'accept';
-    const unblock = mode === 'reject-unblock';
+    const asked = mode === 'reject-unblock';
     const NAME = 'complianz-' + mode;
     const VERSION = '1.3.6';
     const CATEGORIES = [ 'functional', 'preferences', 'statistics', 'marketing' ];
@@ -161,9 +161,23 @@ function consentRRComplianz(mode) {
             cleanCookies: Number(take('clean_cookies', 0)) === 1,
             tmCategories: Number(take('tm_categories', 0)) === 1,
             tcf: Number(take('tcf_active', 0)) === 1,
+            doNotTrack: Boolean(take('do_not_track_enabled', 0)),
         };
     };
     const cfg = config();
+    const standDown = asked && (( ) => {
+        if ( cfg.doNotTrack === false ) { return false; }
+        try {
+            const nav = w.navigator;
+            if ( 'globalPrivacyControl' in nav && nav.globalPrivacyControl ) {
+                return true;
+            }
+            if ( 'doNotTrack' in nav && nav.doNotTrack === '1' ) { return true; }
+        } catch(ex) {
+        }
+        return false;
+    })();
+    const unblock = asked && standDown === false;
     const readCookie = name => {
         const want = cfg.prefix + name + '=';
         try {
@@ -807,9 +821,9 @@ function consentRRComplianz(mode) {
         }
     }
     say('categories=' + (accept ? 'all' : 'functional') +
-        (unblock ? ' embeds=' + (unblocked.size !== 0
+        (asked ? ' embeds=' + (standDown ? 'dnt' : (unblocked.size !== 0
             ? Array.from(unblocked).join(',')
-            : 'none-yet') : '') +
+            : 'none-yet')) : '') +
         ' cookies=' + record.wrote +
         ' services=' + record.services +
         ' revived=' + revived +

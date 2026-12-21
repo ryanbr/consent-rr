@@ -671,6 +671,76 @@ describe('complianz-reject-unblock', ( ) => {
         assert.equal(scans.length, freeing, 'no sweep where nothing was freed');
     });
 
+    it('stands down on their own do-not-track switch, and only then', async ( ) => {
+        // Their cmplz_do_not_track() is do_not_track_enabled && (GPC || DNT).
+        // With it true their own script shows no banner and their
+        // cmplz_has_consent reads the stored value alone, so their CMP
+        // consents to nothing it was not told to - and this mode is the one
+        // that consents, so it has to follow. tarteaucitron's unblock is the
+        // same case.
+        const html = '<!doctype html><html lang="en"><head></head><body>' +
+            '<iframe id="yt" data-category="marketing" data-service="youtube"' +
+            ' data-src-cmplz="https://www.youtube.com/embed/x"></iframe>' +
+            '</body></html>';
+        const cfg = on => CONFIG.replace('tm_categories: 0 };',
+            'tm_categories: 0, do_not_track_enabled: ' + on + ' };');
+        const signal = key => w_ => {
+            Object.defineProperty(w_.navigator, key, {
+                value: key === 'doNotTrack' ? '1' : true, configurable: true,
+            });
+        };
+
+        // Their switch on, GPC sent: nothing freed, nothing consented.
+        for ( const key of [ 'globalPrivacyControl', 'doNotTrack' ] ) {
+            const w = boot(unblock, { html, config: cfg(1), before: signal(key) });
+            await settle(200);
+            assert.equal(at(w, 'yt').hasAttribute('src'), false, key);
+            assert.equal(
+                w.cmplz_has_service_consent('youtube', 'marketing'), false, key
+            );
+            const map = JSON.parse(
+                decodeURIComponent(cookies(w).get('cmplz_consented_services'))
+            );
+            assert.equal(map.youtube, false, key);
+        }
+
+        // Their switch off: the site has said the signal changes nothing, so
+        // the embeds come back as before.
+        const off = boot(unblock, {
+            html, config: cfg(0), before: signal('globalPrivacyControl'),
+        });
+        await settle(200);
+        assert.equal(
+            at(off, 'yt').getAttribute('src'), 'https://www.youtube.com/embed/x'
+        );
+
+        // Switch on, no signal: nothing to honour, so the embeds come back.
+        const quiet = boot(unblock, { html, config: cfg(1) });
+        await settle(200);
+        assert.equal(
+            at(quiet, 'yt').getAttribute('src'), 'https://www.youtube.com/embed/x'
+        );
+    });
+
+    it('says so on the line when it stands down', async ( ) => {
+        const said = [];
+        boot(unblock, {
+            html: '<!doctype html><html lang="en"><head></head><body></body></html>',
+            config: CONFIG.replace('tm_categories: 0 };',
+                'tm_categories: 0, do_not_track_enabled: 1 };'),
+            before: w_ => {
+                Object.defineProperty(w_.navigator, 'globalPrivacyControl', {
+                    value: true, configurable: true,
+                });
+                w_.console.info = l => said.push(String(l));
+            },
+        });
+        await settle(150);
+        const line = said.find(l => l.indexOf('complianz-reject-unblock') !== -1);
+        assert.ok(line !== undefined);
+        assert.match(line, /embeds=dnt/);
+    });
+
     it('says which embeds it freed', async ( ) => {
         const said = [];
         boot(unblock, {

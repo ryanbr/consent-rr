@@ -154,6 +154,23 @@ one it is called with, `categories` still answers `["functional"]`, and
 `services` is the map `cmplz_get_all_service_consents` answers. Once per
 service, not once per pass.
 
+**It stands down on their own do-not-track switch.** `cmplz_do_not_track()` is
+`do_not_track_enabled && ( GPC || DNT )`, and with it true their own script
+shows no banner at all and their `cmplz_has_consent` stops applying the
+consenttype default, reading the stored value alone - so their CMP consents to
+nothing it was not explicitly told to. `-reject` does not read the signal
+because a refusal is already as strong as it gets; this mode CONSENTS, so it
+follows theirs, exactly as tarteaucitron's unblock follows
+`handleBrowserDNTRequest`. One gate, so every branch then behaves as the plain
+refusal does.
+
+Said plainly because it is large: **Brave sends GPC by default**, so on a tenant
+that ticked that box every Brave visitor gets the refusal and no embed. That is
+what their own CMP does for that visitor, and being more permissive than the
+script being replaced is the one thing a stub here must never be. A tenant that
+left the switch off has said the signal changes nothing, and the embeds come
+back there. The console line reads `embeds=dnt` when it stands down.
+
 **One sweep a pass, and none where nothing was freed.** The observer stays for
 the life of the page, so a document-wide query per embed is a cost the page pays
 for ever - and that is what this did: five embeds, five

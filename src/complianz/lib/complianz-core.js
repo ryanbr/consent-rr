@@ -102,7 +102,7 @@ function consentRRComplianz(mode) {
     // cmplz_enable_category('', service), with no category flipped. So the
     // grant here is per service, and cmplz_has_consent still answers no for
     // marketing: a tag that is not one of these embeds stays parked.
-    const unblock = mode === 'reject-unblock';
+    const asked = mode === 'reject-unblock';
     const NAME = 'complianz-' + mode;
     const VERSION = '@@VERSION@@';
 
@@ -163,10 +163,46 @@ function consentRRComplianz(mode) {
             cleanCookies: Number(take('clean_cookies', 0)) === 1,
             tmCategories: Number(take('tm_categories', 0)) === 1,
             tcf: Number(take('tcf_active', 0)) === 1,
+            // Their do_not_track_enabled: the site's own switch for whether a
+            // browser signal changes anything. Only the unblock reads it, and
+            // only because the unblock is the mode that consents.
+            doNotTrack: Boolean(take('do_not_track_enabled', 0)),
         };
     };
 
     const cfg = config();
+
+    // Their cmplz_do_not_track(), expression for expression:
+    //   !!( complianz.do_not_track_enabled && ( gpc || dnt ) )
+    // With it true their own script shows no banner at all and their
+    // cmplz_has_consent stops applying the consenttype default, reading the
+    // stored value alone - so on such a visitor their CMP consents to nothing
+    // it was not explicitly told to. A refusal is already as strong as that
+    // signal, which is why -reject does not read it; the unblock CONSENTS, so
+    // it has to. tarteaucitron's is the same case: with their own switch on it
+    // now consents to nothing.
+    //
+    // The consequence, said plainly because it is large: Brave sends GPC by
+    // default, so on a tenant that ticked this box every Brave visitor gets
+    // the refusal and no embed. That is what their own CMP does for that
+    // visitor, and being more permissive than the script being replaced is the
+    // one thing a stub here must never be.
+    const standDown = asked && (( ) => {
+        if ( cfg.doNotTrack === false ) { return false; }
+        try {
+            const nav = w.navigator;
+            if ( 'globalPrivacyControl' in nav && nav.globalPrivacyControl ) {
+                return true;
+            }
+            if ( 'doNotTrack' in nav && nav.doNotTrack === '1' ) { return true; }
+        } catch(ex) {
+        }
+        return false;
+    })();
+
+    // One gate, not one per path: with this false every branch below behaves
+    // exactly as the plain refusal does.
+    const unblock = asked && standDown === false;
 
     /**************************************************************************/
 
@@ -996,9 +1032,9 @@ function consentRRComplianz(mode) {
     }
 
     say('categories=' + (accept ? 'all' : 'functional') +
-        (unblock ? ' embeds=' + (unblocked.size !== 0
+        (asked ? ' embeds=' + (standDown ? 'dnt' : (unblocked.size !== 0
             ? Array.from(unblocked).join(',')
-            : 'none-yet') : '') +
+            : 'none-yet')) : '') +
         ' cookies=' + record.wrote +
         ' services=' + record.services +
         ' revived=' + revived +
