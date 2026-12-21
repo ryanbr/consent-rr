@@ -219,6 +219,45 @@ before(async ( ) => {
     markup = tags.join('');
     page = '<!doctype html><html lang="it"><head></head><body><p>' +
         markup + '</p></body></html>';
+
+    // THE MATRIX IS AT V8's HEAP CEILING, so its size is checked here, before
+    // the pass that spends it. In the it() below a failure would not stop the
+    // siblings: the expensive pass ran anyway and could still run the heap
+    // out, so the message arrived beside the stack trace rather than instead
+    // of it. Thrown from the hook, nothing after it runs.
+    //
+    // Every tag carries one attribute per url name - 17 in the scheme pass, 61
+    // in the html pass - across 20 markers and 71 resources, and the markup is
+    // parsed twice for each, so a kilobyte here is about three megabytes of
+    // resident jsdom. node --test gives this file its own process, so what
+    // runs out is V8's default heap cap, not the machine: a bigger runner does
+    // not help, and the max resident size of a run is no guide either, being
+    // the high-water mark across every file's process at once - it read 3.9GB,
+    // 4.1GB and 4.4GB on three PASSING runs. The markup's own size is the only
+    // figure that tracks it.
+    //
+    // Measured, not guessed: 572687 bytes today, and 593895 - one <object> per
+    // marker rather than for the four families that free one - is the version
+    // that ran the heap out. The line sits between them. Two extra url
+    // attribute names alone come to 617523, so a new family naming a new
+    // data-*src attribute trips this, which is correct: that is the growth
+    // that will OOM it. The first number written here was 620000, ABOVE the
+    // point the heap was measured to fail at, so it would have passed the very
+    // change that prompted it.
+    //
+    // THIS IS A TRIPWIRE AGAINST GROWTH, NOT A SAFE LINE. The size below has
+    // itself failed once under a contended run, so staying under it is no
+    // guarantee - it only stops the matrix being made deliberately bigger. If
+    // it fails, TRIM BEFORE RAISING IT: the fan-out is the cost, not the tag
+    // count, and narrowing which attributes go on which tag would buy far more
+    // than deleting a marker. Raising the number buys one addition and hands
+    // the next person an OOM.
+    assert.ok(
+        markup.length < 585000,
+        'the attacker matrix is ' + markup.length + ' bytes; 593895 is ' +
+        'measured to run the heap out - trim the attribute fan-out per tag ' +
+        'rather than raising this number'
+    );
 });
 
 // Browsers drop tabs and newlines in a scheme, and leading control
@@ -305,37 +344,6 @@ describe('attacker markup, under every resource', ( ) => {
         assert.ok(page.includes('data-suppressedhref="javascript:'));
         assert.ok(page.includes('data-cmplz-src="javascript:'));
         assert.ok(otherCount > 20, String(otherCount));
-        // THE MATRIX IS AT V8's HEAP CEILING, so its size is asserted rather
-        // than discovered. Every tag carries one attribute per url name - 17
-        // of them in the scheme pass, 61 in the html pass - and the markup is
-        // parsed twice for each of the 71 resources, so a kilobyte here is
-        // about three megabytes of resident jsdom. node --test gives this
-        // file its own process, so what runs out is V8's default heap cap,
-        // not the machine - a bigger runner does not help, and the max
-        // resident size of the run is no guide either, since that is the
-        // high-water mark across every file's process at once. The markup's
-        // own size is the only figure that tracks it, which is why that is
-        // what is asserted. The failure it prevents reads "test failed" with
-        // a native stack trace and says nothing about why.
-        //
-        // The numbers, measured rather than guessed: 572687 bytes today, and
-        // 593895 - one <object> per marker instead of for the four families
-        // that free one - is the version that ran the heap out. So the line
-        // sits between them, which leaves about 12KB. Two extra url attribute
-        // names alone come to 617523, past the failure point, which is why a
-        // new family naming a new data-*src attribute should trip this.
-        //
-        // So: if this fails, TRIM BEFORE RAISING IT. The fan-out is the cost,
-        // not the tag count - a src on an <a> or a <div> does nothing, as the
-        // note above says, and narrowing which attributes go on which tag
-        // would buy far more than deleting a marker. Raising the number buys
-        // one addition and hands the next person an OOM instead.
-        assert.ok(
-            markup.length < 585000,
-            'the attacker matrix is ' + markup.length + ' bytes; 593895 is ' +
-            'measured to run the heap out - trim the attribute fan-out per ' +
-            'tag rather than raising this number'
-        );
     });
 
     // Its own limit, past npm test's 15s: every resource over a large page,
