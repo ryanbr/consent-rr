@@ -612,18 +612,22 @@ function consentRRComplianz(mode) {
         return false;
     };
 
-    const dropNotice = service => {
-        if ( service === '' ) { return; }
-        let nodes = [];
+    const dropNotices = names => {
+        if ( names.length === 0 ) { return; }
+        let notices = [];
         try {
-            nodes = Array.from(doc.querySelectorAll('.cmplz-blocked-content-notice'))
-                .filter(notice => noticeFor(notice, service));
+            notices = Array.from(
+                doc.querySelectorAll('.cmplz-blocked-content-notice')
+            );
         } catch(ex) {
             return;
         }
-        for ( const node of nodes ) {
+        for ( const notice of notices ) {
+            if ( names.some(name => noticeFor(notice, name)) === false ) {
+                continue;
+            }
             try {
-                node.parentNode.removeChild(node);
+                notice.parentNode.removeChild(notice);
             } catch(ex) {
             }
         }
@@ -644,14 +648,21 @@ function consentRRComplianz(mode) {
         return map;
     };
 
+    // What this pass released, so the notices come off in one sweep rather
+    // than one document-wide query per embed. Still after the release, which
+    // is the whole point of noting it here instead of at the gate.
+    let released = [];
+
     const noted = service => {
         if ( unblock === false ) { return; }
-        if ( service !== '' && service !== 'general' ) { unblocked.add(service); }
-        dropNotice(service);
+        if ( service === '' || service === 'general' ) { return; }
+        unblocked.add(service);
+        if ( released.includes(service) === false ) { released.push(service); }
     };
 
     const revive = added => {
         if ( accept === false && unblock === false ) { return 0; }
+        released = [];
         let count = 0;
         // Their placeholder notices go first, so the page is not left with a
         // "click to accept" box over content that has been released. Under
@@ -740,6 +751,7 @@ function consentRRComplianz(mode) {
             }
         }
         recheck();
+        dropNotices(released);
         return count;
     };
 
@@ -925,8 +937,11 @@ function consentRRComplianz(mode) {
             const freed = revive(added);
             revived += freed;
             if ( unblocked.size !== before.size ) {
+                // writeRecord hands back the service list it just read off
+                // the page, so the map below does not read it again.
+                let named = null;
                 try {
-                    writeRecord();
+                    named = writeRecord().named;
                 } catch(ex) {
                 }
                 // Their cmplz_enable_category('', service) dispatches the
@@ -938,14 +953,24 @@ function consentRRComplianz(mode) {
                 // the service it waits on is live. category is do_not_match
                 // because theirs substitutes that for the empty one it is
                 // called with.
+                // One map and one category list for the whole pass: each
+                // read the document, so building them per service made the
+                // cost of a page's embeds quadratic in its size.
+                let consented = [];
+                let map = {};
+                try {
+                    consented = acceptedCategories();
+                    map = consentedMap(named);
+                } catch(ex) {
+                }
                 for ( const service of unblocked ) {
                     if ( before.has(service) ) { continue; }
                     try {
                         fire('cmplz_enable_category', {
                             category: 'do_not_match',
                             service,
-                            categories: acceptedCategories(),
-                            services: consentedMap(),
+                            categories: consented,
+                            services: map,
                             region: cfg.region,
                         });
                     } catch(ex) {

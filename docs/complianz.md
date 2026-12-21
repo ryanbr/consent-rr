@@ -154,6 +154,18 @@ one it is called with, `categories` still answers `["functional"]`, and
 `services` is the map `cmplz_get_all_service_consents` answers. Once per
 service, not once per pass.
 
+**One sweep a pass, and none where nothing was freed.** The observer stays for
+the life of the page, so a document-wide query per embed is a cost the page pays
+for ever - and that is what this did: five embeds, five
+`.cmplz-blocked-content-notice` scans, plus a service map rebuilt from the
+document once per event. Counted on a thousand-element page with five embeds it
+was fifteen whole-document queries against the refusal's one; it is six now, and
+five of those are the pass over the parked tags that freeing requires at all.
+The notices come off in one sweep at the end of a pass, the map and the category
+list are built once for it, and `writeRecord` hands back the service list it
+already read so the map does not read it again. A test counts the sweeps,
+because nothing about the result would show it.
+
 **The surface was audited against their 7.5.10 bundle** and carries no
 invention: all eighteen `cmplz_*` names this installs exist in their file. The
 eighty-two it does not install are their internals - `cmplz_add_event`,

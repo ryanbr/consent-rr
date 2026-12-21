@@ -509,18 +509,22 @@ function consentRRComplianz(mode) {
         }
         return false;
     };
-    const dropNotice = service => {
-        if ( service === '' ) { return; }
-        let nodes = [];
+    const dropNotices = names => {
+        if ( names.length === 0 ) { return; }
+        let notices = [];
         try {
-            nodes = Array.from(doc.querySelectorAll('.cmplz-blocked-content-notice'))
-                .filter(notice => noticeFor(notice, service));
+            notices = Array.from(
+                doc.querySelectorAll('.cmplz-blocked-content-notice')
+            );
         } catch(ex) {
             return;
         }
-        for ( const node of nodes ) {
+        for ( const notice of notices ) {
+            if ( names.some(name => noticeFor(notice, name)) === false ) {
+                continue;
+            }
             try {
-                node.parentNode.removeChild(node);
+                notice.parentNode.removeChild(notice);
             } catch(ex) {
             }
         }
@@ -533,13 +537,16 @@ function consentRRComplianz(mode) {
         for ( const service of unblocked ) { map[service] = true; }
         return map;
     };
+    let released = [];
     const noted = service => {
         if ( unblock === false ) { return; }
-        if ( service !== '' && service !== 'general' ) { unblocked.add(service); }
-        dropNotice(service);
+        if ( service === '' || service === 'general' ) { return; }
+        unblocked.add(service);
+        if ( released.includes(service) === false ) { released.push(service); }
     };
     const revive = added => {
         if ( accept === false && unblock === false ) { return 0; }
+        released = [];
         let count = 0;
         try {
             const notices = accept ? consentRRDeferredFind(doc, added,
@@ -617,6 +624,7 @@ function consentRRComplianz(mode) {
             }
         }
         recheck();
+        dropNotices(released);
         return count;
     };
     const answerTcf = ( ) => {
@@ -758,8 +766,16 @@ function consentRRComplianz(mode) {
             const freed = revive(added);
             revived += freed;
             if ( unblocked.size !== before.size ) {
+                let named = null;
                 try {
-                    writeRecord();
+                    named = writeRecord().named;
+                } catch(ex) {
+                }
+                let consented = [];
+                let map = {};
+                try {
+                    consented = acceptedCategories();
+                    map = consentedMap(named);
                 } catch(ex) {
                 }
                 for ( const service of unblocked ) {
@@ -768,8 +784,8 @@ function consentRRComplianz(mode) {
                         fire('cmplz_enable_category', {
                             category: 'do_not_match',
                             service,
-                            categories: acceptedCategories(),
-                            services: consentedMap(),
+                            categories: consented,
+                            services: map,
                             region: cfg.region,
                         });
                     } catch(ex) {

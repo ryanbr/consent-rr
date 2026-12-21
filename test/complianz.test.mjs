@@ -635,6 +635,42 @@ describe('complianz-reject-unblock', ( ) => {
         assert.equal(heard.filter(e => e.service === 'youtube').length, 1, 'not again');
     });
 
+    it('sweeps the notices once a pass, and not at all where it freed nothing',
+        async ( ) => {
+        // The observer stays for the life of the page, so a document-wide
+        // query per embed - or one on every pass whether or not anything was
+        // freed - is a cost the page pays for ever. Counted, because nothing
+        // about the result would show it.
+        const scans = [];
+        const w = boot(unblock, {
+            html: '<!doctype html><html lang="en"><head></head><body>' +
+                '<iframe id="a" data-category="marketing" data-service="youtube"' +
+                ' data-src-cmplz="https://www.youtube.com/embed/a"></iframe>' +
+                '<iframe id="b" data-category="marketing" data-service="vimeo"' +
+                ' data-src-cmplz="https://player.vimeo.com/video/b"></iframe>' +
+                '</body></html>',
+            before: w_ => {
+                const real = w_.Document.prototype.querySelectorAll;
+                w_.Document.prototype.querySelectorAll = function(sel) {
+                    if ( String(sel).indexOf('cmplz-blocked-content-notice') !== -1 ) {
+                        scans.push(sel);
+                    }
+                    return real.call(this, sel);
+                };
+            },
+        });
+        await settle(250);
+        assert.equal(at(w, 'a').getAttribute('src'), 'https://www.youtube.com/embed/a');
+        assert.equal(at(w, 'b').getAttribute('src'), 'https://player.vimeo.com/video/b');
+        // Two embeds freed, one sweep - not one each.
+        const freeing = scans.length;
+        assert.ok(freeing <= 1, 'one sweep for the pass, saw ' + freeing);
+        // A pass that frees nothing must not sweep at all.
+        w.document.body.appendChild(w.document.createElement('div'));
+        await settle(250);
+        assert.equal(scans.length, freeing, 'no sweep where nothing was freed');
+    });
+
     it('says which embeds it freed', async ( ) => {
         const said = [];
         boot(unblock, {
