@@ -190,8 +190,10 @@ function consentRRFundingChoices(installTcf, installUsp, installPage) {
         const had = present();
         // Nothing to clear, and nothing clearable: a cookie this document
         // cannot read is one set on a path it cannot write either, so the
-        // sweep below would be fourteen assignments for nothing - and no
-        // record is the overwhelmingly common case.
+        // sweep below would be an assignment per path per domain for nothing
+        // - fourteen on a page one directory down, and more the deeper the
+        // path, since the walk grew to the whole chain. No record at all is
+        // the overwhelmingly common case.
         if ( had === false ) { return; }
         const gone = '=; expires=Thu, 01 Jan 1970 00:00:01 GMT';
         for ( const path of paths() ) {
