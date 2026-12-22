@@ -99,18 +99,20 @@ function consentRRSirdata(mode = 'reject') {
             '; SameSite=Lax' +
             (w.location.protocol === 'https:' ? '; Secure' : '');
         try {
-            // On the host, then on every parent. A browser keeps a host-only
-            // cookie apart from one set with domain= on the same host, so
-            // both deletes are needed; jsdom's store does not tell them
-            // apart, so no test here can pin the first.
-            // And on every path a browser matches, not only the root. The
-            // path one was set with is no more readable than the domain, and
-            // a browser hands the DEEPER path first - so a stale euconsent-v2
-            // on /a/b/ was handed to a vendor ahead of the refusal written
-            // here rather than merely surviving beside it. The check below
-            // cannot see that: readCookies finds this value among the copies
-            // and reports a success. euconsent-v2 is the IAB's own name, so a
+            // On the host, then on every parent, and on every path a browser
+            // matches rather than the root alone. The path a cookie was set
+            // with is no more readable than the domain, and a browser hands
+            // the DEEPER path first - so a stale euconsent-v2 on /a/b/ was
+            // handed to a vendor ahead of the refusal written here rather
+            // than merely surviving beside it. The check below cannot see
+            // that: readCookies finds this value among the copies and reports
+            // a success either way. euconsent-v2 is the IAB's own name, so a
             // CMP the site used before this one may have set it with a path.
+            //
+            // A browser also keeps a host-only cookie apart from one set with
+            // domain= on the same host, so both deletes are needed; jsdom's
+            // store does not tell them apart, so no test here can pin the
+            // host-only one.
             for ( const path of paths() ) {
                 const expired = COOKIE + '=; max-age=0; path=' + path;
                 doc.cookie = expired;
