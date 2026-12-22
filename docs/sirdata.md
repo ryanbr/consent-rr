@@ -63,7 +63,12 @@ settings" link, Kotaku's among them, does not throw.
   180 to 390 days seen; this writes the cookie again on every visit. A
   tenant can have theirs write it on the host only; this always writes it
   on the registrable domain. Every earlier copy, on the host or any parent,
-  is cleared first. A tenant that
+  and on every path a browser matches rather than the root alone, is cleared
+  first (1.0.4) - a browser hands a deeper path first, so a stale
+  `euconsent-v2` on `/a/b/` was given to a vendor *ahead of* the refusal, and
+  the write's own check could not see it: it finds this value among the copies
+  and reports a success either way. `euconsent-v2` is the IAB's own name, so a
+  CMP the site used before this one may have set it with a path. A tenant that
   turns the TCF off has theirs write `sdconsent-v2` instead; this always
   writes `euconsent-v2`.
 - **Google consent mode:** all four signals denied, as a `default` where the

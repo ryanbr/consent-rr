@@ -81,6 +81,19 @@ function consentRRSirdata(mode = 'reject') {
         return out;
     };
 
+    const paths = ( ) => {
+        const here = String(w.location.pathname || '/');
+        const out = [ '/' ];
+        let at = here.indexOf('/', 1);
+        while ( at !== -1 ) {
+            out.push(here.slice(0, at));
+            out.push(here.slice(0, at + 1));
+            at = here.indexOf('/', at + 1);
+        }
+        if ( out.includes(here) === false ) { out.push(here); }
+        return out;
+    };
+
     const writeCookie = value => {
         const attributes = '; path=/; max-age=' + (180 * 86400) +
             '; SameSite=Lax' +
@@ -90,10 +103,20 @@ function consentRRSirdata(mode = 'reject') {
             // cookie apart from one set with domain= on the same host, so
             // both deletes are needed; jsdom's store does not tell them
             // apart, so no test here can pin the first.
-            const expired = COOKIE + '=; path=/; max-age=0';
-            doc.cookie = expired;
-            for ( const domain of parents() ) {
-                doc.cookie = expired + '; domain=' + domain;
+            // And on every path a browser matches, not only the root. The
+            // path one was set with is no more readable than the domain, and
+            // a browser hands the DEEPER path first - so a stale euconsent-v2
+            // on /a/b/ was handed to a vendor ahead of the refusal written
+            // here rather than merely surviving beside it. The check below
+            // cannot see that: readCookies finds this value among the copies
+            // and reports a success. euconsent-v2 is the IAB's own name, so a
+            // CMP the site used before this one may have set it with a path.
+            for ( const path of paths() ) {
+                const expired = COOKIE + '=; max-age=0; path=' + path;
+                doc.cookie = expired;
+                for ( const domain of parents() ) {
+                    doc.cookie = expired + '; domain=' + domain;
+                }
             }
             for ( const domain of parents() ) {
                 doc.cookie = COOKIE + '=' + value + attributes + '; domain=' + domain;

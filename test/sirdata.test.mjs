@@ -83,6 +83,27 @@ const page = body => '<!doctype html><html><head>' +
     '</head><body>' + body + '</body></html>';
 
 describe('sirdata-reject', ( ) => {
+    it('clears their record off every path a browser matches, not just the root', async ( ) => {
+        // A browser hands the deeper path FIRST, so a stale euconsent-v2 on
+        // /a/b/ went to a vendor ahead of the refusal. writeCookie's own check
+        // cannot see it: readCookies finds this value among the copies and
+        // reports a success either way.
+        for ( const path of [ '/', '/a', '/a/', '/a/b', '/a/b/', '/a/b/page.html' ] ) {
+            const dom = boot({
+                url: 'https://www.example.com/a/b/page.html',
+                before: ww => {
+                    ww.document.cookie = 'euconsent-v2=STALE; path=' + path;
+                },
+            });
+            await settle(50);
+            const w = dom.window;
+            const all = String(w.document.cookie).split(/;\s*/)
+                .filter(c => c.startsWith('euconsent-v2='));
+            assert.equal(all.length, 1, path + ': ' + w.document.cookie);
+            assert.doesNotMatch(all[0], /STALE/, path);
+        }
+    });
+
     it('ships as two resources, at the version the package names', ( ) => {
         for ( const code of [ reject, unblock ] ) {
             assert.ok(code.includes(versions.sirdata));
