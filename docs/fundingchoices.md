@@ -54,6 +54,21 @@ consent string of this repo's own making, so nothing is written - and an
 registrable domain, because theirs is set for about thirteen months and a
 refusal that let it stand would not be one.
 
+**On every path a browser would match, too** (1.1.16). The path a cookie was set
+with is no more readable than the domain, and a browser hands a document every
+cookie whose path is a prefix directory of its own - so the sweep walks the path
+chain the way it already walked the domain chain. Only `/` and the full pathname
+were swept before, which on `/a/b/article.html` left a record set on `/a`, `/a/`,
+`/a/b` or `/a/b/` exactly where it was: four of the six paths a browser matches,
+read by this resource, counted as a banked consent, and still there for `gpt.js`
+to take a TC string out of. Measured, then fixed, then measured again.
+
+**And the count is taken off the jar rather than off having tried.** `cleared=1`
+had been written whether or not the record went, so the one case the line exists
+to show - a visitor who is still consented because this could not reach their
+cookie - read exactly like success. It reads `cleared=failed` now; `cleared=0`
+is a visitor who had nothing banked.
+
 **The IAB layer is answered, and refuses.** Their messaging script is the TCF
 CMP, and it is the one thing the inactive path does not put up - so a page or a
 vendor waiting on `__tcfapi` waits forever once the request is blocked.

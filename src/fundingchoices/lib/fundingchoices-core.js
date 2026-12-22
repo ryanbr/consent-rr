@@ -155,24 +155,46 @@ function consentRRFundingChoices(installTcf, installUsp, installPage) {
         return out;
     };
 
+    // The path chain, for the same reason as the domain chain above: the path
+    // a cookie was set with is not readable either, and a browser hands this
+    // document every cookie whose path is a prefix directory of its own. Only
+    // "/" and the full pathname were swept before, so on /a/b/page.html a
+    // record set on /a, /a/, /a/b or /a/b/ was read, counted as a banked
+    // consent and left exactly where it was - four of the six paths a browser
+    // would have matched.
+    const paths = ( ) => {
+        const here = String(w.location.pathname || '/');
+        const out = [ '/' ];
+        let at = here.indexOf('/', 1);
+        while ( at !== -1 ) {
+            out.push(here.slice(0, at));
+            out.push(here.slice(0, at + 1));
+            at = here.indexOf('/', at + 1);
+        }
+        if ( out.includes(here) === false ) { out.push(here); }
+        return out;
+    };
+
     // Clearing a cookie takes the path and the domain it was set with, and
     // neither is readable, so every plausible pair is expired. A name that was
     // never there costs an assignment.
     let cleared = 0;
+    let stuck = 0;
     const clearCookie = name => {
         // By the name a record carries, not by a substring of the jar: an
         // unrelated cookie whose own name ends with this one's would
         // otherwise be counted as a consent that had been banked.
-        const had = String(doc.cookie || '').split(';').some(
+        const present = ( ) => String(doc.cookie || '').split(';').some(
             part => part.trim().indexOf(name + '=') === 0
         );
+        const had = present();
         // Nothing to clear, and nothing clearable: a cookie this document
         // cannot read is one set on a path it cannot write either, so the
         // sweep below would be fourteen assignments for nothing - and no
         // record is the overwhelmingly common case.
         if ( had === false ) { return; }
         const gone = '=; expires=Thu, 01 Jan 1970 00:00:01 GMT';
-        for ( const path of [ '/', w.location.pathname ] ) {
+        for ( const path of paths() ) {
             try {
                 doc.cookie = name + gone + '; path=' + path;
             } catch ( ex ) {
@@ -187,7 +209,11 @@ function consentRRFundingChoices(installTcf, installUsp, installPage) {
                 }
             }
         }
-        cleared += 1;
+        // Counted on the jar, not on having tried: a record this could not
+        // reach is a visitor still carrying the consent Google's own readers
+        // take a TC string out of, and saying cleared=1 for one of those is
+        // the report being wrong about the only thing it is for.
+        if ( present() ) { stuck += 1; } else { cleared += 1; }
     };
 
     /**************************************************************************/
@@ -421,14 +447,16 @@ function consentRRFundingChoices(installTcf, installUsp, installPage) {
     googlefc.consentRR = { name: NAME, version: VERSION };
 
     // Said once, at the end, so it reports what actually went in. cleared=1
-    // is a visitor who had consented before this was installed.
+    // is a visitor who had consented before this was installed, cleared=0 one
+    // who had not, and cleared=failed one whose record was there and would not
+    // go - which is a visitor still consented, and the one case worth seeing.
     if ( typeof console === 'object' && typeof console.info === 'function' ) {
         console.info(
             '[consent-rr] ' + NAME + ' ' + VERSION +
             ' frames=' + framed +
             ' answered=' + answered +
             ' replied=' + replied +
-            ' cleared=' + cleared +
+            ' cleared=' + (stuck !== 0 ? 'failed' : cleared) +
             ' tcf=' + tcf +
             ' usp=' + usp +
             ' queued=' + queued

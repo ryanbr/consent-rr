@@ -389,6 +389,55 @@ describe('fundingchoices-reject', ( ) => {
         assert.ok(none[0].endsWith(' queued=0'), none[0]);
     });
 
+    it('clears their record whatever path it was set on', async ( ) => {
+        // A browser hands this document every cookie whose path is a prefix
+        // directory of its own, and the path one was set with is not readable
+        // - so the sweep walks the chain, as it already walks the domain one.
+        // Only "/" and the full pathname were swept before, which on a page
+        // two directories down left four of the six paths a browser matches:
+        // the record was read, counted as a banked consent, and left for
+        // gpt.js to take a TC string out of.
+        const deep = 'https://news.example.co.uk/a/b/article.html';
+        for ( const path of [
+            '/', '/a', '/a/', '/a/b', '/a/b/', '/a/b/article.html',
+        ] ) {
+            let said;
+            const w = runDom(reject, deep, PAGE, ww => {
+                ww.eval(SNIPPET);
+                said = lines(ww);
+                ww.document.cookie = 'FCCDCF=%5B%22tc%22%5D; path=' + path;
+            }).window;
+            assert.equal(cookies(w).get('FCCDCF'), undefined, path);
+            assert.ok(said[0].includes(' cleared=1'), path + ': ' + said[0]);
+        }
+    });
+
+    it('says cleared=failed where the record would not go', ( ) => {
+        // Counted on the jar rather than on having tried. A record this
+        // cannot reach is a visitor still consented, and reporting cleared=1
+        // for one of those is the line being wrong about the only thing this
+        // resource is for.
+        let said;
+        const w = runDom(reject, URL, PAGE, ww => {
+            ww.eval(SNIPPET);
+            said = lines(ww);
+            ww.document.cookie = 'FCCDCF=%5B%22tc%22%5D; path=/';
+            // Readable, and every expiry write dropped.
+            const own = Object.getOwnPropertyDescriptor(
+                ww.Document.prototype, 'cookie');
+            Object.defineProperty(ww.document, 'cookie', {
+                configurable: true,
+                get() { return own.get.call(this); },
+                set(value) {
+                    if ( String(value).indexOf('01 Jan 1970') !== -1 ) { return; }
+                    own.set.call(this, value);
+                },
+            });
+        }).window;
+        assert.ok(said[0].includes(' cleared=failed'), said[0]);
+        assert.ok(String(w.document.cookie).includes('FCCDCF='), 'still there');
+    });
+
     it('counts by the name a record carries, not by a substring', ( ) => {
         // A cookie whose own name ends with theirs is not theirs, and
         // counting it would report a banked consent that was never there.
