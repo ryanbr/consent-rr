@@ -75,6 +75,17 @@ The last two cookies are read by their own core and by nothing else found, and
 the core is what this replaces, so a returning visitor's copies are cleared
 rather than rewritten.
 
+**On every path a browser matches, not only the root** (1.0.1). Their
+`removeAllCookiesByName` sweeps `path=/` and this followed it - but the record
+here is written as well as cleared, and a browser hands a deeper path first, so
+a stale `euconsent-v2` on `/sub/` was given to a vendor *ahead of* the refusal
+rather than merely surviving beside it. Measured on `/sub/page.html`: two copies
+in the jar, the stale one first. The sweep walks the path chain now, the way it
+already walked the domain chain, and clearing more than their own core does is
+the deliberate part - `euconsent-v2` is the IAB's own name and another CMP may
+have set it with a path. A name absent from the jar is skipped, since the sweep
+is a write per path per domain and a visitor with no record is the common case.
+
 ## Google consent mode
 
 Where a tenant turns it on (`google.enableConsentMode`, serienjunkies.de does)

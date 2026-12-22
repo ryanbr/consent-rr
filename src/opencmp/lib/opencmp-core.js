@@ -88,13 +88,42 @@ function consentRROpenCmp() {
     // A browser keeps a host-only cookie apart from one set with domain= on
     // the same host, so both deletes are needed; jsdom's store does not tell
     // them apart, so no test here can pin the first.
+    // The path chain, for the same reason as the domain chain: a browser hands
+    // this document every cookie whose path is a prefix directory of its own,
+    // and the path one was set with is no more readable than the domain. Theirs
+    // sweeps "/" alone, and so did this - but the record here is WRITTEN as
+    // well as cleared, and a browser orders a deeper path first, so a stale
+    // euconsent-v2 on /sub/ was handed to a vendor ahead of the refusal rather
+    // than merely surviving beside it. euconsent-v2 is the IAB's own name and
+    // another CMP may have set it with a path.
+    const paths = ( ) => {
+        const here = String(w.location.pathname || '/');
+        const out = [ '/' ];
+        let at = here.indexOf('/', 1);
+        while ( at !== -1 ) {
+            out.push(here.slice(0, at));
+            out.push(here.slice(0, at + 1));
+            at = here.indexOf('/', at + 1);
+        }
+        if ( out.includes(here) === false ) { out.push(here); }
+        return out;
+    };
+
     const clearCookie = name => {
-        const expired = name + '=; expires=Thu, 01 Jan 1970 00:00:00 GMT; path=/';
+        // Nothing of that name in the jar is nothing to clear, and nothing
+        // clearable: one this document cannot read is on a path it cannot
+        // write either. Checked because the sweep below is a write per path
+        // per domain and a visitor with no record is the common case.
+        if ( readCookie(name) === undefined ) { return; }
+        const gone = '=; expires=Thu, 01 Jan 1970 00:00:00 GMT';
+        const parts = String(w.location.hostname).split('.');
         try {
-            doc.cookie = expired;
-            const parts = String(w.location.hostname).split('.');
-            for ( let i = 0; i < parts.length - 1; i++ ) {
-                doc.cookie = expired + '; domain=.' + parts.slice(i).join('.');
+            for ( const path of paths() ) {
+                doc.cookie = name + gone + '; path=' + path;
+                for ( let i = 0; i < parts.length - 1; i++ ) {
+                    doc.cookie = name + gone + '; path=' + path +
+                        '; domain=.' + parts.slice(i).join('.');
+                }
             }
         } catch(ex) {
         }

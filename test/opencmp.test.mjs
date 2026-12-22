@@ -182,6 +182,24 @@ describe('opencmp-reject', ( ) => {
         assert.equal(jar[0].value, call(dom.window, 'getTCData').value.tcString);
     });
 
+    it('clears their record off every path a browser matches, not just the root', ( ) => {
+        // The record is written as well as cleared here, and a browser hands a
+        // deeper path first - so a stale euconsent-v2 on /sub/ was given to a
+        // vendor ahead of the refusal rather than merely surviving beside it.
+        for ( const path of [ '/', '/a', '/a/', '/a/b', '/a/b/', '/a/b/page.html' ] ) {
+            const w = boot({
+                url: 'https://www.serienjunkies.de/a/b/page.html',
+                before: ww => {
+                    ww.document.cookie = 'euconsent-v2=STALE; path=' + path;
+                },
+            }).window;
+            const all = String(w.document.cookie).split(/;\s*/)
+                .filter(c => c.startsWith('euconsent-v2='));
+            assert.equal(all.length, 1, path + ': ' + w.document.cookie);
+            assert.doesNotMatch(all[0], /STALE/, path);
+        }
+    });
+
     it('clears a returning visitor\'s four cookies, wherever they were set, and their storage', ( ) => {
         const dom = boot({
             before: ww => {
