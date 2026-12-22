@@ -85,18 +85,15 @@ function consentRROpenCmp() {
         return undefined;
     };
 
-    // Their removeAllCookiesByName: on the host, then on every parent domain.
+    // Their removeAllCookiesByName: on the host, then on every parent domain,
+    // and - where theirs sweeps "/" alone - on every path a browser matches,
+    // which cookiepath.js explains. That last part clears more than their own
+    // core does, deliberately: euconsent-v2 is the IAB's own name, so a CMP
+    // the site used before this one may have set it with a path.
+    //
     // A browser keeps a host-only cookie apart from one set with domain= on
     // the same host, so both deletes are needed; jsdom's store does not tell
-    // them apart, so no test here can pin the first.
-    // The path chain, for the same reason as the domain chain: a browser hands
-    // this document every cookie whose path is a prefix directory of its own,
-    // and the path one was set with is no more readable than the domain. Theirs
-    // sweeps "/" alone, and so did this - but the record here is WRITTEN as
-    // well as cleared, and a browser orders a deeper path first, so a stale
-    // euconsent-v2 on /sub/ was handed to a vendor ahead of the refusal rather
-    // than merely surviving beside it. euconsent-v2 is the IAB's own name and
-    // another CMP may have set it with a path.
+    // them apart, so no test here can pin the host-only one.
     const clearCookie = name => {
         // Nothing of that name in the jar is nothing to clear, and nothing
         // clearable: one this document cannot read is on a path it cannot

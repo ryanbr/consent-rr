@@ -156,13 +156,6 @@ function consentRRFundingChoices(installTcf, installUsp, installPage) {
         return out;
     };
 
-    // The path chain, for the same reason as the domain chain above: the path
-    // a cookie was set with is not readable either, and a browser hands this
-    // document every cookie whose path is a prefix directory of its own. Only
-    // "/" and the full pathname were swept before, so on /a/b/page.html a
-    // record set on /a, /a/, /a/b or /a/b/ was read, counted as a banked
-    // consent and left exactly where it was - four of the six paths a browser
-    // would have matched.
     // Clearing a cookie takes the path and the domain it was set with, and
     // neither is readable, so every plausible pair is expired. A name that was
     // never there costs an assignment.
@@ -184,6 +177,11 @@ function consentRRFundingChoices(installTcf, installUsp, installPage) {
         // the overwhelmingly common case.
         if ( had === false ) { return; }
         const gone = '=; expires=Thu, 01 Jan 1970 00:00:01 GMT';
+        // cookiepath.js says why the whole chain. What this family got wrong
+        // was narrower than never having asked: it swept "/" and the full
+        // pathname, so on /a/b/page.html a record on /a, /a/, /a/b or /a/b/
+        // was read, counted as a banked consent and left where it was - four
+        // of the six paths a browser matches.
         for ( const path of consentRRCookiePaths(w.location.pathname) ) {
             try {
                 doc.cookie = name + gone + '; path=' + path;
