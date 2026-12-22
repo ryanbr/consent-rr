@@ -19,6 +19,14 @@ pointed at it. The notes below are the things that have actually gone wrong.
   - `deferred.js` - running a pass over the document again as the document
     arrives, for every resource that frees tags a CMP parked.
   - `present.js` - waiting for a CMP's own global before acting on it.
+  - `cookiepath.js` - every path a browser hands this document a cookie on,
+    for a resource that clears a consent record. The path a cookie was set
+    with is no more readable than the domain, and a browser orders the deeper
+    one FIRST, so a stale record on `/a/b/` is handed to a vendor ahead of a
+    refusal written on `/` rather than merely surviving beside it - and a
+    write that verifies itself by reading the name back does not catch it,
+    because the value it wrote is among the copies. Found in fundingchoices,
+    then in opencmp and sirdata; shared after the third, not the first.
   - `scheme.js` - what a parked url may be freed onto, asked per element.
     `consentRRRunsAsCode` is the `javascript:` question and the answer is
     never, on anything. `consentRRFreeable` adds the one that depends on the

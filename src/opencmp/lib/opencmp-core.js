@@ -60,6 +60,7 @@
 */
 
 // @include ../../shared/lib/present.js
+// @include ../../shared/lib/cookiepath.js
 // @include opencmp-tcf.js
 
 function consentRROpenCmp() {
@@ -96,19 +97,6 @@ function consentRROpenCmp() {
     // euconsent-v2 on /sub/ was handed to a vendor ahead of the refusal rather
     // than merely surviving beside it. euconsent-v2 is the IAB's own name and
     // another CMP may have set it with a path.
-    const paths = ( ) => {
-        const here = String(w.location.pathname || '/');
-        const out = [ '/' ];
-        let at = here.indexOf('/', 1);
-        while ( at !== -1 ) {
-            out.push(here.slice(0, at));
-            out.push(here.slice(0, at + 1));
-            at = here.indexOf('/', at + 1);
-        }
-        if ( out.includes(here) === false ) { out.push(here); }
-        return out;
-    };
-
     const clearCookie = name => {
         // Nothing of that name in the jar is nothing to clear, and nothing
         // clearable: one this document cannot read is on a path it cannot
@@ -118,7 +106,7 @@ function consentRROpenCmp() {
         const gone = '=; expires=Thu, 01 Jan 1970 00:00:00 GMT';
         const parts = String(w.location.hostname).split('.');
         try {
-            for ( const path of paths() ) {
+            for ( const path of consentRRCookiePaths(w.location.pathname) ) {
                 doc.cookie = name + gone + '; path=' + path;
                 for ( let i = 0; i < parts.length - 1; i++ ) {
                     doc.cookie = name + gone + '; path=' + path +

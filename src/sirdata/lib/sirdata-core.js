@@ -48,6 +48,7 @@
 */
 
 // @include ../../shared/lib/present.js
+// @include ../../shared/lib/cookiepath.js
 // @include ../../shared/lib/deferred.js
 // @include ../../shared/lib/scheme.js
 // @include sirdata-tcf.js
@@ -81,39 +82,24 @@ function consentRRSirdata(mode = 'reject') {
         return out;
     };
 
-    const paths = ( ) => {
-        const here = String(w.location.pathname || '/');
-        const out = [ '/' ];
-        let at = here.indexOf('/', 1);
-        while ( at !== -1 ) {
-            out.push(here.slice(0, at));
-            out.push(here.slice(0, at + 1));
-            at = here.indexOf('/', at + 1);
-        }
-        if ( out.includes(here) === false ) { out.push(here); }
-        return out;
-    };
-
     const writeCookie = value => {
         const attributes = '; path=/; max-age=' + (180 * 86400) +
             '; SameSite=Lax' +
             (w.location.protocol === 'https:' ? '; Secure' : '');
         try {
             // On the host, then on every parent, and on every path a browser
-            // matches rather than the root alone. The path a cookie was set
-            // with is no more readable than the domain, and a browser hands
-            // the DEEPER path first - so a stale euconsent-v2 on /a/b/ was
-            // handed to a vendor ahead of the refusal written here rather
-            // than merely surviving beside it. The check below cannot see
-            // that: readCookies finds this value among the copies and reports
-            // a success either way. euconsent-v2 is the IAB's own name, so a
-            // CMP the site used before this one may have set it with a path.
+            // matches - cookiepath.js says why, and that it was this family a
+            // stale record shadowed. Two reasons it stayed quiet here are this
+            // family's own: euconsent-v2 is the IAB's name, so a CMP the site
+            // used before this one may have set it with a path, and the check
+            // below cannot see the survivor, since readCookies finds the value
+            // written here among the copies and reports a success either way.
             //
             // A browser also keeps a host-only cookie apart from one set with
             // domain= on the same host, so both deletes are needed; jsdom's
             // store does not tell them apart, so no test here can pin the
             // host-only one.
-            for ( const path of paths() ) {
+            for ( const path of consentRRCookiePaths(w.location.pathname) ) {
                 const expired = COOKIE + '=; max-age=0; path=' + path;
                 doc.cookie = expired;
                 for ( const domain of parents() ) {

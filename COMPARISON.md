@@ -167,7 +167,7 @@ fixture: `onetrust-accept`, `onetrust-reject-unblock`, `inmobi-accept`, `sourcep
 | `cookieyes-wp-reject-unblock` | 22.8 KB | `wp_set_consent`, `wp_fallback_consent_type`, `cookieyes`, `getCkyConsent`, `revisitCkyConsent` |
 | `tarteaucitron-reject` | 28.4 KB | `pdl`, `uetq` |
 | `tarteaucitron-reject-unblock` | 28.4 KB | `pdl`, `uetq` |
-| `fundingchoices-reject` | 28.3 KB | `googlefc`, `__fcInternalApiManager`, `__fcInternalApiPostMessageReady`, `__tcfapi`, `__uspapi`, `__uspapiPostMessageReady` |
+| `fundingchoices-reject` | 28.2 KB | `googlefc`, `__fcInternalApiManager`, `__fcInternalApiPostMessageReady`, `__tcfapi`, `__uspapi`, `__uspapiPostMessageReady` |
 | `didomi-reject` | 30.5 KB | `Didomi`, `didomiState`, `didomiEventListeners`, `didomiOnReady` |
 | `didomi-accept` | 30.5 KB | `Didomi`, `didomiState`, `didomiEventListeners`, `didomiOnReady` |
 | `cookiescript-reject` | 38.6 KB | `__tcfapi`, `uetq`, `CookieScriptData`, `CookieScript` |
@@ -181,7 +181,7 @@ fixture: `onetrust-accept`, `onetrust-reject-unblock`, `inmobi-accept`, `sourcep
 | `pubtech-reject` | 19.1 KB | `__tcfapi`, `__pubtech_queue_on_consent__pre`, `__pubtech_queue_on_consent`, `__pub_tech_cmp_on_consent_queue__pre`, `__pub_tech_cmp_on_consent_queue`, `__pub_tech_cmp_consent_rr` |
 | `opencmp-reject` | 18.7 KB | `__cmpConfig`, `__tcfapi` |
 | `sirdata-reject` | 26.8 KB | `Sddan`, `__tcfapi`, `__sdcmpapi` |
-| `sirdata-reject-unblock` | 26.9 KB | `Sddan`, `__tcfapi`, `__sdcmpapi` |
+| `sirdata-reject-unblock` | 26.8 KB | `Sddan`, `__tcfapi`, `__sdcmpapi` |
 | `trustcommander-reject` | 18.0 KB | - |
 | `rcs-reject` | 9.5 KB | `__tcfapi` |
 | `usercentrics-reject` | 78.5 KB | `__ucCmp`, `UC_UI` |
@@ -361,7 +361,7 @@ uBlock Origin does the blocking.
 [consent-rr] cookieyes-wp-reject-unblock 1.3.12 law=gdpr categories=necessary+functional+analytics+advertisement config=page cookie=written path=/ consentid=none erased=0 events=1 gpc=unset banner=none log=none
 [consent-rr] tarteaucitron-reject 1.2.6 refused=2 allowed=0 launched=0 cookie=tarteaucitron entries=2 events=2 banner=none reload=no beacon=none
 [consent-rr] tarteaucitron-reject-unblock 1.2.6 refused=1 allowed=1 launched=0 types=video+social cookie=tarteaucitron entries=2 events=2 banner=none reload=no beacon=none
-[consent-rr] fundingchoices-reject 1.1.16 frames=2 answered=0 replied=0 cleared=0 tcf=refused usp=1--- queued=0
+[consent-rr] fundingchoices-reject 1.1.17 frames=2 answered=0 replied=0 cleared=0 tcf=refused usp=1--- queued=0
 [consent-rr] didomi-reject 1.0.10 purposes=none token=written ready=0 listeners=0 decision=new tcf=on
 [consent-rr] didomi-accept 1.0.10 purposes=all token=written ready=0 listeners=0 decision=new tcf=on
 [consent-rr] cookiescript-reject 1.1.11 action=reject categories=strict cookie=written freed=1 removed=0 gcm=denied/default uet=denied tcf=refused api=ready watch=watching reload=reloading
@@ -373,9 +373,9 @@ uBlock Origin does the blocking.
 [consent-rr] chcookieconsent-reject-unblock 1.2.3 cookie=Cookie_Consent written=4 blocked=0 refused=analytics,tracking allowed=none removed=1 told=1 banner=none parked=none posted=none logged=none
 [consent-rr] termly-reject 1.3.7 consented=essential denied=advertising,analytics,performance,social_networking,unclassified dns=true gcm=denied freed=1 api=ready tcf=off wp=waiting cache=written
 [consent-rr] pubtech-reject 1.0.8 pc=0-000 tcf=refused cc=AA/default ac=empty queues=drained gtm=sent
-[consent-rr] opencmp-reject 1.0.1 tcf=refused cookie=written gcm=later
-[consent-rr] sirdata-reject 1.0.4 tcf=refused cookie=written gcm=later
-[consent-rr] sirdata-reject-unblock 1.0.4 tcf=refused cookie=written gcm=later
+[consent-rr] opencmp-reject 1.0.2 tcf=refused cookie=written gcm=later
+[consent-rr] sirdata-reject 1.0.5 tcf=refused cookie=written gcm=later
+[consent-rr] sirdata-reject-unblock 1.0.5 tcf=refused cookie=written gcm=later
 [consent-rr] trustcommander-reject 1.0.2 consent=refused tcf=none gcm=later
 [consent-rr] rcs-reject 1.0.2 cmpId=218 purposes=0 vendors=0 lang=EN replayed=0 stored=euconsent-v2 cmp=absent banner=none
 [consent-rr] usercentrics-reject 1.10.2 settings=sROYKApBP lang=de revoked=none gcm=denied status=pushed gpc=off cmp=v3 answered=true iab=off gpp=off usp=off data=written clarity=denied

@@ -103,6 +103,7 @@
 // Both lib/fundingchoices-tcf.js and lib/fundingchoices-usp.js use it, and
 // an include is taken once per resource, so it comes in here.
 // @include ../../shared/lib/relay.js
+// @include ../../shared/lib/cookiepath.js
 
 function consentRRFundingChoices(installTcf, installUsp, installPage) {
     const w = window;
@@ -162,19 +163,6 @@ function consentRRFundingChoices(installTcf, installUsp, installPage) {
     // record set on /a, /a/, /a/b or /a/b/ was read, counted as a banked
     // consent and left exactly where it was - four of the six paths a browser
     // would have matched.
-    const paths = ( ) => {
-        const here = String(w.location.pathname || '/');
-        const out = [ '/' ];
-        let at = here.indexOf('/', 1);
-        while ( at !== -1 ) {
-            out.push(here.slice(0, at));
-            out.push(here.slice(0, at + 1));
-            at = here.indexOf('/', at + 1);
-        }
-        if ( out.includes(here) === false ) { out.push(here); }
-        return out;
-    };
-
     // Clearing a cookie takes the path and the domain it was set with, and
     // neither is readable, so every plausible pair is expired. A name that was
     // never there costs an assignment.
@@ -196,7 +184,7 @@ function consentRRFundingChoices(installTcf, installUsp, installPage) {
         // the overwhelmingly common case.
         if ( had === false ) { return; }
         const gone = '=; expires=Thu, 01 Jan 1970 00:00:01 GMT';
-        for ( const path of paths() ) {
+        for ( const path of consentRRCookiePaths(w.location.pathname) ) {
             try {
                 doc.cookie = name + gone + '; path=' + path;
             } catch ( ex ) {
