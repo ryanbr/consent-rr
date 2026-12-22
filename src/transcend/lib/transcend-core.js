@@ -505,7 +505,12 @@ function consentRRTranscend() {
     // as a scriptlet their real banner may still arrive, and then it is
     // theirs to install.
     // How it went, on the marker rather than the console line:
-    // airgap.consentRR.banner - off, or ready+<callbacks drained>.
+    // airgap.consentRR.banner - off, or ready+<callbacks their placeholder had
+    // queued>. Queued, not drained: the count is known before the drain and
+    // the drain is awaited one callback at a time, so a page whose own
+    // callback never settles leaves the rest of them unrun behind it - theirs
+    // awaits each too, so that is their behaviour rather than a fault here,
+    // but the number says what was taken on, not what finished.
     const installBanner = ( ) => {
         if ( SERVED_AS_FILE === false ) { return; }
         let previous;
