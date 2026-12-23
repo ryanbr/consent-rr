@@ -158,6 +158,33 @@ describe('opencmp-reject', ( ) => {
         assert.deepEqual(call(w, 'clearConsent'), { value: null, success: false });
     });
 
+    it('answers getVendorList with the list header theirs carries, maps empty', ( ) => {
+        const { window: w } = boot();
+        // Their dispatcher defaults the parameter to the version its model
+        // holds, so no parameter and that version are the same ask.
+        for ( const parameter of [ undefined, 190, '190' ] ) {
+            const got = call(w, 'getVendorList', 2, parameter);
+            assert.equal(got.success, true, String(parameter));
+            assert.deepEqual(plain(got.value), {
+                gvlSpecificationVersion: 3,
+                vendorListVersion: 190,
+                tcfPolicyVersion: 5,
+                lastUpdated: '2026-12-17T16:00:19Z',
+                purposes: {},
+                specialPurposes: {},
+                features: {},
+                specialFeatures: {},
+                stacks: {},
+                dataCategories: {},
+                vendors: {},
+            }, String(parameter));
+        }
+        // Theirs fetches any other version from its archives; there is no
+        // list here to fetch, so it is refused rather than answered wrong.
+        assert.deepEqual(call(w, 'getVendorList', 2, 189),
+            { value: null, success: false });
+    });
+
     it('answers what their stub was asked before it was replaced', ( ) => {
         const asked = [];
         const { window: w } = boot({

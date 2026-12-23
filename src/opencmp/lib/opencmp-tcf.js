@@ -39,6 +39,26 @@
                                   consents and legitimate interests, and the
                                   special features alike
 
+    Their command table, read off the enum their dispatcher keys on, is
+    ping, getTCData, getInAppTCData, getVendorList, addEventListener and
+    removeEventListener. All six are answered.
+
+    getVendorList theirs answers with the list's own getJson(): the header
+    below, then purposes, special purposes, features, special features,
+    stacks, data categories and vendors, with standardTexts where the list
+    carries them. Its parameter is a list version and theirs defaults it to
+    the one its model holds; another version is fetched from their archives
+    - archives/vendor-list-v<VERSION>.json - and theirs answers only once
+    that fetch resolves, so a version it cannot fetch leaves it never
+    calling back at all. Answered here for the one version this names, and
+    refused for any other, because there is no list behind this and nothing
+    fetches one. The header is the published list's own, read 17 December
+    2026, and every map is empty - 1247 vendors and 11 purposes are 957 KB,
+    which a resource cannot carry. An empty map reads as no vendor and no
+    purpose being on the list, which only restricts: a vendor that looks
+    itself up finds it is not there. standardTexts is left out, as theirs
+    leaves it out for a list without them.
+
     Their own commands, registered on top of the IAB ones: showUi and
     openPage answer false, which is what theirs answers on its dev path,
     because there is no interface here to open. The rest of theirs - their
@@ -57,6 +77,9 @@ function consentRROpenCmpTcf(language) {
     const CMP_VERSION = 2;
     const VENDOR_LIST_VERSION = 190;
     const POLICY_VERSION = 5;
+    // The published list's own header, beside the version above.
+    const GVL_SPEC_VERSION = 3;
+    const GVL_LAST_UPDATED = '2026-12-17T16:00:19Z';
     const PUBLISHER_CC = 'DE';
 
     const twoLetters = (value, fallback) => {
@@ -198,6 +221,22 @@ function consentRROpenCmpTcf(language) {
         tcfPolicyVersion: POLICY_VERSION,
     });
 
+    // The shape their getJson() returns, carrying the list's header and
+    // nothing else - see the note above.
+    const vendorListData = ( ) => ({
+        gvlSpecificationVersion: GVL_SPEC_VERSION,
+        vendorListVersion: VENDOR_LIST_VERSION,
+        tcfPolicyVersion: POLICY_VERSION,
+        lastUpdated: GVL_LAST_UPDATED,
+        purposes: {},
+        specialPurposes: {},
+        features: {},
+        specialFeatures: {},
+        stacks: {},
+        dataCategories: {},
+        vendors: {},
+    });
+
     const callSafely = (callback, value, success) => {
         try {
             callback(value, success);
@@ -248,6 +287,19 @@ function consentRROpenCmpTcf(language) {
                 // Theirs: success is whether an answer exists, which it does.
                 callSafely(callback, listeners.delete(Number(parameter)), true);
                 break;
+            case 'getVendorList': {
+                // Left out, and null with it, means the version their model
+                // holds, which is the one named here.
+                const asked = parameter === undefined || parameter === null
+                    ? VENDOR_LIST_VERSION
+                    : Number(parameter);
+                if ( asked !== VENDOR_LIST_VERSION ) {
+                    callSafely(callback, null, false);
+                    break;
+                }
+                callSafely(callback, vendorListData(), true);
+                break;
+            }
             case 'showUi':
             case 'openPage':
                 // Theirs answers false where it opens nothing, and there is

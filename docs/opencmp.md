@@ -46,6 +46,20 @@ vector. Versions are taken as `@iabtcf/cmpapi` takes them (0, 2, undefined,
 null, a string as its number), and a removal answers whether the listener
 existed, with success.
 
+Their dispatcher keys on an enum of six - `ping`, `getTCData`,
+`getInAppTCData`, `getVendorList`, `addEventListener` and
+`removeEventListener` - and all six are answered, with their own `showUi` and
+`openPage` on top. `getVendorList` carries the published list's own header,
+spec version 3, list 190, policy 5 and `lastUpdated` 17 December 2026, and
+empty maps where theirs holds 1247 vendors and 11 purposes: that list is
+957 KB, which a resource cannot carry, and an empty map reads as nothing being
+on the list, so a vendor that looks itself up finds it is not there.
+`standardTexts` is left out, as theirs leaves it out for a list without them.
+Theirs takes a list version as the parameter and fetches any other from
+`archives/vendor-list-v<VERSION>.json`, answering only once that fetch
+resolves - so a version it cannot fetch leaves theirs never calling back at
+all. The one version named here is answered and any other refused.
+
 Their own commands sit on top of the IAB ones. `showUi` and `openPage` answer
 `false`, which is theirs on their dev path - serienjunkies.de's footer link
 calls `__tcfapi('showUi', ...)`, and there is no interface here to open. The
@@ -115,10 +129,21 @@ carries the version, and a second copy stops on it.
   only where it is marked `data-cmp-on-consent-once`, or
   `data-cmp-google-consent-mode` on a tenant with consent mode. serienjunkies.de
   parks three - Google Tag Manager, Braze and CleverPush - each by vendor, and
-  a refusal keeps all three; no page seen uses either marker, so nothing here
-  frees them.
-- **One tenant.** The vendor list version and the settings were read off
-  serienjunkies.de. foraum.de and idowa.de had EasyList Cookie allowlists for
+  a refusal keeps all three, none of them carrying either marker.
+  mactechnews.de is the other case: it parks two, the inline gtag bootstrap and
+  `gtag/js?id=G-1P727N2X3D`, and marks both `data-cmp-google-consent-mode`,
+  which theirs frees on a refusal where that tenant has consent mode on. Both
+  stay parked here, so that page gets no gtag at all - less than theirs frees,
+  which is the direction a stub may differ in, and it is why the console says
+  `gcm=later`. It does mean the consent-mode pushes above have no gtag of the
+  tenant's to read them on exactly the tenant that chose consent mode; a page
+  that loads gtag by another route still finds them on the layer.
+- **One tenant's settings.** No tenant's settings are fetched, and they were
+  read off serienjunkies.de alone; the stub's tag, the parked-tag markers and
+  the commands pages call were since read off seven - serienjunkies.de,
+  markt.de, shooter-bubble.com, brutto-netto-rechner.info, iphone-tricks.de,
+  mactechnews.de and jornadaperfecta.com - every one of them loading the same
+  `tcf-v2/cmp-stub-latest.js`. foraum.de and idowa.de had EasyList Cookie allowlists for
   OpenCMP in 2022; idowa.de no longer showed it in a plain fetch in December
   2026, and foraum.de answered that fetch with a 403.
 - **The getTCData extras.** Theirs adds `opencmp`, `addtlConsent` and
