@@ -80,6 +80,82 @@ const page = (code, body = '', options = {}) => {
 
 /******************************************************************************/
 
+describe('a record already on the visitor', ( ) => {
+    const accepted = JSON.stringify({
+        categories: [ 'advertising', 'analytics' ], revision: 0, data: null,
+        consentTimestamp: '2025-01-01T00:00:00.000Z',
+        consentId: 'aaaaaaaaaaaaaaaaaaaaaaaa',
+        consentType: 'acceptAll', acceptType: 'all',
+        lastConsentTimestamp: '2025-01-01T00:00:00.000Z',
+        expirationTime: Date.now() + 86400000,
+    });
+    const DEEP = 'https://dorik.com/blog/post';
+
+    // Theirs is Path=/, so a copy on a deeper path is one the write cannot
+    // replace - and the browser hands the deeper one over first.
+    for ( const [ label, attributes ] of [
+        [ 'Path=/ , host-only, their own shape', '; Path=/' ],
+        [ 'Path=/ on their shared domain', '; Path=/; Domain=.dorik.com' ],
+        [ 'a deeper path', '; Path=/blog' ],
+        [ 'a deeper path with a trailing slash', '; Path=/blog/' ],
+        [ 'a deeper path on their shared domain', '; Path=/blog; Domain=.dorik.com' ],
+    ] ) {
+        it('replaces one on ' + label, ( ) => {
+            const w = page(reject, '', {
+                url: DEEP,
+                beforeParse: ww => {
+                    ww.document.cookie = 'consently=' +
+                        encodeURIComponent(accepted) + attributes;
+                },
+            });
+            const all = String(w.document.cookie || '').split(';')
+                .map(t => t.trim()).filter(t => t.startsWith('consently='));
+            assert.equal(all.length, 1, label + ': ' + w.document.cookie);
+            const first = JSON.parse(
+                decodeURIComponent(all[0].slice('consently='.length)));
+            assert.equal(first.consentType, 'rejectAll', label);
+            assert.deepEqual(first.categories, [], label);
+        });
+    }
+});
+
+describe('a parked tag whose src runs as code', ( ) => {
+    const parked = src => '<script type="text/plain" data-category="essential" ' +
+        'src="' + src + '"></' + 'script>';
+    const liveSrcs = w => Array.from(w.document.querySelectorAll('script[src]'))
+        .filter(n => n.getAttribute('type') !== 'text/plain')
+        .map(n => n.getAttribute('src'));
+
+    it('is left parked, in both builds, however the scheme is spelled', async ( ) => {
+        for ( const code of [ reject, unblock ] ) {
+            for ( const src of [
+                'javascript:window.PWNED=1',
+                'JaVaScript:window.PWNED=1',
+                'java\tscript:window.PWNED=1',
+                '  javascript:window.PWNED=1',
+            ] ) {
+                const w = page(code, parked(src));
+                await settle();
+                assert.deepEqual(liveSrcs(w), [], src);
+                assert.equal(w.PWNED, undefined, src);
+            }
+        }
+    });
+
+    // data: on a script is scheme.js's own policy, deliberately allowed; this
+    // pins it so the round that changes it is not made here by accident.
+    it('still frees every other url, data: included', async ( ) => {
+        for ( const src of [
+            'https://cdn.example.org/a.js', '/a.js', 'a.js',
+            'data:text/javascript,window.FREED=1',
+        ] ) {
+            const w = page(unblock, parked(src));
+            await settle();
+            assert.deepEqual(liveSrcs(w), [ src ], src);
+        }
+    });
+});
+
 describe('their record', ( ) => {
     it('is their own Reject all, field for field', ( ) => {
         const dom = runDom(reject, URL_PAGE, PAGE);

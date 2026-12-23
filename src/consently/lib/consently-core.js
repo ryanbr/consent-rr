@@ -81,7 +81,9 @@
 
 */
 
+// @include ../../shared/lib/cookiepath.js
 // @include ../../shared/lib/deferred.js
+// @include ../../shared/lib/scheme.js
 
 function consentRRConsently(mode) {
     'use strict';
@@ -241,13 +243,33 @@ function consentRRConsently(mode) {
         // be read before this one by anything taking the first match, so it
         // goes: expiring on every parent of the host, a public suffix
         // included, where the browser simply refuses it.
+        //
+        // A copy on a DEEPER PATH is read before this one for the same
+        // reason - the browser hands over the deeper path first - and the
+        // write below is Path=/ like theirs, so it cannot replace one.
+        // Measured on /blog/post with a record planted at Path=/blog: two
+        // copies, their acceptAll first, categories and all. So the walk
+        // goes over both, host-only as well as on each parent, because a
+        // deeper copy can be either.
         if ( found !== null ) {
             const labels = String(w.location.hostname || '').split('.');
-            for ( let i = 0; i < labels.length - 1; i++ ) {
+            for ( const path of consentRRCookiePaths(w.location.pathname) ) {
+                const gone = STORE + '=; Path=' + path + '; Max-Age=0';
+                // Host-only, which a browser keeps apart from the domain
+                // copies below - no test here can show it, because jsdom
+                // merges the two: planting one of each leaves one cookie.
+                // Measured, so a surviving mutation on this line is the
+                // harness and not dead code.
                 try {
-                    doc.cookie = STORE + '=; Path=/; Max-Age=0; Domain=.' +
-                        labels.slice(i).join('.');
+                    doc.cookie = gone;
                 } catch ( ex ) {
+                }
+                for ( let i = 0; i < labels.length - 1; i++ ) {
+                    try {
+                        doc.cookie = gone + '; Domain=.' +
+                            labels.slice(i).join('.');
+                    } catch ( ex ) {
+                    }
                 }
             }
         }
@@ -399,6 +421,15 @@ function consentRRConsently(mode) {
         }
         for ( const node of nodes ) {
             if ( wanted(node) === false ) { continue; }
+            // A url that runs as code is not freed onto a live tag, the rule
+            // eleven other families here already apply. It stays parked,
+            // which is what a node this will not free does anyway - so it
+            // needs no un-parking and the next pass simply refuses it again.
+            // Only src: data-src rides along on the copy and is never acted
+            // on, here or under their own Accept all.
+            if ( consentRRFreeable(node.getAttribute('src') || '', node) === false ) {
+                continue;
+            }
             queue.push(node);
             count += 1;
         }
