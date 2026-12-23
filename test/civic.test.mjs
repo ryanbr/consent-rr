@@ -805,3 +805,73 @@ describe('civic, a tag parked below the call to load', ( ) => {
         }
     });
 });
+
+/******************************************************************************/
+
+// Three sites where "what was accepted" is computed, and they disagreed: the
+// console line read it off the name guess, getCategoryConsent off the record,
+// and the callbacks and the freeing off acceptedNames. A re-review measured
+// two reachable disagreements.
+describe('what was accepted, said the same way everywhere', ( ) => {
+    const CATS = ' optionalCookies: [ { name: "embedded",' +
+        ' label: "Embedded content",' +
+        ' onAccept: function(){ window.marks.push("embedded"); } } ] ';
+    const PARKED = '<html><body><script id="parked"' +
+        ' data-cc-category="embedded"' +
+        ' data-src="https://player.vimeo.com/video/1"></' + 'script></body></html>';
+
+    const run = (config, after) => {
+        const said = [];
+        const dom = runDom(unblock, URL, PARKED, w => {
+            w.console.info = (...parts) => said.push(parts.join(' '));
+        });
+        const w = dom.window;
+        w.eval('window.marks = [];');
+        w.eval('CookieControl.load(' + config + ');');
+        if ( typeof after === 'string' ) { w.eval(after); }
+        return { w, said };
+    };
+
+    // The IAB module deletes record.optionalCookies, and the accept loop used
+    // to skip every category on exactly that condition - so an IAB site's own
+    // embed stayed dark while the console line still said accepted=embedded.
+    // The guard protected nothing: neither acceptCategory nor freeParked ever
+    // touches the record. The vendor list is still refused, by civic-tcf.js,
+    // which is a separate question from a site's own content.
+    it('frees an IAB site\'s own embed, as it does with the module off', async ( ) => {
+        for ( const config of [ '{' + CATS + '}', '{ iabCMP: true,' + CATS + '}' ] ) {
+            const { w, said } = run(config);
+            await settle(300);
+            assert.equal(
+                w.document.getElementById('parked').getAttribute('src'),
+                'https://player.vimeo.com/video/1', config
+            );
+            assert.deepEqual(plain(w.marks), [ 'embedded' ], config);
+            assert.equal(/ accepted=embedded /.test(said.join('')), true, config);
+        }
+    });
+
+    // The record said accepted, the callback had not run and the tag was still
+    // parked: update rebuilt the record and ran no accept pass.
+    it('accepts a category that arrives through update', async ( ) => {
+        const { w } = run('{ optionalCookies: [] }',
+            'CookieControl.update({' + CATS + '});');
+        await settle(300);
+        assert.equal(w.CookieControl.getCategoryConsent(0), true);
+        assert.deepEqual(plain(w.marks), [ 'embedded' ]);
+        assert.equal(
+            w.document.getElementById('parked').getAttribute('src'),
+            'https://player.vimeo.com/video/1'
+        );
+    });
+
+    // And the other way: onAccept fired before the membership check, so a
+    // second pass over the same category would have run a site's gtag consent
+    // update twice.
+    it('does not run onAccept twice for a category it already accepted', async ( ) => {
+        const { w } = run('{' + CATS + '}',
+            'CookieControl.update({ consentCookieExpiry: 30 });');
+        await settle(300);
+        assert.deepEqual(plain(w.marks), [ 'embedded' ]);
+    });
+});

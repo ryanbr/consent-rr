@@ -371,16 +371,29 @@ function consentRRCivic(installTcf, unblockAll) {
 
     let watching = false;
 
+    // Idempotent, because the pass runs again on update: their onAccept is
+    // where a site sends its own gtag consent update, and running it twice
+    // sends it twice. Recorded before the call, so a callback that throws
+    // still counts as accepted - the tag it was gating is freed either way.
     const acceptCategory = entry => {
+        if ( acceptedNames.indexOf(entry.name) !== -1 ) { return; }
+        acceptedNames.push(entry.name);
         if ( typeof entry.onAccept === 'function' ) {
             try {
                 entry.onAccept();
             } catch(ex) {
             }
         }
-        if ( acceptedNames.indexOf(entry.name) === -1 ) {
-            acceptedNames.push(entry.name);
+    };
+
+    // One pass, shared by load and update. Their own _optionalCategoryAccept
+    // is both halves: the callback, then the tags parked for that category.
+    const acceptNamed = ( ) => {
+        for ( const entry of categories() ) {
+            if ( isNamed(entry.name, entry.label) === false ) { continue; }
+            acceptCategory(entry);
         }
+        watchParked();
     };
 
     // The first pass runs at once, where theirs runs its one; the rest as the
@@ -414,13 +427,11 @@ function consentRRCivic(installTcf, unblockAll) {
                 );
             }
         }
-        // Before the record is saved, as theirs does it.
-        for ( const entry of categories() ) {
-            if ( isNamed(entry.name, entry.label) === false ) { continue; }
-            if ( record.optionalCookies === undefined ) { continue; }
-            acceptCategory(entry);
-        }
-        watchParked();
+        // Before the record is saved, as theirs does it. Not gated on the
+        // record carrying optionalCookies: the IAB module deletes that, and
+        // freeing a site's own embed is not a record operation. The vendor
+        // list stays refused - civic-tcf.js answers that, separately.
+        acceptNamed();
         stored = save();
         // Theirs calls onLoad a second after everything else has settled.
         if ( typeof config.onLoad === 'function' ) {
@@ -438,6 +449,10 @@ function consentRRCivic(installTcf, unblockAll) {
     const announce = ( ) => {
         if ( typeof console !== 'object' ) { return; }
         if ( typeof console.info !== 'function' ) { return; }
+        // The name guess, which is what every category passing it is now
+        // accepted on. Reporting acceptedNames instead reads better and was
+        // tried, but nothing could tell the two apart once the IAB gate above
+        // was gone - the divergence it would have caught was that gate.
         const refused = [];
         const allowed = [];
         for ( const entry of categories() ) {
@@ -491,6 +506,10 @@ function consentRRCivic(installTcf, unblockAll) {
                 delete record.ccpa;
                 record.iabConsent = tcString;
             }
+            // A category can arrive here, and buildRecord has just written it
+            // down as accepted. Without this the record said so while the
+            // callback had not run and the tag was still parked.
+            acceptNamed();
             stored = save();
             return true;
         },

@@ -105,6 +105,15 @@ that guess refuses the thing you wanted, and nothing overrules it. The IAB layer
 still refuses: unblocking a site's own content is no reason to consent for a
 vendor list.
 
+**The IAB module does not change what is freed** (1.4.11). It decides what
+`__tcfapi` answers, and that answer is a refusal either way. Until 1.4.11 it
+decided more than that by accident: their record drops `optionalCookies` when
+the module is on, the accept pass was gated on that field being present, and so
+an IAB site's own embed stayed dark and its `onAccept` never ran while the
+console line still read `accepted=`. The gate guarded nothing - neither the
+callback nor the freeing ever touches the record - and a re-review measured the
+same config answering two ways with the module off and on.
+
 **A filter cannot name the categories, since civic 1.4.7.** Before that,
 `+js(civic-reject, embedded)` filled three `{{1}}` placeholders in the code. An
 engine fills those in as plain text - Brave's escapes `"` but not `'`, and uBO

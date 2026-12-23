@@ -128,7 +128,7 @@ fixture: `onetrust-accept`, `onetrust-reject-unblock`, `inmobi-accept`, `sourcep
 | `sourcepoint-accept` | 55.2 KB | `__tcfapi`, `_sp_ccpa`, `_sp_queue` |
 | `osano-reject` | 36.3 KB | `Osano`, `uetq`, `__uspapi`, `__tcfapi`, `__gpp` |
 | `civic-reject` | 28.4 KB | `CookieControl` |
-| `civic-reject-unblock` | 28.4 KB | `CookieControl` |
+| `civic-reject-unblock` | 28.5 KB | `CookieControl` |
 | `cookiebot-reject-unblock` | 22.6 KB | `CookieConsent`, `Cookiebot`, `__uspapi`, `uetq`, `CB_OnTagsExecuted_Processed` |
 | `cookiebot-reject` | 22.6 KB | `CookieConsent`, `Cookiebot`, `__uspapi`, `uetq`, `CB_OnTagsExecuted_Processed` |
 | `securiti-reject` | 11.7 KB | `SecuritiDataLayer`, `SecuritiSDK`, `__ScrtSdkApiOps`, `initCmp`, `setConsentBannerParams`, `showConsentPreferencesPopup` +5 more |
@@ -323,8 +323,8 @@ uBlock Origin does the blocking.
 [consent-rr] inmobi-accept 1.2.9 config=read cc=IT lang=IT tcf=granted li=kept gpp=refused usp=1--- cookie=written gppcookie=written gcm=off
 [consent-rr] sourcepoint-accept 1.2.9 campaigns=gdpr tcf=granted us=off written=1 cleared=0 events=0 queued=0 banner=none
 [consent-rr] osano-reject 1.2.5 consent=ESSENTIAL denied=STORAGE,MARKETING,PERSONALIZATION,ANALYTICS,OPT_OUT tcf=refused li=kept gpp=refused usp=1--- consentmode=gtag uet=told cookie=written
-[consent-rr] civic-reject 1.4.10 mode=gdpr revoked=analytics,embedded iab=off cookie=written
-[consent-rr] civic-reject-unblock 1.4.10 mode=gdpr revoked=analytics accepted=embedded iab=off cookie=written
+[consent-rr] civic-reject 1.4.11 mode=gdpr revoked=analytics,embedded iab=off cookie=written
+[consent-rr] civic-reject-unblock 1.4.11 mode=gdpr revoked=analytics accepted=embedded iab=off cookie=written
 [consent-rr] cookiebot-reject-unblock 1.0.11 necessary=true denied=preferences,statistics,marketing iab=off blocking=manual cookie=written
 [consent-rr] cookiebot-reject 1.0.11 necessary=true denied=preferences,statistics,marketing iab=off blocking=manual cookie=written
 [consent-rr] securiti-reject 1.0.3 consents=none tenant=read gcm=denied cookie=written
