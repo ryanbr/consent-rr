@@ -126,7 +126,14 @@ whatever it asks for.
   setters, against the tracking domains of the site's own configuration. That
   configuration comes from their server, which this never asks, so on such a
   site Cookiebot blocks nothing: tags the site parked by hand stay parked, and
-  the rest run. Their built-in fallback, for before the configuration
+  the rest run. Less rides on that than it sounds, though, because the refusal
+  still reaches whatever reads it. Measured on `cointracking.info`, an auto
+  tenant that parks nothing by hand: this puts consent mode denied for every
+  storage, and `ads_data_redaction`, into the data layer before the page's own
+  GTM snippet runs, so a Consent-Mode-aware tag inside GTM sees the refusal,
+  and the site's own gate - `window.Cookiebot.consent.marketing` - holds its
+  pixel back and clears its cookies. What goes unblocked on such a site is a
+  tag that consults neither. Their built-in fallback, for before the configuration
   arrives, is seventeen of the largest trackers and embed hosts; the trackers
   among them the filter lists block already, and the embeds - YouTube,
   Dailymotion - load where their refusal would have held them. Such a site is
@@ -168,6 +175,17 @@ whatever it asks for.
   `twipla` is never populated here and neither build is injected: on such a
   site this loads less than their refusal does, not more. Nothing goes to
   either host from this.
+- **No `window.CookieControl`.** Theirs puts that namespace up on every page -
+  `void 0 === window.CookieControl && (window.CookieControl = {})` - and then
+  hangs `CookieControl.Cookie` on it, the constructor their own
+  `window.CookieConsent` is built from, along with a `CookieControl.DateTime`
+  date helper. Neither is defined here, so a page reading
+  `window.CookieControl.Cookie` gets a `TypeError` where theirs hands back a
+  constructor. It is left out rather than overlooked: `CookieControl` is Civic
+  Cookie Control's own API object - `CookieControl.load({...})`, which
+  `src/civic/` stands in for - so two CMPs claim that one name, and putting a
+  Cookiebot-shaped namespace there could land on a live Civic API. Nothing seen
+  reads it; tell me if you hit a page that does.
 - **The decision cannot be changed from the page.** `show`, `renew`, `withdraw`
   and `submitCustomConsent` answer without doing anything: theirs re-render a
   dialog that was never built.

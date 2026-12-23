@@ -61,6 +61,15 @@
     site Cookiebot blocks nothing, and it says "blocking=auto" on the console
     line.
 
+    Less rides on that than it sounds, because the refusal still reaches
+    whatever reads it. Measured on cointracking.info, an auto tenant that parks
+    nothing by hand: this puts consent mode denied for every storage, and
+    ads_data_redaction, into the data layer before the page's own GTM snippet
+    runs, so a Consent-Mode-aware tag inside GTM sees the refusal; and the
+    site's own gate, window.Cookiebot.consent.marketing, holds its pixel back
+    and clears its cookies. What goes unblocked on such a site is a tag that
+    consults neither.
+
 */
 
 // @include ../../shared/lib/relay.js
