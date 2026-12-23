@@ -113,6 +113,14 @@ whatever it asks for.
   wrote on its tag still runs; theirs assigns its own over it. (Since 1.0.6;
   before, they all went in at once, `async` kept, and an inline tag could run
   ahead of a library still loading.)
+  The copy also carries the tag's nonce, which the attributes alone cannot
+  give it: a browser blanks the `nonce` content attribute once the document is
+  parsed and keeps the value on the property, so the copy reads `node.nonce`
+  and sets both, as their `applyNonce` does off `sanitizeNonce(tag.nonce)`.
+  Without it a page whose `script-src` names a nonce and no `unsafe-inline`
+  refuses the inline script just freed. `e-klase.lv` and
+  `domainssaubillig.de` put a nonce on their tag, the latter under exactly
+  such a policy, though neither parks a tag for this to free. (Since 1.0.12.)
 - **No IAB TCF layer.** Where a site sets `data-framework` to one of the IAB
   values, `uc.js` installs the IAB stub and then loads a separate module that
   implements `__tcfapi`. That module is in neither file, so its identity cannot

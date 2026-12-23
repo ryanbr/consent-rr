@@ -129,8 +129,8 @@ fixture: `onetrust-accept`, `onetrust-reject-unblock`, `inmobi-accept`, `sourcep
 | `osano-reject` | 36.3 KB | `Osano`, `uetq`, `__uspapi`, `__tcfapi`, `__gpp` |
 | `civic-reject` | 28.5 KB | `CookieControl` |
 | `civic-reject-unblock` | 28.6 KB | `CookieControl` |
-| `cookiebot-reject-unblock` | 22.6 KB | `CookieConsent`, `Cookiebot`, `__uspapi`, `uetq`, `CB_OnTagsExecuted_Processed` |
-| `cookiebot-reject` | 22.6 KB | `CookieConsent`, `Cookiebot`, `__uspapi`, `uetq`, `CB_OnTagsExecuted_Processed` |
+| `cookiebot-reject-unblock` | 22.8 KB | `CookieConsent`, `Cookiebot`, `__uspapi`, `uetq`, `CB_OnTagsExecuted_Processed` |
+| `cookiebot-reject` | 22.8 KB | `CookieConsent`, `Cookiebot`, `__uspapi`, `uetq`, `CB_OnTagsExecuted_Processed` |
 | `securiti-reject` | 11.7 KB | `SecuritiDataLayer`, `SecuritiSDK`, `__ScrtSdkApiOps`, `initCmp`, `setConsentBannerParams`, `showConsentPreferencesPopup` +5 more |
 | `trustarc-reject` | 22.7 KB | `truste`, `PrivacyManagerAPI`, `__uspapi` |
 | `transcend-reject` | 15.5 KB | - |
@@ -343,8 +343,8 @@ uBlock Origin does the blocking.
 [consent-rr] osano-reject 1.2.5 consent=ESSENTIAL denied=STORAGE,MARKETING,PERSONALIZATION,ANALYTICS,OPT_OUT tcf=refused li=kept gpp=refused usp=1--- consentmode=gtag uet=told cookie=written
 [consent-rr] civic-reject 1.4.14 mode=gdpr revoked=analytics,embedded iab=off cookie=written
 [consent-rr] civic-reject-unblock 1.4.14 mode=gdpr revoked=analytics accepted=embedded iab=off cookie=written
-[consent-rr] cookiebot-reject-unblock 1.0.11 necessary=true denied=preferences,statistics,marketing iab=off blocking=manual cookie=written
-[consent-rr] cookiebot-reject 1.0.11 necessary=true denied=preferences,statistics,marketing iab=off blocking=manual cookie=written
+[consent-rr] cookiebot-reject-unblock 1.0.12 necessary=true denied=preferences,statistics,marketing iab=off blocking=manual cookie=written
+[consent-rr] cookiebot-reject 1.0.12 necessary=true denied=preferences,statistics,marketing iab=off blocking=manual cookie=written
 [consent-rr] securiti-reject 1.0.3 consents=none tenant=read gcm=denied cookie=written
 [consent-rr] trustarc-reject 1.0.6 domain=mindbodyonline-business.com store=top id=new consent=required usp=1YYN blocker=none banner=none
 [consent-rr] transcend-reject 1.5.7 refused=Advertising,Analytics,Functional,SaleOfInfo via=setConsent

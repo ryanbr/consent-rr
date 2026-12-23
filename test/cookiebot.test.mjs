@@ -276,6 +276,33 @@ describe('cookiebot-reject', ( ) => {
         assert.equal(doc.getElementById('ignored-img').getAttribute('src'), null);
     });
 
+    it('carries a nonce the browser hid on to the copy it frees', async ( ) => {
+        // A page whose script-src names a nonce and no unsafe-inline: the
+        // copy put in the parked tag's place has to carry that nonce or the
+        // page refuses the very script this just freed. The browser blanks
+        // the nonce content attribute once the document is parsed and keeps
+        // the value on the property alone, which is why theirs reads
+        // sanitizeNonce(tag.nonce) and not the attribute - so the attribute
+        // copy cannot be what carries it. defineProperty because jsdom
+        // reflects .nonce back to the attribute and so cannot hide one by
+        // itself: this is the state a real browser leaves behind.
+        const html = '<html lang="en"><head>' +
+            '<script id="Cookiebot"' +
+            ' data-cbid="df50ecbc-61eb-4c83-9bde-3ac95023ce42"></' + 'script>' +
+            '<script id="nnc" type="text/plain" data-cookieconsent="necessary">' +
+            'window.ran = 1;</' + 'script>' +
+            '</head><body><p id="content">x</p></body></html>';
+        const w = open({ html, before: win => {
+            const node = win.document.getElementById('nnc');
+            node.setAttribute('nonce', '');
+            Object.defineProperty(node, 'nonce', { value: 'KtjwHj+Xc7Fhsec5' });
+        } }).window;
+        await settle(30);
+        const live = w.document.getElementById('nnc');
+        assert.equal(live.type, 'text/javascript');
+        assert.equal(live.nonce, 'KtjwHj+Xc7Fhsec5');
+    });
+
     // Their runScriptTags frees one tag at a time, in document order, and
     // an external one holds the rest until it loads or fails. The resource
     // inline in <head>, the parked tags below it, real (intercepted) loads.

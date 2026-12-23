@@ -425,6 +425,21 @@ function consentRRCookiebot(mode = 'reject') {
             } catch(ex) {
             }
         }
+        // A nonce does not survive that copy. Once the document is parsed
+        // the browser blanks the nonce content attribute and keeps the value
+        // on the property alone, so the setAttribute above carries "" and a
+        // page whose script-src names a nonce and no unsafe-inline refuses
+        // the inline script this just freed. Set both, as their applyNonce
+        // does - nonce && (element.nonce = nonce, setAttribute('nonce')) -
+        // off sanitizeNonce(tag.nonce), the property and not the attribute
+        // for the same reason.
+        if ( node.nonce ) {
+            try {
+                clone.nonce = node.nonce;
+                clone.setAttribute('nonce', node.nonce);
+            } catch(ex) {
+            }
+        }
         clone.type = 'text/javascript';
         clone.text = node.text;
         return clone;
