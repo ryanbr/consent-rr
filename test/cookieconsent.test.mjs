@@ -755,6 +755,57 @@ describe('cookieconsent, as their 3.3.1 does it', ( ) => {
     });
 });
 
+describe('a parked tag whose data-src runs as code', ( ) => {
+    const parked = (id, url) => '<script id="' + id + '" type="text/plain" ' +
+        'data-category="analytics" data-src="' + url + '"></' + 'script>';
+
+    it('is not freed onto a live script, however the scheme is spelled', async ( ) => {
+        for ( const url of [
+            'javascript:window.PWNED=1', 'JaVaScRiPt:window.PWNED=1',
+            'java\tscript:window.PWNED=1', '  javascript:window.PWNED=1',
+        ] ) {
+            const w = win(unblock, { html: PAGE.replace('https://a.example/ga.js', url) });
+            await settle(60);
+            const ga = w.document.getElementById('ga');
+            assert.equal(ga.getAttribute('src'), null, url);
+            assert.equal(w.PWNED, undefined, url);
+        }
+    });
+
+    it('still frees every other url, data: included', async ( ) => {
+        for ( const url of [
+            'https://a.example/ga.js', '/ga.js',
+            'data:text/javascript,window.FREED=1',
+        ] ) {
+            const w = win(unblock, { html: PAGE.replace('https://a.example/ga.js', url) });
+            await settle(60);
+            assert.equal(
+                w.document.getElementById('ga').getAttribute('src'), url, url);
+        }
+    });
+
+    // The release is a chain: each tag waits on the one before it loading. A
+    // refused tag carries no src, so nothing ever fires for it - if it is
+    // still treated as one that loads, the chain stops and every tag after it
+    // stays parked for the life of the page.
+    it('does not stall the tags queued behind it', async ( ) => {
+        const w = win(unblock, {
+            html: PAGE.replace('https://a.example/ga.js', 'javascript:window.PWNED=1'),
+        });
+        await settle(60);
+        assert.equal(w.document.getElementById('ga').getAttribute('src'), null);
+        // Theirs, further down the same page, which is queued behind it.
+        assert.equal(
+            w.document.getElementById('ads').getAttribute('src'),
+            'https://b.example/ads.js',
+            'the tag behind the refused one was never freed'
+        );
+        // No further than that: #ads carries a src jsdom never loads, so its
+        // load never fires and the chain waits there - which is theirs and
+        // not this change. One tag past the refusal is the whole claim.
+    });
+});
+
 describe('cookieconsent-reject-unblock', ( ) => {
     it('frees what their manager parked, their own way', async ( ) => {
         const w = win(unblock);
@@ -939,7 +990,7 @@ describe('cookieconsent, the console line and the lists', ( ) => {
     });
 
     it('is pinned at the version the package names', ( ) => {
-        assert.equal(versions.cookieconsent, '1.0.4');
+        assert.equal(versions.cookieconsent, '1.0.5');
     });
 
     // One rule, because the filename is the same wherever it is served from -

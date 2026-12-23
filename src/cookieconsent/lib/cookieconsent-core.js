@@ -108,6 +108,8 @@
 
 */
 
+// @include ../../shared/lib/scheme.js
+
 function consentRRCookieConsent(mode) {
     'use strict';
 
@@ -427,6 +429,14 @@ function consentRRCookieConsent(mode) {
                 node.removeAttribute('data-category');
                 const src = node.getAttribute('data-src');
                 if ( src !== null ) { node.removeAttribute('data-src'); }
+                // A url that runs as code does not go onto a live script, the
+                // rule eleven other families here already apply. Treated as a
+                // tag carrying no url at all, which matters twice over: the
+                // copy gets no src, and chained below MUST come out false -
+                // a copy with no src never fires load or error, and the chain
+                // would stop there, leaving every tag after this one parked.
+                const refused = src !== null &&
+                    consentRRFreeable(src, node) === false;
                 const copy = doc.createElement('script');
                 copy.textContent = node.innerHTML;
                 for ( const attribute of Array.from(node.attributes) ) {
@@ -437,8 +447,8 @@ function consentRRCookieConsent(mode) {
                 // the copy.
                 if ( node.nonce ) { copy.setAttribute('nonce', node.nonce); }
                 if ( type !== null ) { copy.type = type; }
-                const url = src !== null ? src : node.src;
-                if ( src !== null ) { copy.src = src; }
+                const url = refused ? '' : (src !== null ? src : node.src);
+                if ( src !== null && refused === false ) { copy.src = src; }
                 chained = Boolean(url) && (
                     type === null ||
                     [ 'text/javascript', 'module' ].indexOf(type) !== -1

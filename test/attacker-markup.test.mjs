@@ -174,6 +174,32 @@ before(async ( ) => {
             }
         }
     }
+    // A park shape keyed on a CATEGORY rather than on a url attribute. The
+    // fan-out above cannot emit one - these families ignore a tag without
+    // their category marker, so nothing here ever made them act and their
+    // script path went unmeasured. That is how consently freed a javascript:
+    // url onto a live script for five versions, caught by hand and not here.
+    //
+    // Only the two that indirect through a url attribute of their own, because
+    // the check below reads a VALUE and not a TRANSITION: a tag parked as
+    // <script type="text/plain" src="javascript:..."> already carries a live
+    // src while parked, so adding one would be reported against every resource
+    // in this file. consently and cookieyes park exactly that way, and this
+    // instrument cannot reach them - their own suites carry that case.
+    //
+    // One tag per shape, with only the attribute that family reads on it. The
+    // fan-out is what the size tripwire below is about, so these do not join
+    // it.
+    for ( const value of values ) {
+        if ( /^https?:/i.test(value) ) { continue; }
+        for ( const park of [
+            'type="text/plain" data-category="analytics" data-src',
+            'type="text/plain" data-cc-category="analytics" data-cc-src',
+        ] ) {
+            tags.push('<script ' + park + '="' + value + '"></' + 'script>');
+        }
+    }
+
     // An iframe or embed under a category that is always let through, for a
     // site whose sanitizer allows embeds and checks only src: a javascript:
     // data-src freed into src runs in the page's origin. Three spellings
@@ -304,9 +330,27 @@ const checkPage = async (name, phase, html, found, check) => {
     }
 };
 
-// The two that release only after a site's own call. Keep the launcher and
+// The ones that release only after a site's own call. Keep the launcher and
 // configuration in the page's realm.
 const startServices = w => w.eval(`
+    // CookieConsent frees nothing until the page runs it, which every site
+    // using it does - and without this its parked tags were never reached, so
+    // its script path went unmeasured here. The categories are the ones the
+    // parked shapes above are filed under.
+    if ( window.CookieConsent && typeof window.CookieConsent.run === 'function' ) {
+        try {
+            window.CookieConsent.run({
+                revision: 1,
+                categories: {
+                    necessary: { enabled: true, readOnly: true },
+                    analytics: {},
+                    marketing: {},
+                },
+                language: { default: 'en' },
+            });
+        } catch ( ex ) {
+        }
+    }
     if ( window.tarteaucitron && window.tarteaucitron.services ) {
         tarteaucitron.services.titled = {
             key: 'titled', type: 'video', name: 'T',
@@ -343,6 +387,11 @@ describe('attacker markup, under every resource', ( ) => {
         assert.deepEqual(Array.from(resources.keys()).sort(), entries.map(e => e.name).sort());
         assert.ok(page.includes('data-suppressedhref="javascript:'));
         assert.ok(page.includes('data-cmplz-src="javascript:'));
+    // The category-keyed park shapes, which nothing else in here would miss
+    // if they went: a family that ignores a tag without its category marker
+    // reports nothing either way, so their absence reads as a pass.
+    assert.ok(page.includes('data-category="analytics" data-src="javascript:'));
+    assert.ok(page.includes('data-cc-category="analytics" data-cc-src="javascript:'));
         assert.ok(otherCount > 20, String(otherCount));
     });
 
