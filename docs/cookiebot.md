@@ -50,7 +50,7 @@ consent-mode signals are theirs too, values and all: Google's seven keys with
 `security_storage` granted and the rest denied, their developer id,
 `ads_data_redaction`, Microsoft's `uetq` and Clarity.
 
-**On every load, as theirs does.** Read again against `uc.js` 2.152.0: their
+**On every load, as theirs does.** Read again against `uc.js` 2.153.0: their
 `triggerOnloadEvents` fires `OnLoad` and then the accepted or declined half for
 a stored decision on every page, and their `init` sends the consent modes for
 one on every page - so a site's `CookiebotOnDecline` handler and the
@@ -140,6 +140,19 @@ whatever it asks for.
   that is done here, so on such a site Amazon's ad tags find no signal at all
   where theirs would find a refusal. It is not built because no site seen so
   far switches it on; tell me if you hit one.
+- **No TWIPLA analytics, either half of it.** Where a site's configuration
+  carries `twipla.domains` and one of its keys matches the page's hostname,
+  their `injectTwipla` puts an analytics snippet in the body and keeps it in
+  step with the decision: with `statistics` consented, their tracking build
+  from `app-worker.visitor-analytics.io/main.js`; **under a refusal, their
+  "max privacy" build from `privacy-analytics-proxy.cookiebot.com`**, which is
+  their own proxy, swapped in by `id` - `cookiebot-visitor-analytics-snippet`
+  and `cookiebot-visitor-analytics` - whenever the half changes. So a refusal
+  of theirs still ships analytics, cookieless by their account. Those domains
+  come from the configuration on their server, which this never asks, so
+  `twipla` is never populated here and neither build is injected: on such a
+  site this loads less than their refusal does, not more. Nothing goes to
+  either host from this.
 - **The decision cannot be changed from the page.** `show`, `renew`, `withdraw`
   and `submitCustomConsent` answer without doing anything: theirs re-render a
   dialog that was never built.
