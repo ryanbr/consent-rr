@@ -1227,6 +1227,11 @@ it never sees. iubenda is right too, on this fixture: their own \`start()\` make
 a layer only where the tenant set \`googleConsentMode\` true, which this tenant
 does not, and their push is guarded by \`void 0 !== t\` - so theirs sends nothing
 here either. Set that option on the fixture and the cell moves to \`same\`.
+cookieyes is right as well: their own sender is gated on
+\`Array.isArray(window[dataLayerName])\`, read on both tenant banners, so a page
+without a layer gets nothing from theirs - while their \`uetq\` queue, which they
+do make, is made here too. Every \`**nothing**\` above is therefore accounted
+for, which is the point of the column: a new one is a question to answer.
 
 The last column is measured by booting each one twice, with the clock and the
 randomness pinned so the two runs differ in nothing but the signal, and then
