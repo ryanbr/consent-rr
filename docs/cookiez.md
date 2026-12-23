@@ -64,7 +64,11 @@ and the tenant's integrations: the **WordPress Consent API**, whose names are
 not the category names (`analytics` becomes `statistics`, `advertising` becomes
 `marketing`), and **Google consent mode**, which theirs calls through
 `window.gtag` directly rather than pushing to a data layer, and skips where a
-tenant delegates it to Site Kit.
+tenant delegates it to Site Kit. Checked against their build, plugin 0.0.13
+from wordpress.org: `assets/build/banner.js` holds one `gtag` reference,
+`window.gtag("consent","update",t)`, with no assignment to `window.gtag` and no
+mention of a data layer at all - so where a page had none theirs would throw,
+and the `typeof` guard here is that call without the exception.
 
 **When the Consent API is told** (1.1.5). Its `wp_set_consent` comes from that
 plugin's own script, which it puts in the footer, so on the page this writes
