@@ -12,8 +12,11 @@ Their deprecated `banner.js` writes the same tag. The settings file is an
 ordinary script. It sets `window.__COOKIE_BANNER_SETTINGS__` and adds their
 banner as a module, `consentBanner.no-autoblock.js`. On some tenants it first
 pushes a denied Google consent mode default. Where the tenant has their auto-blocker on,
-it adds `consentBanner.js` instead. The banner (3.0.37 when read) imports its
-chunks from `consent.cookiefirst.com/banner/v<version>/static-main-no-autoblock/`.
+it adds `consentBanner.js` instead. The banner (3.0.37 when read, 3.0.38 on
+their CDN as of 2026-12-23) imports its chunks from
+`consent.cookiefirst.com/banner/v<version>/`, from `static-main-no-autoblock/`
+or, for the auto-blocking build, `static-main/` - one directory each, so the
+path says which build is running.
 
 ## How it was read
 
