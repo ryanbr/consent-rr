@@ -57,6 +57,21 @@ one on every page - so a site's `CookiebotOnDecline` handler and the
 `cookie_consent_update` trigger hear a refusal each time, with theirs as with
 this.
 
+2.153.0 brought three things over 2.152.0, the version read before it, and none
+of them asks anything of this. `isGpcEnabled` and `shouldGpcOverrideStoredConsent`
+are new: where `navigator.globalPrivacyControl` is true, a stored record carries a
+stamp other than `-1` and granted `preferences`, `statistics` or `marketing`, and
+no explicit consent was given on the page, theirs now turns that stored
+acceptance into an opt-out and flags one to submit. Their two call sites are the
+stored record and the bulk-consent path. The third is `"module"`, added to the
+script types their auto-blocking observer admits and to the `preloadMutationScript`
+gate. Nothing is stored here but a refusal, so the override has no acceptance to
+act on and GPC changes no answer this gives - their `__uspapi` reads it only in
+the branch where `hasResponse` is false, which this never takes - and the
+auto-blocking path is not reproduced at all. Measured off the Wayback Machine:
+2.152.0 served 12 to 14 December at 124,995 bytes, 2.153.0 from the 15th at
+126,485, the string and function sets otherwise identical.
+
 **Into the data layer theirs uses.** Their `dataLayerName` is the tag's
 `data-layer-name`, else the data layer of a GTM container already on the page,
 else `dataLayer`; Google's signals go there, so a site on a renamed layer gets
