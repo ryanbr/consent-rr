@@ -856,8 +856,30 @@ describe('ampconsent, the console line and the lists', ( ) => {
         );
     });
 
+    // A name inherited from Object.prototype is not one of their four, and the
+    // gate that decides that is a lookup. On a plain object it answered yes.
+    it('treats an inherited name as unknown, not as a policy', async ( ) => {
+        for ( const code of [ reject, unblock ] ) {
+            const { w, amp } = boot(code);
+            w.eval(code);
+            await amp.upgrade();
+            const mgr = amp.service('consentPolicyManager');
+            // What a name they genuinely do not know answers, to compare against.
+            assert.equal(await mgr.whenPolicyResolved('nope'), 4);
+            assert.equal(await mgr.whenPolicyUnblock('nope'), false);
+            for ( const id of Object.getOwnPropertyNames(Object.prototype) ) {
+                assert.equal(await mgr.whenPolicyResolved(id), 4, id);
+                assert.equal(await mgr.whenPolicyUnblock(id), false, id);
+            }
+            // And their four still answer as themselves.
+            assert.equal(await mgr.whenPolicyResolved('default'), 2);
+            assert.equal(await mgr.whenPolicyResolved('_till_responded'), 2);
+            assert.equal(await mgr.whenPolicyUnblock('_till_responded'), true);
+        }
+    });
+
     it('is pinned at the version the package names', ( ) => {
-        assert.equal(versions.ampconsent, '1.0.3');
+        assert.equal(versions.ampconsent, '1.0.4');
         for ( const code of [ reject, unblock ] ) {
             const { dom } = boot(code);
             const line = dom.lines.find(t => t.includes('[consent-rr] ampconsent'));

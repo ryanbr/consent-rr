@@ -102,12 +102,20 @@ function consentRRAmpConsent(mode) {
     const UNBLOCK_ANY = [
         POLICY_UNKNOWN, SUFFICIENT, INSUFFICIENT, UNKNOWN_NOT_REQUIRED
     ];
-    const PREDEFINED = {
+    // Without a prototype, because this object is a gate: the two checks in
+    // whenPolicyResolved and whenPolicyUnblock ask whether a name is one of
+    // the four by looking it up here, and on a plain object constructor,
+    // toString, valueOf, __proto__ and eight more answer with something that
+    // is not undefined. Measured: data-block-on-consent="constructor" had the
+    // policy resolve 2 instead of 4, and the unblock build free the element -
+    // where a name their config parser really does not know, resolving 4, is
+    // left blocked. unblockOn_ and held below are null for the same reason.
+    const PREDEFINED = Object.assign(Object.create(null), {
         'default': UNBLOCK_ACCEPTED,
         '_till_accepted': UNBLOCK_ACCEPTED,
         '_till_responded': UNBLOCK_ANY,
         '_auto_reject': UNBLOCK_ANY,
-    };
+    });
 
     // The refusal every answer below is made of.
     const consentState = REJECTED;
