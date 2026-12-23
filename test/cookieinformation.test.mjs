@@ -176,6 +176,25 @@ describe('cookieinformation-reject', ( ) => {
         assert.equal(dom.window.document.getElementById('content').textContent, 'x');
     });
 
+    // Their release puts data-consent-src into src. A url that runs as code,
+    // or one that carries its own, is not put there: on a script a data: url
+    // is code this origin runs, and their blocker parks network tags, so it is
+    // never the real url of a parked one. The necessary category above is the
+    // control - it is freed, so this is not passing on a build that frees
+    // nothing.
+    it('does not put a url that runs as code into src', ( ) => {
+        for ( const url of [
+            'javascript:window.PWNED=1',
+            'JaVaScRiPt:window.PWNED=1',
+            'java\tscript:window.PWNED=1',
+            'data:text/javascript,window.PWNED=1',
+        ] ) {
+            const dom = open(PAGE.replace('https://n.example/n.js', url));
+            assert.equal(state(dom, 'nec'), 'parked', url);
+            assert.equal(dom.window.PWNED, undefined, url);
+        }
+    });
+
     // The freed copy keeps data-category-consent, so without a guard the
     // observer sees its own work and frees it again, for ever.
     it('does not free its own work over and over', async ( ) => {

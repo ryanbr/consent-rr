@@ -105,7 +105,7 @@ Keep `reject` global and escalate per site. The console line names which one ran
 [consent-rr] onetrust-accept 1.6.22 groups=,C0001,C0002,C0003,C0004,C0005,V2STACK42, tcf=granted gpp=granted
 ```
 
-Sizes: `reject` 58.8 KB, `reject-unblock` 58.9 KB, `accept` 58.8 KB.
+Sizes: `reject` 58.9 KB, `reject-unblock` 58.9 KB, `accept` 58.9 KB.
 
 # Every resource, side by side
 
@@ -117,11 +117,11 @@ fixture: `onetrust-accept`, `onetrust-reject-unblock`, `inmobi-accept`, `sourcep
 
 | Resource | Size | What it defines |
 | --- | --- | --- |
-| `onetrust-reject` | 58.8 KB | `Optanon`, `OneTrust`, `OnetrustActiveGroups`, `OptanonActiveGroups`, `__tcfapi`, `__gpp` |
-| `onetrust-accept` | 58.8 KB | `Optanon`, `OneTrust`, `OnetrustActiveGroups`, `OptanonActiveGroups`, `__tcfapi`, `__gpp` |
+| `onetrust-reject` | 58.9 KB | `Optanon`, `OneTrust`, `OnetrustActiveGroups`, `OptanonActiveGroups`, `__tcfapi`, `__gpp` |
+| `onetrust-accept` | 58.9 KB | `Optanon`, `OneTrust`, `OnetrustActiveGroups`, `OptanonActiveGroups`, `__tcfapi`, `__gpp` |
 | `onetrust-reject-unblock` | 58.9 KB | `Optanon`, `OneTrust`, `OnetrustActiveGroups`, `OptanonActiveGroups`, `__tcfapi`, `__gpp` |
 | `chcookieconsent-reject` | 20.4 KB | `serializeForm` |
-| `cookieinformation-reject` | 17.9 KB | `CookieInformation`, `CookieConsent`, `CookieConsentDialog`, `cicc`, `cicl`, `isCookieInformationAPIReady` +1 more |
+| `cookieinformation-reject` | 18.0 KB | `CookieInformation`, `CookieConsent`, `CookieConsentDialog`, `cicc`, `cicl`, `isCookieInformationAPIReady` +1 more |
 | `cookieinformation-reject-unblock` | 18.0 KB | `CookieInformation`, `CookieConsent`, `CookieConsentDialog`, `cicc`, `cicl`, `isCookieInformationAPIReady` +1 more |
 | `inmobi-reject` | 30.8 KB | `__gpp`, `__uspapi`, `__tcfapiui` |
 | `inmobi-accept` | 30.8 KB | `__gpp`, `__uspapi`, `__tcfapiui` |
@@ -139,8 +139,8 @@ fixture: `onetrust-accept`, `onetrust-reject-unblock`, `inmobi-accept`, `sourcep
 | `complianz-accept` | 29.2 KB | `cmplz_get_cookie`, `cmplz_set_cookie`, `cmplz_has_consent`, `cmplz_in_array`, `cmplz_get_banner_status`, `cmplz_set_banner_status` +13 more |
 | `zdconsent-reject` | 71.8 KB | `Optanon`, `OneTrust`, `OnetrustActiveGroups`, `OptanonActiveGroups`, `__tcfapi`, `__gpp` +2 more |
 | `zdconsent-accept` | 71.8 KB | `Optanon`, `OneTrust`, `OnetrustActiveGroups`, `OptanonActiveGroups`, `__tcfapi`, `__gpp` +2 more |
-| `consently-reject` | 18.2 KB | `Consently`, `__consentlyLibraryLoaded`, `__gpp`, `showConsentPreferences`, `showConsentUI`, `hideConsentUI` |
-| `consently-reject-unblock` | 18.2 KB | `Consently`, `__consentlyLibraryLoaded`, `__gpp`, `showConsentPreferences`, `showConsentUI`, `hideConsentUI` |
+| `consently-reject` | 18.3 KB | `Consently`, `__consentlyLibraryLoaded`, `__gpp`, `showConsentPreferences`, `showConsentUI`, `hideConsentUI` |
+| `consently-reject-unblock` | 18.3 KB | `Consently`, `__consentlyLibraryLoaded`, `__gpp`, `showConsentPreferences`, `showConsentUI`, `hideConsentUI` |
 | `cookiefirst-reject` | 20.3 KB | `CookieFirst`, `CF_visiblity`, `cookiefirst_show_settings`, `addCFGTMConsentListener`, `initCookieFirstBannerInstance`, `CF_CUSTOM_INIT_BANNER` +1 more |
 | `cookiefirst-reject-unblock` | 20.3 KB | `CookieFirst`, `CF_visiblity`, `cookiefirst_show_settings`, `addCFGTMConsentListener`, `initCookieFirstBannerInstance`, `CF_CUSTOM_INIT_BANNER` +1 more |
 | `cookietractor-reject` | 15.9 KB | `uetq`, `cookieTractor` |
@@ -155,8 +155,8 @@ fixture: `onetrust-accept`, `onetrust-reject-unblock`, `inmobi-accept`, `sourcep
 | `cookieconsent-reject-unblock` | 28.3 KB | `CookieConsent`, `_ccRun` |
 | `cookieconsent-accept` | 28.3 KB | `CookieConsent`, `_ccRun` |
 | `cookielawinfo-reject` | 8.4 KB | `cli_show_cookiebar`, `l1hs` |
-| `webtoffee-reject` | 31.7 KB | `CLI_ACCEPT_COOKIE_NAME`, `CLI_PREFERNCE_COOKIE`, `CLI_ACCEPT_COOKIE_EXPIRE`, `CLI_COOKIEBAR_AS_POPUP`, `CLI`, `CLI_Cookie` +1 more |
-| `webtoffee-reject-unblock` | 31.7 KB | `CLI_ACCEPT_COOKIE_NAME`, `CLI_PREFERNCE_COOKIE`, `CLI_ACCEPT_COOKIE_EXPIRE`, `CLI_COOKIEBAR_AS_POPUP`, `CLI`, `CLI_Cookie` +1 more |
+| `webtoffee-reject` | 31.8 KB | `CLI_ACCEPT_COOKIE_NAME`, `CLI_PREFERNCE_COOKIE`, `CLI_ACCEPT_COOKIE_EXPIRE`, `CLI_COOKIEBAR_AS_POPUP`, `CLI`, `CLI_Cookie` +1 more |
+| `webtoffee-reject-unblock` | 31.8 KB | `CLI_ACCEPT_COOKIE_NAME`, `CLI_PREFERNCE_COOKIE`, `CLI_ACCEPT_COOKIE_EXPIRE`, `CLI_COOKIEBAR_AS_POPUP`, `CLI`, `CLI_Cookie` +1 more |
 | `webtoffee-wcc-reject` | 22.7 KB | `webtoffee`, `getWccConsent`, `revisitWccConsent` |
 | `webtoffee-wcc-reject-unblock` | 22.8 KB | `webtoffee`, `getWccConsent`, `revisitWccConsent` |
 | `cookiez-reject` | 12.5 KB | - |
@@ -171,7 +171,7 @@ fixture: `onetrust-accept`, `onetrust-reject-unblock`, `inmobi-accept`, `sourcep
 | `didomi-reject` | 30.5 KB | `Didomi`, `didomiState`, `didomiEventListeners`, `didomiOnReady` |
 | `didomi-accept` | 30.5 KB | `Didomi`, `didomiState`, `didomiEventListeners`, `didomiOnReady` |
 | `cookiescript-reject` | 38.6 KB | `__tcfapi`, `uetq`, `CookieScriptData`, `CookieScript` |
-| `cookiescript-reject-unblock` | 38.6 KB | `__tcfapi`, `uetq`, `CookieScriptData`, `CookieScript` |
+| `cookiescript-reject-unblock` | 38.7 KB | `__tcfapi`, `uetq`, `CookieScriptData`, `CookieScript` |
 | `appconsent-reject` | 18.2 KB | `__tcfapi`, `appconsent` |
 | `appconsent-accept` | 18.2 KB | `__tcfapi`, `appconsent` |
 | `ketch-reject` | 37.1 KB | - |

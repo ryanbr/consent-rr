@@ -28,32 +28,31 @@ function consentRRRunsAsCode(url) {
 }
 
 // AND A URL THAT CARRIES ITS OWN CONTENT, where the thing it is freed onto
-// renders a document: data:. This is a policy of ours rather than a reading
-// of a CMP - the only vendor rule here that was measured on the question,
-// consentmanager's isSafeUnblockUrl, refuses data: for a script and allows
-// it everywhere else, and sirdata's own check stops at scripts too. What is
-// left after the script rule is a frame: a data: document gets an opaque
-// origin, so it cannot read the page that holds it, but it is still a
-// visitor's markup painted inside that page and it can navigate the top
-// window from there. No CMP parks one - a data: url makes no request, so a
-// blocker has nothing to hold - so refusing it costs a real embed nothing.
+// runs it or renders it: data:. Two elements, two reasons.
+//
+// A SCRIPT, which is a reading of a CMP: consentmanager's isSafeUnblockUrl
+// refuses data: for a script and allows it everywhere else, and sirdata's own
+// check stops at scripts too. On a script a data: url is code this origin
+// runs, and a blocker parks network tags, so it is never the real url of a
+// parked one. iubenda, cookiescript and cookiefirst each held that check
+// themselves before this did; six families on one rule is why it moved here.
+//
+// A FRAME, which is a policy of ours: a data: document gets an opaque origin,
+// so it cannot read the page that holds it, but it is still a visitor's
+// markup painted inside that page and it can navigate the top window from
+// there. No CMP parks one - a data: url makes no request, so a blocker has
+// nothing to hold - so refusing it costs a real embed nothing.
 //
 // Asked per element, because an image is the opposite case: a
 // data:image/gif is a real inline image and these CMPs free them, which
 // four of their tests pin. An img, a source, a link keep the looser rule.
 
-const consentRRRendersDocument = node => {
+const consentRRRunsOrRendersContent = node => {
     try {
         const tag = String(node && node.nodeName || '').toUpperCase();
-        // A script as well, which is the rule the comment above reports from
-        // consentmanager's own isSafeUnblockUrl and sirdata's check: on a
-        // script a data: url is code this origin runs, and these blockers park
-        // network tags, so it is never the real url of one. iubenda,
-        // cookiescript and cookiefirst each wrote that check for themselves
-        // before this did - six families holding one rule is where it belongs
-        // here instead.
-        return tag === 'IFRAME' || tag === 'FRAME' ||
-            tag === 'EMBED' || tag === 'OBJECT' || tag === 'SCRIPT';
+        return tag === 'SCRIPT' ||
+            tag === 'IFRAME' || tag === 'FRAME' ||
+            tag === 'EMBED' || tag === 'OBJECT';
     } catch ( ex ) {
     }
     return false;
@@ -61,7 +60,7 @@ const consentRRRendersDocument = node => {
 
 function consentRRFreeable(url, node) {
     if ( consentRRRunsAsCode(url) ) { return false; }
-    if ( consentRRRendersDocument(node) === false ) { return true; }
+    if ( consentRRRunsOrRendersContent(node) === false ) { return true; }
     const plain = String(url)
         .replace(/[\t\n\r]/g, '')
         .replace(/^[\u0000-\u0020]+/, '');

@@ -305,6 +305,48 @@ describe('civic-reject', ( ) => {
         assert.equal(tag.getAttribute('data-src'), 'https://tracker.example/a.js');
     });
 
+    // Their release copies data-src into src, and the unblock build does it
+    // for the category that withholds content. A url that runs as code, or
+    // one that carries its own, is not copied: on a script a data: url is
+    // code this origin runs, and their blocker parks network tags, so it is
+    // never the real url of a parked one. Nothing in this suite asked that of
+    // the shared check before, so a release path that stopped asking would
+    // have gone unnoticed here.
+    const EMBEDDED = '{ optionalCookies: [' +
+        ' { name: "embedded", label: "Embedded content" } ] }';
+    const parkedScript = url => '<html><body><script id="parked" ' +
+        'data-cc-category="embedded" data-src="' + url + '"></' + 'script>' +
+        '</body></html>';
+
+    it('does not copy a url that runs as code into src', ( ) => {
+        for ( const url of [
+            'javascript:window.PWNED=1',
+            'JaVaScRiPt:window.PWNED=1',
+            'java\tscript:window.PWNED=1',
+            'data:text/javascript,window.PWNED=1',
+        ] ) {
+            const w = open({
+                code: unblock, config: EMBEDDED, html: parkedScript(url),
+            }).window;
+            const tag = w.document.getElementById('parked');
+            assert.equal(tag.getAttribute('src'), null, url);
+            assert.equal(w.PWNED, undefined, url);
+        }
+    });
+
+    // The control: without it the test above would pass on a build that frees
+    // nothing at all.
+    it('still copies a real web address into src', ( ) => {
+        const w = open({
+            code: unblock, config: EMBEDDED,
+            html: parkedScript('https://tracker.example/a.js'),
+        }).window;
+        assert.equal(
+            w.document.getElementById('parked').getAttribute('src'),
+            'https://tracker.example/a.js'
+        );
+    });
+
     it('refuses to change the decision it just recorded', ( ) => {
         const w = open().window;
         assert.equal(w.CookieControl.changeCategory(0, true), false);

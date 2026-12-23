@@ -203,18 +203,19 @@ function consentRRRunsAsCode(url) {
         .replace(/^[\u0000-\u0020]+/, '');
     return /^javascript:/i.test(plain);
 }
-const consentRRRendersDocument = node => {
+const consentRRRunsOrRendersContent = node => {
     try {
         const tag = String(node && node.nodeName || '').toUpperCase();
-        return tag === 'IFRAME' || tag === 'FRAME' ||
-            tag === 'EMBED' || tag === 'OBJECT' || tag === 'SCRIPT';
+        return tag === 'SCRIPT' ||
+            tag === 'IFRAME' || tag === 'FRAME' ||
+            tag === 'EMBED' || tag === 'OBJECT';
     } catch ( ex ) {
     }
     return false;
 };
 function consentRRFreeable(url, node) {
     if ( consentRRRunsAsCode(url) ) { return false; }
-    if ( consentRRRendersDocument(node) === false ) { return true; }
+    if ( consentRRRunsOrRendersContent(node) === false ) { return true; }
     const plain = String(url)
         .replace(/[\t\n\r]/g, '')
         .replace(/^[\u0000-\u0020]+/, '');

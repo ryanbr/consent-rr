@@ -320,6 +320,40 @@ describe('the page\'s parked tags', ( ) => {
         '<iframe data-consent-category="necessary" data-consent-src="about:blank#nec"></iframe>' +
         '<iframe data-consent-category="marketing" data-consent-src="about:blank#mkt"></iframe>';
 
+    // Their release puts data-consent-src into src. A url that runs as code,
+    // or one that carries its own, is not put there: on a script a data: url
+    // is code this origin runs, and their blocker parks network tags, so it is
+    // never the real url of a parked one. Nothing in this suite asked that of
+    // the shared check before.
+    const parkedScript = url => '<script id="s" type="text/plain" ' +
+        'data-consent-category="necessary" data-consent-src="' + url + '">' +
+        '</' + 'script>';
+
+    it('does not put a url that runs as code into a script src', async ( ) => {
+        for ( const url of [
+            'javascript:window.PWNED=1',
+            'JaVaScRiPt:window.PWNED=1',
+            'java\tscript:window.PWNED=1',
+            'data:text/javascript,window.PWNED=1',
+        ] ) {
+            const w = page(reject, parkedScript(url));
+            await settle();
+            const node = w.document.getElementById('s');
+            assert.equal(node === null ? 'gone' : node.getAttribute('src'), null, url);
+            assert.equal(w.PWNED, undefined, url);
+        }
+    });
+
+    // The control, so the test above is not passing on a tag nothing frees.
+    it('still puts a real web address into a script src', async ( ) => {
+        const w = page(reject, parkedScript('https://a.example/a.js'));
+        await settle();
+        assert.equal(
+            w.document.getElementById('s').getAttribute('src'),
+            'https://a.example/a.js'
+        );
+    });
+
     it('stay parked, but for necessary and undefined ones, as theirs after Only necessary', async ( ) => {
         const w = page(reject, body);
         await settle();
