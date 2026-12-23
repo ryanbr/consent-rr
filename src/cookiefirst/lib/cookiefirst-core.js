@@ -14,7 +14,8 @@
     denied Google consent mode default, and adds their banner as a module,
     consentBanner.no-autoblock.js - consentBanner.js where the tenant has
     their auto-blocker on. Their banner (3.0.37) imports its chunks from
-    consent.cookiefirst.com/banner/v<version>/static-main-no-autoblock/.
+    consent.cookiefirst.com/banner/v<version>/, a directory per build - which
+    one is in docs/cookiefirst.md, not repeated here to go stale separately.
 
     Read off their real banner in Chrome, served one tenant's live settings,
     with their buttons clicked, the next page loaded, and stored records

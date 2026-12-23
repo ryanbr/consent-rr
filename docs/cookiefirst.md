@@ -15,8 +15,9 @@ pushes a denied Google consent mode default. Where the tenant has their auto-blo
 it adds `consentBanner.js` instead. The banner (3.0.37 when read, 3.0.38 on
 their CDN as of 2026-12-23) imports its chunks from
 `consent.cookiefirst.com/banner/v<version>/`, from `static-main-no-autoblock/`
-or, for the auto-blocking build, `static-main/` - one directory each, so the
-path says which build is running.
+or, for the auto-blocking build, `static-main/`. A directory per build on
+3.0.38, both fetched and read; the no-autoblock one held on 3.0.37 too. On a
+build where it holds, the chunk path says which one a page is running.
 
 ## How it was read
 
