@@ -13,14 +13,14 @@
     Values are read off their file rather than from documentation:
       cmpId 259, cmpVersion 9 - their iabMetadata, where cmpVersion is the
         cookie version rather than a build number
-      policy version 5, in the string and in ping and getTCData alike - their
-        9.12 API answers 5, where 9.11 answered 4, and 9.2 through 9.5 all
-        answered 2. The whole 9.x line was read for this: cmpID 259 and
-        cookieVersion 9 are the same in every build of it, and so is
-        apiVersion 2, so the only value here that moves with their releases is
-        this one. A site pinned to an old build gets 5 from this where theirs
-        would have said 2, which changes no answer: every purpose and every
-        vendor is refused at any policy version
+      policy version 5, in the string and in ping and getTCData alike. Every
+        build of their 9.x line was read for this - 9.0 to 9.12, with 9.13 a
+        404, so 9.12 is the last - and it is the only value here that their
+        releases move: 2 in 9.0 through 9.8, 4 in 9.9 through 9.11, 5 in 9.12.
+        cmpID 259, cookieVersion 9 and apiVersion 2 are identical in all
+        thirteen. A site pinned to an old build gets 5 from this where theirs
+        would have said 2 or 4, which changes no answer: every purpose and
+        every vendor is refused at any policy version
       vendor list version 189, what the list they fetch carried in December
         2026; theirs follows it, this is a snapshot, and a lag leaves it valid
       publisherCC and language from the site's iabConfig, GB and en by default
