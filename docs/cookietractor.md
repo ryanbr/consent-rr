@@ -128,6 +128,15 @@ This does the same for `necessary` and `undefined`, as the document arrives
 and for tags added later. The staypro sites park their Exponea tracker under
 `marketing`, so it stays parked.
 
+A `data-consent-src` that runs as code does not become a `src` (1.0.3). Any
+spelling of `javascript:` has been refused since 1.0.1; on a script a `data:` url is
+refused too - there it is code the page's own origin runs, and their blocker
+parks third-party network tags, so a `data:` url is never the real url of a
+parked one. The check is the shared one, and the rule was consentmanager's and
+sirdata's before it was ours. A `necessary` or `undefined` tag still frees a
+real web address. Found by scanning the built resources, not by a field
+report.
+
 Theirs has no observer. It frees tags once, when the site's config runs, and
 again only when a choice is made. Measured: after their Only necessary, a
 `necessary` tag added a second later stayed parked. This keeps watching, as

@@ -72,6 +72,15 @@ pointed at a site with `domain=`, keeps the refusal and lets the embeds go:
   Whatever loads in it is uBlock Origin's to block, as anything else is. An
   iframe filed under statistic is a measuring one far more often than content,
   and stays (1.1.1).
+- **A `data-consent-src` that runs as code never becomes a `src`** (1.1.6).
+  Any spelling of `javascript:` has been refused since 1.1.4; on a script a `data:`
+  url is refused as well, because there it is code the page's own origin runs,
+  and their blocker parks third-party network tags, so a `data:` url is never
+  the real url of a parked one. It is the shared rule the other families here
+  ask, consentmanager's and sirdata's before it was ours. Necessary and
+  functional tags still free a real web address, and the placeholder images
+  above are untouched: a `data:` image on an img is a real inline image.
+  Found by scanning the built resources, not by a field report.
 - **YouTube, Vimeo and Google Maps go in any category and any form** (1.1.1):
   the iframe, the script a page builds a player or a map with (`iframe_api`,
   Vimeo's `player.js`, the Maps JavaScript API), the thumbnail or static map

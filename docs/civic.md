@@ -124,6 +124,15 @@ had already stopped working there.
   load - answers `false` here: that is the blocking half
   of this CMP, uBlock Origin is doing it, and deleting a visitor's cookies is not
   a consent stub's to do.
+- **A `data-src` that runs as code is not copied into `src`** (1.4.10). Any
+  spelling of `javascript:` has been refused since 1.4.8; a `data:` url on a script
+  is refused too, because there it is code the page's own origin runs, and
+  their blocker parks third-party network tags, so a `data:` url is never the
+  real url of a parked one. The refusal is the shared one every family here
+  asks, and it was already consentmanager's and sirdata's own rule before it
+  was this one's. An unblocked category still frees a real web address, and a
+  `data:` image on an img is still a real inline image. Found by scanning the
+  built resources, not by a field report.
 - **The category callbacks are not called.** Their own load calls `onAccept`
   only for accepted categories, and `onRevoke` only when somebody changes one.
   Nothing is accepted and nobody changed anything, so neither fires, except
