@@ -152,11 +152,11 @@ and a page cannot argue a refused category into a yes through any of them.
 
 **The IAB layer refuses as cmpId 401** - CookieYes Limited, from the IAB's own
 published list - with `gdprApplies: true` and a string that grants nothing in
-any set it carries. The vendor list version it reports, **189** with policy
+any set it carries. The vendor list version it reports, **190** with policy
 version 5, is read off the vendor list *their own file ships*, not a third
 party's copy: `common/iab-gvl-v3.json`, which their `banner.js` loads as its
-latest. It said 179 when first read; 1.3.4 follows it to 189 (lastUpdated
-10 December 2026, 1247 vendors). The refusal names no vendor, so the version
+latest. It said 179 when first read, 189 on 11 December; 1.3.13 follows it to
+190 (lastUpdated 17 December 2026, still 1247 vendors). The refusal names no vendor, so the version
 is informational - but it is the one value in the string tied to their file.
 
 **Their IAB build keeps its TC string in a cookie of its own**, `euconsent` -
