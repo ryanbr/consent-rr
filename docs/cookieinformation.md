@@ -56,6 +56,10 @@ pointed at a site with `domain=`, keeps the refusal and lets the embeds go:
 ||policy.app.cookieinformation.com/uc.js$script,redirect=cookieinformation-reject-unblock.js:10,domain=example.dk
 ```
 
+On Brave this is already the default - its own list points cookieinformation
+at `cookieinformation-reject-unblock.js`, so the filter above is for uBlock
+Origin. See the README.
+
 - **Stored and sent: the same refusal as reject.** Their cookie approves
   `cookie_cat_necessary` alone, consent mode is the same denied update, and
   `CookieInformationConsentForGCMTemplate` - their GTM template sets consent

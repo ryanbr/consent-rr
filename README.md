@@ -291,6 +291,24 @@ and `OneTrust.consentRR` reports the same mode and version.
 
 uBlock Origin (the MV2 extension) only — uBO Lite cannot load user resources.
 
+### Brave already ships these, and defaults differently
+
+Brave carries these resources in its own list, `brave-elc-resources.txt` in
+`brave/adblock-lists`, and its rules are not the ones in `filters/`. For 18
+families Brave's default rule points at the **reject-unblock** build where the
+rule here points at the plain **reject**:
+
+`ampconsent`, `civic`, `consently`, `consentmanager`, `cookieconsent`,
+`cookiefirst`, `cookieinformation`, `cookiescript`, `cookieyes`, `cookieyes-wp`,
+`cookiez`, `iubenda`, `ketch`, `onetrust`, `sirdata`, `tarteaucitron`,
+`webtoffee`, `webtoffee-wcc`.
+
+So a `:10` filter pointing at the unblock, which several of the per-family pages
+below give, is what a **uBlock Origin** reader needs and is redundant on Brave -
+there the unblock is already what runs. Read the console line to tell which you
+have: it names the resource. The resource versions Brave serves also lag this
+repo, because its library tracks the last pull request rather than `main`.
+
 ### On Chromium, use the scriptlet form
 
 **A `$redirect=` rule naming a *user* resource cannot work in Chrome, Brave or

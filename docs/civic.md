@@ -83,8 +83,12 @@ The category is the site's own, so no resource can know its name.
 ||cc.cdn.civiccomputing.com/9/cookieControl-9*.js$script,redirect=civic-reject-unblock.js:10,domain=example.com
 ```
 
-The `:10` raises its priority above the plain `civic-reject.js` rule, which
-matches the same request.
+The `:10` raises its priority above the plain `civic-reject.js` rule in
+`filters/civic.txt`, which matches the same request.
+
+**On Brave this filter is redundant**: its own list already points civic at
+`civic-reject-unblock.js` by default, and carries no rule naming
+`civic-reject.js` at all. The README says which families that applies to.
 
 It accepts the categories whose name and label do not read as tracking, and
 refuses the ones that do - `analyt`, `statistic`, `performance`, `advertis`,

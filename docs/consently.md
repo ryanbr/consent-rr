@@ -198,3 +198,7 @@ give the per-site redirect a priority, so that it beats the generic rule:
 ```
 ||app.consently.net/consently.js$script,redirect=consently-reject-unblock.js:10,domain=example.com
 ```
+
+On Brave this is already the default - its own list points consently at
+`consently-reject-unblock.js`, so the filter above is for uBlock Origin. See
+the README.

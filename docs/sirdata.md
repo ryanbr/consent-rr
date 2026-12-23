@@ -107,6 +107,10 @@ parked tag:
 ||consentframework.com/js/$script,redirect=sirdata-reject-unblock.js:10,domain=kotaku.com|gizmodo.com
 ```
 
+On Brave this is already the default - its own list points sirdata at
+`sirdata-reject-unblock.js`, so the filter above is for uBlock Origin. See the
+README.
+
 The freed tag loads its vendor's script. That vendor reads the refusal
 through `__tcfapi`, but it can see the visit. Use that rule per site,
 where the site is broken without it.

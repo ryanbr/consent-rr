@@ -66,6 +66,9 @@ empty.
 ||ketchcdn.com/web/*/config/*/boot.js$script,redirect=ketch-reject-unblock.js:10,domain=realtruck.com
 ```
 
+On Brave this is already the default - its own list points ketch at `ketch-
+reject-unblock.js`, so the filter above is for uBlock Origin. See the README.
+
 `ketch-reject-unblock.js` is **reject's record with accept's page surface**,
 the same trade as OneTrust's and Civic's: what is stored and what is sent are
 the refusal, field for field, while the API tells the page every purpose is
