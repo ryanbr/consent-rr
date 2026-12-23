@@ -45,8 +45,15 @@ function consentRRRunsAsCode(url) {
 const consentRRRendersDocument = node => {
     try {
         const tag = String(node && node.nodeName || '').toUpperCase();
+        // A script as well, which is the rule the comment above reports from
+        // consentmanager's own isSafeUnblockUrl and sirdata's check: on a
+        // script a data: url is code this origin runs, and these blockers park
+        // network tags, so it is never the real url of one. iubenda,
+        // cookiescript and cookiefirst each wrote that check for themselves
+        // before this did - six families holding one rule is where it belongs
+        // here instead.
         return tag === 'IFRAME' || tag === 'FRAME' ||
-            tag === 'EMBED' || tag === 'OBJECT';
+            tag === 'EMBED' || tag === 'OBJECT' || tag === 'SCRIPT';
     } catch ( ex ) {
     }
     return false;

@@ -641,7 +641,7 @@ describe('webtoffee, the console line and the lists', ( ) => {
     });
 
     it('is pinned at the version the package names', ( ) => {
-        assert.equal(versions.webtoffee, '1.1.19');
+        assert.equal(versions.webtoffee, '1.1.20');
     });
 
     // One rule by path: the file name is the same under both plugin slugs,

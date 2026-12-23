@@ -1537,7 +1537,7 @@ describe('iubenda, the console line and the lists', ( ) => {
     });
 
     it('is pinned at the version the package names', ( ) => {
-        assert.equal(versions.iubenda, '1.0.23');
+        assert.equal(versions.iubenda, '1.0.24');
     });
 
     it('names their loader and both of their cores', ( ) => {

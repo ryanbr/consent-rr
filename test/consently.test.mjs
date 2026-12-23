@@ -142,12 +142,22 @@ describe('a parked tag whose src runs as code', ( ) => {
         }
     });
 
-    // data: on a script is scheme.js's own policy, deliberately allowed; this
-    // pins it so the round that changes it is not made here by accident.
-    it('still frees every other url, data: included', async ( ) => {
+    // A data: src too: on a script it is code this origin runs, and their
+    // blocker parks network tags, so it is never the real url of one. The
+    // rule iubenda, cookiescript and cookiefirst each held before the shared
+    // check did. An img or a frame is a separate question and keeps its own.
+    it('is left parked where the src is a data: url', async ( ) => {
+        for ( const code of [ reject, unblock ] ) {
+            const w = page(code, parked('data:text/javascript,window.FREED=1'));
+            await settle();
+            assert.deepEqual(liveSrcs(w), []);
+            assert.equal(w.FREED, undefined);
+        }
+    });
+
+    it('still frees a real web address', async ( ) => {
         for ( const src of [
             'https://cdn.example.org/a.js', '/a.js', 'a.js',
-            'data:text/javascript,window.FREED=1',
         ] ) {
             const w = page(unblock, parked(src));
             await settle();

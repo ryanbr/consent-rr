@@ -772,10 +772,21 @@ describe('a parked tag whose data-src runs as code', ( ) => {
         }
     });
 
-    it('still frees every other url, data: included', async ( ) => {
+    // A data: src too, for the reason the sibling families state: on a script
+    // it is code this origin runs, never the real url of a parked network tag.
+    it('is not freed where the data-src is a data: url', async ( ) => {
+        const w = win(unblock, {
+            html: PAGE.replace('https://a.example/ga.js',
+                'data:text/javascript,window.FREED=1'),
+        });
+        await settle(60);
+        assert.equal(w.document.getElementById('ga').getAttribute('src'), null);
+        assert.equal(w.FREED, undefined);
+    });
+
+    it('still frees a real web address', async ( ) => {
         for ( const url of [
             'https://a.example/ga.js', '/ga.js',
-            'data:text/javascript,window.FREED=1',
         ] ) {
             const w = win(unblock, { html: PAGE.replace('https://a.example/ga.js', url) });
             await settle(60);
@@ -990,7 +1001,7 @@ describe('cookieconsent, the console line and the lists', ( ) => {
     });
 
     it('is pinned at the version the package names', ( ) => {
-        assert.equal(versions.cookieconsent, '1.0.5');
+        assert.equal(versions.cookieconsent, '1.0.6');
     });
 
     // One rule, because the filename is the same wherever it is served from -
