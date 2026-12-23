@@ -969,6 +969,11 @@ function consentRRCookieScript(mode, installTcf) {
             // Not over anything else already there: an element with id="gtag"
             // is a named property of the window, so a page's node is not this
             // resource's to replace, and that still says nogtag.
+            //
+            // After the push above, and not before: this shim outlives the
+            // pass, so one closing over a layer with no push would leave the
+            // page a global that throws on its own next call. The push above
+            // throws first on such a layer and nothing here is reached.
             let how = 'denied';
             if ( w.gtag === undefined || w.gtag === null ) {
                 w.gtag = function() {

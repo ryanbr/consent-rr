@@ -550,6 +550,13 @@ describe('cookiescript-reject', ( ) => {
         const w = boot({ before: w_ => { w_.dataLayer = { mine: true }; } }).window;
         await settle(20);
         assert.deepEqual(plain(w.dataLayer), { mine: true });
+        // And no shim over it. The gtag this installs outlives the pass, so
+        // installing one that closes over a layer with no push would hand the
+        // page a global that throws on its own next call - outside the try
+        // here. What stops that is only the order: the event push above runs
+        // first and throws, so the shim is never reached. Moving the shim
+        // ahead of it failed no test until this line existed.
+        assert.equal(w.gtag, undefined);
     });
 
     it('carries their own instance fields', ( ) => {
