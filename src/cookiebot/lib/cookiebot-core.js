@@ -50,6 +50,9 @@
     here, so its identity cannot be read off anything, and a TC string is not
     something to invent. Such a site is named on the console line instead -
     "iab=IAB" rather than "iab=off" - so it is visible rather than silent.
+    Only where the tag is there to read: internations.org adds its own with
+    next/script afterInteractive, and the line prints iab=off on a TCFv2.2
+    tenant because nothing is in the document yet when it runs.
 
     Reading only the tag is right, not a shortcut. A tenant can also ship a
     <script id="CookiebotConfiguration" type="application/json"> holding
@@ -133,10 +136,11 @@ function consentRRCookiebot(mode = 'reject') {
                     return found;
                 }
             }
-            // id="Cookiebot" is what their own installs use, not a corner
-            // case: cointracking.info, iv.lt and fractal-design.com all set
-            // it, which makes window.Cookiebot that script element before
-            // anything here runs. Nothing is adopted from it - the globals
+            // id="Cookiebot" is what their own installs usually use, not a
+            // corner case: cointracking.info, iv.lt and fractal-design.com
+            // all set it, which makes window.Cookiebot that script element
+            // before anything here runs. internations.org spells it
+            // CookiebotScript, so the data-cbid fallback below carries it. Nothing is adopted from it - the globals
             // below are assigned over whatever is there, as their own
             // window.Cookiebot = this does, and theirs tests
             // window.CookieConsent.nodeType for the same reason.

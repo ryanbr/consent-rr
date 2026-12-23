@@ -118,14 +118,27 @@ whatever it asks for.
   implements `__tcfapi`. That module is in neither file, so its identity cannot
   be read off anything and a TC string is not something to invent. Such a site
   is named on the console line - `iab=IAB` rather than `iab=off` - so it is
-  visible rather than silent. Tell me if you hit one and it can be built from
-  that site's own module. `internations.org` is one, and shows the limit of
-  that: it ships `Frameworks.IABTCF2` inline - 37 allowed vendors, purposes
-  1-4 and 6-11, special purposes 1 to 3, features 1 and 3, special feature 1,
-  no vendor restrictions - and sets `gtag_enable_tcf_support`, but the module
-  that would answer `__tcfapi` is still not in anything served here, and its
-  own tag is injected from a client chunk, so even `data-framework` cannot be
-  read off the page.
+  visible rather than silent, except where the tag arrives late; see below.
+  Tell me if you hit one and it can be built from that site's own module.
+  `internations.org` is one, confirmed: its tag is built in
+  `_next/static/chunks/12bf8lqv8m-x9.js` with
+  `data-cbid="027a2704-49bf-4fec-b7c7-65773549910a"`,
+  `data-framework="TCFv2.2"` and `data-culture="EN"`, and the same chunk
+  carries the inline `Frameworks.IABTCF2` - 37 allowed vendors, purposes 1-4
+  and 6-11, special purposes 1 to 3, features 1 and 3, special feature 1, no
+  vendor restrictions. So the framework is really on there and that block is
+  live. The module that would answer `__tcfapi` is still not in anything
+  served, which is the part that leaves this a gap.
+
+- **A tag injected after `document_start` is read too late for the console
+  line.** `internations.org` adds its tag with next/script
+  `strategy: "afterInteractive"`, so nothing is there when this runs and the
+  line prints `iab=off blocking=manual` on a `TCFv2.2` tenant and is never
+  revised. The refusal itself is unaffected - `Cookiebot.consent.marketing`
+  is `false` and their own reader of it gets that - but the promise above,
+  that an IAB site is visible rather than silent, does not hold on a site
+  whose tag comes late. The tag is still found once it lands, through the
+  `script[data-cbid]` fallback rather than the id.
 
 - **Their inline configuration is read, but it cannot declare a framework.**
   A tenant may ship `<script id="CookiebotConfiguration" type="application/json">`
@@ -136,9 +149,11 @@ whatever it asks for.
   the tag - so the json configures a framework and never turns one on. That is
   why reading `data-framework` alone is correct here rather than a shortcut.
 
-- **`id="Cookiebot"` on their tag is the norm.** Every readable tenant seen so
-  far - `cointracking.info`, `iv.lt`, `fractal-design.com` - sets it, so
-  `window.Cookiebot` is that script element before this runs. It is never
+- **`id="Cookiebot"` on their tag is usual, not universal.**
+  `cointracking.info`, `iv.lt` and `fractal-design.com` set it, so
+  `window.Cookiebot` is that script element before this runs;
+  `internations.org` uses `id="CookiebotScript"` instead and is found by the
+  `script[data-cbid]` fallback. It is never
   adopted: the globals are assigned over whatever holds the name, which is
   what their own `window.Cookiebot = this` does, and theirs tests
   `window.CookieConsent.nodeType` to catch the same thing.
