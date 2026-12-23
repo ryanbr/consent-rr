@@ -900,7 +900,7 @@ const FIXTURES = [
     },
 ];
 
-const bootResource = async (fixture, source, gpc) => {
+const bootResource = async (fixture, source, gpc, noGtag) => {
     const code = await fs.readFile(
         path.join(root, 'dist', fixture.resource), 'utf8'
     );
@@ -942,8 +942,16 @@ const bootResource = async (fixture, source, gpc) => {
     // What a page with Google's tag has. Some of these call gtag and some push
     // to the layer directly; with this here the column measures the same thing
     // for all of them.
-    w.eval('window.dataLayer = window.dataLayer || [];' +
-        'window.gtag = function() { window.dataLayer.push(arguments); };');
+    //
+    // Unless the boot is the no-gtag one, which models a page carrying no
+    // Google tag at all - neither the function nor the layer. A resource that
+    // only calls a gtag the page supplied sends nothing there, and until
+    // cookiescript 1.1.13 one did, unmeasured, because every boot here handed
+    // it one.
+    if ( noGtag !== true ) {
+        w.eval('window.dataLayer = window.dataLayer || [];' +
+            'window.gtag = function() { window.dataLayer.push(arguments); };');
+    }
     if ( typeof source.drive === 'function' ) { source.drive(w); }
     // How each tag was parked, before anything ran: these consent managers
     // park in two different ways, and freed means something different for each.
@@ -1056,11 +1064,24 @@ for ( const fixture of FIXTURES ) {
         : fixture;
     const plain = await bootResource(fixture, source, false);
     const withGpc = await bootResource(fixture, source, true);
+    const noGtag = await bootResource(fixture, source, false, true);
     // What it stored and what it sent - not what it said. A resource whose
     // console line mentions the signal has not thereby changed its answer.
     const same = JSON.stringify([ plain.record, plain.tcString ]) ===
         JSON.stringify([ withGpc.record, withGpc.tcString ]);
-    crossRows.push({ fixture, plain, gpcChanges: same === false });
+    crossRows.push({
+        fixture,
+        plain,
+        gpcChanges: same === false,
+        // What the same refusal reaches on a page with no Google tag.
+        withoutGtag: plain.consentMode === ''
+            ? '-'
+            : noGtag.consentMode === plain.consentMode
+                ? 'same'
+                : noGtag.consentMode === ''
+                    ? '**nothing**'
+                    : 'differs',
+    });
 }
 
 const doc = `# Resources compared
@@ -1161,8 +1182,8 @@ ${crossRows.map(row =>
 
 ## What each one stores and sends
 
-| Resource | Cookies written | In localStorage | Google consent mode | IAB APIs | GPC changes it |
-| --- | --- | --- | --- | --- | --- |
+| Resource | Cookies written | In localStorage | Google consent mode | Without a page \`gtag\` | IAB APIs | GPC changes it |
+| --- | --- | --- | --- | --- | --- | --- |
 ${crossRows.map(row =>
     '| `' + row.fixture.resource.replace('.js', '') + '` | ' +
     (row.plain.cookies.length !== 0
@@ -1182,6 +1203,7 @@ ${crossRows.map(row =>
             (row.plain.consentMode.trim().split(' ').length === 1
                 ? 'nothing' : '')
         : '-') + ' | ' +
+    row.withoutGtag + ' | ' +
     (row.plain.iab.length !== 0 ? row.plain.iab.join(', ') : '-') + ' | ' +
     (row.gpcChanges ? 'yes' : 'no') +
     ' |'
@@ -1192,6 +1214,16 @@ differs is what each consent manager gives a page to read, and therefore what
 an answer has to cover. A cookie marked \u00d72 is one name written twice -
 once for the host alone and once for the site's domain - so a page on either
 reads it.
+
+\`Without a page \`gtag\`\` is a third boot, on a page carrying no Google tag at
+all - no \`gtag\` and no layer. Every other boot here hands one over, so a
+resource that only calls a \`gtag\` the page supplied looked identical to one
+that makes its own until this column existed; cookiescript did, and shipped
+that way. \`same\` means the refusal still reached the layer, \`**nothing**\`
+that it did not. ${crossRows.filter(row => row.withoutGtag === '**nothing**').length} do not, and that is a flag to check rather than a verdict:
+cookiez is right to send nothing, because its own plugin prints a \`gtag\` and
+its default at the top of every page it runs on, so the page this models is one
+it never sees.
 
 The last column is measured by booting each one twice, with the clock and the
 randomness pinned so the two runs differ in nothing but the signal, and then

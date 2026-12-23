@@ -191,85 +191,95 @@ fixture: `onetrust-accept`, `onetrust-reject-unblock`, `inmobi-accept`, `sourcep
 
 ## What each one stores and sends
 
-| Resource | Cookies written | In localStorage | Google consent mode | IAB APIs | GPC changes it |
-| --- | --- | --- | --- | --- | --- |
-| `onetrust-reject` | `OptanonConsent`, `OptanonAlertBoxClosed`, `OTAdditionalConsentString`, `eupubconsent-v2` | `cookieChoiceMade` | - | `__tcfapi`, `__gpp` | yes |
-| `onetrust-accept` | `OptanonConsent`, `OptanonAlertBoxClosed`, `OTAdditionalConsentString`, `eupubconsent-v2` | `cookieChoiceMade` | - | `__tcfapi`, `__gpp` | yes |
-| `onetrust-reject-unblock` | `OptanonConsent`, `OptanonAlertBoxClosed`, `OTAdditionalConsentString`, `eupubconsent-v2` | `cookieChoiceMade` | - | `__tcfapi`, `__gpp` | yes |
-| `chcookieconsent-reject` | `Cookie_Consent`, `Cookie_Consent_Key`, `Cookie_Category_analytics`, `Cookie_Category_tracking` | - | - | - | no |
-| `cookieinformation-reject` | `CookieInformationConsent` | - | update: granted security_storage | - | no |
-| `cookieinformation-reject-unblock` | `CookieInformationConsent` | - | update: granted security_storage | - | no |
-| `inmobi-reject` | `euconsent-v2`, `IABGPP_HDR_GppString` | - | - | `__tcfapi`, `__gpp`, `__uspapi` | yes |
-| `inmobi-accept` | `euconsent-v2`, `IABGPP_HDR_GppString` | - | - | `__tcfapi`, `__gpp`, `__uspapi` | yes |
-| `sourcepoint-accept` | `euconsent-v2` ×2 | - | - | `__tcfapi` | no |
-| `osano-reject` | `osano_consentmanager`, `osano_consentmanager_uuid` | `osano_consentmanager`, `osano_consentmanager_uuid` | default: granted security_storage, functionality_storage | `__tcfapi`, `__gpp`, `__uspapi` | yes |
-| `civic-reject` | `CookieControl` | - | - | - | no |
-| `civic-reject-unblock` | `CookieControl` | - | - | - | no |
-| `cookiebot-reject-unblock` | `CookieConsent` | - | update: granted security_storage | `__uspapi` | no |
-| `cookiebot-reject` | `CookieConsent` | - | update: granted security_storage | `__uspapi` | no |
-| `securiti-reject` | `__privaci_cookie_consents`, `__privaci_cookie_consent_uuid` | - | update: granted security_storage | - | no |
-| `trustarc-reject` | `notice_preferences`, `notice_gdpr_prefs`, `cmapi_gtm_bl`, `cmapi_cookie_privacy`, `TAconsentID`, `optout_domains_pc` | `truste.eu.cookie.TAconsentID`, `truste.eu.cookie.cmapi_cookie_privacy`, `truste.eu.cookie.cmapi_gtm_bl`, `truste.eu.cookie.notice_gdpr_prefs` +1 more | - | `__uspapi` | no |
-| `transcend-reject` | - | - | - | - | no |
-| `complianz-reject-unblock` | `cmplz_functional`, `cmplz_preferences`, `cmplz_statistics`, `cmplz_marketing`, `cmplz_policy_id`, `cmplz_banner-status`, `cmplz_saved_categories`, `cmplz_consented_services`, `cmplz_saved_services` | - | - | - | no |
-| `complianz-reject` | `cmplz_functional`, `cmplz_preferences`, `cmplz_statistics`, `cmplz_marketing`, `cmplz_policy_id`, `cmplz_banner-status`, `cmplz_saved_categories`, `cmplz_consented_services`, `cmplz_saved_services` | - | - | - | no |
-| `complianz-accept` | `cmplz_functional`, `cmplz_preferences`, `cmplz_statistics`, `cmplz_marketing`, `cmplz_policy_id`, `cmplz_banner-status`, `cmplz_saved_categories`, `cmplz_consented_services`, `cmplz_saved_services` | - | - | - | no |
-| `zdconsent-reject` | `OptanonConsent`, `OptanonAlertBoxClosed`, `OTAdditionalConsentString`, `eupubconsent-v2`, `zdconsent`, `opt_out`, `zd_core_lialready`, `usprivacy` | `cookieChoiceMade` | - | `__tcfapi`, `__gpp`, `__uspapi` | yes |
-| `zdconsent-accept` | `OptanonConsent`, `OptanonAlertBoxClosed`, `OTAdditionalConsentString`, `eupubconsent-v2`, `zdconsent` | `cookieChoiceMade` | - | `__tcfapi`, `__gpp`, `__uspapi` | yes |
-| `consently-reject` | `consently` | - | default: granted functionality_storage, security_storage | `__gpp` | yes |
-| `consently-reject-unblock` | `consently` | - | default: granted functionality_storage, security_storage | `__gpp` | yes |
-| `cookiefirst-reject` | `cookiefirst-consent` | `cookiefirst-consent` | default: granted nothing | - | no |
-| `cookiefirst-reject-unblock` | `cookiefirst-consent` | `cookiefirst-consent` | default: granted nothing | - | no |
-| `cookietractor-reject` | `_cc_cookieConsent` | - | default: granted security_storage | - | no |
-| `consentmanager-reject` | `euconsent-v2` ×2 | - | default: granted nothing | `__tcfapi`, `__uspapi` | no |
-| `consentmanager-reject-unblock` | `euconsent-v2` ×2 | - | default: granted nothing | `__tcfapi`, `__uspapi` | no |
-| `ampconsent-reject` | - | - | - | - | no |
-| `ampconsent-reject-unblock` | - | - | - | - | no |
-| `iubenda-reject` | `_iub_cs-7654321`, `euconsent-v2` | - | default: granted nothing | `__tcfapi` | no |
-| `iubenda-reject-unblock` | `_iub_cs-7654321`, `euconsent-v2` | - | default: granted nothing | `__tcfapi` | no |
-| `iubenda-accept` | `_iub_cs-7654321`, `euconsent-v2` | - | default: granted analytics_storage, ad_storage, functionality_storage, personalization_storage, security_storage, ad_personalization, ad_user_data | `__tcfapi` | no |
-| `cookieconsent-reject` | `cc_cookie` | - | - | - | yes |
-| `cookieconsent-reject-unblock` | `cc_cookie` | - | - | - | yes |
-| `cookieconsent-accept` | `cc_cookie` | - | - | - | yes |
-| `cookielawinfo-reject` | `viewed_cookie_policy` | - | - | - | no |
-| `webtoffee-reject` | `viewed_cookie_policy`, `cookielawinfo-checkbox-necessary`, `cli_user_preference`, `CookieLawInfoConsent` | - | - | - | no |
-| `webtoffee-reject-unblock` | `viewed_cookie_policy`, `cookielawinfo-checkbox-necessary`, `cli_user_preference`, `CookieLawInfoConsent` | - | - | - | no |
-| `webtoffee-wcc-reject` | `wt_consent` ×2 | - | - | - | no |
-| `webtoffee-wcc-reject-unblock` | `wt_consent` ×2 | - | - | - | no |
-| `cookiez-reject` | `cookiez-user-consent` | - | update: granted nothing | - | no |
-| `cookiez-reject-unblock` | `cookiez-user-consent` | - | update: granted nothing | - | no |
-| `cookieyes-reject` | `cookieyes-consent` ×2 | - | update: granted security_storage | `__tcfapi` | no |
-| `cookieyes-reject-unblock` | `cookieyes-consent` ×2 | - | update: granted security_storage | `__tcfapi` | no |
-| `cookieyes-wp-reject` | `cookieyes-consent` ×2 | - | - | - | no |
-| `cookieyes-wp-reject-unblock` | `cookieyes-consent` ×2 | - | - | - | no |
-| `tarteaucitron-reject` | `tarteaucitron` | - | default: granted nothing | - | no |
-| `tarteaucitron-reject-unblock` | `tarteaucitron` | - | default: granted nothing | - | no |
-| `fundingchoices-reject` | - | - | - | `__tcfapi`, `__uspapi` | no |
-| `didomi-reject` | `euconsent-v2`, `didomi_token` | `didomi_token`, `euconsent-v2` | - | `__tcfapi` | no |
-| `didomi-accept` | `euconsent-v2`, `didomi_token` | `didomi_token`, `euconsent-v2` | - | `__tcfapi` | no |
-| `cookiescript-reject` | `CookieScriptConsent` | `CookieScriptConsentString` | update: granted security_storage | `__tcfapi` | no |
-| `cookiescript-reject-unblock` | `CookieScriptConsent` | `CookieScriptConsentString` | update: granted security_storage | `__tcfapi` | no |
-| `appconsent-reject` | - | - | - | `__tcfapi` | no |
-| `appconsent-accept` | - | - | - | `__tcfapi` | no |
-| `ketch-reject` | `_ketch_consent_v1_` | - | update: granted security_storage | - | no |
-| `ketch-reject-unblock` | `_ketch_consent_v1_` | - | update: granted security_storage | - | no |
-| `chcookieconsent-reject-unblock` | `Cookie_Consent`, `Cookie_Consent_Key`, `Cookie_Category_analytics`, `Cookie_Category_tracking` | - | - | - | no |
-| `termly-reject` | - | `TERMLY_API_CACHE` | default: granted security_storage | - | no |
-| `pubtech-reject` | `pubtech-cmp-pcstring`, `euconsent-v2`, `ac_euconsent-v2` | `ac_euconsent-v2` | - | `__tcfapi` | no |
-| `opencmp-reject` | `euconsent-v2` | - | default: granted nothing | `__tcfapi` | no |
-| `sirdata-reject` | `euconsent-v2` | - | default: granted nothing | `__tcfapi` | no |
-| `sirdata-reject-unblock` | `euconsent-v2` | - | default: granted nothing | `__tcfapi` | no |
-| `trustcommander-reject` | `TC_PRIVACY` | - | default: granted nothing | - | no |
-| `rcs-reject` | `euconsent-v2` | - | - | `__tcfapi` | no |
-| `usercentrics-reject` | - | `ucData`, `uc_interaction_type`, `uc_user_interaction` | update: granted nothing | - | no |
-| `usercentrics-accept` | - | `ucData`, `uc_interaction_type`, `uc_user_interaction` | update: granted ad_storage, ad_personalization, ad_user_data, analytics_storage | - | no |
-| `usercentrics-reject-unblock` | - | `ucData`, `uc_interaction_type`, `uc_user_interaction` | update: granted nothing | - | no |
-| `sourcepoint-reject` | `euconsent-v2` ×2 | - | - | `__tcfapi` | no |
+| Resource | Cookies written | In localStorage | Google consent mode | Without a page `gtag` | IAB APIs | GPC changes it |
+| --- | --- | --- | --- | --- | --- | --- |
+| `onetrust-reject` | `OptanonConsent`, `OptanonAlertBoxClosed`, `OTAdditionalConsentString`, `eupubconsent-v2` | `cookieChoiceMade` | - | - | `__tcfapi`, `__gpp` | yes |
+| `onetrust-accept` | `OptanonConsent`, `OptanonAlertBoxClosed`, `OTAdditionalConsentString`, `eupubconsent-v2` | `cookieChoiceMade` | - | - | `__tcfapi`, `__gpp` | yes |
+| `onetrust-reject-unblock` | `OptanonConsent`, `OptanonAlertBoxClosed`, `OTAdditionalConsentString`, `eupubconsent-v2` | `cookieChoiceMade` | - | - | `__tcfapi`, `__gpp` | yes |
+| `chcookieconsent-reject` | `Cookie_Consent`, `Cookie_Consent_Key`, `Cookie_Category_analytics`, `Cookie_Category_tracking` | - | - | - | - | no |
+| `cookieinformation-reject` | `CookieInformationConsent` | - | update: granted security_storage | same | - | no |
+| `cookieinformation-reject-unblock` | `CookieInformationConsent` | - | update: granted security_storage | same | - | no |
+| `inmobi-reject` | `euconsent-v2`, `IABGPP_HDR_GppString` | - | - | - | `__tcfapi`, `__gpp`, `__uspapi` | yes |
+| `inmobi-accept` | `euconsent-v2`, `IABGPP_HDR_GppString` | - | - | - | `__tcfapi`, `__gpp`, `__uspapi` | yes |
+| `sourcepoint-accept` | `euconsent-v2` ×2 | - | - | - | `__tcfapi` | no |
+| `osano-reject` | `osano_consentmanager`, `osano_consentmanager_uuid` | `osano_consentmanager`, `osano_consentmanager_uuid` | default: granted security_storage, functionality_storage | same | `__tcfapi`, `__gpp`, `__uspapi` | yes |
+| `civic-reject` | `CookieControl` | - | - | - | - | no |
+| `civic-reject-unblock` | `CookieControl` | - | - | - | - | no |
+| `cookiebot-reject-unblock` | `CookieConsent` | - | update: granted security_storage | same | `__uspapi` | no |
+| `cookiebot-reject` | `CookieConsent` | - | update: granted security_storage | same | `__uspapi` | no |
+| `securiti-reject` | `__privaci_cookie_consents`, `__privaci_cookie_consent_uuid` | - | update: granted security_storage | same | - | no |
+| `trustarc-reject` | `notice_preferences`, `notice_gdpr_prefs`, `cmapi_gtm_bl`, `cmapi_cookie_privacy`, `TAconsentID`, `optout_domains_pc` | `truste.eu.cookie.TAconsentID`, `truste.eu.cookie.cmapi_cookie_privacy`, `truste.eu.cookie.cmapi_gtm_bl`, `truste.eu.cookie.notice_gdpr_prefs` +1 more | - | - | `__uspapi` | no |
+| `transcend-reject` | - | - | - | - | - | no |
+| `complianz-reject-unblock` | `cmplz_functional`, `cmplz_preferences`, `cmplz_statistics`, `cmplz_marketing`, `cmplz_policy_id`, `cmplz_banner-status`, `cmplz_saved_categories`, `cmplz_consented_services`, `cmplz_saved_services` | - | - | - | - | no |
+| `complianz-reject` | `cmplz_functional`, `cmplz_preferences`, `cmplz_statistics`, `cmplz_marketing`, `cmplz_policy_id`, `cmplz_banner-status`, `cmplz_saved_categories`, `cmplz_consented_services`, `cmplz_saved_services` | - | - | - | - | no |
+| `complianz-accept` | `cmplz_functional`, `cmplz_preferences`, `cmplz_statistics`, `cmplz_marketing`, `cmplz_policy_id`, `cmplz_banner-status`, `cmplz_saved_categories`, `cmplz_consented_services`, `cmplz_saved_services` | - | - | - | - | no |
+| `zdconsent-reject` | `OptanonConsent`, `OptanonAlertBoxClosed`, `OTAdditionalConsentString`, `eupubconsent-v2`, `zdconsent`, `opt_out`, `zd_core_lialready`, `usprivacy` | `cookieChoiceMade` | - | - | `__tcfapi`, `__gpp`, `__uspapi` | yes |
+| `zdconsent-accept` | `OptanonConsent`, `OptanonAlertBoxClosed`, `OTAdditionalConsentString`, `eupubconsent-v2`, `zdconsent` | `cookieChoiceMade` | - | - | `__tcfapi`, `__gpp`, `__uspapi` | yes |
+| `consently-reject` | `consently` | - | default: granted functionality_storage, security_storage | same | `__gpp` | yes |
+| `consently-reject-unblock` | `consently` | - | default: granted functionality_storage, security_storage | same | `__gpp` | yes |
+| `cookiefirst-reject` | `cookiefirst-consent` | `cookiefirst-consent` | default: granted nothing | same | - | no |
+| `cookiefirst-reject-unblock` | `cookiefirst-consent` | `cookiefirst-consent` | default: granted nothing | same | - | no |
+| `cookietractor-reject` | `_cc_cookieConsent` | - | default: granted security_storage | same | - | no |
+| `consentmanager-reject` | `euconsent-v2` ×2 | - | default: granted nothing | same | `__tcfapi`, `__uspapi` | no |
+| `consentmanager-reject-unblock` | `euconsent-v2` ×2 | - | default: granted nothing | same | `__tcfapi`, `__uspapi` | no |
+| `ampconsent-reject` | - | - | - | - | - | no |
+| `ampconsent-reject-unblock` | - | - | - | - | - | no |
+| `iubenda-reject` | `_iub_cs-7654321`, `euconsent-v2` | - | default: granted nothing | **nothing** | `__tcfapi` | no |
+| `iubenda-reject-unblock` | `_iub_cs-7654321`, `euconsent-v2` | - | default: granted nothing | **nothing** | `__tcfapi` | no |
+| `iubenda-accept` | `_iub_cs-7654321`, `euconsent-v2` | - | default: granted analytics_storage, ad_storage, functionality_storage, personalization_storage, security_storage, ad_personalization, ad_user_data | **nothing** | `__tcfapi` | no |
+| `cookieconsent-reject` | `cc_cookie` | - | - | - | - | yes |
+| `cookieconsent-reject-unblock` | `cc_cookie` | - | - | - | - | yes |
+| `cookieconsent-accept` | `cc_cookie` | - | - | - | - | yes |
+| `cookielawinfo-reject` | `viewed_cookie_policy` | - | - | - | - | no |
+| `webtoffee-reject` | `viewed_cookie_policy`, `cookielawinfo-checkbox-necessary`, `cli_user_preference`, `CookieLawInfoConsent` | - | - | - | - | no |
+| `webtoffee-reject-unblock` | `viewed_cookie_policy`, `cookielawinfo-checkbox-necessary`, `cli_user_preference`, `CookieLawInfoConsent` | - | - | - | - | no |
+| `webtoffee-wcc-reject` | `wt_consent` ×2 | - | - | - | - | no |
+| `webtoffee-wcc-reject-unblock` | `wt_consent` ×2 | - | - | - | - | no |
+| `cookiez-reject` | `cookiez-user-consent` | - | update: granted nothing | **nothing** | - | no |
+| `cookiez-reject-unblock` | `cookiez-user-consent` | - | update: granted nothing | **nothing** | - | no |
+| `cookieyes-reject` | `cookieyes-consent` ×2 | - | update: granted security_storage | **nothing** | `__tcfapi` | no |
+| `cookieyes-reject-unblock` | `cookieyes-consent` ×2 | - | update: granted security_storage | **nothing** | `__tcfapi` | no |
+| `cookieyes-wp-reject` | `cookieyes-consent` ×2 | - | - | - | - | no |
+| `cookieyes-wp-reject-unblock` | `cookieyes-consent` ×2 | - | - | - | - | no |
+| `tarteaucitron-reject` | `tarteaucitron` | - | default: granted nothing | same | - | no |
+| `tarteaucitron-reject-unblock` | `tarteaucitron` | - | default: granted nothing | same | - | no |
+| `fundingchoices-reject` | - | - | - | - | `__tcfapi`, `__uspapi` | no |
+| `didomi-reject` | `euconsent-v2`, `didomi_token` | `didomi_token`, `euconsent-v2` | - | - | `__tcfapi` | no |
+| `didomi-accept` | `euconsent-v2`, `didomi_token` | `didomi_token`, `euconsent-v2` | - | - | `__tcfapi` | no |
+| `cookiescript-reject` | `CookieScriptConsent` | `CookieScriptConsentString` | update: granted security_storage | same | `__tcfapi` | no |
+| `cookiescript-reject-unblock` | `CookieScriptConsent` | `CookieScriptConsentString` | update: granted security_storage | same | `__tcfapi` | no |
+| `appconsent-reject` | - | - | - | - | `__tcfapi` | no |
+| `appconsent-accept` | - | - | - | - | `__tcfapi` | no |
+| `ketch-reject` | `_ketch_consent_v1_` | - | update: granted security_storage | same | - | no |
+| `ketch-reject-unblock` | `_ketch_consent_v1_` | - | update: granted security_storage | same | - | no |
+| `chcookieconsent-reject-unblock` | `Cookie_Consent`, `Cookie_Consent_Key`, `Cookie_Category_analytics`, `Cookie_Category_tracking` | - | - | - | - | no |
+| `termly-reject` | - | `TERMLY_API_CACHE` | default: granted security_storage | same | - | no |
+| `pubtech-reject` | `pubtech-cmp-pcstring`, `euconsent-v2`, `ac_euconsent-v2` | `ac_euconsent-v2` | - | - | `__tcfapi` | no |
+| `opencmp-reject` | `euconsent-v2` | - | default: granted nothing | same | `__tcfapi` | no |
+| `sirdata-reject` | `euconsent-v2` | - | default: granted nothing | same | `__tcfapi` | no |
+| `sirdata-reject-unblock` | `euconsent-v2` | - | default: granted nothing | same | `__tcfapi` | no |
+| `trustcommander-reject` | `TC_PRIVACY` | - | default: granted nothing | same | - | no |
+| `rcs-reject` | `euconsent-v2` | - | - | - | `__tcfapi` | no |
+| `usercentrics-reject` | - | `ucData`, `uc_interaction_type`, `uc_user_interaction` | update: granted nothing | same | - | no |
+| `usercentrics-accept` | - | `ucData`, `uc_interaction_type`, `uc_user_interaction` | update: granted ad_storage, ad_personalization, ad_user_data, analytics_storage | same | - | no |
+| `usercentrics-reject-unblock` | - | `ucData`, `uc_interaction_type`, `uc_user_interaction` | update: granted nothing | same | - | no |
+| `sourcepoint-reject` | `euconsent-v2` ×2 | - | - | - | `__tcfapi` | no |
 
 10 of them grant - the `-accept` ones - and the other 61 refuse; what
 differs is what each consent manager gives a page to read, and therefore what
 an answer has to cover. A cookie marked ×2 is one name written twice -
 once for the host alone and once for the site's domain - so a page on either
 reads it.
+
+`Without a page `gtag`` is a third boot, on a page carrying no Google tag at
+all - no `gtag` and no layer. Every other boot here hands one over, so a
+resource that only calls a `gtag` the page supplied looked identical to one
+that makes its own until this column existed; cookiescript did, and shipped
+that way. `same` means the refusal still reached the layer, `**nothing**`
+that it did not. 7 do not, and that is a flag to check rather than a verdict:
+cookiez is right to send nothing, because its own plugin prints a `gtag` and
+its default at the top of every page it runs on, so the page this models is one
+it never sees.
 
 The last column is measured by booting each one twice, with the clock and the
 randomness pinned so the two runs differ in nothing but the signal, and then

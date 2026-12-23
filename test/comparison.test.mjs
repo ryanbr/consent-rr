@@ -33,4 +33,36 @@ describe('COMPARISON.md', ( ) => {
         );
         assert.deepEqual(missing, []);
     });
+
+    // The no-gtag column is a third boot, and the thing it measures is the
+    // absence of a flag: drop the flag and every row reads "same", which looks
+    // like good news. So check it still tells rows apart. One row legitimately
+    // reads **nothing** whatever else is fixed - cookiez, whose own plugin
+    // prints a gtag on every page it runs on, so the page this boot models is
+    // one it never sees.
+    it('has a no-gtag answer for every resource, and tells them apart',
+        async ( ) => {
+            const text = await fs.readFile(
+                path.join(root, 'COMPARISON.md'), 'utf8'
+            );
+            const start = text.indexOf('## What each one stores and sends');
+            assert.notEqual(start, -1);
+            // That table only: later ones carry rows of the same shape with
+            // fewer columns, and reading column 6 of those gives undefined.
+            const body = text.slice(start + 1);
+            const rows = body.slice(0, body.indexOf('\n## ')).split('\n')
+                .filter(line => /^\| `[a-z0-9-]+` \|/.test(line));
+            assert.ok(rows.length > 60, String(rows.length));
+            const seen = new Set();
+            for ( const row of rows ) {
+                const cell = row.split('|')[5].trim();
+                assert.ok(
+                    [ '-', 'same', '**nothing**', 'differs' ].includes(cell),
+                    row
+                );
+                seen.add(cell);
+            }
+            assert.ok(seen.size > 1, [ ...seen ].join(','));
+            assert.ok(seen.has('**nothing**'), [ ...seen ].join(','));
+        });
 });
