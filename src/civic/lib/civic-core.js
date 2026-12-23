@@ -50,6 +50,13 @@
     plain refusal nothing is, so parked tags stay parked; those of an
     unblocked category are freed.
 
+    That parking arrived in 9.5. Their 9.2, 9.3 and 9.4 hold neither attribute
+    and no setAttribute("src") at all, so a page on one of those has nothing
+    parked to free - the markup postdates the feature. The two branches that
+    decide whether anything is freed, if(!1===t.iabCMP) and the hidden-mode one
+    above it, are in every build from 9.2 to 9.12, so what this answers with
+    holds across the line and not just the build it was read from.
+
 */
 
 // @include ../../shared/lib/deferred.js
