@@ -58,6 +58,7 @@
 */
 
 // @include ../../shared/lib/relay.js
+// @include ../../shared/lib/cookiepath.js
 
 function consentRRRcs() {
     const w = window;
@@ -153,6 +154,16 @@ function consentRRRcs() {
 
     const tcString = encodeCore() + '.' + encodeDisclosed();
 
+    const readCookie = name => {
+        for ( const pair of String(doc.cookie).split(';') ) {
+            const at = pair.indexOf('=');
+            if ( at === -1 ) { continue; }
+            if ( pair.slice(0, at).trim() !== name ) { continue; }
+            return pair.slice(at + 1).trim();
+        }
+        return undefined;
+    };
+
     // Their cookie helper's domain: the last two labels, so style.corriere.it
     // shares corriere.it's.
     const writeCookie = ( ) => {
@@ -161,11 +172,28 @@ function consentRRRcs() {
         const secure = w.location.protocol === 'https:'
             ? '; SameSite=None; Secure'
             : '';
+        // "Any string already there is replaced" is the promise above, and a
+        // write on "/" does not keep it: a browser hands this document every
+        // cookie whose path is a prefix directory of its own and orders the
+        // DEEPER one first, so a record a previous CMP left on /a/b/ was read
+        // by their video manager ahead of this refusal. euconsent-v2 is the
+        // IAB's own name, so that previous CMP need not have been theirs.
+        // cookiepath.js says the rest. Host-only and their own domain both,
+        // because a browser keeps those apart.
+        for ( const path of consentRRCookiePaths(w.location.pathname) ) {
+            const gone = 'euconsent-v2=; max-age=0; path=' + path;
+            doc.cookie = gone;
+            doc.cookie = gone + domain;
+        }
         doc.cookie = 'euconsent-v2=' + tcString +
             '; expires=' + new Date(Date.now() + YEAR).toUTCString() +
             '; path=/' + domain + secure;
+        // Read back rather than assume: their video manager builds no player
+        // without this cookie, so whether it is really there is the one thing
+        // worth saying on the console.
+        return readCookie('euconsent-v2') === tcString;
     };
-    writeCookie();
+    const stored = writeCookie();
 
     // Their getTCData, field for field. Their maps carry only what is set,
     // so a refusal's are empty.
@@ -321,7 +349,8 @@ function consentRRRcs() {
             '[consent-rr] ' + NAME + ' ' + VERSION +
             ' cmpId=' + CMP_ID +
             ' purposes=0 vendors=0 lang=' + consentLanguage +
-            ' replayed=' + queued.length + ' stored=euconsent-v2' +
+            ' replayed=' + queued.length +
+            ' stored=' + (stored ? 'euconsent-v2' : 'failed') +
             ' cmp=absent banner=none'
         );
     }

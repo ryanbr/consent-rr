@@ -112,6 +112,25 @@ with. It goes where theirs goes: the site's last two labels as the domain
 `SameSite=None; Secure` on https. Any string already there is replaced,
 including an accept left by their own CMP.
 
+**On every path a browser matches, not only the root** (1.0.3). "Replaced" is
+the promise above, and a write on `/` alone did not keep it: a browser hands
+this document every cookie whose path is a prefix directory of its own and
+orders the deeper one *first*, so a record a previous CMP left on
+`/moda/news/` was read by their video manager ahead of the refusal rather than
+replaced by it. Measured on `style.corriere.it/moda/news/`: two copies in the
+jar, the stale one first. `euconsent-v2` is the IAB's own name, so the CMP
+that left it need not have been theirs. Host-only and their own domain are
+both cleared, since a browser keeps those apart.
+
+**And the console says whether the cookie really went** (1.0.3). The write was
+never read back, so the line said `stored=euconsent-v2` whether or not
+anything was stored - on a host whose last two labels are a public suffix
+(`www.example.co.uk` gives `.co.uk`, which a browser refuses) it claimed a
+record that was not there, and the same went for cookies turned off or a quota
+refusal. It now reads the name back and says `stored=failed` when the jar
+disagrees. Their video manager builds no player without this cookie, so
+whether it is really there is the one thing worth reporting.
+
 It's needed because their video manager (`rcs_video-manager/v3`) builds no
 player without the cookie: "Euconsent not available: no player." That
 applies on corriere.it and gazzetta.it, not on their smaller titles

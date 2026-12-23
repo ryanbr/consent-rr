@@ -327,6 +327,41 @@ describe('rcs-reject', ( ) => {
         assert.equal(cookies(w).get('euconsent-v2'), tcData(w).tcString);
     });
 
+    it('replaces one on a deeper path too, which a write on / cannot', ( ) => {
+        // Their video manager reads this cookie, and a browser hands it the
+        // DEEPER path first - so a record a previous CMP left below the root
+        // was read ahead of the refusal rather than replaced by it.
+        for ( const path of [ '/', '/moda', '/moda/', '/moda/news', '/moda/news/' ] ) {
+            const url = 'https://style.corriere.it/moda/news/';
+            const dom = boot({
+                url,
+                before: w_ => {
+                    w_.document.cookie = 'euconsent-v2=granted; path=' + path;
+                },
+            });
+            const w = dom.window;
+            const all = String(w.document.cookie).split(/;\s*/)
+                .filter(c => c.startsWith('euconsent-v2='));
+            assert.equal(all.length, 1, path + ': ' + w.document.cookie);
+            assert.equal(cookies(w).get('euconsent-v2'), tcData(w).tcString, path);
+        }
+    });
+
+    it('says stored=failed where the cookie did not go', ( ) => {
+        // Their helper's domain is the last two labels, so on a host whose
+        // last two are a public suffix a browser refuses it. Whatever the
+        // reason - this, cookies off, a quota - the line reports what is in
+        // the jar rather than that a write was attempted.
+        let out;
+        const dom = boot({
+            url: 'https://www.example.co.uk/article',
+            before: w_ => { out = lines(w_); },
+        });
+        assert.equal(cookiesInJar(dom, 'https://www.example.co.uk/article', 'euconsent-v2').length, 0);
+        assert.ok(out.some(l => l.includes(' stored=failed ')), String(out));
+        assert.ok(out.every(l => l.includes('stored=euconsent-v2') === false), String(out));
+    });
+
     it('drops Secure and SameSite=None on plain http, where a browser refuses them', ( ) => {
         const url = 'http://www.corriere.it/';
         const dom = boot({ url });
