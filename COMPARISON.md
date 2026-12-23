@@ -170,8 +170,8 @@ fixture: `onetrust-accept`, `onetrust-reject-unblock`, `inmobi-accept`, `sourcep
 | `fundingchoices-reject` | 28.2 KB | `googlefc`, `__fcInternalApiManager`, `__fcInternalApiPostMessageReady`, `__tcfapi`, `__uspapi`, `__uspapiPostMessageReady` |
 | `didomi-reject` | 30.5 KB | `Didomi`, `didomiState`, `didomiEventListeners`, `didomiOnReady` |
 | `didomi-accept` | 30.5 KB | `Didomi`, `didomiState`, `didomiEventListeners`, `didomiOnReady` |
-| `cookiescript-reject` | 38.6 KB | `__tcfapi`, `uetq`, `CookieScriptData`, `CookieScript` |
-| `cookiescript-reject-unblock` | 38.7 KB | `__tcfapi`, `uetq`, `CookieScriptData`, `CookieScript` |
+| `cookiescript-reject` | 38.9 KB | `__tcfapi`, `uetq`, `CookieScriptData`, `CookieScript` |
+| `cookiescript-reject-unblock` | 38.9 KB | `__tcfapi`, `uetq`, `CookieScriptData`, `CookieScript` |
 | `appconsent-reject` | 18.2 KB | `__tcfapi`, `appconsent` |
 | `appconsent-accept` | 18.2 KB | `__tcfapi`, `appconsent` |
 | `ketch-reject` | 37.1 KB | - |
@@ -364,8 +364,8 @@ uBlock Origin does the blocking.
 [consent-rr] fundingchoices-reject 1.1.17 frames=2 answered=0 replied=0 cleared=0 tcf=refused usp=1--- queued=0
 [consent-rr] didomi-reject 1.0.10 purposes=none token=written ready=0 listeners=0 decision=new tcf=on
 [consent-rr] didomi-accept 1.0.10 purposes=all token=written ready=0 listeners=0 decision=new tcf=on
-[consent-rr] cookiescript-reject 1.1.12 action=reject categories=strict cookie=written freed=1 removed=0 gcm=denied/default uet=denied tcf=refused api=ready watch=watching reload=reloading
-[consent-rr] cookiescript-reject-unblock 1.1.12 action=reject categories=strict told=functionality,strict cookie=written freed=1 removed=0 gcm=denied/default uet=denied tcf=refused api=ready watch=watching reload=reloading
+[consent-rr] cookiescript-reject 1.1.13 action=reject categories=strict cookie=written freed=1 removed=0 gcm=denied/default uet=denied tcf=refused api=ready watch=watching reload=reloading
+[consent-rr] cookiescript-reject-unblock 1.1.13 action=reject categories=strict told=functionality,strict cookie=written freed=1 removed=0 gcm=denied/default uet=denied tcf=refused api=ready watch=watching reload=reloading
 [consent-rr] appconsent-reject 1.0.12 tcf=refused cmp=2/10/default cc=FR state=absent drained=0
 [consent-rr] appconsent-accept 1.0.12 tcf=granted cmp=2/10/default cc=FR state=absent drained=0
 [consent-rr] ketch-reject 1.4.7 purposes=2 denied record=revoked gcm=denied usprivacy=none tcf=waiting gpp=waiting queue=ready drained=0

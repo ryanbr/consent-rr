@@ -118,8 +118,19 @@ test: a `data:` image is a real inline image.
 
 Their two data-layer events go out, `CookieScriptConsentUpdated[strict]` and
 `CookieScriptGoogleConsentUpdated`, and their consent mode is denied through
-the page's own `gtag` - where there is none, the console says `gcm=nogtag`
-rather than inventing one. Microsoft UET is told
+`gtag` - the page's own where it has one, otherwise the shim their `De()`
+invents, `window.gtag = window.gtag || function(){dataLayer.push(arguments)}`,
+so the denial waits in the layer for gtag.js to read when it loads. Their gate
+for it is `x || CookieScriptData.useGoogleTemplate`, and `x` is built as
+`Boolean('1')` - true on both tenant bundles read, each of which carries
+`useGoogleTemplate: false` and invents the shim anyway. The console says
+`gcm=denied/...` where the page supplied the function and `gcm=shim/...` where
+this invented it. Until 1.1.13 it said `gcm=nogtag` and pushed nothing, which
+dropped the refusal on any page whose tag came before the page's own
+`function gtag(){dataLayer.push(arguments)}` - this runs at document_start, so
+that is the ordering it was built for. Where something that is not a function
+is already on `window.gtag`, an element with that id, the page's node is left
+alone and it still says `gcm=nogtag`. Microsoft UET is told
 `uetq.push('consent', 'update', { ad_storage: 'denied' })` since cookiescript
 1.1.4: a tenant with Microsoft consent on gets a bundle whose `m()` pushes
 that on every load, `ad_storage` from targeting, and one without has it built

@@ -947,10 +947,39 @@ function consentRRCookieScript(mode, installTcf) {
             w.dataLayer.push({
                 event: 'CookieScriptConsentUpdated[' + TOLD.join(',') + ']',
             });
+            // Their De(), which every consent update of theirs calls first:
+            //
+            //   window.dataLayer = window.dataLayer || [];
+            //   window.gtag = window.gtag || function(){dataLayer.push(arguments)}
+            //
+            // so theirs invents the shim where a page has none, and the denial
+            // waits in the layer for gtag.js to read when it loads. Their gate
+            // is x || CookieScriptData.useGoogleTemplate, and x is built as
+            // Boolean('1') - true - so it runs whatever the tenant set:
+            // measured on both tenant bundles fetched, each carrying
+            // useGoogleTemplate:!1 and inventing the shim anyway.
+            //
+            // This runs at document_start, before a page's own
+            // function gtag(){dataLayer.push(arguments)}, so where their tag
+            // comes first there is nothing to call and the refusal was being
+            // dropped on exactly the pages theirs covers. The uetq block below
+            // already makes this argument for inventing that global; this is
+            // the same case, and the answer now matches.
+            //
+            // Not over anything else already there: an element with id="gtag"
+            // is a named property of the window, so a page's node is not this
+            // resource's to replace, and that still says nogtag.
+            let how = 'denied';
+            if ( w.gtag === undefined || w.gtag === null ) {
+                w.gtag = function() {
+                    w.dataLayer.push(arguments);
+                };
+                how = 'shim';
+            }
             if ( typeof w.gtag === 'function' ) {
                 w.gtag('consent', 'update', mode.state);
                 w.dataLayer.push({ event: 'CookieScriptGoogleConsentUpdated' });
-                return 'denied/' + mode.from;
+                return how + '/' + mode.from;
             }
             return 'nogtag';
         } catch(ex) {

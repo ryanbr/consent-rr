@@ -293,9 +293,44 @@ describe('cookiescript-reject', ( ) => {
         }
     });
 
-    it('says so on the data layer even where the page has no gtag', ( ) => {
+    // Their De() invents window.gtag where a page has none, so the denial
+    // waits in the layer for gtag.js. This runs before a page's own
+    // function gtag(){...}, so without the shim every page whose tag comes
+    // first lost the refusal.
+    it('invents their gtag shim where the page has none, as their De() does',
+        ( ) => {
+            let out;
+            const w = boot({ before: w_ => { out = lines(w_); } }).window;
+            const layer = plain(w.dataLayer);
+            assert.deepEqual(layer[0],
+                { event: 'CookieScriptConsentUpdated[strict]' });
+            // The arguments object their shim pushes, not an array: gtag.js
+            // reads an arguments-like entry as a command, and a mutation that
+            // pushed [ 'consent', 'update', state ] passed every other
+            // assertion here, since JSON gives both a '0'.
+            assert.equal(Array.isArray(w.dataLayer[1]), false);
+            assert.equal(layer[1]['0'], 'consent');
+            assert.equal(layer[1]['1'], 'update');
+            assert.equal(layer[1]['2'].ad_storage, 'denied');
+            assert.equal(layer[1]['2'].security_storage, 'granted');
+            assert.deepEqual(layer[2],
+                { event: 'CookieScriptGoogleConsentUpdated' });
+            assert.equal(typeof w.gtag, 'function');
+            assert.ok(out[0].includes(' gcm=shim/default'), out[0]);
+        });
+
+    // An element with id="gtag" is a named property of the window. Theirs
+    // does window.gtag = window.gtag || fn, keeps the node and calls it; this
+    // leaves the page's node alone and says so instead.
+    it('leaves a page node called gtag alone, and says nogtag', ( ) => {
         let out;
-        const w = boot({ before: w_ => { out = lines(w_); } }).window;
+        const w = boot({
+            html: PAGE.replace('<p id="content">x</p>',
+                '<div id="gtag"></div><p id="content">x</p>'),
+            before: w_ => { out = lines(w_); },
+        }).window;
+        assert.equal(typeof w.gtag, 'object');
+        assert.equal(w.gtag.id, 'gtag');
         assert.deepEqual(plain(w.dataLayer),
             [ { event: 'CookieScriptConsentUpdated[strict]' } ]);
         assert.ok(out[0].includes(' gcm=nogtag'), out[0]);
@@ -1310,7 +1345,7 @@ describe('cookiescript-reject', ( ) => {
             out[0],
             '[consent-rr] cookiescript-reject ' + versions.cookiescript +
             ' action=reject categories=strict cookie=written freed=2' +
-            ' removed=0 gcm=nogtag uet=denied tcf=refused api=ready watch=watching' +
+            ' removed=0 gcm=shim/default uet=denied tcf=refused api=ready watch=watching' +
             ' reload=reloading'
         );
     });
