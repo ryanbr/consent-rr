@@ -51,7 +51,7 @@
     THE VENDOR LIST VERSION says which list the decisions were made against,
     and every decision here is no. A returning visitor's own euconsent-v2
     carries the number their service last used, so it is lifted out of that
-    where there is one; 189 is a snapshot of vendor-list.consensu.org from
+    where there is one; 190 is a snapshot of vendor-list.consensu.org from
     December 2026, for a first visit, which a lag leaves valid.
 
     WHAT THEIR OWN CUSTOM COMMANDS ARE, measured in the same chunk, because a
@@ -94,7 +94,7 @@ function consentRRSourcepointTcf(config, priorTcString, granted) {
     const CMP_ID = 6;
     const CMP_VERSION = 1;
     const POLICY_VERSION = 5;
-    const VENDOR_LIST_VERSION_FALLBACK = 189;
+    const VENDOR_LIST_VERSION_FALLBACK = 190;
     const PURPOSE_COUNT = 11;
     const SPECIAL_FEATURE_COUNT = 2;
     const VENDOR_MAX = 2000;

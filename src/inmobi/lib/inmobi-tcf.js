@@ -15,7 +15,7 @@
 
     Values are read off cmp2.js and off a real refusal's euconsent-v2 rather
     than from documentation:
-      cmpId 10, policy version 5, vendor list 189
+      cmpId 10, policy version 5, vendor list 190
       consents all zero, and legitimate interests kept
       created and last-updated rounded to UTC midnight, not midday as OneTrust
       rounds, so the string is stable for a day instead of per page load
@@ -44,11 +44,11 @@ function consentRRInMobiTcf(coreConfig, priorTcString, grantAll) {
     const POLICY_VERSION = 5;
     // Pinned rather than observed: the list version comes back with the GVL,
     // which a replaced cmp2.js never fetches. It says which list the decisions
-    // were made against, and every decision here is no. 189 is a snapshot
+    // were made against, and every decision here is no. 190 is a snapshot
     // of vendor-list.consensu.org, and a lag leaves it valid. A returning
     // visitor's own euconsent-v2 overrides it below, which is the only way
     // this can be the tenant's own number rather than a pin that drifts.
-    const VENDOR_LIST_VERSION_FALLBACK = 189;
+    const VENDOR_LIST_VERSION_FALLBACK = 190;
 
     // The core segment's leading fields are fixed width, so the version can be
     // lifted out of a string without a library: 6 version, 36 created, 36 last

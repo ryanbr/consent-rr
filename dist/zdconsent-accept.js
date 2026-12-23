@@ -1118,7 +1118,7 @@ function consentRRTcf(grant, priorTcString) {
     const CMP_ID = 28;              // OneTrust's own IAB CMP id
     const CMP_VERSION = 1;
     const POLICY_VERSION = 5;       // as a real reject-all writes
-    const VENDOR_LIST_VERSION_FALLBACK = 189;
+    const VENDOR_LIST_VERSION_FALLBACK = 190;
     const VENDOR_MAX = 2000;
     const PUBLISHER_CC = 'AA';
     const PURPOSES = [ 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11 ];

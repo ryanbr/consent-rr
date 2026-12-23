@@ -257,7 +257,7 @@ describe('inmobi-reject', ( ) => {
         assert.equal(decoded.cmpVersion, 61);
         assert.equal(decoded.policyVersion, 5);
         // The pinned fallback, for a visitor with no string of their own.
-        assert.equal(decoded.vendorListVersion, 189);
+        assert.equal(decoded.vendorListVersion, 190);
         assert.equal(decoded.isServiceSpecific, true);
         const now = new Date();
         const midnight = Date.UTC(
@@ -327,7 +327,7 @@ describe('inmobi-reject', ( ) => {
                     ww.document.cookie = 'euconsent-v2=' + value + ';path=/';
                 },
             }).window;
-            assert.equal(decode(w).vendorListVersion, 189, why);
+            assert.equal(decode(w).vendorListVersion, 190, why);
         }
     });
 

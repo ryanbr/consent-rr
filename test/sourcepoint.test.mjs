@@ -343,7 +343,7 @@ describe('sourcepoint-reject, the IAB layer', ( ) => {
             assert.equal(decoded.cmpId, 6);
             assert.equal(decoded.cmpVersion, 1);
             assert.equal(decoded.policyVersion, 5);
-            assert.equal(decoded.vendorListVersion, 189);
+            assert.equal(decoded.vendorListVersion, 190);
             assert.equal(decoded.isServiceSpecific, true);
             assert.equal(decoded.publisherCountryCode, 'AA');
             assert.equal(decoded.purposeConsents.size, 0);
@@ -2034,7 +2034,7 @@ describe('sourcepoint-accept, for a wall that waits on a yes', ( ) => {
         assert.equal(decoded.specialFeatureOptins.size, 0);
         assert.equal(decoded.publisherLegitimateInterests.size, 0);
         assert.equal(decoded.cmpId, 6);
-        assert.equal(decoded.vendorListVersion, 189);
+        assert.equal(decoded.vendorListVersion, 190);
         // The payload says the same thing as the string.
         for ( let id = 1; id <= 11; id++ ) {
             assert.equal(data.purpose.consents[id], true, 'purpose ' + id);

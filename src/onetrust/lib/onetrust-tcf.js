@@ -48,9 +48,9 @@ function consentRRTcf(grant, priorTcString) {
     // vendor-list.json their page fetches - so the version a real OneTrust
     // writes is whatever the list says on the day, not a constant. Measured
     // in otTCF.js, which carries the library whole, and against the list
-    // itself: v3 was on 189 in December 2026, a snapshot, which a lag
-    // behind the live list leaves valid; 188 and 184 were pinned before.
-    const VENDOR_LIST_VERSION_FALLBACK = 189;
+    // itself: v3 was on 190 in December 2026, a snapshot, which a lag
+    // behind the live list leaves valid; 189, 188 and 184 were pinned before.
+    const VENDOR_LIST_VERSION_FALLBACK = 190;
     // Vendor ids are granted as one range, so a generous ceiling costs nothing
     // in the string. A real one carried ids up to 1650.
     const VENDOR_MAX = 2000;

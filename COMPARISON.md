@@ -11,7 +11,7 @@ repo side by side.
 
 # The three OneTrust modes
 
-From the OneTrust resources at **1.6.22**.
+From the OneTrust resources at **1.6.23**.
 A row in bold is one where the three differ.
 
 ## What is stored
@@ -100,9 +100,9 @@ and a vendor receiving that string is entitled to act on it.
 Keep `reject` global and escalate per site. The console line names which one ran:
 
 ```
-[consent-rr] onetrust-reject 1.6.22 groups=,C0001, tcf=refused gpp=refused
-[consent-rr] onetrust-reject-unblock 1.6.22 groups=,C0001,C0002,C0003,C0004,C0005,V2STACK42, stored=,C0001, tcf=refused gpp=refused
-[consent-rr] onetrust-accept 1.6.22 groups=,C0001,C0002,C0003,C0004,C0005,V2STACK42, tcf=granted gpp=granted
+[consent-rr] onetrust-reject 1.6.23 groups=,C0001, tcf=refused gpp=refused
+[consent-rr] onetrust-reject-unblock 1.6.23 groups=,C0001,C0002,C0003,C0004,C0005,V2STACK42, stored=,C0001, tcf=refused gpp=refused
+[consent-rr] onetrust-accept 1.6.23 groups=,C0001,C0002,C0003,C0004,C0005,V2STACK42, tcf=granted gpp=granted
 ```
 
 Sizes: `reject` 58.9 KB, `reject-unblock` 58.9 KB, `accept` 58.9 KB.
@@ -331,15 +331,15 @@ uBlock Origin does the blocking.
 ## What each one says
 
 ```
-[consent-rr] onetrust-reject 1.6.22 groups=,C0001, tcf=refused gpp=refused
-[consent-rr] onetrust-accept 1.6.22 groups=,C0001,C0002,C0003,C0004,C0005,V2STACK42, tcf=granted gpp=granted
-[consent-rr] onetrust-reject-unblock 1.6.22 groups=,C0001,C0002,C0003,C0004,C0005,V2STACK42, stored=,C0001, tcf=refused gpp=refused
+[consent-rr] onetrust-reject 1.6.23 groups=,C0001, tcf=refused gpp=refused
+[consent-rr] onetrust-accept 1.6.23 groups=,C0001,C0002,C0003,C0004,C0005,V2STACK42, tcf=granted gpp=granted
+[consent-rr] onetrust-reject-unblock 1.6.23 groups=,C0001,C0002,C0003,C0004,C0005,V2STACK42, stored=,C0001, tcf=refused gpp=refused
 [consent-rr] chcookieconsent-reject 1.2.3 cookie=Cookie_Consent written=4 blocked=0 refused=analytics,tracking allowed=none removed=1 told=1 banner=none parked=none posted=none logged=none
 [consent-rr] cookieinformation-reject 1.1.6 approved=cookie_cat_necessary denied=cookie_cat_functional,cookie_cat_statistic,cookie_cat_marketing,cookie_cat_unclassified cookie=written
 [consent-rr] cookieinformation-reject-unblock 1.1.6 approved=cookie_cat_necessary denied=cookie_cat_functional,cookie_cat_statistic,cookie_cat_marketing,cookie_cat_unclassified told=cookie_cat_necessary,cookie_cat_functional cookie=written
-[consent-rr] inmobi-reject 1.2.9 config=read cc=IT lang=IT tcf=refused li=kept gpp=refused usp=1--- cookie=written gppcookie=written gcm=off
-[consent-rr] inmobi-accept 1.2.9 config=read cc=IT lang=IT tcf=granted li=kept gpp=refused usp=1--- cookie=written gppcookie=written gcm=off
-[consent-rr] sourcepoint-accept 1.2.9 campaigns=gdpr tcf=granted us=off written=1 cleared=0 events=0 queued=0 banner=none
+[consent-rr] inmobi-reject 1.2.10 config=read cc=IT lang=IT tcf=refused li=kept gpp=refused usp=1--- cookie=written gppcookie=written gcm=off
+[consent-rr] inmobi-accept 1.2.10 config=read cc=IT lang=IT tcf=granted li=kept gpp=refused usp=1--- cookie=written gppcookie=written gcm=off
+[consent-rr] sourcepoint-accept 1.2.10 campaigns=gdpr tcf=granted us=off written=1 cleared=0 events=0 queued=0 banner=none
 [consent-rr] osano-reject 1.2.5 consent=ESSENTIAL denied=STORAGE,MARKETING,PERSONALIZATION,ANALYTICS,OPT_OUT tcf=refused li=kept gpp=refused usp=1--- consentmode=gtag uet=told cookie=written
 [consent-rr] civic-reject 1.4.14 mode=gdpr revoked=analytics,embedded iab=off cookie=written
 [consent-rr] civic-reject-unblock 1.4.14 mode=gdpr revoked=analytics accepted=embedded iab=off cookie=written
@@ -399,5 +399,5 @@ uBlock Origin does the blocking.
 [consent-rr] usercentrics-reject 1.10.2 settings=sROYKApBP lang=de revoked=none gcm=denied status=pushed gpc=off cmp=v3 answered=true iab=off gpp=off usp=off data=written clarity=denied
 [consent-rr] usercentrics-accept 1.10.2 settings=sROYKApBP lang=de granted=1 gcm=granted status=pushed gpc=off cmp=v3 answered=true iab=off gpp=off usp=off data=written
 [consent-rr] usercentrics-reject-unblock 1.10.2 settings=sROYKApBP lang=de revoked=none gcm=denied status=pushed gpc=off cmp=v3 answered=true iab=off gpp=off usp=off data=written clarity=denied
-[consent-rr] sourcepoint-reject 1.2.9 campaigns=gdpr tcf=refused us=off written=1 cleared=0 events=0 queued=0 banner=none
+[consent-rr] sourcepoint-reject 1.2.10 campaigns=gdpr tcf=refused us=off written=1 cleared=0 events=0 queued=0 banner=none
 ```
