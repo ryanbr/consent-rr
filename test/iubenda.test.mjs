@@ -323,7 +323,13 @@ describe('iubenda-reject', ( ) => {
     // window[name] = window[name] || [] before anything sends.
     it('makes their data layer where the page has none, as their start does',
         async ( ) => {
-            const w = win(reject, { before: ww => { delete ww.dataLayer; } });
+            const w = win(reject, {
+                // Their own gate for making it: !0 === googleConsentMode,
+                // which is not the !1 !== n their sender pushes under.
+                config: CONFIG.replace('purposes: "1,2,3,4,5"',
+                    'purposes: "1,2,3,4,5", googleConsentMode: true'),
+                before: ww => { delete ww.dataLayer; },
+            });
             assert.ok(Array.isArray(w.dataLayer), 'made it');
             assert.equal(w.dataLayer.length, 1, 'the default first, on its own');
             await settle(40);
@@ -332,6 +338,16 @@ describe('iubenda-reject', ( ) => {
                 [ 'consent', 'default' ]);
             assert.deepEqual(Array.from(w.dataLayer[1]).slice(0, 2),
                 [ 'consent', 'update' ]);
+        });
+
+    // Where the tenant never set it, theirs makes no layer and its push is
+    // guarded by void 0 !== t, so it sends nothing on a page without one.
+    // 1.0.25 made one here and sent where theirs is silent.
+    it('makes no layer on a tenant that never asked for consent mode',
+        async ( ) => {
+            const w = win(reject, { before: ww => { delete ww.dataLayer; } });
+            await settle(40);
+            assert.equal(w.dataLayer, undefined);
         });
 
     // And not over the page's own: only a hole is filled.
@@ -1563,7 +1579,7 @@ describe('iubenda, the console line and the lists', ( ) => {
     });
 
     it('is pinned at the version the package names', ( ) => {
-        assert.equal(versions.iubenda, '1.0.25');
+        assert.equal(versions.iubenda, '1.0.26');
     });
 
     it('names their loader and both of their cores', ( ) => {

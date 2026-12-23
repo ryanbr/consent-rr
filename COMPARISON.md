@@ -148,9 +148,9 @@ fixture: `onetrust-accept`, `onetrust-reject-unblock`, `inmobi-accept`, `sourcep
 | `consentmanager-reject-unblock` | 40.7 KB | `cmpmngr`, `__cmp`, `__cmapi`, `__uspapi`, `__tcfapi`, `cmp_dataLayer` +5 more |
 | `ampconsent-reject` | 18.8 KB | `AMP` |
 | `ampconsent-reject-unblock` | 18.8 KB | `AMP` |
-| `iubenda-reject` | 49.8 KB | `__tcfapi`, `_cmp` |
-| `iubenda-reject-unblock` | 49.8 KB | `__tcfapi`, `_cmp` |
-| `iubenda-accept` | 49.8 KB | `__tcfapi`, `_cmp` |
+| `iubenda-reject` | 49.9 KB | `__tcfapi`, `_cmp` |
+| `iubenda-reject-unblock` | 49.9 KB | `__tcfapi`, `_cmp` |
+| `iubenda-accept` | 49.9 KB | `__tcfapi`, `_cmp` |
 | `cookieconsent-reject` | 28.3 KB | `CookieConsent`, `_ccRun` |
 | `cookieconsent-reject-unblock` | 28.3 KB | `CookieConsent`, `_ccRun` |
 | `cookieconsent-accept` | 28.3 KB | `CookieConsent`, `_ccRun` |
@@ -224,9 +224,9 @@ fixture: `onetrust-accept`, `onetrust-reject-unblock`, `inmobi-accept`, `sourcep
 | `consentmanager-reject-unblock` | `euconsent-v2` ×2 | - | default: granted nothing | same | `__tcfapi`, `__uspapi` | no |
 | `ampconsent-reject` | - | - | - | - | - | no |
 | `ampconsent-reject-unblock` | - | - | - | - | - | no |
-| `iubenda-reject` | `_iub_cs-7654321`, `euconsent-v2` | - | default: granted nothing | same | `__tcfapi` | no |
-| `iubenda-reject-unblock` | `_iub_cs-7654321`, `euconsent-v2` | - | default: granted nothing | same | `__tcfapi` | no |
-| `iubenda-accept` | `_iub_cs-7654321`, `euconsent-v2` | - | default: granted analytics_storage, ad_storage, functionality_storage, personalization_storage, security_storage, ad_personalization, ad_user_data | same | `__tcfapi` | no |
+| `iubenda-reject` | `_iub_cs-7654321`, `euconsent-v2` | - | default: granted nothing | **nothing** | `__tcfapi` | no |
+| `iubenda-reject-unblock` | `_iub_cs-7654321`, `euconsent-v2` | - | default: granted nothing | **nothing** | `__tcfapi` | no |
+| `iubenda-accept` | `_iub_cs-7654321`, `euconsent-v2` | - | default: granted analytics_storage, ad_storage, functionality_storage, personalization_storage, security_storage, ad_personalization, ad_user_data | **nothing** | `__tcfapi` | no |
 | `cookieconsent-reject` | `cc_cookie` | - | - | - | - | yes |
 | `cookieconsent-reject-unblock` | `cc_cookie` | - | - | - | - | yes |
 | `cookieconsent-accept` | `cc_cookie` | - | - | - | - | yes |
@@ -276,10 +276,13 @@ all - no `gtag` and no layer. Every other boot here hands one over, so a
 resource that only calls a `gtag` the page supplied looked identical to one
 that makes its own until this column existed; cookiescript did, and shipped
 that way. `same` means the refusal still reached the layer, `**nothing**`
-that it did not. 4 do not, and that is a flag to check rather than a verdict:
+that it did not. 7 do not, and that is a flag to check rather than a verdict:
 cookiez is right to send nothing, because its own plugin prints a `gtag` and
 its default at the top of every page it runs on, so the page this models is one
-it never sees.
+it never sees. iubenda is right too, on this fixture: their own `start()` makes
+a layer only where the tenant set `googleConsentMode` true, which this tenant
+does not, and their push is guarded by `void 0 !== t` - so theirs sends nothing
+here either. Set that option on the fixture and the cell moves to `same`.
 
 The last column is measured by booting each one twice, with the clock and the
 randomness pinned so the two runs differ in nothing but the signal, and then
@@ -352,9 +355,9 @@ uBlock Origin does the blocking.
 [consent-rr] cookietractor-reject 1.0.3 store=cookie consents=necessary,undefined gcm=advanced/default+update clarity=none embeds=0 freed=0 parked=1 banner=none
 [consent-rr] consentmanager-reject 1.2.4 purposes=none vendors=none api=__cmp+__uspapi tcf=refused gpp=absent gcm=denied signals=uet+hubspot+etracker freed=0 events=1 told=waiting banner=none crossdomain=none
 [consent-rr] consentmanager-reject-unblock 1.2.4 purposes=none vendors=none api=__cmp+__uspapi tcf=refused gpp=absent gcm=denied signals=uet+hubspot+etracker freed=1 events=1 told=waiting banner=none crossdomain=none
-[consent-rr] iubenda-reject 1.0.25 cookie=_iub_cs-7654321 stored=cookie mode=per-purpose accepted=necessary surface=denied tcf=refused told=2 banner=none sent=none
-[consent-rr] iubenda-reject-unblock 1.0.25 cookie=_iub_cs-7654321 stored=cookie mode=per-purpose accepted=necessary surface=granted tcf=refused told=2 banner=none sent=none
-[consent-rr] iubenda-accept 1.0.25 cookie=_iub_cs-7654321 stored=cookie mode=per-purpose accepted=necessary,functionality,experience,measurement,marketing surface=granted tcf=granted told=2 banner=none sent=none
+[consent-rr] iubenda-reject 1.0.26 cookie=_iub_cs-7654321 stored=cookie mode=per-purpose accepted=necessary surface=denied tcf=refused told=2 banner=none sent=none
+[consent-rr] iubenda-reject-unblock 1.0.26 cookie=_iub_cs-7654321 stored=cookie mode=per-purpose accepted=necessary surface=granted tcf=refused told=2 banner=none sent=none
+[consent-rr] iubenda-accept 1.0.26 cookie=_iub_cs-7654321 stored=cookie mode=per-purpose accepted=necessary,functionality,experience,measurement,marketing surface=granted tcf=granted told=2 banner=none sent=none
 [consent-rr] cookieconsent-reject 1.0.6 store=cookie name=cc_cookie accepted=necessary type=necessary surface=necessary parked=1 freed=0 cleared=0 told=2 banner=none
 [consent-rr] cookieconsent-reject-unblock 1.0.6 store=cookie name=cc_cookie accepted=necessary type=necessary surface=all parked=1 freed=1 cleared=0 told=2 banner=none
 [consent-rr] cookieconsent-accept 1.0.6 store=cookie name=cc_cookie accepted=necessary,analytics type=all surface=all parked=1 freed=1 cleared=0 told=2 banner=none

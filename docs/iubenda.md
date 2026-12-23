@@ -62,6 +62,14 @@ their core is fetched late enough that a page's own layer is normally there by
 the time theirs runs. Anything else already under that name is the page's and
 is left alone.
 
+Their two gates are not the same one, which 1.0.25 missed. Their sender pushes
+under `if (!1 !== n)`, so an unset `googleConsentMode` still sends - but only
+to a layer that is already there, since `start()` makes one under
+`!0 === googleConsentMode` and the push is guarded by `void 0 !== t`. So on a
+tenant that never asked for consent mode, with no layer on the page, theirs
+sends nothing at all. 1.0.25 made one there and sent anyway, which is more than
+their script does; 1.0.26 makes it only where the tenant set it true.
+
 | signal | purpose |
 | --- | --- |
 | `analytics_storage` | 4 |

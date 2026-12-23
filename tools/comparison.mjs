@@ -1223,7 +1223,10 @@ that way. \`same\` means the refusal still reached the layer, \`**nothing**\`
 that it did not. ${crossRows.filter(row => row.withoutGtag === '**nothing**').length} do not, and that is a flag to check rather than a verdict:
 cookiez is right to send nothing, because its own plugin prints a \`gtag\` and
 its default at the top of every page it runs on, so the page this models is one
-it never sees.
+it never sees. iubenda is right too, on this fixture: their own \`start()\` makes
+a layer only where the tenant set \`googleConsentMode\` true, which this tenant
+does not, and their push is guarded by \`void 0 !== t\` - so theirs sends nothing
+here either. Set that option on the fixture and the cell moves to \`same\`.
 
 The last column is measured by booting each one twice, with the clock and the
 randomness pinned so the two runs differ in nothing but the signal, and then

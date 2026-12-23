@@ -100,9 +100,10 @@
 
     Their own sender prefers window.gtag, falls back to pushing an array onto
     the data layer their googleConsentModeDataLayerName names - which their
-    Be.start() makes where the page has none - and has a "template" mode that
-    pushes to _iub.gtmDataLayer and _iub.gtmDataLayerV2 instead, making both.
-    All three are honoured, the making included since 1.0.25. The default-then-update pair is this
+    Be.start() makes where the page has none, but only where the tenant set
+    googleConsentMode true - and has a "template" mode that pushes to
+    _iub.gtmDataLayer and _iub.gtmDataLayerV2 instead, making both. All three
+    are honoured, the making since 1.0.26. The default-then-update pair is this
     repo's choice rather than theirs: theirs reads a default the page or their
     GTM template already pushed, and without one an update that denies
     arrives after tags have already fired.
@@ -590,7 +591,17 @@ function consentRRIubendaInstall(mode, installTcf) {
             // Only into a hole: anything else already under that name is the
             // page's, an element with that id included, and the push test
             // below leaves it alone.
-            if ( w[dataLayerName] === undefined || w[dataLayerName] === null ) {
+            //
+            // And only where the tenant set it true, which is their own gate
+            // for making it - not the !1 !== n their sender uses for pushing.
+            // On a tenant that never set it theirs pushes to a layer the page
+            // already had and makes none, their push being guarded by
+            // void 0 !== t, so making one here would send where theirs is
+            // silent. 1.0.25 did that for a release.
+            if (
+                consentMode === true &&
+                ( w[dataLayerName] === undefined || w[dataLayerName] === null )
+            ) {
                 w[dataLayerName] = [];
             }
             const layer = w[dataLayerName];
