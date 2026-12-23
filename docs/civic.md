@@ -142,6 +142,16 @@ had already stopped working there.
 
 ## Deliberate gaps
 
+- **The rule is scoped to their 9 line, and that is the point.** It matches
+  `/9/cookieControl-9*.js`, which covers every build they serve - 9.0 to 9.12,
+  with `9.x` an alias for the newest and `/10/`, `9.12.1` and an unversioned
+  `cookieControl.min.js` all 404 today. Everything this answers with was read
+  off that line. A major 10 could move any of it, and a stub that keeps
+  standing in across a rewrite is worse than one that stops applying, so the
+  rule is left to stop. Worth knowing that Brave's own list is not scoped that
+  way: `||civiccomputing.com^*/cookieControl-` would hand a future
+  `cookieControl-10` this 9.x stub.
+
 - **Nothing is freed and nothing is deleted** under a plain refusal. A tag
   parked for a category carries `data-cc-category` and `data-src`, and their
   script frees it by copying `data-src` into `src` when that category is
