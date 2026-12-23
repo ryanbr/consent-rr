@@ -832,23 +832,33 @@ describe('what was accepted, said the same way everywhere', ( ) => {
         return { w, said };
     };
 
-    // The IAB module deletes record.optionalCookies, and the accept loop used
-    // to skip every category on exactly that condition - so an IAB site's own
-    // embed stayed dark while the console line still said accepted=embedded.
-    // The guard protected nothing: neither acceptCategory nor freeParked ever
-    // touches the record. The vendor list is still refused, by civic-tcf.js,
-    // which is a separate question from a site's own content.
-    it('frees an IAB site\'s own embed, as it does with the module off', async ( ) => {
-        for ( const config of [ '{' + CATS + '}', '{ iabCMP: true,' + CATS + '}' ] ) {
-            const { w, said } = run(config);
-            await settle(300);
-            assert.equal(
-                w.document.getElementById('parked').getAttribute('src'),
-                'https://player.vimeo.com/video/1', config
-            );
-            assert.deepEqual(plain(w.marks), [ 'embedded' ], config);
-            assert.equal(/ accepted=embedded /.test(said.join('')), true, config);
-        }
+    // Their initialiseSetup opens the accept path with if(!1===t.iabCMP). The
+    // else branch, else if(!0===t.iabCMP), fetches the vendor list and goes to
+    // finaliseSetup without calling _optionalCategoryAccept anywhere - their
+    // three load-time call sites are all in the first branch, and the other
+    // two want a visitor who clicked. So with the module on their own script
+    // frees nothing on load, and neither does this.
+    //
+    // 1.4.11 freed them here, on the reasoning that the gate guarded no
+    // property access. It guarded no access and was still right: reading
+    // cookieControl-9.12.min.js settled it the other way.
+    it('frees nothing on an IAB site, as their own load does not', async ( ) => {
+        const { w, said } = run('{ iabCMP: true,' + CATS + '}');
+        await settle(300);
+        assert.equal(w.document.getElementById('parked').getAttribute('src'), null);
+        assert.deepEqual(plain(w.marks), []);
+        assert.equal(/ accepted=/.test(said.join('')), false);
+    });
+
+    it('still frees the embed with the module off', async ( ) => {
+        const { w, said } = run('{' + CATS + '}');
+        await settle(300);
+        assert.equal(
+            w.document.getElementById('parked').getAttribute('src'),
+            'https://player.vimeo.com/video/1'
+        );
+        assert.deepEqual(plain(w.marks), [ 'embedded' ]);
+        assert.equal(/ accepted=embedded /.test(said.join('')), true);
     });
 
     // The record said accepted, the callback had not run and the tag was still

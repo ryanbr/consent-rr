@@ -109,14 +109,21 @@ that guess refuses the thing you wanted, and nothing overrules it. The IAB layer
 still refuses: unblocking a site's own content is no reason to consent for a
 vendor list.
 
-**The IAB module does not change what is freed** (1.4.11). It decides what
-`__tcfapi` answers, and that answer is a refusal either way. Until 1.4.11 it
-decided more than that by accident: their record drops `optionalCookies` when
-the module is on, the accept pass was gated on that field being present, and so
-an IAB site's own embed stayed dark and its `onAccept` never ran while the
-console line still read `accepted=`. The gate guarded nothing - neither the
-callback nor the freeing ever touches the record - and a re-review measured the
-same config answering two ways with the module off and on.
+**With the IAB module on, nothing is freed and no `onAccept` runs** - and that
+is their own behaviour, not a decision here. Their `initialiseSetup` opens the
+whole accept path with `if(!1===t.iabCMP)`; the else branch,
+`else if(!0===t.iabCMP)`, fetches the vendor list and goes straight to
+`finaliseSetup`, calling `_optionalCategoryAccept` nowhere. All three of their
+load-time call sites are inside the first branch, and the other two,
+`consentChange` and `consentAll`, want a visitor who clicked something. So on
+such a site their script frees no parked tag until somebody interacts, and
+there is no interface here to interact with.
+
+1.4.11 freed them, on the reasoning that the gate guarded no property access -
+true, and beside the point. 1.4.12 puts it back and quotes their condition, and
+the console line now reports what was accepted rather than what the name guess
+would allow, so a site owner reads `revoked=` for every category instead of an
+`accepted=` that did nothing.
 
 **A filter cannot name the categories, since civic 1.4.7.** Before that,
 `+js(civic-reject, embedded)` filled three `{{1}}` placeholders in the code. An

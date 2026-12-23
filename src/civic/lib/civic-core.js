@@ -387,8 +387,26 @@ function consentRRCivic(installTcf, unblockAll) {
     };
 
     // One pass, shared by load and update. Their own _optionalCategoryAccept
-    // is both halves: the callback, then the tags parked for that category.
+    // is both halves: the callback, then the tags parked for that category -
+    // read out of cookieControl-9.12.min.js, where the selector takes the
+    // category's name as written, not the stored key:
+    //
+    //   null!=t.onAccept&&"function"==typeof t.onAccept&&t.onAccept();
+    //   for(var e=document.querySelectorAll('[data-cc-category="'
+    //       .concat(t.name,'"]')),r=0;r<e.length;r++)
+    //       e[r].setAttribute("src",e[r].getAttribute("data-src"))
+    //
+    // NOT ON AN IAB SITE. Their initialiseSetup opens the whole accept path
+    // with if(!1===t.iabCMP), and the else branch - else if(!0===t.iabCMP) -
+    // fetches the vendor list and goes straight to finaliseSetup, calling
+    // _optionalCategoryAccept nowhere. Their three load-time call sites are
+    // all inside the first branch; the other two, consentChange and
+    // consentAll, want a visitor who clicked something. So on a site with the
+    // module on, their own script frees no parked tag and runs no onAccept
+    // until somebody interacts, and neither does this. 1.4.11 freed them,
+    // which was more permissive than the file being replaced.
     const acceptNamed = ( ) => {
+        if ( config.iabCMP !== false ) { return; }
         for ( const entry of categories() ) {
             if ( isNamed(entry.name, entry.label) === false ) { continue; }
             acceptCategory(entry);
@@ -449,14 +467,16 @@ function consentRRCivic(installTcf, unblockAll) {
     const announce = ( ) => {
         if ( typeof console !== 'object' ) { return; }
         if ( typeof console.info !== 'function' ) { return; }
-        // The name guess, which is what every category passing it is now
-        // accepted on. Reporting acceptedNames instead reads better and was
-        // tried, but nothing could tell the two apart once the IAB gate above
-        // was gone - the divergence it would have caught was that gate.
+        // What was accepted, not what the name guess would allow. The two
+        // differ wherever the pass declined to run at all - an IAB site, where
+        // their own load accepts nothing either - and this line is what a site
+        // owner reads to find out why their video is still dark. Reverted in
+        // 1.4.11 as unkillable, which it was only because that release had
+        // wrongly dropped the IAB gate and so made the two agree.
         const refused = [];
         const allowed = [];
         for ( const entry of categories() ) {
-            if ( isNamed(entry.name, entry.label) ) {
+            if ( acceptedNames.indexOf(entry.name) !== -1 ) {
                 allowed.push(entry.name);
                 continue;
             }
