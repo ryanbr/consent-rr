@@ -112,15 +112,30 @@ with. It goes where theirs goes: the site's last two labels as the domain
 `SameSite=None; Secure` on https. Any string already there is replaced,
 including an accept left by their own CMP.
 
-**On every path a browser matches, not only the root** (1.0.3). "Replaced" is
-the promise above, and a write on `/` alone did not keep it: a browser hands
-this document every cookie whose path is a prefix directory of its own and
-orders the deeper one *first*, so a record a previous CMP left on
-`/moda/news/` was read by their video manager ahead of the refusal rather than
-replaced by it. Measured on `style.corriere.it/moda/news/`: two copies in the
-jar, the stale one first. `euconsent-v2` is the IAB's own name, so the CMP
-that left it need not have been theirs. Host-only and their own domain are
-both cleared, since a browser keeps those apart.
+**Which it did not do, in two independent ways** (1.0.3). A cookie is
+identified by its name, its domain *and* its path, so writing one replaces
+only a record carrying the same three - and a visitor's can carry others. A browser also hands this document every cookie whose path
+is a prefix directory of its own, and orders the deeper one *first*, so a
+survivor is not merely stale - their video manager reads it **ahead of** the
+refusal. Both faults, measured:
+
+| a record already there | 1.0.2 | 1.0.3 |
+| --- | --- | --- |
+| `path=/`, their domain | replaced | replaced |
+| `path=/`, host-only | **2 copies, stale first** | replaced |
+| `/moda/news/`, host-only | **2 copies, stale first** | replaced |
+
+The first row is what the write handled, and it is also the row the test for
+this covered - which is why both faults sat here unseen. The second is nothing
+to do with paths: the write carries `domain=.corriere.it`, and a browser keeps
+a host-only cookie apart from a domain one, so it never replaced a host-only
+record even at the root. The third is the path chain. The sweep now clears
+every path a browser matches, host-only and their domain both, before writing.
+
+`euconsent-v2` is the IAB's own name, so the CMP that left the record need not
+have been theirs - but unlike the other families with this fix, the argument
+is not needed here: replacing what is already there is this resource's own
+documented behaviour.
 
 **And the console says whether the cookie really went** (1.0.3). The write was
 never read back, so the line said `stored=euconsent-v2` whether or not
