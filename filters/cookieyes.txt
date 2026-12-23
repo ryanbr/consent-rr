@@ -135,8 +135,15 @@
 ! the page as _ckyConfig just ahead of it. So the refusal is over the site's
 ! OWN categories and law, and the cookies the site files under each refused
 ! category are erased, as theirs does on every load. Measured against 3.0.0,
-! 3.2.0, 3.4.0 and 3.6.0 from the wordpress.org repository. script.js is what
-! WordPress serves where SCRIPT_DEBUG is on.
+! 3.2.0, 3.4.0, 3.6.0 and 3.6.1 from the wordpress.org repository. script.js is
+! what WordPress serves where SCRIPT_DEBUG is on. 3.6.1 changed that file in one
+! place only, lines 1499-1653 of their unminified copy, all of it their blocker
+! learning lazy iframes: it now observes attributes with attributeFilter
+! ["src"], so a loader that prints an iframe and sets its src later is caught,
+! keeps a "held" reference to restore that src on consent, and gives a
+! zero-size frame no placeholder. Their blocker goes with the replaced file, so
+! none of it is reproduced; the record, _ckyConfig, getCkyConsent, their event
+! and their _ckyStore stand-down are byte-identical between 3.6.0 and 3.6.1.
 !
 ! Their gcm.js, wca.js (the WP Consent API bridge) and their video-player and
 ! WP Go Maps modules are left running: each reads the record or getCkyConsent,
