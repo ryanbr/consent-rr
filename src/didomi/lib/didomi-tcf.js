@@ -39,9 +39,13 @@
                                 white-label CMP has its own id - so this does
                                 too, where the page's didomiConfig says.
       consent screen 1          their encoder's default.
-      vendor list 188           the didomiVendorListCore their loader
-                                carried on 2026-12-03, policy version 5 (its
-                                tpv). The list moves on, so a returning
+      vendor list 190           the published list on 2026-12-23, policy
+                                version 5. 188 was the didomiVendorListCore
+                                their loader carried on 2026-12-03 (its tpv
+                                gave the policy); no reachable tenant was
+                                found to read that global again, so this
+                                follows the published list rather than a
+                                number of theirs. The list moves on, so a returning
                                 visitor's own euconsent-v2 answers this
                                 instead where it carries one, as the
                                 onetrust layer does.
@@ -90,7 +94,7 @@ function consentRRDidomiTcf(grant, priorTcString) {
     const CMP_ID = configuredCmpId() || 7;
     const CMP_VERSION = 1;
     const CONSENT_SCREEN = 1;
-    const VENDOR_LIST_VERSION_FALLBACK = 188;
+    const VENDOR_LIST_VERSION_FALLBACK = 190;
     const POLICY_VERSION = 5;
     const PUBLISHER_CC = 'AA';
     // One range covers every id, so a generous ceiling costs nothing.

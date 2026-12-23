@@ -716,7 +716,7 @@ describe('didomi, the TCF API where the page put up their stub', ( ) => {
         assert.equal(tc.cmpId, 7);
         assert.equal(tc.cmpVersion, 1);
         assert.equal(tc.consentScreen, 1);
-        assert.equal(tc.listVersion, 188);
+        assert.equal(tc.listVersion, 190);
         assert.equal(tc.policy, 5);
         assert.equal(tc.purposes, '0'.repeat(24));
         assert.equal(tc.purposesLi, '0'.repeat(24));
