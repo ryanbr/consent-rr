@@ -207,21 +207,40 @@ function consentRRAmpConsent(mode) {
         if ( typeof items !== 'object' || items === null ) {
             items = blob.vv = {};
         }
-        items['amp-consent:' + id] = { 'v': { 's': 0 }, 't': Date.now() };
+        const key = 'amp-consent:' + id;
+        items[key] = { 'v': { 's': 0 }, 't': Date.now() };
         const keys = Object.keys(items);
         while ( keys.length > STORE_CAP ) {
             let oldest = null;
             let when = Infinity;
-            for ( const key of keys ) {
-                const at = items[key] && items[key].t;
+            for ( const held of keys ) {
+                // Never this call's own record. It was written a line ago, so
+                // it is the newest there is, and where no other entry carries
+                // a usable t it is the ONLY one this loop can order - which
+                // made it the entry evicted. Measured at eight entries with no
+                // t: the record was gone and the write still reported it
+                // stored. Theirs always writes a t, so such an entry is
+                // foreign or corrupt, and either way not the one to drop.
+                if ( held === key ) { continue; }
+                const at = items[held] && items[held].t;
                 if ( typeof at !== 'number' || at >= when ) { continue; }
                 when = at;
-                oldest = key;
+                oldest = held;
             }
+            // Nothing left that can be ordered, so the store stays one over
+            // their cap. That is the mildest of the three outcomes here: the
+            // refusal survives, the publisher keeps entries this cannot date,
+            // and their own next write evicts by their own rule. It does not
+            // grow either - the key above is stable, so a later run of this
+            // replaces that entry instead of adding one.
             if ( oldest === null ) { break; }
             delete items[oldest];
             keys.splice(keys.indexOf(oldest), 1);
         }
+        // No read-back here, unlike the cookie families: the guard above keeps
+        // the record in the blob being written, so a setItem that does not
+        // throw is the whole of the answer. A cookie needs the read - a write
+        // shadowed by a deeper path fails silently - and this does not.
         try {
             w.localStorage.setItem(name, w.btoa(JSON.stringify(blob)));
             return true;

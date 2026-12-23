@@ -878,8 +878,70 @@ describe('ampconsent, the console line and the lists', ( ) => {
         }
     });
 
+    // Their cap is eight, oldest evicted. This run's own record is the newest
+    // there is, so it is never the one to go - and where nothing else carries
+    // a t it was the only entry this could order, which is how it went.
+    const plant = (ww, items) => ww.localStorage.setItem(
+        'amp-store:https://example.org', ww.btoa(JSON.stringify({ vv: items })));
+
+    it('keeps its own record when no other entry can be dated', async ( ) => {
+        const items = {};
+        for ( let i = 0; i < 8; i += 1 ) { items['pub-' + i] = { v: 'x' + i }; }
+        const { w, amp } = boot(reject, { before: ww => plant(ww, items) });
+        await amp.upgrade();
+        const held = store(w).vv;
+        assert.deepEqual(held['amp-consent:my-consent'].v, { s: 0 });
+        assert.equal(w.ampConsentRR.state().stored, true);
+        // And nothing of the publisher's was dropped to make room for it.
+        assert.equal(Object.keys(held).filter(k => k.startsWith('pub-')).length, 8);
+    });
+
+    it('still evicts their oldest where the entries can be dated', async ( ) => {
+        const items = {};
+        for ( let i = 0; i < 8; i += 1 ) { items['pub-' + i] = { v: 'x' + i, t: 1000 + i }; }
+        const { w, amp } = boot(reject, { before: ww => plant(ww, items) });
+        await amp.upgrade();
+        const held = store(w).vv;
+        assert.deepEqual(held['amp-consent:my-consent'].v, { s: 0 });
+        assert.equal(Object.keys(held).length, 8);
+        assert.equal(held['pub-0'], undefined, 'the oldest goes');
+        assert.ok(held['pub-7'], 'the newest stays');
+    });
+
+    // One over the cap is where the undateable case settles; it must not climb
+    // from there, because the key is the same on every run.
+    it('does not grow the store on a second run', async ( ) => {
+        const items = {};
+        for ( let i = 0; i < 8; i += 1 ) { items['pub-' + i] = { v: 'x' + i }; }
+        const { w, amp } = boot(reject, { before: ww => plant(ww, items) });
+        await amp.upgrade();
+        const first = Object.keys(store(w).vv).length;
+        const carried = store(w);
+        const second = boot(reject, {
+            before: ww => ww.localStorage.setItem(
+                'amp-store:https://example.org', ww.btoa(JSON.stringify(carried))),
+        });
+        await second.amp.upgrade();
+        assert.equal(Object.keys(store(second.w).vv).length, first);
+        assert.deepEqual(store(second.w).vv['amp-consent:my-consent'].v, { s: 0 });
+    });
+
+    it('reports stored false where the write cannot land', async ( ) => {
+        const { w, amp } = boot(reject, {
+            before: ww => {
+                const real = ww.localStorage;
+                Object.defineProperty(ww, 'localStorage', { configurable: true, value: {
+                    getItem: k => real.getItem(k),
+                    setItem: ( ) => { throw new Error('nope'); },
+                } });
+            },
+        });
+        await amp.upgrade();
+        assert.equal(w.ampConsentRR.state().stored, false);
+    });
+
     it('is pinned at the version the package names', ( ) => {
-        assert.equal(versions.ampconsent, '1.0.4');
+        assert.equal(versions.ampconsent, '1.0.5');
         for ( const code of [ reject, unblock ] ) {
             const { dom } = boot(code);
             const line = dom.lines.find(t => t.includes('[consent-rr] ampconsent'));

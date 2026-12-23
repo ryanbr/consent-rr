@@ -146,8 +146,8 @@ fixture: `onetrust-accept`, `onetrust-reject-unblock`, `inmobi-accept`, `sourcep
 | `cookietractor-reject` | 15.9 KB | `uetq`, `cookieTractor` |
 | `consentmanager-reject` | 40.7 KB | `cmpmngr`, `__cmp`, `__cmapi`, `__uspapi`, `__tcfapi`, `cmp_dataLayer` +5 more |
 | `consentmanager-reject-unblock` | 40.7 KB | `cmpmngr`, `__cmp`, `__cmapi`, `__uspapi`, `__tcfapi`, `cmp_dataLayer` +5 more |
-| `ampconsent-reject` | 18.7 KB | `AMP` |
-| `ampconsent-reject-unblock` | 18.7 KB | `AMP` |
+| `ampconsent-reject` | 18.8 KB | `AMP` |
+| `ampconsent-reject-unblock` | 18.8 KB | `AMP` |
 | `iubenda-reject` | 49.6 KB | `__tcfapi`, `_cmp` |
 | `iubenda-reject-unblock` | 49.7 KB | `__tcfapi`, `_cmp` |
 | `iubenda-accept` | 49.6 KB | `__tcfapi`, `_cmp` |
