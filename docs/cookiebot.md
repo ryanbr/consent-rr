@@ -140,6 +140,12 @@ whatever it asks for.
   refuses the inline script just freed. `e-klase.lv` and
   `domainssaubillig.de` put a nonce on their tag, the latter under exactly
   such a policy, though neither parks a tag for this to free. (Since 1.0.12.)
+  The pass runs once, at `DOMContentLoaded`, so a tag parked after it stays
+  parked until the page calls `Cookiebot.runScripts()`, which does free it.
+  Theirs keeps watching, under `auto`, with the mutation observer and the
+  wrapped `src` setters. Nothing seen needs it: a parked tag is one the site's
+  own build marked, so it comes in the markup, and the tenants that inject
+  late inject the tag itself rather than parked tags.
 - **No IAB TCF layer.** Where a site sets `data-framework` to one of the IAB
   values, `uc.js` installs the IAB stub and then loads a separate module that
   implements `__tcfapi`. That module is in neither file, so its identity cannot
