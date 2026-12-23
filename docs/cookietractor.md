@@ -121,8 +121,15 @@ stays unloaded.
 Theirs frees an element with `data-consent-category` whose category is
 granted. If it has a `data-consent-src`, that becomes its `src`. Otherwise,
 if it is `type="text/plain"`, the type comes off and a copy takes its place,
-which runs. Both attributes are then removed. Measured: after Only necessary,
-a `necessary` tag ran, and a `statistical` one didn't.
+which runs. Both attributes are then removed - from `t`, which in the
+`text/plain` case is the copy's predecessor and detached by then, so theirs
+leaves `data-consent-category` on the tag that is now live and clears it on
+the one it threw away. This removes them from the live copy instead. Theirs
+tidies up on any later pass, since the copy still matches
+`[data-consent-category]` and no longer has the type to act on, so the only
+difference is what a page selecting on that attribute counts in between.
+Measured: after Only necessary, a `necessary` tag ran, and a `statistical`
+one didn't.
 
 This does the same for `necessary` and `undefined`, as the document arrives
 and for tags added later. The staypro sites park their Exponea tracker under
@@ -173,8 +180,20 @@ way: their covered embed loads `youtube-nocookie.com` too.
   through the page's `gtag` where there is one, as the other families here
   do. A page with a `gtag` for `dataLayer` and their tag naming another layer
   would get the consent commands in `dataLayer`. No site seen names one.
-- **A language switch, debug mode (`?ct-debug=true`) and their crawl mode**
-  are banner features, and there is no banner.
+- **A language switch and debug mode (`?ct-debug=true`)** are banner
+  features, and there is no banner.
+- **Their crawl mode is not followed, and it is not a banner feature.**
+  `runInCrawlMode` makes theirs grant every category -
+  `H.runInCrawlMode && (e = [necessary, undefined, functional, statistical,
+  marketing])` - skip the `/consent/save` post, and leave the YouTube and
+  Vimeo embeds alone. A page can set it without their config ever being
+  fetched: the function that reads `window.cookieConsentSettings` is the one
+  that applies `o.runInCrawlMode`, after the tag's attributes, the same
+  precedence `cmMode` has above. This reads the global for `cmMode` and
+  ignores `runInCrawlMode` on purpose - following it would grant all five
+  categories, which is the resource turned inside out. Their separate bot
+  check is a different thing and is above: it skips their whole boot, so a
+  crawler gets nothing at all.
 
 ## Filters
 

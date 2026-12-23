@@ -246,6 +246,10 @@ function consentRRCookieTractor(mode) {
                         live = node.cloneNode(true);
                         node.replaceWith(live);
                     }
+                    // Off the copy, where theirs takes them off the node it
+                    // just replaced - t, not the clone - and so leaves
+                    // data-consent-category on what is now live until a
+                    // later pass of its own clears it.
                     live.removeAttribute('data-consent-category');
                     live.removeAttribute('data-consent-src');
                     freed += 1;
