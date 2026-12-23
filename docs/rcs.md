@@ -153,6 +153,39 @@ applies on corriere.it and gazzetta.it, not on their smaller titles
 on a video.corriere.it clip: without the cookie the poster stays and
 nothing plays; with it the clip plays.
 
+Read in their v3 on 2026-12-23, the check is `Boolean(getCookie("euconsent-v2"))`
+- presence, not content, so it never looks at the TC string or the vendor list
+version. It is also only half the gate on Gazzetta:
+
+```js
+const [ e, t ] = await Promise.all([
+    !c() || d(),                                  // d(): the cookie is there
+    i2({ predicate: ( ) => !(( ) => {             // t: no wallReject
+        if ( !gazzetta.isVideo() || !window.isLeaf ) { return false; }
+        try { return null !== localStorage.getItem("wallReject"); } catch { return false; }
+    })(), delta: 100, timeCap: 15e3 }),
+]);
+return e ? t || warn("Consent wall rejected ( wallReject ): no player.")
+         : warn("Euconsent not available: no player."), e && t;
+```
+
+So on a **gazzetta.it video leaf** with `localStorage.wallReject` set, the poll
+never satisfies, times out after 15 seconds and the player is refused whatever
+this resource wrote. Nothing here touches localStorage - a test pins it at
+zero keys - and `wallReject` appears nowhere in their `rcs_iabtfc2` bundles
+(v5 or v6), only as that one `getItem` in the video manager. **What writes it,
+and whether anything clears it, is unestablished**: it is in the per-site
+CMP-feature chunk, which both sites load as a content-hashed webpack chunk, so
+it cannot be fetched by name - `rcs_cor_features`, `rcs_gaz_features`,
+`rcs_orchestrator`, `rcs_gaz_my-gazzetta` and `rcs_gaz_prospect-retarget` were
+each checked and hold neither `wallReject` nor `CmpRcs`.
+
+Left alone deliberately. Clearing the key would be this resource's first
+localStorage write, against a value recording the visitor's own earlier
+refusal, whose lifecycle has not been read. If a "video will not play on
+Gazzetta" report arrives, `localStorage.wallReject` on a video article is the
+first thing to look at.
+
 The cookie's presence turns on what their own refusal turns on:
 
 - their tag manager loads Prebid (Rubicon), which then reads the refusal
