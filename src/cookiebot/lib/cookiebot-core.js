@@ -39,7 +39,10 @@
                               data-framework, data-culture and the rest
     Only preferences, statistics and marketing are checked against a tag's
     categories, so a tag marked necessary runs under a refusal - as it does
-    with their own script - and everything else stays parked.
+    with their own script under data-blockingmode="auto", though not under
+    manual, where a stored refusal sends theirs down the declining branch of
+    setOnload and runScripts() is never called at all; see the note in
+    docs/cookiebot.md - and everything else stays parked.
 
     The consent-mode signals are theirs too, values and order: Google's seven
     keys, their developer id, Microsoft's uetq and Clarity.

@@ -243,7 +243,9 @@ describe('cookiebot-reject', ( ) => {
         const doc = w.document;
         // Only preferences, statistics and marketing are checked, so one marked
         // necessary runs - as it does with their own script, the copy in
-        // the parked tag's place, so its id finds the one that runs.
+        // the parked tag's place, so its id finds the one that runs. The page
+        // above is data-blockingmode="auto", which is where that parity holds:
+        // on a manual tenant theirs frees nothing under a stored refusal.
         assert.equal(
             doc.querySelectorAll('script[src="https://n.example/n.js"]').length,
             1

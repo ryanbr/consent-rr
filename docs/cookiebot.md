@@ -101,7 +101,26 @@ whatever it asks for.
 
 - **A tag marked `necessary` runs; everything else stays parked.** Their own
   check tests a tag's categories against `preferences`, `statistics` and
-  `marketing` only, so a tag naming none of those is freed - by this as by them.
+  `marketing` only, so a tag naming none of those is freed. That matches them
+  under `data-blockingmode="auto"` and not under `manual`, which is worth
+  stating plainly: a stored refusal makes their own
+  `this.consent.preferences || this.consent.statistics ||
+  this.consent.marketing || (this.declined = !0, this.consented = !1)` take
+  the declining branch of `setOnload`, and that branch fires
+  `CookiebotOnDecline` without calling `runScripts()`. Their other route to
+  freeing, the mutation observer and the `document.write` override, is behind
+  `if (this.autoblock && !(preferences && statistics && marketing))`, so it is
+  never installed on a manual tenant. Theirs therefore frees nothing there,
+  `necessary` included, where this frees it.
+
+  Left standing deliberately. Freeing less needs field evidence and this is a
+  reading of their minified bundle, not a site that broke; a tag the site
+  marked `necessary` is one it calls essential, so not running it is the
+  direction that breaks pages; and their own documentation says `necessary`
+  tags always run, which makes this look like a quirk kept out of sight by
+  sites not parking `necessary` tags in manual mode - none of
+  `intercity.pl`, `iracing.com`, `ucc.ie` or `fractal-design.com` does. Tell
+  me if a manual tenant parks one and it matters.
   `script[type="text/plain"][data-cookieconsent]` and the `data-src` /
   `data-cookieblock-src` forms on `iframe`, `img`, `embed`, `video`, `audio`,
   `picture` and `source` are all handled, `ignore` is left alone, and the
