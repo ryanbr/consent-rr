@@ -99,9 +99,10 @@
         ad_user_data            purpose 5
 
     Their own sender prefers window.gtag, falls back to pushing an array onto
-    the data layer their googleConsentModeDataLayerName names, and has a
-    "template" mode that pushes to _iub.gtmDataLayer and _iub.gtmDataLayerV2
-    instead. All three are honoured. The default-then-update pair is this
+    the data layer their googleConsentModeDataLayerName names - which their
+    Be.start() makes where the page has none - and has a "template" mode that
+    pushes to _iub.gtmDataLayer and _iub.gtmDataLayerV2 instead, making both.
+    All three are honoured, the making included since 1.0.25. The default-then-update pair is this
     repo's choice rather than theirs: theirs reads a default the page or their
     GTM template already pushed, and without one an update that denies
     arrives after tags have already fired.
@@ -573,6 +574,24 @@ function consentRRIubendaInstall(mode, installTcf) {
             if ( typeof w.gtag === 'function' ) {
                 w.gtag.apply(w, args);
                 return true;
+            }
+            // Their Be.start() makes the layer before anything sends to it:
+            //
+            //   !0 === this.cs.options.googleConsentMode &&
+            //     (window[name] = window[name] || [])
+            //
+            // so a page with no data layer of its own still gets the signal,
+            // and their core being fetched late is why the page usually has
+            // one by then. This runs at document_start, where it usually does
+            // not, and until 1.0.25 that meant sending nothing at all - the
+            // uetq queue below was already made this way, on the same
+            // reasoning. An array nothing reads costs a page nothing.
+            //
+            // Only into a hole: anything else already under that name is the
+            // page's, an element with that id included, and the push test
+            // below leaves it alone.
+            if ( w[dataLayerName] === undefined || w[dataLayerName] === null ) {
+                w[dataLayerName] = [];
             }
             const layer = w[dataLayerName];
             if ( layer !== undefined && typeof layer.push === 'function' ) {

@@ -48,7 +48,19 @@ which is how a page's `onConsentGiven` fires on a return visit.
 **Google consent mode** is theirs as well, mapping and sender both: `gtag`
 where the page has one, their `template` pair at `_iub.gtmDataLayer` and
 `_iub.gtmDataLayerV2` where the tenant asked for it, and the data layer their
-`googleConsentModeDataLayerName` names otherwise.
+`googleConsentModeDataLayerName` names otherwise - and that layer is made
+where the page has none, as their `Be.start()` makes it:
+
+```js
+!0 === this.cs.options.googleConsentMode &&
+    (window[name] = window[name] || [])
+```
+
+read off `cookie_solution/iubenda_cs/1.112.0/core-en.js`. Until 1.0.25 nothing
+was sent on a page without one, which is the usual page at `document_start`;
+their core is fetched late enough that a page's own layer is normally there by
+the time theirs runs. Anything else already under that name is the page's and
+is left alone.
 
 | signal | purpose |
 | --- | --- |

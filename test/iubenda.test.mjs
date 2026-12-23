@@ -317,6 +317,32 @@ describe('iubenda-reject', ( ) => {
         assert.deepEqual(w.__cb, [ 'onConsentRead' ]);
     });
 
+    // boot() hands every test a dataLayer, which is why nothing here covered a
+    // page without one until 1.0.25 - the same blind spot comparison.mjs had
+    // with gtag, in the harness this time. Their Be.start() does
+    // window[name] = window[name] || [] before anything sends.
+    it('makes their data layer where the page has none, as their start does',
+        async ( ) => {
+            const w = win(reject, { before: ww => { delete ww.dataLayer; } });
+            assert.ok(Array.isArray(w.dataLayer), 'made it');
+            assert.equal(w.dataLayer.length, 1, 'the default first, on its own');
+            await settle(40);
+            assert.equal(w.dataLayer.length, 2);
+            assert.deepEqual(Array.from(w.dataLayer[0]).slice(0, 2),
+                [ 'consent', 'default' ]);
+            assert.deepEqual(Array.from(w.dataLayer[1]).slice(0, 2),
+                [ 'consent', 'update' ]);
+        });
+
+    // And not over the page's own: only a hole is filled.
+    it('leaves something else under that name to the page', async ( ) => {
+        const w = win(reject, {
+            before: ww => { ww.dataLayer = { mine: true }; },
+        });
+        await settle(40);
+        assert.deepEqual(plain(w.dataLayer), { mine: true });
+    });
+
     // Their default goes in as the resource runs; their update waits, which is
     // where their own async core would have put it.
     it('tells google consent mode denied, by their mapping', async ( ) => {
@@ -1537,7 +1563,7 @@ describe('iubenda, the console line and the lists', ( ) => {
     });
 
     it('is pinned at the version the package names', ( ) => {
-        assert.equal(versions.iubenda, '1.0.24');
+        assert.equal(versions.iubenda, '1.0.25');
     });
 
     it('names their loader and both of their cores', ( ) => {
