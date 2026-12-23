@@ -1760,7 +1760,7 @@ describe('cookiescript-reject, their IAB layer', ( ) => {
         assert.equal(ping.cmpStatus, 'loaded');
         assert.equal(ping.displayStatus, 'disabled');
         assert.equal(ping.gdprApplies, true);
-        assert.equal(ping.gvlVersion, 189);
+        assert.equal(ping.gvlVersion, 190);
         assert.equal(ping.tcfPolicyVersion, 5);
         const { value: data, ok } = call(w, 'getTCData');
         assert.equal(ok, true);
@@ -1771,7 +1771,7 @@ describe('cookiescript-reject, their IAB layer', ( ) => {
         assert.equal(tc.cmpId, 374);
         assert.equal(tc.cmpVersion, 2);
         assert.equal(tc.consentScreen, 1);
-        assert.equal(tc.vendorListVersion, 189);
+        assert.equal(tc.vendorListVersion, 190);
         assert.equal(tc.policyVersion, 5);
         assert.equal(tc.isServiceSpecific, true);
         assert.equal(tc.purposeConsents.size, 0);

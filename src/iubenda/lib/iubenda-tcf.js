@@ -26,12 +26,12 @@
                         2026). Informational in
                         the string - but 1, which no iubenda page writes,
                         told the string apart from theirs.
-      vendor list 189   their own loader sets _iub.GVL3 = 189 (1.112.0,
-                        mid-December 2026; 188 a week before).
+      vendor list 190   their own loader sets _iub.GVL3 = 190 (1.112.0,
+                        read 23 December 2026; 189 the week before).
       policy version 5  their own TCF module sets B.tcfPolicyVersion = 5.
-      vendors 1-1679    the highest vendor id in list 189, which the grant
+      vendors 1-1679    the highest vendor id in list 190, which the grant
                         case consents to as one range. Their loader's
-                        _iub.vendorsCountGVL3 = 1247 is a COUNT, list 189
+                        _iub.vendorsCountGVL3 = 1247 is a COUNT, list 190
                         carrying 1247 vendors - not the highest id, which ids
                         left unused by departed vendors put well above it.
                         Until iubenda 1.0.8 the count was taken for the
@@ -77,8 +77,8 @@ function consentRRIubendaTcf(grant, tenantVersion, tenantCmpId, tenantPublisher)
         ? tenantVersion
         : 398;
     const POLICY_VERSION = 5;       // their own TCF module sets this
-    const VENDOR_LIST_VERSION = 189; // their loader: _iub.GVL3
-    // Vendor ids are granted as one range, up to the highest id in list 189
+    const VENDOR_LIST_VERSION = 190; // their loader: _iub.GVL3
+    // Vendor ids are granted as one range, up to the highest id in list 190
     // - not their vendorsCountGVL3, which is how many there are.
     const VENDOR_MAX = 1679;
     // tcfPublisherCC is null by default and per tenant where it is set, so

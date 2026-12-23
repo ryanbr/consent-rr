@@ -148,7 +148,7 @@ Theirs is often run as a wall, and a wall answers to the record rather than to
 the tags - freeing the parked scripts does not take it down. `iubenda-accept.js`
 is the one for that case: every purpose true in their record, consent mode told
 granted, and the IAB string consenting to every vendor id in the list their
-loader names (`_iub.GVL3`, 189): 1 to 1679, its highest. The publisher segment
+loader names (`_iub.GVL3`, 190): 1 to 1679, its highest. The publisher segment
 - the site's own purposes - grants only what the tenant's `tcfPublisher` names,
 `"consent"` and `"li"`, as their TCF module fills it: by default nothing, so
 since 1.0.14 an acceptance no longer grants the site more than theirs would. Their
@@ -166,7 +166,7 @@ configuration) - or, since 1.0.11, the tenant's own `cmpId.tcf` where it sets
 one, as their TCF module (`cs/tcf/versions/tcf-v2-0.31.16.js`) puts it first -
 cmp version **398** (397 until their 0.31.16), that module's own default behind the tenant's
 `cmpVersion.tcf` (1.0.13; until then 1, which no iubenda page writes), vendor
-list **189** from their
+list **190** from their
 loader's `_iub.GVL3`, policy version **5** from their own TCF module, publisher
 country `AA` because `tcfPublisherCC` is per tenant. The cookie goes under the
 name their `preferenceCookie.tcfV2Name` gives it, read as their core reads it

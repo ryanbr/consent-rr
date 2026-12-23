@@ -463,11 +463,11 @@ describe('appconsent', ( ) => {
         assert.equal(ping.cmpId, 2);
         assert.equal(ping.cmpLoaded, true);
         assert.equal(ping.cmpStatus, 'loaded');
-        assert.equal(ping.gvlVersion, 189);
+        assert.equal(ping.gvlVersion, 190);
         let listener;
         w.__tcfapi('addEventListener', 2, data => { listener = data; });
         assert.equal(listener.eventStatus, 'tcloaded');
-        assert.equal(TCString.decode(listener.tcString).vendorListVersion, 189);
+        assert.equal(TCString.decode(listener.tcString).vendorListVersion, 190);
         let removed;
         w.__tcfapi('removeEventListener', 2, ok => { removed = ok; },
             listener.listenerId);

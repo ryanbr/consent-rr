@@ -79,7 +79,7 @@ Values, read off their file and from their own refusal in Chrome:
 | cmpId | 218 |
 | cmpVersion | `0` in the string and `getTCData` (their TC model never sets it); `"2"` in `ping` |
 | apiVersion | `"2.3"` |
-| vendor list | 189, policy 5, the list they bundle (v5 and v6, December 2026) |
+| vendor list | 189, policy 5, the list bundled in `v6`, their default CMP, read 23 December 2026. Their `v5`, reached only with `?tcfVersion=v5`, bundles 190 - the two differ |
 | publisherCC | IT |
 | consentLanguage | IT for an Italian browser, EN otherwise, as their `denyAll` sets it |
 | created, lastUpdated | the start of the UTC day |

@@ -34,7 +34,7 @@ shapes are the IAB library's, with these read off `cmp-latest.js`:
 | apiVersion | `"2"` | `@iabtcf/cmpapi`'s CmpApiModel |
 | publisherCC | `DE` | their consent model sets it, not the tenant |
 | isServiceSpecific | true | the same |
-| vendor list | 189 | serienjunkies.de's `vendor-list-de.json` |
+| vendor list | 190 | the published list; 189 came off serienjunkies.de's `vendor-list-de.json`, not reachable to re-read |
 | policy version | 5 | the same list |
 | consentLanguage | the browser's | theirs guesses it from `navigator.language`, falling back to `EN` where the site does not offer it |
 

@@ -27,8 +27,12 @@
       apiVersion "2"              @iabtcf/cmpapi's CmpApiModel
       publisherCC DE              their consent model sets it, not the tenant
       isServiceSpecific true      the same
-      vendor list 189             serienjunkies.de's list, fetched from
-                                  their CDN beside its settings
+      vendor list 190             the published list, read 23 December 2026.
+                                  189 was read off serienjunkies.de's own
+                                  copy, fetched from their CDN beside its
+                                  settings; that file could not be reached to
+                                  read again, so this follows the published
+                                  list rather than a tenant's copy of it
       policy version 5            the same list's tcfPolicyVersion
       a refusal                   their rejectEverything() empties purpose
                                   consents and legitimate interests, vendor
@@ -51,7 +55,7 @@ function consentRROpenCmpTcf(language) {
 
     const CMP_ID = 21;
     const CMP_VERSION = 2;
-    const VENDOR_LIST_VERSION = 189;
+    const VENDOR_LIST_VERSION = 190;
     const POLICY_VERSION = 5;
     const PUBLISHER_CC = 'DE';
 

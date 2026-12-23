@@ -341,8 +341,8 @@ uBlock Origin does the blocking.
 [consent-rr] inmobi-accept 1.2.9 config=read cc=IT lang=IT tcf=granted li=kept gpp=refused usp=1--- cookie=written gppcookie=written gcm=off
 [consent-rr] sourcepoint-accept 1.2.9 campaigns=gdpr tcf=granted us=off written=1 cleared=0 events=0 queued=0 banner=none
 [consent-rr] osano-reject 1.2.5 consent=ESSENTIAL denied=STORAGE,MARKETING,PERSONALIZATION,ANALYTICS,OPT_OUT tcf=refused li=kept gpp=refused usp=1--- consentmode=gtag uet=told cookie=written
-[consent-rr] civic-reject 1.4.13 mode=gdpr revoked=analytics,embedded iab=off cookie=written
-[consent-rr] civic-reject-unblock 1.4.13 mode=gdpr revoked=analytics accepted=embedded iab=off cookie=written
+[consent-rr] civic-reject 1.4.14 mode=gdpr revoked=analytics,embedded iab=off cookie=written
+[consent-rr] civic-reject-unblock 1.4.14 mode=gdpr revoked=analytics accepted=embedded iab=off cookie=written
 [consent-rr] cookiebot-reject-unblock 1.0.11 necessary=true denied=preferences,statistics,marketing iab=off blocking=manual cookie=written
 [consent-rr] cookiebot-reject 1.0.11 necessary=true denied=preferences,statistics,marketing iab=off blocking=manual cookie=written
 [consent-rr] securiti-reject 1.0.3 consents=none tenant=read gcm=denied cookie=written
@@ -358,11 +358,11 @@ uBlock Origin does the blocking.
 [consent-rr] cookiefirst-reject 1.0.7 settings=none store=cookie+local categories=necessary gcm=denied/update freed=0 parked=1 banner=none
 [consent-rr] cookiefirst-reject-unblock 1.0.7 settings=none store=cookie+local categories=necessary,performance,functional,advertising gcm=denied/update freed=1 parked=0 banner=none
 [consent-rr] cookietractor-reject 1.0.3 store=cookie consents=necessary,undefined gcm=advanced/default+update clarity=none embeds=0 freed=0 parked=1 banner=none
-[consent-rr] consentmanager-reject 1.2.4 purposes=none vendors=none api=__cmp+__uspapi tcf=refused gpp=absent gcm=denied signals=uet+hubspot+etracker freed=0 events=1 told=waiting banner=none crossdomain=none
-[consent-rr] consentmanager-reject-unblock 1.2.4 purposes=none vendors=none api=__cmp+__uspapi tcf=refused gpp=absent gcm=denied signals=uet+hubspot+etracker freed=1 events=1 told=waiting banner=none crossdomain=none
-[consent-rr] iubenda-reject 1.0.26 cookie=_iub_cs-7654321 stored=cookie mode=per-purpose accepted=necessary surface=denied tcf=refused told=2 banner=none sent=none
-[consent-rr] iubenda-reject-unblock 1.0.26 cookie=_iub_cs-7654321 stored=cookie mode=per-purpose accepted=necessary surface=granted tcf=refused told=2 banner=none sent=none
-[consent-rr] iubenda-accept 1.0.26 cookie=_iub_cs-7654321 stored=cookie mode=per-purpose accepted=necessary,functionality,experience,measurement,marketing surface=granted tcf=granted told=2 banner=none sent=none
+[consent-rr] consentmanager-reject 1.2.5 purposes=none vendors=none api=__cmp+__uspapi tcf=refused gpp=absent gcm=denied signals=uet+hubspot+etracker freed=0 events=1 told=waiting banner=none crossdomain=none
+[consent-rr] consentmanager-reject-unblock 1.2.5 purposes=none vendors=none api=__cmp+__uspapi tcf=refused gpp=absent gcm=denied signals=uet+hubspot+etracker freed=1 events=1 told=waiting banner=none crossdomain=none
+[consent-rr] iubenda-reject 1.0.27 cookie=_iub_cs-7654321 stored=cookie mode=per-purpose accepted=necessary surface=denied tcf=refused told=2 banner=none sent=none
+[consent-rr] iubenda-reject-unblock 1.0.27 cookie=_iub_cs-7654321 stored=cookie mode=per-purpose accepted=necessary surface=granted tcf=refused told=2 banner=none sent=none
+[consent-rr] iubenda-accept 1.0.27 cookie=_iub_cs-7654321 stored=cookie mode=per-purpose accepted=necessary,functionality,experience,measurement,marketing surface=granted tcf=granted told=2 banner=none sent=none
 [consent-rr] cookieconsent-reject 1.0.6 store=cookie name=cc_cookie accepted=necessary type=necessary surface=necessary parked=1 freed=0 cleared=0 told=2 banner=none
 [consent-rr] cookieconsent-reject-unblock 1.0.6 store=cookie name=cc_cookie accepted=necessary type=necessary surface=all parked=1 freed=1 cleared=0 told=2 banner=none
 [consent-rr] cookieconsent-accept 1.0.6 store=cookie name=cc_cookie accepted=necessary,analytics type=all surface=all parked=1 freed=1 cleared=0 told=2 banner=none
@@ -382,16 +382,16 @@ uBlock Origin does the blocking.
 [consent-rr] fundingchoices-reject 1.1.17 frames=2 answered=0 replied=0 cleared=0 tcf=refused usp=1--- queued=0
 [consent-rr] didomi-reject 1.0.10 purposes=none token=written ready=0 listeners=0 decision=new tcf=on
 [consent-rr] didomi-accept 1.0.10 purposes=all token=written ready=0 listeners=0 decision=new tcf=on
-[consent-rr] cookiescript-reject 1.1.13 action=reject categories=strict cookie=written freed=1 removed=0 gcm=denied/default uet=denied tcf=refused api=ready watch=watching reload=reloading
-[consent-rr] cookiescript-reject-unblock 1.1.13 action=reject categories=strict told=functionality,strict cookie=written freed=1 removed=0 gcm=denied/default uet=denied tcf=refused api=ready watch=watching reload=reloading
-[consent-rr] appconsent-reject 1.0.12 tcf=refused cmp=2/10/default cc=FR state=absent drained=0
-[consent-rr] appconsent-accept 1.0.12 tcf=granted cmp=2/10/default cc=FR state=absent drained=0
+[consent-rr] cookiescript-reject 1.1.14 action=reject categories=strict cookie=written freed=1 removed=0 gcm=denied/default uet=denied tcf=refused api=ready watch=watching reload=reloading
+[consent-rr] cookiescript-reject-unblock 1.1.14 action=reject categories=strict told=functionality,strict cookie=written freed=1 removed=0 gcm=denied/default uet=denied tcf=refused api=ready watch=watching reload=reloading
+[consent-rr] appconsent-reject 1.0.13 tcf=refused cmp=2/10/default cc=FR state=absent drained=0
+[consent-rr] appconsent-accept 1.0.13 tcf=granted cmp=2/10/default cc=FR state=absent drained=0
 [consent-rr] ketch-reject 1.4.7 purposes=2 denied record=revoked gcm=denied usprivacy=none tcf=waiting gpp=waiting queue=ready drained=0
 [consent-rr] ketch-reject-unblock 1.4.7 purposes=2 denied surface=untracked stored=denied record=revoked gcm=denied usprivacy=none tcf=waiting gpp=waiting queue=ready drained=0
 [consent-rr] chcookieconsent-reject-unblock 1.2.3 cookie=Cookie_Consent written=4 blocked=0 refused=analytics,tracking allowed=none removed=1 told=1 banner=none parked=none posted=none logged=none
 [consent-rr] termly-reject 1.3.8 consented=essential denied=advertising,analytics,performance,social_networking,unclassified dns=true gcm=denied freed=1 api=ready tcf=off wp=waiting cache=written
 [consent-rr] pubtech-reject 1.0.8 pc=0-000 tcf=refused cc=AA/default ac=empty queues=drained gtm=sent
-[consent-rr] opencmp-reject 1.0.2 tcf=refused cookie=written gcm=later
+[consent-rr] opencmp-reject 1.0.3 tcf=refused cookie=written gcm=later
 [consent-rr] sirdata-reject 1.0.6 tcf=refused cookie=written gcm=later
 [consent-rr] sirdata-reject-unblock 1.0.6 tcf=refused cookie=written gcm=later
 [consent-rr] trustcommander-reject 1.0.2 consent=refused tcf=none gcm=later

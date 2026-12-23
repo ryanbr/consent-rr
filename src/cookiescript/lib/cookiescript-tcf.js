@@ -31,12 +31,12 @@
       cmpId 374                 theirs, from their bundle and getCMPId()
       cmpVersion 2              their SDK's own, a class default nothing
                                 overwrites
-      vendor list 189           and policy version 5, read off the vendor
+      vendor list 190           and policy version 5, read off the vendor
                                 list THEY SHIP beside the SDK -
                                 cdn.cookie-script.com/iabtcf/2.3/
-                                vendor-list.json - which declared, on 15
-                                December 2026, vendorListVersion 189
-                                (lastUpdated the 10th), tcfPolicyVersion 5
+                                vendor-list.json - which declared, on 23
+                                December 2026, vendorListVersion 190
+                                (lastUpdated the 17th), tcfPolicyVersion 5
                                 and 1247 vendors
       consent screen 1          what their unSelectTCModel sets
       service specific          theirs, isServiceSpecific true
@@ -64,7 +64,7 @@ function consentRRCookieScriptTcf() {
 
     const CMP_ID = 374;
     const CMP_VERSION = 2;
-    const VENDOR_LIST_VERSION = 189;
+    const VENDOR_LIST_VERSION = 190;
     const POLICY_VERSION = 5;
     const CONSENT_SCREEN = 1;
     const PUBLISHER_CC = 'AA';

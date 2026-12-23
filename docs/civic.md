@@ -180,7 +180,7 @@ had already stopped working there.
   theirs re-render a panel that was never built. A site whose own preferences
   page is built on those calls will find them inert, so a category that has to
   be on is named in the filter instead.
-- **The vendor list version is a snapshot**, 189 in December 2026. Theirs
+- **The vendor list version is a snapshot**, 190 in December 2026. Theirs
   fetches the list and follows it; a string citing an older one is still valid,
   and a refusal grants nothing either way. (Until civic 1.4.6, `tcfPolicyVersion`
   was answered as 4 beside a string carrying 5, copying their 9.11; their 9.12

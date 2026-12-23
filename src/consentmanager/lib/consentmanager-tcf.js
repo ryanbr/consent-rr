@@ -32,7 +32,7 @@
       cmpVersion 1              not derivable: theirs comes down with the
                                 per-tenant configuration in the file being
                                 replaced. Informational in the string.
-      vendor list 189           and policy version 5: a snapshot of the
+      vendor list 190           and policy version 5: a snapshot of the
                                 published list, and a lag leaves it valid.
                                 Unlike CookieYes, who ship their own
                                 copy of the global vendor list and declare a
@@ -70,7 +70,7 @@ function consentRRConsentManagerTcf() {
 
     const CMP_ID = 31;
     const CMP_VERSION = 1;
-    const VENDOR_LIST_VERSION = 189;
+    const VENDOR_LIST_VERSION = 190;
     const POLICY_VERSION = 5;
     const PUBLISHER_CC = 'AA';
 

@@ -97,7 +97,7 @@ describe('opencmp-reject', ( ) => {
             apiVersion: '2',
             cmpVersion: 2,
             cmpId: 21,
-            gvlVersion: 189,
+            gvlVersion: 190,
             tcfPolicyVersion: 5,
         });
     });
@@ -115,7 +115,7 @@ describe('opencmp-reject', ( ) => {
         const model = TCString.decode(data.tcString);
         assert.equal(model.cmpId, 21);
         assert.equal(model.cmpVersion, 2);
-        assert.equal(model.vendorListVersion, 189);
+        assert.equal(model.vendorListVersion, 190);
         assert.equal(model.policyVersion, 5);
         assert.equal(model.isServiceSpecific, true);
         assert.equal(model.publisherCountryCode, 'DE');

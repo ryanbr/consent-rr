@@ -739,7 +739,7 @@ describe('consentmanager, the IAB layer', ( ) => {
         assert.equal(decoded.vendorLegitimateInterests.size, 0);
         assert.equal(decoded.specialFeatureOptins.size, 0);
         assert.equal(decoded.publisherConsents.size, 0);
-        assert.equal(decoded.vendorListVersion, 189);
+        assert.equal(decoded.vendorListVersion, 190);
         assert.equal(decoded.policyVersion, 5);
     });
 

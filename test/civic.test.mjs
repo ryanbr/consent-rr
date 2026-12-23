@@ -552,7 +552,7 @@ describe('civic-reject', ( ) => {
         const decoded = TCString.decode(data.tcString);
         assert.equal(decoded.cmpId, 259);
         assert.equal(decoded.cmpVersion, 9);
-        assert.equal(decoded.vendorListVersion, 189);
+        assert.equal(decoded.vendorListVersion, 190);
         assert.equal(decoded.publisherCountryCode, 'IE');
         // Their reject-all turns legitimate interest off too, unlike the other
         // consent managers here.
@@ -588,7 +588,7 @@ describe('civic-reject', ( ) => {
             apiVersion: '2.2',
             cmpVersion: 9,
             cmpId: 259,
-            gvlVersion: 189,
+            gvlVersion: 190,
             // Their 9.12 answers 5 here, as the string carries.
             tcfPolicyVersion: 5,
         });

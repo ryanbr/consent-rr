@@ -134,7 +134,7 @@ function consentRRIubenda(mode, installTcf) {
         iub.csConfigLegacy = false;
         iub.invTcfC = Date.now() - 31104e6;
         iub.GVL2 = iub.GVL2 || 224;
-        iub.GVL3 = iub.GVL3 || 189;
+        iub.GVL3 = iub.GVL3 || 190;
         iub.vendorsCountGVL3 = iub.vendorsCountGVL3 || 1247;
     } catch ( ex ) {
     }

@@ -21,8 +21,9 @@
         thirteen. A site pinned to an old build gets 5 from this where theirs
         would have said 2 or 4, which changes no answer: every purpose and
         every vendor is refused at any policy version
-      vendor list version 189, what the list they fetch carried in December
-        2026; theirs follows it, this is a snapshot, and a lag leaves it valid
+      vendor list version 190, what the list they fetch carried in December
+        2026 - their own vl/v3/vendor-list.json, read on the 23rd; theirs
+        follows it, this is a snapshot, and a lag leaves it valid
       publisherCC and language from the site's iabConfig, GB and en by default
       timestamps rounded to local midnight, as their encoder rounds
     A refusal turns everything off, legitimate interests included: their
@@ -46,7 +47,7 @@ function consentRRCivicTcf(config) {
     const CMP_VERSION = 9;          // their iabMetadata.cookieVersion
     const STRING_POLICY_VERSION = 5;    // what their encoder writes
     const API_POLICY_VERSION = 5;       // what their own API answers with
-    const VENDOR_LIST_VERSION = 189;
+    const VENDOR_LIST_VERSION = 190;
 
     const iab = config.iabConfig !== null && typeof config.iabConfig === 'object'
         ? config.iabConfig

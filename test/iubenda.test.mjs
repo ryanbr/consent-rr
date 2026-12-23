@@ -477,7 +477,7 @@ describe('iubenda-reject', ( ) => {
         const w = win(reject);
         assert.equal(w._iub.csConfigLegacy, false);
         assert.equal(w._iub.GVL2, 224);
-        assert.equal(w._iub.GVL3, 189);
+        assert.equal(w._iub.GVL3, 190);
         assert.equal(w._iub.vendorsCountGVL3, 1247);
         assert.equal(typeof w._iub.invTcfC, 'number');
     });
@@ -518,7 +518,7 @@ describe('iubenda, the IAB layer', ( ) => {
         const tc = decode(w);
         assert.equal(tc.cmpId, 123);
         assert.equal(tc.policyVersion, 5);
-        assert.equal(tc.vendorListVersion, 189);
+        assert.equal(tc.vendorListVersion, 190);
         assert.equal(tc.isServiceSpecific, true);
         assert.equal(tc.publisherCountryCode, 'AA');
         assert.equal(tc.consentLanguage, 'IT', 'the document language');
@@ -564,7 +564,7 @@ describe('iubenda, the IAB layer', ( ) => {
         assert.equal(seen.ping.cmpId, 123);
         assert.equal(seen.ping.gdprApplies, true);
         assert.equal(seen.ping.cmpStatus, 'loaded');
-        assert.equal(seen.ping.gvlVersion, 189);
+        assert.equal(seen.ping.gvlVersion, 190);
         w.__tcfapi('getTCData', 2, data => { seen.data = data; });
         assert.equal(seen.data.addtlConsent, '2~~dv');
         assert.equal(assertDisclosure(seen.data), 0, 'nothing granted, nothing disclosed');
@@ -1161,13 +1161,13 @@ describe('iubenda-accept', ( ) => {
             );
         }
         assert.equal(tc.specialFeatureOptins.has(1), true);
-        // Every id in list 189, up to its highest - 1679, well past the
+        // Every id in list 190, up to its highest - 1679, well past the
         // 1247 their vendorsCountGVL3 counts.
         for ( const id of [ 1, 755, 1223, 1224, 1247, 1248, 1654, 1679 ] ) {
             assert.equal(tc.vendorConsents.has(id), true, 'vendor ' + id);
         }
         assert.equal(tc.vendorConsents.has(1680), false);
-        assert.equal(tc.vendorListVersion, 189);
+        assert.equal(tc.vendorListVersion, 190);
         // A granting additional-consent string is not invented.
         let data;
         w.__tcfapi('getTCData', 2, value => { data = value; });
@@ -1374,7 +1374,7 @@ describe('iubenda, before their configuration exists', ( ) => {
         assert.equal(w._iub.cs, undefined, 'and no api answering for a tenant');
         // What their own loader sets before fetching anything is still set,
         // because an integration reads those while it waits.
-        assert.equal(w._iub.GVL3, 189);
+        assert.equal(w._iub.GVL3, 190);
         assert.equal(w._iub.csConfigLegacy, false);
     });
 
@@ -1579,7 +1579,7 @@ describe('iubenda, the console line and the lists', ( ) => {
     });
 
     it('is pinned at the version the package names', ( ) => {
-        assert.equal(versions.iubenda, '1.0.26');
+        assert.equal(versions.iubenda, '1.0.27');
     });
 
     it('names their loader and both of their cores', ( ) => {

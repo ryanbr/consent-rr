@@ -70,7 +70,7 @@ function consentRRAppConsentTcf(grantAll, previousString, language) {
     // Pinned rather than observed: the list version arrives with the
     // configuration a replaced bundle never fetches. A snapshot of the
     // published list, and a lag leaves it valid.
-    const VENDOR_LIST_VERSION = 189;
+    const VENDOR_LIST_VERSION = 190;
 
     const decodeIdentity = tcString => {
         try {

@@ -35,7 +35,7 @@ every vendor finding no CMP. The resource now installs the API itself,
 answering their queued calls, the `__tcfapiLocator` frame and framed callers,
 with their own identity: cmpId 374, cmpVersion 2 (their SDK's), consent
 screen 1 and service-specific, as their reject-all builds it, on vendor list
-189, policy 5, from the list they ship beside the SDK. Nothing is granted:
+190, policy 5, from the list they ship beside the SDK. Nothing is granted:
 no purpose, special feature, vendor or publisher purpose. `getTCData` carries
 their two additions, `addtlConsent: "2~~dv."` - their Google string, nobody
 consented - and `enableAdvertiserConsentMode: false`, their SDK's default.
