@@ -13,9 +13,18 @@ Their WordPress plugin loads the same file. It is a fork of CookieConsent 3.0.1
 (see [cookieconsent.md](cookieconsent.md)), but with a different contract: it
 does not wait for the page to call `run(config)`. It fetches the banner's
 settings from `api.consently.net/api/v1/consent-banners/public/<id>` itself.
-It also carries its own script blocker, which patches `fetch`, `Image`,
-`WebSocket`, `EventSource` and `createElement`, plus a TCF, GPP and US Privacy
-layer and Google consent mode.
+It also carries its own script blocker, plus a TCF, GPP and US Privacy layer
+and Google consent mode. The blocker keeps a registry of what it patches, so
+the list is theirs rather than a reading - eleven entries, installed and
+restored by the same names:
+
+`document.createElement`, `HTMLScriptElement.src`, `Element.setAttribute`,
+`Element.attachShadow`, `Image`, `fetch`, `XMLHttpRequest`,
+`navigator.sendBeacon`, `WebSocket`, `EventSource` and `document.write`
+(`document.writeln` with it).
+
+None of it is reproduced - see the gaps below - but the list is what to check a
+future build against.
 
 ## How it was read
 

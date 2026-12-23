@@ -763,6 +763,31 @@ describe('their api', ( ) => {
         }
     });
 
+    // Their own chain puts these up beside the three above, on every tenant.
+    // Theirs stores what it is handed - a GPP string into localStorage, a TC
+    // string onto their tcString, then useractioncomplete at every listener -
+    // so taking the call and keeping the refusal is the whole point.
+    it('takes a consent string from the page and records nothing', ( ) => {
+        const w = runDom(reject, URL_PAGE, PAGE).window;
+        const before = JSON.stringify(cookies(w).get('consently-consent') || '');
+        for ( const name of [ 'updateConsentString', 'updateGPPString' ] ) {
+            assert.equal(typeof w[name], 'function', name);
+            assert.equal(w[name]('CPcqB8APcqB8ABcAB', 'extra', 'useractioncomplete'),
+                undefined, name);
+        }
+        assert.equal(
+            JSON.stringify(cookies(w).get('consently-consent') || ''), before
+        );
+        // Not wrapped: an assertion inside a try/catch cannot fail, and this
+        // one could not kill the mutation that makes updateGPPString store the
+        // string the way theirs does.
+        assert.equal(w.localStorage.getItem('consently-gpp-string'), null);
+        // Theirs only sets this inside updateConsentString, so it stays
+        // undefined there too until a page calls it - and a call here is not
+        // that page's consent.
+        assert.equal(w.additionalConsent, undefined);
+    });
+
     it('installs once', async ( ) => {
         const w = page(reject, '<script>window.first = window.Consently;</' +
             'script>');

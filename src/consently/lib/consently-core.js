@@ -59,7 +59,9 @@
     unblockAll, getBlockingStats - and the same object goes on
     window.__consentlyLibraryLoaded, their own marker for a second copy.
     showConsentPreferences, showConsentUI and hideConsentUI are put up as
-    they put them up, so a "Cookie settings" link is not a ReferenceError.
+    they put them up, so a "Cookie settings" link is not a ReferenceError, and
+    so are updateConsentString and updateGPPString, which their own chain puts
+    up in the same breath.
 
     PARKED TAGS. Their blocker keeps the page's own inline
     <script type="text/plain" data-category="..."> parked until that
@@ -568,6 +570,30 @@ function consentRRConsently(mode) {
         };
         w.hideConsentUI = function() {
         };
+        // The same comma-chained sequence of theirs puts up two more, beside
+        // __gpp and the __tcfapiLocator frame, so they are there on every
+        // tenant whatever its settings:
+        //
+        //   window.updateConsentString=function(b,y,h){...},
+        //   window.updateGPPString=function(b){...},
+        //   window.showConsentUI=..., window.hideConsentUI=...
+        //
+        // Theirs takes a TC or a GPP string from the page and stores it -
+        // updateGPPString writes consently-gpp-string into localStorage, and
+        // updateConsentString sets their tcString and then fires
+        // useractioncomplete at every TCF listener. That is the consent this
+        // refuses, so these take the call and keep the refusal: a page calling
+        // one gets neither a TypeError nor a decision. Theirs returns nothing
+        // either.
+        w.updateConsentString = function() {
+        };
+        w.updateGPPString = function() {
+        };
+        // Not window.additionalConsent: theirs assigns that inside
+        // updateConsentString, not as it loads, so it is undefined there too
+        // until a page calls it. Nor window.__tcfapiDebug, which hands back
+        // their own event listeners and TCData - an introspection hook whose
+        // answer here would have to be invented.
     } catch ( ex ) {
     }
 
