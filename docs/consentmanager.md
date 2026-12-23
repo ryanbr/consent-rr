@@ -89,7 +89,10 @@ its own payload**, not one for all:
 
 `consentExists` and `userChoiceExists` are both true, so nothing re-prompts, and
 a page cannot set a consent or open a screen: `setConsent`, `showScreen` and the
-rest are answered rather than obeyed. `__uspapi` answers `1YYN`.
+rest are answered rather than obeyed. `__uspapi` answers `1YYN` - notice given,
+sale opted out, not an LSPA deal. That value is this resource's own: theirs
+keeps its string in `__cmpccpausps` and falls back to `1---` where that is
+empty, and `1YYN` is in no part of their bundle.
 
 `consentmanager-reject-unblock.js` is for a site that withholds something until
 a purpose is consented to: the same stored and sent refusal, while the tags
@@ -116,8 +119,14 @@ global name. Up to 1.1.5 `__cmp` was replaced first, so the stub then handed
 back an empty list, and a vendor's `getTCData` or a page's listener queued
 before this arrived was never answered. The queue is now taken first and
 answered as their `takeoverStub` answers it: a `2` in second place is an IAB
-call, anything else theirs. `__uspapi` is left to their stub, as their bundle
-leaves it, answering from their own cookie.
+call, anything else theirs. `__uspapi` is left to their stub where the page has
+one - but not because theirs keeps it. Their bundle's
+`removeStub("__uspapi", "__uspapiLocator", 1)` drains that stub's queue and then
+deletes the global outright, renaming the locator frame to
+`__uspapiLocatorold`, and nothing in `cmp_en.min.js` puts `__uspapi` back. A
+live consentmanager page therefore ends with none at all, and a page calling it
+gets a `TypeError`. This answers instead of leaving it missing, which is more
+API than the replaced file offers and is the one place here that is.
 
 **An element named `cmpmngr`** (1.2.2). A `window.cmpmngr` the page already
 made is kept and the API put on it, but only a plain object: an element with

@@ -613,8 +613,20 @@ function consentRRConsentManager(mode, installTcf) {
     } catch ( ex ) {
     }
 
-    // Their US privacy answer, which their own bundle puts up too. 1YYN:
-    // notice given, sale opted out, not an LSPA deal.
+    // A US privacy answer their own bundle does not leave standing. Their
+    // removeStub("__uspapi", "__uspapiLocator", 1) drains the stub's queue and
+    // then does window[t] = function(){}, delete window[t], renaming the
+    // locator frame to __uspapiLocatorold; nothing in cmp_en.min.js assigns
+    // __uspapi again. So on their live page a caller finds none, and a page
+    // that calls it gets a TypeError instead of an answer. One is answered
+    // here rather than left missing, and only where nothing holds the name.
+    //
+    // 1YYN - notice given, sale opted out, not an LSPA deal - is this
+    // resource's value, not a reading of theirs: their string lives in
+    // __cmpccpausps and falls back to "1---" where that is empty, their
+    // setCCPANotice building it from layerLogic. 1YYN appears nowhere in
+    // their bundle. It is the refusal this writes everywhere else, said in
+    // the form that API takes.
     const uspString = '1YYN';
     const uspapi = (command, version, callback) => {
         if ( typeof callback !== 'function' ) { return; }
