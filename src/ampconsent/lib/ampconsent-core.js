@@ -689,6 +689,15 @@ function consentRRAmpConsent(mode) {
     // worked: the version it names is the runtime that took the entry. No line
     // at all means no registration - a version mismatch, or the real
     // extension having registered first.
+    //
+    // Which is why stored= says "later" and not the flag. The record is
+    // written when the runtime BUILDS their element, which is after this
+    // registers, so the flag here reads false on every page - it would report
+    // a refusal as unstored while the store holds it. What actually happened
+    // is on the marker, ampConsentRR.state().stored, by then true. Moving the
+    // line to the build instead would trade this away: a page that registers
+    // and never builds an amp-consent element would then say nothing, which
+    // is this line's signal for not having registered at all.
     let said = false;
     const announce = ( ) => {
         if ( said ) { return; }
@@ -699,6 +708,7 @@ function consentRRAmpConsent(mode) {
             '[consent-rr] ' + NAME + ' ' + VERSION +
             ' runtime=' + (runtimeVersion() || 'unknown') +
             ' state=rejected policy=' + policyState +
+            ' stored=later' +
             ' unblock=' + (unblockAll ? 'all' : 'theirs') +
             ' banner=none sent=none'
         );

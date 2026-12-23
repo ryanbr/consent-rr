@@ -775,9 +775,28 @@ describe('ampconsent, the console line and the lists', ( ) => {
         const { dom } = boot(reject);
         const line = dom.lines.find(text => text.includes('ampconsent-reject'));
         assert.ok(line, dom.lines.join('\n'));
-        assert.match(line, /state=rejected policy=2 unblock=theirs/);
+        assert.match(line, /state=rejected policy=2 stored=later unblock=theirs/);
         assert.match(line, /banner=none sent=none/);
         assert.match(line, new RegExp('runtime=' + VERSION));
+    });
+
+    // stored= cannot carry the flag: the line is said from the registration and
+    // the record is written when their element builds, which is later. Saying
+    // the flag there would report every stored refusal as unstored.
+    it('says stored=later, and the marker has the answer once it is known', async ( ) => {
+        const { w, amp, dom } = boot(reject);
+        w.eval(reject);
+        await amp.upgrade();
+        const line = dom.lines.find(text => text.includes('ampconsent-reject'));
+        assert.ok(line, dom.lines.join('\n'));
+        assert.match(line, /stored=later/);
+        // Never the flag: at the moment this line is said the record has not
+        // been written, so true|false here would be false on every page.
+        assert.doesNotMatch(line, /stored=(true|false)/);
+        await amp.build('gated');
+        assert.equal(w.ampConsentRR.state().stored, true);
+        // And the line is said once, so it does not come back amended.
+        assert.equal(dom.lines.filter(t => t.includes('ampconsent-reject')).length, 1);
     });
 
     // The line is said from inside the registration, so its absence is the
@@ -838,7 +857,7 @@ describe('ampconsent, the console line and the lists', ( ) => {
     });
 
     it('is pinned at the version the package names', ( ) => {
-        assert.equal(versions.ampconsent, '1.0.2');
+        assert.equal(versions.ampconsent, '1.0.3');
         for ( const code of [ reject, unblock ] ) {
             const { dom } = boot(code);
             const line = dom.lines.find(t => t.includes('[consent-rr] ampconsent'));
