@@ -234,3 +234,31 @@ whatever it asks for.
 - **The decision cannot be changed from the page.** `show`, `renew`, `withdraw`
   and `submitCustomConsent` answer without doing anything: theirs re-render a
   dialog that was never built.
+  `getDomainUrlParam` and `setOutOfRegion` are not there at all. Theirs has
+  both, and `jyllands-posten.dk` calls them -
+  `if ( Cookiebot.getDomainUrlParam("CookiebotScan") === "true" ) {
+  Cookiebot.setOutOfRegion() }` - but from inside a `CookiebotOnDialogInit`
+  listener, an event that is in neither of their files here, because their
+  dialog bundle fires it and this builds no dialog. So the handler never runs
+  and the absence never shows. A page that called either outside a dialog
+  event would get a `TypeError`; tell me if you hit one.
+- **Cookies a refused category already left are not deleted.** For each
+  category it refuses, theirs wipes that category's cookies -
+  `!this.consent.statistics && this.wipe.statistics &&
+  resetForCookieTable(cookieIndex.cookieTableStatistics)`, and the same for
+  preferences and advertising - on by default, `wipe` being
+  `{preferences:!0, statistics:!0, marketing:!0}`, and turned off per category
+  with `data-wipe-statistics="0"` on the tag or `wipe_statistics=0` in the
+  url. This deletes nothing, so a visitor who accepted before keeps what they
+  were given, which is the permissive direction. It is also not something to
+  close: `cookieIndex.cookieTable…` is that tenant's own scan data, so which
+  cookies belong to a category is per-tenant information fetched from their
+  server, and nothing here fetches a configuration. Theirs wipes nothing
+  either while `cookieIndex` is null.
+- **`data-georegions` is ignored.** A tag can map regions to other tenant ids -
+  `doteasy.com` carries
+  `{'region':'US-06','cbid':'b9e46f8b-…'},{'region':'FR',…}` for US-06, FR, DE
+  and GB - and theirs forwards the lot to their server as a `georegions=`
+  query string, which is how the right configuration comes back. Nothing here
+  asks for a configuration, so the only trace is `Cookiebot.serial`, which
+  answers the tag's own `data-cbid` rather than the region's.
