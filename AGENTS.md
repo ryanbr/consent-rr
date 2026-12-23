@@ -710,6 +710,36 @@ disagree with the shipped SDK in several places (`InsertHTML` vs `InsertHtml`,
 `npm test` builds, then runs the suite **against `dist/`**, parsed with uBO's own
 line rules and joined the way uBO joins several resource URLs.
 
+- **The suite needs more heap than node gives it by default, and the flag has to
+  be an environment variable.** `attacker-markup.test.mjs` boots every resource
+  over the full attacker markup, twice per document - once in the body, once
+  appended after load - and that one subtest runs against node's ~4.1GB default
+  old-space ceiling. It usually wins and sometimes does not, and when it loses
+  the worker dies with `FATAL ERROR: Ineffective mark-compacts near heap limit`
+  rather than a failed assertion: the file reports `'test failed'` at `:1:1`
+  with no message and its remaining subtests never report, so the run comes
+  back 3061/3052/1 instead of 3062/3054/0. It reads exactly like a flaky test
+  and is not one. `npm test` therefore sets
+  `NODE_OPTIONS=--max-old-space-size=6144`. It must be the environment
+  variable: `node --max-old-space-size=... --test` does **not** reach the test
+  workers, which is where the memory is spent - measured, the flag on the
+  parent left the ceiling where it was. Nothing is leaking, so do not go
+  hunting, and measure the live set before you believe otherwise: collected
+  deliberately between batches, the live heap is 1487MB after the first and
+  then 294, 415, 297 and 55MB - it falls, so nothing accumulates. It is all
+  collectable garbage, and V8 grows toward whatever ceiling it has rather than
+  collecting, so peak RSS tracks the ceiling and not the live set: halving the
+  resources swept moved it 4179MB to 3834MB and cutting the batch from 16 to 4
+  moved it 4034MB to 3805MB, while a 7GB ceiling put it at 6161MB and forcing
+  collection brought it down to 3422MB. Shrinking the markup or the sweep would
+  cut real coverage, which is the one thing not to trade for a green run.
+
+  Two measurements here were wasted on the same mistake, so take the warning
+  twice: `--expose-gc` on the parent does not reach the worker either, which
+  leaves `global.gc` undefined inside the test and a "forced collection" that
+  silently never happens. Pass both flags through `NODE_OPTIONS` or neither
+  does anything.
+
 - **An object the page built is not deep-equal to one built in the test.**
   `assert.deepEqual` compares constructors too, so an array or object that came
   out of the jsdom realm fails against a literal here with "same structure but
