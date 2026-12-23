@@ -126,6 +126,18 @@ pointed at it. The notes below are the things that have actually gone wrong.
   read - and to correct - as prose.
 - `tools/build.mjs` - bundles, substitutes, and refuses to ship what uBO cannot
   parse. `npm run build`.
+- `tools/gvl-check.mjs` - checks every vendor list version named in `src/`
+  against the published IAB list. `npm run gvl`. **Nothing in the suite can
+  catch a stale one**: a list version that was right when it was read still
+  encodes and still round-trips, so the tests stay green while the TC string
+  claims a list that is months old. It is deliberately not part of `npm test`,
+  because the published list bumps about every fortnight and would turn an IAB
+  publication into a red build on a repo that had not changed. A number
+  *ahead* of the published list is the worse find - that list does not exist
+  yet, so nothing read it off a real list or a real tenant. A family whose
+  number is the vendor's own constant rather than the IAB's goes in
+  `PINNED_TO_THEIRS` with where it was read; anything not named there is
+  compared, so a new family drifts loudly instead of being skipped in silence.
 - `tools/mutate.mjs` + `tools/mutations/*.json` - mutation testing for the
   twelve in `extra/` that have a list. `npm run mutate` sweeps all of them, `npm run mutate --
   optimizely` one, and a second argument filters by mutation name. Each entry

@@ -49,6 +49,7 @@
   "scripts": {
     "test": "node tools/build.mjs && node tools/comparison.mjs && NODE_OPTIONS=--max-old-space-size=6144 node --test --test-timeout=15000 test/*.test.mjs",
     "build": "node tools/build.mjs",
+    "gvl": "node tools/gvl-check.mjs",
     "lint": "node tools/lint.mjs",
     "mutate": "node tools/mutate.mjs",
     "comparison": "node tools/comparison.mjs",
