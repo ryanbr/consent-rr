@@ -37,8 +37,16 @@ The filter redirects `||consent.trustarc.com/notice$script`,
 `||consent.truste.com/notice$script` to `trustarc-reject.js`, so nothing of
 theirs is fetched. The older host serves the same notice, byte for byte
 (capgemini.com's and napier.ac.uk's, compared), and capgemini's own loader
-falls back to it; its `/v2/notice/` answers nothing. The tenant this resource
-names is the tag's `domain=`, or a v2 ID that is a domain.
+falls back to it; its `/v2/notice/` answers nothing - 503, re-checked on the
+24th, so the missing fourth rule has nothing to match. The live `/v2/notice/`
+on the current host checks the region as well as the referrer, and refuses a
+visitor outside the tenant's: with `lumentum.com` as `Referer` it answered
+`//TA Exception: Notice Exception: Referer: https://www.lumentum.com/en,
+Region: oc, Country: nz , State: null is invalid for this domain.` So a
+tenant's own notice is a comment, and no CMP at all, outside the regions it is
+set up for - worth knowing before reading a fetch of it as a failure. The
+tenant this resource names is the tag's `domain=`, or a v2 ID that is a
+domain.
 `form-renderer.trustarc.com/browser/client.js` is their data-subject request
 form renderer, not a consent banner, so it is left to the block lists.
 
@@ -278,6 +286,14 @@ adage.com's does: `enableCCPA` on, `lspa` "N"). Their opt-out then writes a
 `usprivacy` cookie that `__uspapi` answers from: version 1, notice given,
 opted out, and the tenant's LSPA - `1YYN` for crain. Behind the redirect
 neither arrives, and a US ad stack that finds no `__uspapi` reads no opt-out.
+
+Their unprovisioned tenants write one themselves rather than waiting for an
+opt-out: `e.feat.unprovisionedCCPA === !0 && (i("uspapi.js"),
+c("notice_gdpr_prefs") || truste.util.createCookie("usprivacy", "1---", null,
+!1))`, so `uspapi.js` goes in and the string is `1---`, not applicable, until
+a decision exists. The guard is the `notice_gdpr_prefs` cookie, which the
+record here writes, so theirs would leave that default alone on a page this
+has already run on.
 
 This resource puts `__uspapi` up answering `1YYN`. Theirs writes the
 opted-out string only where their server says CCPA applies, which depends on
