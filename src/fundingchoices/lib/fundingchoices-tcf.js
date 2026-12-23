@@ -36,7 +36,7 @@
                                 but the page it was minted for. It is
                                 informational in the string, so it says 1
                                 rather than guessing at theirs.
-      vendor list 189           and policy version 5, read off
+      vendor list 190           and policy version 5, read off
                                 vendor-list.consensu.org/v3/vendor-list.json:
                                 a snapshot, and a lag leaves it valid.
       publisher country AA      which is what "not stated" looks like. The one
@@ -64,7 +64,7 @@ function consentRRFundingChoicesTcf(whenBody) {
 
     const CMP_ID = 300;
     const CMP_VERSION = 1;
-    const VENDOR_LIST_VERSION = 189;
+    const VENDOR_LIST_VERSION = 190;
     const POLICY_VERSION = 5;
     const PUBLISHER_CC = 'AA';
 

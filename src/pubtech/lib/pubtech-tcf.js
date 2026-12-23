@@ -27,8 +27,10 @@
       cmpId 352, cmpVersion 6     constants in the bundle, the same in both,
                                   so unlike Usercentrics there is no per-tenant
                                   identity to recover
-      vendor list 189             pinned in the bundle as the list they fetch,
-                                  cmp-assets.pubtech.ai/vendorList/v2.2/189/
+      vendor list 190             pinned in the bundle as the list they fetch:
+                                  their Ro, which builds
+                                  cmp-assets.pubtech.ai/vendorList/v2.2/190/
+                                  vendor-list.json, read 23 December 2026
       policy version 5            which is what TCF 2.2 carries
       euconsent-v2                the TC string cookie, or config.cookieName
                                   where a tenant sets one
@@ -56,7 +58,7 @@ function consentRRPubTechTcf(language, previousString) {
 
     const CMP_ID = 352;
     const CMP_VERSION = 6;
-    const VENDOR_LIST_VERSION = 189;
+    const VENDOR_LIST_VERSION = 190;
     const POLICY_VERSION = 5;
 
     const twoLetters = (value, fallback) => {

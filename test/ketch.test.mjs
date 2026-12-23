@@ -925,7 +925,7 @@ describe('ketch-reject, their TCF stub', ( ) => {
         assert.equal(replies.length, 1);
         assert.equal(replies[0].returnValue.cmpId, 340);
         // A snapshot of the list their SDK fetches.
-        assert.equal(replies[0].returnValue.gvlVersion, 189);
+        assert.equal(replies[0].returnValue.gvlVersion, 190);
         w.close();
     });
 });
