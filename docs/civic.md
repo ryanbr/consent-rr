@@ -125,6 +125,13 @@ the console line now reports what was accepted rather than what the name guess
 would allow, so a site owner reads `revoked=` for every category instead of an
 `accepted=` that did nothing.
 
+**Their `mode: "hidden"` frees nothing either** (1.4.13), and that branch is
+taken before everything above: it runs every category's `onAccept` and calls
+`_optionalCategoryAccept` nowhere. So the unblock keeps its own callbacks
+there, which are fewer than theirs, and stops copying `data-src` into `src`.
+Found by reading the same file as the IAB branch, and the same fault - freeing
+where their own script does not.
+
 **A filter cannot name the categories, since civic 1.4.7.** Before that,
 `+js(civic-reject, embedded)` filled three `{{1}}` placeholders in the code. An
 engine fills those in as plain text - Brave's escapes `"` but not `'`, and uBO

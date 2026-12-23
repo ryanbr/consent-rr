@@ -411,6 +411,19 @@ function consentRRCivic(installTcf, unblockAll) {
             if ( isNamed(entry.name, entry.label) === false ) { continue; }
             acceptCategory(entry);
         }
+        // AND NOT IN THEIR HIDDEN MODE. Their initialiseSetup takes that
+        // branch before anything above:
+        //
+        //   "hidden"===t.mode
+        //     ? t.optionalCookies.forEach(function(t){ ...t.onAccept() })
+        //       , this.finaliseSetup(...)
+        //     : ...
+        //
+        // Every onAccept, and _optionalCategoryAccept nowhere - so their own
+        // script frees no parked tag in that mode. The callbacks above stay,
+        // since theirs runs more of them than this does; the freeing stops,
+        // because theirs does none of it.
+        if ( config.mode === 'hidden' ) { return; }
         watchParked();
     };
 

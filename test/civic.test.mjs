@@ -850,6 +850,17 @@ describe('what was accepted, said the same way everywhere', ( ) => {
         assert.equal(/ accepted=/.test(said.join('')), false);
     });
 
+    // Their hidden mode runs every onAccept and frees nothing -
+    // _optionalCategoryAccept is not called in that branch - so the unblock
+    // keeps its callbacks, which are fewer than theirs, and frees nothing
+    // either. Measured against cookieControl-9.12.min.js.
+    it('frees nothing in their hidden mode, and still runs its callback', async ( ) => {
+        const { w } = run('{ mode: "hidden",' + CATS + '}');
+        await settle(300);
+        assert.equal(w.document.getElementById('parked').getAttribute('src'), null);
+        assert.deepEqual(plain(w.marks), [ 'embedded' ]);
+    });
+
     it('still frees the embed with the module off', async ( ) => {
         const { w, said } = run('{' + CATS + '}');
         await settle(300);
