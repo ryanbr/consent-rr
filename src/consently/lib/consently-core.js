@@ -77,9 +77,11 @@
     A copy of their script that loads after this - the scriptlet form, with
     their file not blocked - takes __consentlyLibraryLoaded for a copy of
     itself and does nothing at all: measured, no request, no banner, and
-    window.Consently left as this put it. Their blocker's own runtime parking - fetch,
-    Image, WebSocket, createElement, patched - goes with their script, and
-    so does what it parked: nothing is.
+    window.Consently left as this put it. Their blocker's own runtime
+    parking goes with their script, and so does what it parked: nothing is.
+    The eleven host functions it patches are in docs/consently.md, taken
+    from their own registry - not repeated here, because a second copy of
+    someone else's list is a second thing to go stale, and this one had.
 
 */
 
