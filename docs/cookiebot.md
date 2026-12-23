@@ -119,7 +119,29 @@ whatever it asks for.
   be read off anything and a TC string is not something to invent. Such a site
   is named on the console line - `iab=IAB` rather than `iab=off` - so it is
   visible rather than silent. Tell me if you hit one and it can be built from
-  that site's own module.
+  that site's own module. `internations.org` is one, and shows the limit of
+  that: it ships `Frameworks.IABTCF2` inline - 37 allowed vendors, purposes
+  1-4 and 6-11, special purposes 1 to 3, features 1 and 3, special feature 1,
+  no vendor restrictions - and sets `gtag_enable_tcf_support`, but the module
+  that would answer `__tcfapi` is still not in anything served here, and its
+  own tag is injected from a client chunk, so even `data-framework` cannot be
+  read off the page.
+
+- **Their inline configuration is read, but it cannot declare a framework.**
+  A tenant may ship `<script id="CookiebotConfiguration" type="application/json">`
+  carrying `Frameworks`, `TagConfiguration` and `WidgetConfiguration`. Their
+  `loadInlineConfiguration` throws the `Frameworks` section away unless the
+  tag has already enabled one - `hasEnabledFramework && Frameworks.IABTCF2 !==
+  undefined || (Frameworks = undefined)`, with `hasEnabledFramework` reading
+  the tag - so the json configures a framework and never turns one on. That is
+  why reading `data-framework` alone is correct here rather than a shortcut.
+
+- **`id="Cookiebot"` on their tag is the norm.** Every readable tenant seen so
+  far - `cointracking.info`, `iv.lt`, `fractal-design.com` - sets it, so
+  `window.Cookiebot` is that script element before this runs. It is never
+  adopted: the globals are assigned over whatever holds the name, which is
+  what their own `window.Cookiebot = this` does, and theirs tests
+  `window.CookieConsent.nodeType` to catch the same thing.
 - **No auto-blocking.** Under `data-blockingmode="auto"` - their standard
   install - a site leaves its tags unmarked and `uc.js` blocks them as they
   are added, watching every script and iframe and wrapping their `src`

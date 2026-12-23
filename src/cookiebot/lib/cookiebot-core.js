@@ -51,6 +51,21 @@
     something to invent. Such a site is named on the console line instead -
     "iab=IAB" rather than "iab=off" - so it is visible rather than silent.
 
+    Reading only the tag is right, not a shortcut. A tenant can also ship a
+    <script id="CookiebotConfiguration" type="application/json"> holding
+    Frameworks.IABTCF2 with its allowed vendors, purposes and features, and
+    internations.org does. It does not turn the framework on: their
+    loadInlineConfiguration drops that whole section unless the tag has
+    already enabled one -
+
+        inlineConfiguration.Frameworks && (hasEnabledFramework &&
+          Frameworks.IABTCF2 !== undefined || (Frameworks = undefined))
+
+    - where hasEnabledFramework reads the framework off the tag. So the json
+    configures a framework, it never declares one, and data-framework stays
+    the only thing worth reading. Their TagConfiguration and
+    WidgetConfiguration sections come through the same tag.
+
     Nor their auto-blocking, for the same kind of reason. With
     data-blockingmode="auto" a site leaves its tags unmarked and uc.js blocks
     them as they are added - a MutationObserver, and the src setters wrapped -
@@ -118,6 +133,13 @@ function consentRRCookiebot(mode = 'reject') {
                     return found;
                 }
             }
+            // id="Cookiebot" is what their own installs use, not a corner
+            // case: cointracking.info, iv.lt and fractal-design.com all set
+            // it, which makes window.Cookiebot that script element before
+            // anything here runs. Nothing is adopted from it - the globals
+            // below are assigned over whatever is there, as their own
+            // window.Cookiebot = this does, and theirs tests
+            // window.CookieConsent.nodeType for the same reason.
             const byId = doc.getElementById('Cookiebot');
             found = byId !== null ? byId : doc.querySelector('script[data-cbid]');
         } catch(ex) {
