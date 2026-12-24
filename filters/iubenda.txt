@@ -116,6 +116,28 @@
 !   cs.iubenda.com/cookie-solution/confs/js/<cookiePolicyId>.js
 !
 ! which only their core asks for.
+!
+! AND DO NOT BLOCK THEIR CONSENT MODE BRIDGE, for the same reason.
+!
+!   cs.iubenda.com/sync/<id>.js
+!
+! ansa.it and automoto.it load it, and despite the id in the path both are
+! served the same 6293 bytes, byte for byte. It reads the stored record and
+! translates it into Google's consent mode, which is the OPPOSITE of something
+! to take away - run against this resource's own refusal it pushes
+!
+!   gtag("consent","default", { analytics_storage: "denied",
+!       ad_storage: "denied", functionality_storage: "denied",
+!       personalization_storage: "denied", security_storage: "denied",
+!       ad_personalization: "denied", ad_user_data: "denied" })
+!   gtag("set","ads_data_redaction", true)
+!   gtag("set","url_passthrough", true)
+!
+! and with an acceptance record it pushes the same seven granted, so it is
+! reading the record and not guessing. Blocking it would leave Google Tag
+! Manager with no consent default at all and no ads_data_redaction - strictly
+! more permissive than leaving it alone, which is the one direction this repo
+! does not go. Its uetq half does the same for Microsoft.
 ! -----------------------------------------------------------------------------
 
 ! -----------------------------------------------------------------------------

@@ -23,6 +23,19 @@ under `cs/`, `cs/tcf/` and `cs/gpp/` and nowhere else. Every rule in
 `filters/iubenda.txt` is paired with a wildcard on that segment rather than a
 second literal path, the rename being what caught us the first time.
 
+`cs.iubenda.com/sync/<id>.js` is **deliberately not matched**, beside their
+auto-blocker and their per-site configuration. The id in the path is not a
+tenant: ansa.it and automoto.it are served the same 6293 bytes, byte for byte.
+It reads the stored record and writes Google's consent mode from it - against
+this resource's refusal, all seven of `analytics_storage`, `ad_storage`,
+`functionality_storage`, `personalization_storage`, `security_storage`,
+`ad_personalization` and `ad_user_data` go out `denied`, with
+`ads_data_redaction` and `url_passthrough` set true; fed an acceptance record
+instead it sends the same seven `granted`, so it is reading the record rather
+than guessing. Blocking it would leave Google Tag Manager with no consent
+default and no redaction flag, which is more permissive than leaving it alone.
+Its `uetq` half does the same for Microsoft.
+
 **Their record**, which is what stops the banner coming back, built the way
 their own `getConsentObj` builds it and written where theirs is: a cookie named
 `_iub_cs-` plus their storage id, URL-encoded because their own converter
