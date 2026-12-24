@@ -1,5 +1,5 @@
 {
-  "_comment": "Tenants per family for tools/scan.mjs, each verified to load that CMP when it was added - by fetching it and finding the vendor's own host in the page, not by trusting the doc or the list it came from. A site that stops loading its CMP is reported, not removed automatically: a redesign and a blocked fetch look alike from here. Candidates come from each family's docs and from the domain= options on EasyList's cookie rules, which name tenants somebody already confirmed; note those lines name the registrable domain (||iubenda.com^) where our rules name the host (cdn.iubenda.com), so finding a candidate needs the loose domain and verifying one needs the strict host - matched strictly, iubenda's 49 named tenants looked like none. No entry for ampconsent, securiti. ampconsent runs on AMP pages, so a canonical url shows nothing and a candidate has to be the /amp/ one. securiti is the near miss twice over: vox.com is named in its doc and four hertz sites are named by EasyList, and all of them answer without securiti.ai anywhere in the page. complianz, cookielawinfo and cookiez are self-hosted WordPress plugins with no vendor domain to search on, so neither source can name a tenant and finding one means recognising the plugin's own script path. youtube.com and recaptcha.net are not tenants. complianz, cookielawinfo and cookiez were the three with no vendor domain to search on, and they were found by their first-party plugin path instead - EasyList names them, not by a domain= option but inside the rule itself: @@||leanlibrary.com/wp-content/plugins/complianz-gdpr/... and ||seamly.io/wp-content/plugins/cookiez/assets/build/banner.js. Every one was fetched and the path confirmed in its html. Two were rejected: vps2day.com carries no complianz reference at all any more, and theautopian.com's only mention is a generic consent-reading script that names complianz_policy_id beside cookielawinfo-checkbox-necessary, which is somebody reading the record and not complianz writing it. thebarn.de is kept deliberately though it is not WordPress: it serves complianz as a Shopify app from cdn.shopify.com/extensions/, which none of the 101 rules in filters/complianz.txt matches. cookielawinfo ships two generations, legacy/ and lite/, and the tenants here cover both.",
+  "_comment": "Tenants per family for tools/scan.mjs, each verified to load that CMP when it was added - by fetching it and finding the vendor's own host in the page, not by trusting the doc or the list it came from. A site that stops loading its CMP is reported, not removed automatically: a redesign and a blocked fetch look alike from here. Candidates come from each family's docs and from the domain= options on EasyList's cookie rules, which name tenants somebody already confirmed; note those lines name the registrable domain (||iubenda.com^) where our rules name the host (cdn.iubenda.com), so finding a candidate needs the loose domain and verifying one needs the strict host - matched strictly, iubenda's 49 named tenants looked like none. No entry for ampconsent, cookielawinfo, securiti. ampconsent runs on AMP pages, so a canonical url shows nothing and a candidate has to be the /amp/ one. securiti is the near miss twice over: vox.com is named in its doc and four hertz sites are named by EasyList, and all of them answer without securiti.ai anywhere in the page. complianz, cookielawinfo and cookiez are self-hosted WordPress plugins with no vendor domain to search on, so neither source can name a tenant and finding one means recognising the plugin's own script path. youtube.com and recaptcha.net are not tenants. complianz, cookielawinfo and cookiez were the three with no vendor domain to search on, and they were found by their first-party plugin path instead - EasyList names them, not by a domain= option but inside the rule itself: @@||leanlibrary.com/wp-content/plugins/complianz-gdpr/... and ||seamly.io/wp-content/plugins/cookiez/assets/build/banner.js. Every one was fetched and the path confirmed in its html. Two were rejected: vps2day.com carries no complianz reference at all any more, and theautopian.com's only mention is a generic consent-reading script that names complianz_policy_id beside cookielawinfo-checkbox-necessary, which is somebody reading the record and not complianz writing it. thebarn.de is kept deliberately though it is not WordPress: it serves complianz as a Shopify app from cdn.shopify.com/extensions/, which none of the 101 rules in filters/complianz.txt matches. cookielawinfo ships two generations, legacy/ and lite/, and the tenants here cover both. The ten found by the cookie-law-info path went to webtoffee, not to cookielawinfo, and that was a mistake of mine worth recording: not one of them serves /plugins/cookie-law-info/js/cookielawinfo.js, which is what filters/cookielawinfo.txt targets. They all run the modern plugin out of legacy/ or lite/, which webtoffee's /public/js/cookie-law-info-public.js covers - docs/cookielawinfo.md says so in as many words. The giveaway was the finding itself: data-cli-script-type, data-cli-block and data-cli-element-position read as unknown markers under cookielawinfo and are all three already named in src/webtoffee. So cookielawinfo is empty again, honestly this time: the plugin generation it stands in for is not something any site we could find still serves.",
   "appconsent": [
     "https://lefigaro.fr/"
   ],
@@ -63,18 +63,6 @@
     "https://almbrand.dk/",
     "https://energinet.dk/",
     "https://fdm-travel.dk/"
-  ],
-  "cookielawinfo": [
-    "https://78rpm.club/",
-    "https://aldrimer.no/",
-    "https://arcasting.it/",
-    "https://bestofjazz.org/",
-    "https://copenhagenlightfestival.org/",
-    "https://crimsontech.jp/",
-    "https://cuatroochenta.com/",
-    "https://energylandia.pl/",
-    "https://ina.hr/",
-    "https://materom.ro/"
   ],
   "cookiescript": [
     "https://swiss-sport.tv/"
@@ -218,7 +206,17 @@
   ],
   "webtoffee": [
     "https://mahidol.ac.th/",
-    "https://www.paykickstart.com/"
+    "https://www.paykickstart.com/",
+    "https://78rpm.club/",
+    "https://aldrimer.no/",
+    "https://arcasting.it/",
+    "https://bestofjazz.org/",
+    "https://copenhagenlightfestival.org/",
+    "https://crimsontech.jp/",
+    "https://cuatroochenta.com/",
+    "https://energylandia.pl/",
+    "https://ina.hr/",
+    "https://materom.ro/"
   ],
   "zdconsent": [
     "https://www.askmen.com/",

@@ -257,7 +257,7 @@ const familyFacts = async family => {
             const slash = body.indexOf('/', 2);
             body = slash === -1 ? '' : body.slice(slash);
         }
-        if ( body.includes('*') || body.startsWith('/') === false ) { continue; }
+        if ( body.startsWith('/') === false ) { continue; }
         // A path worth matching by itself: a file with an extension.
         if ( /\/[a-z0-9_.-]+\.[a-z0-9]{2,5}$/i.test(body) === false ) { continue; }
         paths.add(body);
@@ -344,6 +344,23 @@ const assetsIn = (text, domains) => {
         out.add(href);
     }
     return out;
+};
+
+// A path rule can carry a wildcard, and a literal endsWith can never match one.
+// complianz's two rules are /wp-content/plugins/*/complianz.min.js and
+// /wp-content/plugins/*/pro/tcf/build/index.js, and the file every tenant
+// actually loads is /wp-content/plugins/complianz-gdpr/cookiebanner/js/
+// complianz.min.js - covered by the rule, since * spans slashes, and invisible
+// to the check that was meant to recognise it. That is why the three
+// self-hosted families reached --drift with nothing: not one of their urls was
+// ever recognised as theirs.
+const pathEndsWith = (pathname, pattern) => {
+    if ( pattern.includes('*') === false ) {
+        return pathname.endsWith(pattern);
+    }
+    const parts = pattern.split('*')
+        .map(part => part.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'));
+    return new RegExp(parts.join('[^?#]*') + '$').test(pathname);
 };
 
 const IAB_COMMANDS = [
@@ -830,12 +847,24 @@ const scanSite = async (family, url, facts) => {
         let parsed;
         try { parsed = new URL(asUrl); } catch ( ex ) { continue; }
         const hit = [ ...facts.paths ].find(one =>
-            parsed.pathname.endsWith(one));
+            pathEndsWith(parsed.pathname, one));
         if ( hit === undefined ) { continue; }
-        if ( facts.matchers.some(re => re.test(asUrl)) ) { ruleHit = true; continue; }
+        // RECORDED BEFORE THE RULE CHECK, the way the vendor-domain branch
+        // above does it, because `seen` is also what --drift hashes. The two
+        // branches disagreed: a covered vendor url is added and the rule check
+        // then only decides whether to report it, while a covered first-party
+        // url was dropped on the spot. So the three self-hosted families had
+        // every url dropped - our own rules cover them - and --drift read 0
+        // scripts for complianz, cookielawinfo and cookiez while hashing 95 for
+        // everyone else. Covered by a rule is not a reason to stop watching a
+        // file; it is the reason to watch it, being the file we stand in for.
         const already = seen.has(asUrl);
         seen.add(asUrl);
         firstParty = true;
+        if ( facts.matchers.some(re => re.test(asUrl)) ) {
+            ruleHit = true;
+            continue;
+        }
         if ( already === false ) {
             found.push({ kind: 'uncovered endpoint', family, url,
                 detail: asUrl + '  (their ' + hit + ', served off a host no ' +
