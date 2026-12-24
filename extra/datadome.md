@@ -1,10 +1,18 @@
 # extra/datadome.js
 
-Notes for the DataDome replacement. Read off one build, fetched
-2026-12-01:
+Notes for the DataDome replacement. First read off this build, fetched
+2026-12-01, and the section numbers and option names below are all from it:
 
 ```
 js.datadome.co/tags.js    149075 bytes   version 5.12.0
+```
+
+They have shipped since, and the notes have been re-checked against the current
+one rather than re-written from it - see
+[the rules](#what-this-is-and-the-rules) for what was compared:
+
+```
+js.datadome.co/tags.js    144195 bytes   version 5.13.3   2026-12-25
 ```
 
 Their own banner calls it "a cyberfraud solution to detect bot activity",
@@ -86,7 +94,11 @@ The one global it assigns that is not answered is `testJsData`, and that is
 correct: it is set only behind `dataDomeOptions.testingMode`, which no
 production page sets, and a stub inventing one would be inventing their test
 harness. All 30 options the build reads are carried, `check`, `debug` and
-`testingMode` included.
+`testingMode` included. Every boolean default the build sets that this also
+carries agrees with it, all 19 of them - `collectionEnabled` and
+`eventsTrackingEnabled` among them - so the defaults below did not move with
+the version either. Names and defaults were both compared; the behaviour behind
+them was not re-derived.
 
 **Byte-identical, all five.** There is no per-tenant customisation in the
 file at all - none of the three carries its own hostname anywhere in it -
