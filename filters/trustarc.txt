@@ -28,6 +28,15 @@
 ! The older host, consent.truste.com, serves the same notice, byte for byte
 ! (capgemini.com's and napier.ac.uk's, compared), and capgemini's own loader
 ! falls back to it. Its /v2/notice/ answers nothing.
+!
+! THE V2 RULE IS LIVE AND IS NOT TO BE REMOVED on the evidence of a bare
+! directory. consent.trustarc.com/v2/notice/ on its own 404s, because the rule
+! is a prefix and a real url carries the consent manager id: /v2/notice/fv2an1
+! answers 200 with "//TA Exception: Notice Exception: Invalid referrer", which
+! is their server refusing this fetch, not a path that has gone. lumentum.com,
+! in tools/sites.json, loads exactly that url today. The 503 belongs to the
+! older host above: consent.truste.com/v2/notice/fv2an1 is the one that
+! answers nothing.
 ! -----------------------------------------------------------------------------
 ||consent.trustarc.com/notice$script,redirect=trustarc-reject.js
 ||consent.truste.com/notice$script,redirect=trustarc-reject.js
