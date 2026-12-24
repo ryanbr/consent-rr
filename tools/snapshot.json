@@ -25,6 +25,12 @@
       "detail": "HTTP 403",
       "firstSeen": "2026-12-24"
     },
+    "scan-21bf6585ca1967af": {
+      "family": "trustarc",
+      "kind": "unreachable",
+      "detail": "HTTP 405",
+      "firstSeen": "2026-12-24"
+    },
     "scan-3933c80059489232": {
       "family": "iubenda",
       "kind": "uncovered endpoint",
@@ -151,12 +157,6 @@
       "detail": "nothing under sp-prod.net, privacy-mgmt.com",
       "firstSeen": "2026-12-24"
     },
-    "scan-df6a032346f5720d": {
-      "family": "cookieyes",
-      "kind": "unreachable",
-      "detail": "HTTP 403",
-      "firstSeen": "2026-12-24"
-    },
     "scan-e5f9ed5926c9f5ef": {
       "family": "webtoffee",
       "kind": "unreachable",
@@ -191,12 +191,6 @@
       "family": "usercentrics",
       "kind": "uncovered endpoint",
       "detail": "https://privacy-proxy.usercentrics.eu/latest/uc-block.bundle.js",
-      "firstSeen": "2026-12-24"
-    },
-    "scan-f175ef5fb5c92f43": {
-      "family": "didomi",
-      "kind": "unreachable",
-      "detail": "HTTP 403",
       "firstSeen": "2026-12-24"
     },
     "scan-f70559a9696dff2b": {
@@ -476,6 +470,17 @@
           "data-cky-tag"
         ]
       },
+      "cdn-cookieyes.com/client_data/bd95b818579d7f1d6bf4ba71/script.js": {
+        "url": "https://cdn-cookieyes.com/client_data/bd95b818579d7f1d6bf4ba71/script.js",
+        "bytes": 30350,
+        "sha256": "770b8330e9e1da50",
+        "commandsUnanswered": [
+          "setGdprApplies"
+        ],
+        "markersUnknown": [
+          "data-cky-tag"
+        ]
+      },
       "cdn-cookieyes.com/client_data/f5d49d5552b3b72b233e297d6264756f/script.js": {
         "url": "https://cdn-cookieyes.com/client_data/f5d49d5552b3b72b233e297d6264756f/script.js",
         "bytes": 26768,
@@ -706,14 +711,14 @@
       "cmp.osano.com/AzytefSbMtwBu8HAA/35caf07f-8d3b-4e88-8af1-3f55d1c0ac17/osano.js": {
         "url": "https://cmp.osano.com/AzytefSbMtwBu8HAA/35caf07f-8d3b-4e88-8af1-3f55d1c0ac17/osano.js",
         "bytes": 342427,
-        "sha256": "c938a5de27fa763e",
+        "sha256": "fcdb06f8cb837ea6",
         "commandsUnanswered": [],
         "markersUnknown": []
       },
       "cmp.osano.com/AzytlmSPsghjt5BhB/0fccb4a2-f0a3-41ae-a6b4-62b50c54ce18/osano.js": {
         "url": "https://cmp.osano.com/AzytlmSPsghjt5BhB/0fccb4a2-f0a3-41ae-a6b4-62b50c54ce18/osano.js",
         "bytes": 649594,
-        "sha256": "9fe0533624878605",
+        "sha256": "77f5090daa014648",
         "commandsUnanswered": [],
         "markersUnknown": []
       }
@@ -735,7 +740,7 @@
       "cmp.pubtech.ai/272/pubtech-cmp-v2.js": {
         "url": "https://cmp.pubtech.ai/272/pubtech-cmp-v2.js",
         "bytes": 394155,
-        "sha256": "cfaf6eb7b5fce3bb",
+        "sha256": "78a6eec3ad0305cc",
         "commandsUnanswered": [],
         "markersUnknown": [
           "data-js-pt-label",
@@ -745,7 +750,7 @@
       "cmp.pubtech.ai/312/pubtech-cmp-v2-esm.js": {
         "url": "https://cmp.pubtech.ai/312/pubtech-cmp-v2-esm.js",
         "bytes": 227299,
-        "sha256": "a3220dba832068b5",
+        "sha256": "101bc73511528557",
         "commandsUnanswered": [],
         "markersUnknown": [
           "data-js-pt-label",
@@ -755,7 +760,7 @@
       "cmp.pubtech.ai/312/pubtech-cmp-v2.js": {
         "url": "https://cmp.pubtech.ai/312/pubtech-cmp-v2.js",
         "bytes": 393844,
-        "sha256": "b56d60034fcc94a7",
+        "sha256": "a9350cb1edaba21d",
         "commandsUnanswered": [],
         "markersUnknown": [
           "data-js-pt-label",
@@ -778,28 +783,28 @@
       "cache.consentframework.com/js/pa/41707/c/KGWlR/cmp": {
         "url": "https://cache.consentframework.com/js/pa/41707/c/KGWlR/cmp",
         "bytes": 119542,
-        "sha256": "1c109bcba7e1ce1f",
+        "sha256": "7936563e4916e0ff",
         "commandsUnanswered": [],
         "markersUnknown": []
       },
       "cache.consentframework.com/js/pa/41707/c/KGWlR/stub": {
         "url": "https://cache.consentframework.com/js/pa/41707/c/KGWlR/stub",
         "bytes": 18412,
-        "sha256": "effad16151c5daa9",
+        "sha256": "8500adb3e241f4fa",
         "commandsUnanswered": [],
         "markersUnknown": []
       },
       "cache.consentframework.com/js/pa/41707/c/V2Sw7/cmp": {
         "url": "https://cache.consentframework.com/js/pa/41707/c/V2Sw7/cmp",
         "bytes": 116785,
-        "sha256": "9a7cded3a3a6fe41",
+        "sha256": "c16892cab07d0861",
         "commandsUnanswered": [],
         "markersUnknown": []
       },
       "cache.consentframework.com/js/pa/41707/c/V2Sw7/stub": {
         "url": "https://cache.consentframework.com/js/pa/41707/c/V2Sw7/stub",
         "bytes": 18412,
-        "sha256": "dd9a97e3ea01696d",
+        "sha256": "dae32ae76d97f84b",
         "commandsUnanswered": [],
         "markersUnknown": []
       }
@@ -867,8 +872,8 @@
     "scripts": {
       "app.termly.io/resource-blocker/36547b48-ffe6-4f11-969e-d3cef8df3060": {
         "url": "https://app.termly.io/resource-blocker/36547b48-ffe6-4f11-969e-d3cef8df3060?autoBlock=on",
-        "bytes": 501783,
-        "sha256": "d27facd45311b49b",
+        "bytes": 501785,
+        "sha256": "acbda58825218e3a",
         "commandsUnanswered": [
           "ping"
         ],
@@ -876,8 +881,8 @@
       },
       "app.termly.io/resource-blocker/5da45508-6c03-47ef-9784-81dc954f23cf": {
         "url": "https://app.termly.io/resource-blocker/5da45508-6c03-47ef-9784-81dc954f23cf?autoBlock=on",
-        "bytes": 500717,
-        "sha256": "6fdc86d2b8b509cc",
+        "bytes": 500719,
+        "sha256": "6631536d579ca667",
         "commandsUnanswered": [
           "ping"
         ],
@@ -885,8 +890,8 @@
       },
       "app.termly.io/resource-blocker/64bc9ee4-ef55-4cbe-b0ae-78a06a508235": {
         "url": "https://app.termly.io/resource-blocker/64bc9ee4-ef55-4cbe-b0ae-78a06a508235?autoBlock=on",
-        "bytes": 500899,
-        "sha256": "58fc5dbad6333d9b",
+        "bytes": 500901,
+        "sha256": "7ebfa7f66b59cd39",
         "commandsUnanswered": [
           "ping"
         ],
@@ -894,8 +899,8 @@
       },
       "app.termly.io/resource-blocker/951c4eb2-ccc3-47a0-b968-dc53a42f7196": {
         "url": "https://app.termly.io/resource-blocker/951c4eb2-ccc3-47a0-b968-dc53a42f7196?autoBlock=on",
-        "bytes": 501192,
-        "sha256": "06c717b837c8eb20",
+        "bytes": 501194,
+        "sha256": "56294ef91b9ff178",
         "commandsUnanswered": [
           "ping"
         ],
@@ -903,8 +908,8 @@
       },
       "app.termly.io/resource-blocker/e8725538-91e1-4613-818a-5ce2b8f4d586": {
         "url": "https://app.termly.io/resource-blocker/e8725538-91e1-4613-818a-5ce2b8f4d586?autoBlock=on",
-        "bytes": 505029,
-        "sha256": "be06b56027bd2402",
+        "bytes": 505031,
+        "sha256": "eafae6ce7cbe1dda",
         "commandsUnanswered": [
           "ping"
         ],
@@ -912,8 +917,8 @@
       },
       "app.termly.io/resource-blocker/f5b5a310-2f89-43b4-8c56-499db3e98bab": {
         "url": "https://app.termly.io/resource-blocker/f5b5a310-2f89-43b4-8c56-499db3e98bab",
-        "bytes": 503662,
-        "sha256": "d279fea192d7fc27",
+        "bytes": 503664,
+        "sha256": "ea49fffcb4692ee2",
         "commandsUnanswered": [
           "ping"
         ],
@@ -934,7 +939,7 @@
       "transcend-cdn.com/cm/ef49a3f1-d8c1-47d6-88fc-50e41130631f/airgap.js": {
         "url": "https://transcend-cdn.com/cm/ef49a3f1-d8c1-47d6-88fc-50e41130631f/airgap.js",
         "bytes": 290629,
-        "sha256": "bc1a62b7ce3c96aa",
+        "sha256": "aa6ff6d6dd9301d7",
         "commandsUnanswered": [],
         "markersUnknown": []
       }
@@ -954,9 +959,9 @@
         "markersUnknown": []
       },
       "consent.truste.com/notice": {
-        "url": "https://consent.truste.com/notice?domain=extremereach.com&c=teconsent&js=nj&noticeType=bb&text=true",
-        "bytes": 60519,
-        "sha256": "50fc1871463ecdac",
+        "url": "https://consent.truste.com/notice?domain=bolero.be&c=teconsent&gtm=1&text=true&pcookie&language=nl",
+        "bytes": 26638,
+        "sha256": "56ddec8f23c9c341",
         "commandsUnanswered": [],
         "markersUnknown": []
       }
