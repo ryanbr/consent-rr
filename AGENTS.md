@@ -193,6 +193,17 @@ pointed at it. The notes below are the things that have actually gone wrong.
   reads the CMPs' **own scripts** and records size, sha256 and what of their
   surface bears on this repo. `npm run drift`. Commit the snapshot: its diff is
   the alert, and the lists beside each sha say whether a change touches us -
+  **but a sha is not an alert on its own.** Two CI runs nine minutes apart
+  reported 17 of 65 scripts changed; one was a different tenant answering for
+  the same host+path, and all 16 of the rest carried identical command and
+  marker lists, byte counts often identical to the byte - the same files from
+  another CDN edge. Every one would have said "the CMPs moved" every week,
+  which is how an alert stops being read. A changed sha whose extracted lists
+  are identical is now reported as `rebuilt, nothing this reads moved` and
+  counted apart from the headline; the sha is still recorded, so the history is
+  there. Mutation-tested both ways - a script whose command list moves still
+  reports `CHANGED`.
+  Beside that,
   a command theirs quotes that `src/` has no case for, a marker theirs names
   that neither `src/` nor `docs/` knows, and the reverse, a command or cookie
   of ours their scripts no longer name. **This is the check that catches a

@@ -322,6 +322,10 @@ const drift = async (vendorUrls, factsFor, snapshotPath) => {
     // is what stops a --drift run retiring every finding the scan has seen.
     if ( before._findings !== undefined ) { after._findings = before._findings; }
     let changedCount = 0;
+    // Changed in a way nothing here reads - a rebuild, or another edge.
+    let rebuiltCount = 0;
+    const sameList = (x, y) =>
+        JSON.stringify(x || []) === JSON.stringify(y || []);
     let readCount = 0;
 
     for ( const [ family, urls ] of [ ...byFamily ].sort() ) {
@@ -380,6 +384,31 @@ const drift = async (vendorUrls, factsFor, snapshotPath) => {
                     scripts[key].bytes + ' bytes');
             } else if ( old.sha256 === scripts[key].sha256 ) {
                 console.log('  ' + family + ' ' + key + ': unchanged');
+            } else if ( old.url !== scripts[key].url ) {
+                // Not comparable: a different tenant answered for this
+                // host+path than last time, so the two shas are two builds for
+                // two tenants. shots.net being unreachable moved trustarc's
+                // representative from extremereach.com to bolero.be and the
+                // sha with it.
+                rebuiltCount += 1;
+                console.log('  ' + family + ' ' + key + ': a different tenant ' +
+                    'answered, not compared');
+            } else if (
+                sameList(old.commandsUnanswered, scripts[key].commandsUnanswered) &&
+                sameList(old.markersUnknown, scripts[key].markersUnknown) )
+            {
+                // A SHA IS NOT AN ALERT ON ITS OWN. Two runs nine minutes
+                // apart reported 17 of 65 scripts changed, and all 16 of the
+                // comparable ones carried identical command and marker lists -
+                // the same files from a different edge, byte counts often
+                // identical to the byte. Every one of those would have been
+                // "the CMPs moved" every week, which is how an alert stops
+                // being read. The sha is still recorded, so the history is
+                // there to look at; it is the headline it no longer reaches.
+                rebuiltCount += 1;
+                console.log('  ' + family + ' ' + key + ': rebuilt, nothing ' +
+                    'this reads moved (' + old.bytes + ' -> ' +
+                    scripts[key].bytes + ' bytes)');
             } else {
                 changedCount += 1;
                 console.log('  ' + family + ' ' + key + ': CHANGED, ' +
@@ -445,7 +474,9 @@ const drift = async (vendorUrls, factsFor, snapshotPath) => {
         JSON.stringify(after, null, 2) + '\n', 'utf8');
     console.log('');
     console.log(readCount + ' scripts read, ' + changedCount +
-        ' changed; snapshot written - commit it, the diff is the record');
+        ' changed in what this reads, ' + rebuiltCount +
+        ' rebuilt with nothing this reads moved; snapshot written - commit it, ' +
+        'the diff is the record');
     return changedCount;
 };
 
