@@ -549,6 +549,16 @@ const scanSite = async (family, url, facts) => {
     // as having dropped a CMP whose path-only rule covers them.
     const flat = html.replace(/\\\//g, '/');
     const seen = new Set();
+    // Their domain as a bare host, not as a url. consentmanager inlines its
+    // loader and builds the url at run time from a cmp_host it carries as a
+    // plain string - "d.delivery.consentmanager.net" - so bauhaus.se, fcn.de
+    // and nn.de name the vendor without a single url under it, and counting
+    // urls alone called all three dead. Deliberately loose: a domain named
+    // anywhere is enough, because the only thing this decides is whether to
+    // claim a CMP has GONE, and that claim is the worst this can get wrong.
+    // Where it is named but no url can be checked, the quiet "not checkable
+    // here" below says so instead.
+    const named = [ ...facts.domains ].some(d => flat.includes(d));
     let mentioned = 0;
     // Whether any rule of this family matches anything on the page, whatever
     // the host. It is the only sound test of "is the CMP here", because a CMP
@@ -606,7 +616,21 @@ const scanSite = async (family, url, facts) => {
     }
     // The CMP's own file, served off a host no rule names - the site's own,
     // or a proxy of it. The file is theirs; only the host has moved.
-    for ( const m of flat.matchAll(/(?:https?:)?\/\/[^\s"'<>()\\]+|["'(](\/[a-z0-9_./-]+\.[a-z0-9]{2,5})\b/gi) ) {
+    //
+    // A PAGE-RELATIVE PATH IS ONLY BELIEVED FROM AN ATTRIBUTE. This matched a
+    // quote followed by a path, which is src="/delivery/cmp.php" and equally
+    // the inside of a string their own loader concatenates:
+    //
+    //   q.src = j + "//" + p.cmp_host + "/delivery/cmp.php?..."
+    //
+    // Resolving that fragment against the page gave https://bauhaus.se/delivery
+    // /cmp.php, a url nothing ever requests - cmp_host is a variable, and on
+    // all four of those tenants it holds a consentmanager.net host that
+    // ||consentmanager.net/delivery/cmp.php already matches. It cost a filed
+    // issue, #2, which said the resource never loads there when it always did.
+    // An absolute or protocol-relative url needs no such guess and is still
+    // taken from anywhere; a relative one now has to come from src= or href=.
+    for ( const m of flat.matchAll(/(?:https?:)?\/\/[^\s"'<>()\\]+|(?:src|href)\s*=\s*["'](\/[a-z0-9_./-]+\.[a-z0-9]{2,5})\b/gi) ) {
         const raw = (m[1] || m[0]).replace(/^["'(]/, '');
         const asUrl = raw.startsWith('//') ? 'https:' + raw :
             raw.startsWith('/') ? 'https://' + new URL(url).hostname + raw : raw;
@@ -630,7 +654,7 @@ const scanSite = async (family, url, facts) => {
         // Self-hosted, or a rule matched: either way the CMP is accounted for
         // and silence under the vendor's domain says nothing. Families with
         // no vendor domain at all are reported once in main, not per tenant.
-    } else if ( mentioned === 0 ) {
+    } else if ( mentioned === 0 && named === false ) {
         found.push({ kind: 'no longer loads it', family, url,
             detail: 'nothing under ' + [ ...facts.domains ].join(', ') });
     } else if ( seen.size === 0 ) {
