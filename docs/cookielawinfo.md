@@ -94,6 +94,15 @@ calls it with `settings.text` and `settings.border`).
   writes `cookielawinfo-checkbox-<category>` cookies beside this one. None of
   the four sites sampled ships it; a site that does wants
   `webtoffee-reject.js`, on [webtoffee.md](webtoffee.md).
+    Tenants that do ship it carry the whole parking set on one tag -
+    crimsontech.jp and energylandia.pl both serve `<script type="text/plain"
+    data-cli-class="cli-blocker-script" data-cli-script-type="analytics"
+    data-cli-block="true" data-cli-element-position="head" src=...>`.
+    `data-cli-script-type` is the category, `data-cli-block` the flag and
+    `data-cli-element-position` where the tag belonged; all three sit on a tag
+    this resource leaves parked, and a refusal that frees none of them needs
+    none of them. Named here so the scan stops reporting them, not because
+    anything reads them.
 - **No accept variant.** Nothing is gated behind consent in any version of this
   plugin, so there is nothing an acceptance would release.
 - **Their stylesheet is left alone.** `cli-style.css` styles a bar that is no
