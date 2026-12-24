@@ -947,10 +947,24 @@ const main = async ( ) => {
         return 0;
     }
 
-    // The baseline is written on every run, the way --drift writes its own
-    // half: git is the record, and a finding absorbed here was printed above
-    // before it was absorbed. Only the families this run looked at are
-    // touched.
+    // ONLY A FILING RUN WRITES THE BASELINE, or --baseline to seed one. A
+    // report must not move the record it is reporting against, because the two
+    // readers are in different places: this was first written on every run,
+    // and the first CI run then disagreed with the local baseline by 11
+    // findings - 6 it alone saw, 5 only seen here - on nothing but which
+    // region answered. Both writing means each run calls the other's view a
+    // change, for ever. The record advances when a finding is acknowledged,
+    // which is what filing is, and the scheduled job is the only thing that
+    // files; everyone else reads it. A finding held back by the ceiling is
+    // absorbed with the rest, so it is queued rather than re-raised weekly.
+    if ( post === false && argv.includes('--baseline') === false ) {
+        if ( fresh.length !== 0 ) {
+            console.log('');
+            console.log('run again with --preview to read what would be ' +
+                'filed, or --issue to file it');
+        }
+        return 0;
+    }
     const kept = Object.fromEntries(Object.entries(baseline)
         .filter(([ , was ]) => looked.has(was.family) === false));
     for ( const [ id, row ] of current ) {
@@ -968,13 +982,10 @@ const main = async ( ) => {
     }
     await fs.writeFile(snapshotPath,
         JSON.stringify(snapshot, null, 2) + '\n', 'utf8');
-
     if ( post === false ) {
-        if ( fresh.length !== 0 ) {
-            console.log('');
-            console.log('run again with --preview to read what would be ' +
-                'filed, or --issue to file it');
-        }
+        console.log('');
+        console.log('baseline written for ' + current.size + ' findings - ' +
+            'commit it, the diff is the record');
         return 0;
     }
 

@@ -173,7 +173,15 @@ pointed at it. The notes below are the things that have actually gone wrong.
   nothing. Two brakes: at most ten issues a run, the rest named in the report
   and already in the baseline so they are neither lost nor new again next week;
   and the fingerprint in each issue body, checked against the open issues.
-  A dispatch can file too, with `file_issues`. Two caveats
+  A dispatch can file too, with `file_issues`.
+  **Only a filing run writes the baseline** (`--baseline` seeds one), because
+  the two readers sit in different regions: the first CI run disagreed with the
+  locally built baseline by 11 findings out of 33 - 6 it alone saw, 5 seen only
+  here - and read 23 families' vendor scripts where a local run reached 17.
+  Both writing means each side calls the other's view a change for ever, so a
+  local `npm run scan` reports against the committed baseline and leaves it
+  alone. That first run was dispatched report-only for exactly this reason;
+  with filing on it would have opened 6 issues about which region answered. Two caveats
   the workflow's own header spells out: a runner answers from another region
   and CMP behaviour is regional, so **the snapshot is the workflow's to own** -
   running `--drift` locally and committing it would diff against every CI run

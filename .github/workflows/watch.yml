@@ -14,13 +14,20 @@ name: watch
 #
 # TWO THINGS TO KNOW BEFORE TRUSTING A RUN:
 #
-# Geography. A runner answers from a datacentre in another region, and a CMP's
-# behaviour is regional: TrustArc's v2 notice refuses a region outright, and a
-# tenant can serve a CCPA build to one visitor and a TCF build to another. So
-# findings here are not the same findings a maintainer sees locally, and the
-# snapshot is this workflow's to own - running --drift locally and committing
-# the result would diff against every run from here, for ever, on nothing but
-# where it was read from.
+# Geography, now measured rather than feared. A runner answers from a
+# datacentre in another region, and a CMP's behaviour is regional: TrustArc's
+# v2 notice refuses a region outright, and a tenant can serve a CCPA build to
+# one visitor and a TCF build to another. The first run from here disagreed
+# with the baseline built locally by 11 findings - 6 it alone saw, 5 seen only
+# there - out of 33, and read 23 families' vendor scripts where the local run
+# reached 17. With filing on, those 6 would have been 6 issues about nothing
+# but which region answered.
+#
+# So the baseline is this workflow's to own, and that is now enforced rather
+# than asked for: only a filing run writes it, which is this job and nothing
+# else. A maintainer's scan reads it and reports what differs without moving
+# it. Both writing meant each side calling the other's view a change, for
+# ever.
 #
 # Datacentre IPs. Several sites already refuse an automated fetch from here
 # (independent.com.mt, foraum.de, forbes), and a runner's address is likelier
@@ -102,6 +109,7 @@ jobs:
             cat scan.txt
             echo '```'
           } >> "$GITHUB_STEP_SUMMARY"
+          cat scan.txt
           # Loud, because a run that could not read the pages proved nothing.
           unreachable=$(sed -n 's/.*, \([0-9]*\) unreachable.*/\1/p' scan.txt | tail -1)
           scanned=$(sed -n 's/^\([0-9]*\) tenants scanned.*/\1/p' scan.txt | tail -1)
@@ -121,6 +129,7 @@ jobs:
             cat drift.txt
             echo '```'
           } >> "$GITHUB_STEP_SUMMARY"
+          cat drift.txt
 
       - name: commit the snapshot
         run: |
