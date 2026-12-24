@@ -1,4 +1,8 @@
 {
+  "_comment": "Tenants per family for tools/scan.mjs, each verified to load that CMP when it was added - by fetching it and finding the vendor's own host in the page, not by trusting the doc or the list it came from. A site that stops loading its CMP is reported, not removed automatically: a redesign and a blocked fetch look alike from here. Candidates come from each family's docs and from the domain= options on EasyList's cookie rules, which name tenants somebody already confirmed; note those lines name the registrable domain (||iubenda.com^) where our rules name the host (cdn.iubenda.com), so finding a candidate needs the loose domain and verifying one needs the strict host - matched strictly, iubenda's 49 named tenants looked like none. No entry for ampconsent, complianz, cookielawinfo, cookiez, securiti. ampconsent runs on AMP pages, so a canonical url shows nothing and a candidate has to be the /amp/ one. securiti is the near miss twice over: vox.com is named in its doc and four hertz sites are named by EasyList, and all of them answer without securiti.ai anywhere in the page. complianz, cookielawinfo and cookiez are self-hosted WordPress plugins with no vendor domain to search on, so neither source can name a tenant and finding one means recognising the plugin's own script path. youtube.com and recaptcha.net are not tenants.",
+  "appconsent": [
+    "https://lefigaro.fr/"
+  ],
   "chcookieconsent": [
     "https://www.expodom.hu/",
     "https://www.lookandfin.com/",
@@ -17,6 +21,9 @@
     "https://www.moyo.pt/"
   ],
   "consentmanager": [
+    "https://abendblatt.de/",
+    "https://bauhaus.se/",
+    "https://bluray-disc.de/",
     "https://www.fasthosts.co.uk/",
     "https://www.fcn.de/",
     "https://www.nn.de/"
@@ -45,6 +52,14 @@
     "https://www.stiftung-gesundheitswissen.de/",
     "https://www.vegascreativesoftware.com/"
   ],
+  "cookieinformation": [
+    "https://almbrand.dk/",
+    "https://energinet.dk/",
+    "https://fdm-travel.dk/"
+  ],
+  "cookiescript": [
+    "https://swiss-sport.tv/"
+  ],
   "cookietractor": [
     "https://jobnet.dk/",
     "https://spsm.se/",
@@ -61,10 +76,32 @@
     "https://www.zamzar.com/"
   ],
   "didomi": [
+    "https://20minutos.es/",
+    "https://24sata.hr/",
+    "https://allocine.fr/",
+    "https://atresplayer.com/",
     "https://www.kleber.pl/",
     "https://www.marmiton.org/"
   ],
+  "fundingchoices": [
+    "https://fanatik.com.tr/",
+    "https://kledgeb.blogspot.com/",
+    "https://ringsidenews.com/"
+  ],
+  "inmobi": [
+    "https://flash.gr/",
+    "https://ilgiornale.it/"
+  ],
+  "iubenda": [
+    "https://ansa.it/",
+    "https://askanews.it/",
+    "https://automoto.it/"
+  ],
   "ketch": [
+    "https://cbs.com/",
+    "https://cbsnews.com/",
+    "https://chipotle.com/",
+    "https://southpark.cc.com/",
     "https://www.accuweather.com/"
   ],
   "onetrust": [
@@ -82,7 +119,17 @@
     "https://www.serienjunkies.de/",
     "https://www.shooter-bubble.com/"
   ],
+  "osano": [
+    "https://account.bhvr.com/",
+    "https://alltrails.com/",
+    "https://guidepoint.com/"
+  ],
   "pubtech": [
+    "https://ilgiorno.it/",
+    "https://ilrestodelcarlino.it/",
+    "https://iltelegrafolivorno.it/",
+    "https://lanazione.it/",
+    "https://quotidiano.net/",
     "https://www.gds.it/"
   ],
   "rcs": [
@@ -111,6 +158,8 @@
     "https://www.viki.com/"
   ],
   "tarteaucitron": [
+    "https://captainverify.com/",
+    "https://journeesdupatrimoine.culture.gouv.fr/",
     "https://www.francesoir.fr/",
     "https://www.ircam.fr/",
     "https://www.jet.fr/",
@@ -154,6 +203,5 @@
     "https://www.mashable.com/",
     "https://www.speedtest.net/",
     "https://zdbb.net/"
-  ],
-  "_comment": "Tenants per family for tools/scan.mjs, each verified to load that CMP when it was added - by fetching it and finding the vendor there, not by trusting the doc it came from. A site that stops loading its CMP is reported, not removed automatically: a redesign and a blocked fetch look alike from here. No entry for ampconsent, appconsent, complianz, cookieinformation, cookielawinfo, cookiescript, cookiez, fundingchoices, inmobi, iubenda, osano, securiti, termly: their docs record no tenant domain, and what looks like one is the vendor's own infrastructure or an embedded service the family wraps - youtube.com and recaptcha.net are not tenants. securiti is the near miss, vox.com being named in its doc but answering without securiti.ai anywhere in the page."
+  ]
 }
