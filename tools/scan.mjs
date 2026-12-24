@@ -107,6 +107,19 @@ const toRegExp = pattern => {
     return new RegExp(anchored ? '^https?://(?:[^/]*\\.)?' + out : out, 'i');
 };
 
+// Somebody else's domain, which the CMP only has a name under. Reducing one
+// of these to its last two labels would hand the family the whole of it:
+// fundingchoices is served from fundingchoicesmessages.google.com, and
+// google.com would make every google url on any page the family's vendor url -
+// an uncovered endpoint each, and a page mentioning none of them "no longer
+// loads it". ampproject.org is the same shape, its cdn serving every AMP page
+// there is rather than a consent tool. Both keep their full host instead.
+// Nothing else in filters/ reduces to a domain the vendor does not own:
+// truste.com, sp-prod.net, privacy-mgmt.com, privacy-center.org and
+// ziffstatic.com are all theirs, and corriereobjects.it is a shared asset
+// domain handled on its own further down.
+const SHARED_REGISTRABLE = new Set([ 'google.com', 'ampproject.org' ]);
+
 // The CMP's own domains, taken off the || rules: the last two labels, so a
 // rule on consent.truste.com claims truste.com and a url on any host under it
 // is the vendor's to answer for.
@@ -115,7 +128,8 @@ const domainOf = pattern => {
     const host = pattern.slice(2).split(/[/^$*]/)[0];
     const labels = host.split('.').filter(Boolean);
     if ( labels.length < 2 ) { return null; }
-    return labels.slice(-2).join('.');
+    const reduced = labels.slice(-2).join('.');
+    return SHARED_REGISTRABLE.has(reduced) ? host : reduced;
 };
 
 /******************************************************************************/
