@@ -288,7 +288,14 @@ contentpass's own snippet - on goal.com, standard.co.uk and bbcgoodfood.com,
 pass with `isSPA` too, and at install without it, as before.
 
 **Their standalone `ccpa.js`** (1.2.0). Older than either wrapper and still
-served at `ccpa.sp-prod.net/ccpa.js` and `cdn.privacy-mgmt.com/ccpa.js`, it is
+served at `ccpa.sp-prod.net/ccpa.js` and `cdn.privacy-mgmt.com/ccpa.js` - and
+under a build segment, `ccpa.sp-prod.net/latest/ccpa.js`, which answers 200
+with the same script at 18951 bytes against the root path's 19694, 7 `__uspapi`
+references in each. No tenant here loads that one yet; it was found by probing
+after iubenda turned out to serve its loader at a second path, and is matched
+now rather than after a tenant moves. `cdn.privacy-mgmt.com` answers 403 for
+every subpath and `ccpa.sp-prod.net/stable/ccpa.js` 404s, so the wildcard is on
+that one host. It is
 configured through `window._sp_ccpa` rather than `_sp_` and does nothing
 without it. The same resource answers it, each half only on a page with its
 own global. As theirs: `_sp_ccpa.version` `1.1.0` (their own package version -

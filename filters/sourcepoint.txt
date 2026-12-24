@@ -48,8 +48,18 @@
 !
 ! By host, unlike the wrapper: "ccpa.js" is a common enough name that a
 ! filename rule would replace other sites' scripts with this.
+!
+! AND UNDER A BUILD SEGMENT TOO. ccpa.sp-prod.net/latest/ccpa.js answers 200
+! with the same script - 7 __uspapi references and 4 sp-prod, against 18951
+! bytes where the root path serves 19694 - and the host rule above does not
+! match it. Found by probing after iubenda turned out to serve its loader at a
+! second path; no tenant here loads it yet, so this closes the gap before it is
+! one rather than after. The wildcard keeps the host anchored, for the reason
+! just given. Only this host: cdn.privacy-mgmt.com answers 403 for every
+! subpath, serving root files alone, and ccpa.sp-prod.net/stable/ccpa.js 404s.
 ! -----------------------------------------------------------------------------
 ||ccpa.sp-prod.net/ccpa.js$script,important,redirect=sourcepoint-reject.js
+||ccpa.sp-prod.net/*/ccpa.js$script,important,redirect=sourcepoint-reject.js
 ||cdn.privacy-mgmt.com/ccpa.js$script,important,redirect=sourcepoint-reject.js
 
 ! -----------------------------------------------------------------------------
