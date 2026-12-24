@@ -327,6 +327,21 @@
           "data-ms-clarity-consent-mode",
           "data-consentmode-dataredaction"
         ]
+      },
+      "privacy-analytics-proxy.cookiebot.com/analytics/main.js": {
+        "url": "https://privacy-analytics-proxy.cookiebot.com/analytics/main.js",
+        "bytes": 149560,
+        "sha256": "e66943cd443c8c24",
+        "history": [
+          {
+            "sha256": "e66943cd443c8c24",
+            "bytes": 149560,
+            "seen": "2026-12-24"
+          }
+        ],
+        "followedFrom": "consent.cookiebot.com/uc.js",
+        "commandsUnanswered": [],
+        "markersUnknown": []
       }
     },
     "stale": {
@@ -389,6 +404,96 @@
             "seen": "2026-12-24"
           }
         ],
+        "commandsUnanswered": [],
+        "markersUnknown": []
+      },
+      "consent.cookiefirst.com/consentBanner.no-autoblock.js": {
+        "url": "https://consent.cookiefirst.com/consentBanner.no-autoblock.js",
+        "bytes": 51528,
+        "sha256": "d094a924f799891a",
+        "history": [
+          {
+            "sha256": "d094a924f799891a",
+            "bytes": 51528,
+            "seen": "2026-12-24"
+          }
+        ],
+        "followedFrom": "consent.cookiefirst.com/sites/aboutgjirafa.com-dbdb6685-5e06-4327-bd47-54df46dc9428/consent.js",
+        "commandsUnanswered": [],
+        "markersUnknown": []
+      },
+      "consent.cookiefirst.com/consentBanner-legacy.no-autoblock.js": {
+        "url": "https://consent.cookiefirst.com/consentBanner-legacy.no-autoblock.js",
+        "bytes": 60952,
+        "sha256": "a8e7b445b1d594d7",
+        "history": [
+          {
+            "sha256": "a8e7b445b1d594d7",
+            "bytes": 60952,
+            "seen": "2026-12-24"
+          }
+        ],
+        "followedFrom": "consent.cookiefirst.com/sites/aboutgjirafa.com-dbdb6685-5e06-4327-bd47-54df46dc9428/consent.js",
+        "commandsUnanswered": [],
+        "markersUnknown": []
+      },
+      "consent.cookiefirst.com/consentBanner-polyfills-legacy.no-autoblock.js": {
+        "url": "https://consent.cookiefirst.com/consentBanner-polyfills-legacy.no-autoblock.js",
+        "bytes": 147467,
+        "sha256": "e1908605d2a5eada",
+        "history": [
+          {
+            "sha256": "e1908605d2a5eada",
+            "bytes": 147467,
+            "seen": "2026-12-24"
+          }
+        ],
+        "followedFrom": "consent.cookiefirst.com/sites/aboutgjirafa.com-dbdb6685-5e06-4327-bd47-54df46dc9428/consent.js",
+        "commandsUnanswered": [],
+        "markersUnknown": []
+      },
+      "consent.cookiefirst.com/additional-polyfills.js": {
+        "url": "https://consent.cookiefirst.com/additional-polyfills.js",
+        "bytes": 42624,
+        "sha256": "89c45a73c8aa23c3",
+        "history": [
+          {
+            "sha256": "89c45a73c8aa23c3",
+            "bytes": 42624,
+            "seen": "2026-12-24"
+          }
+        ],
+        "followedFrom": "consent.cookiefirst.com/sites/aboutgjirafa.com-dbdb6685-5e06-4327-bd47-54df46dc9428/consent.js",
+        "commandsUnanswered": [],
+        "markersUnknown": []
+      },
+      "consent.cookiefirst.com/consentBanner.js": {
+        "url": "https://consent.cookiefirst.com/consentBanner.js",
+        "bytes": 54064,
+        "sha256": "6f807fe46a2376f5",
+        "history": [
+          {
+            "sha256": "6f807fe46a2376f5",
+            "bytes": 54064,
+            "seen": "2026-12-24"
+          }
+        ],
+        "followedFrom": "consent.cookiefirst.com/sites/stiftung-gesundheitswissen.de-148848d3-f698-42d4-a073-2588e6bf4b07/consent.js",
+        "commandsUnanswered": [],
+        "markersUnknown": []
+      },
+      "consent.cookiefirst.com/consentBanner-legacy.js": {
+        "url": "https://consent.cookiefirst.com/consentBanner-legacy.js",
+        "bytes": 64125,
+        "sha256": "b6e54c1708cd3ceb",
+        "history": [
+          {
+            "sha256": "b6e54c1708cd3ceb",
+            "bytes": 64125,
+            "seen": "2026-12-24"
+          }
+        ],
+        "followedFrom": "consent.cookiefirst.com/sites/stiftung-gesundheitswissen.de-148848d3-f698-42d4-a073-2588e6bf4b07/consent.js",
         "commandsUnanswered": [],
         "markersUnknown": []
       }
@@ -568,9 +673,7 @@
         "commandsUnanswered": [
           "setGdprApplies"
         ],
-        "markersUnknown": [
-          "data-cky-tag"
-        ]
+        "markersUnknown": []
       },
       "cdn-cookieyes.com/client_data/bd95b818579d7f1d6bf4ba71/script.js": {
         "url": "https://cdn-cookieyes.com/client_data/bd95b818579d7f1d6bf4ba71/script.js",
@@ -586,9 +689,7 @@
         "commandsUnanswered": [
           "setGdprApplies"
         ],
-        "markersUnknown": [
-          "data-cky-tag"
-        ]
+        "markersUnknown": []
       },
       "cdn-cookieyes.com/client_data/f5d49d5552b3b72b233e297d6264756f/script.js": {
         "url": "https://cdn-cookieyes.com/client_data/f5d49d5552b3b72b233e297d6264756f/script.js",
@@ -602,9 +703,7 @@
           }
         ],
         "commandsUnanswered": [],
-        "markersUnknown": [
-          "data-cky-tag"
-        ]
+        "markersUnknown": []
       },
       "cdn-cookieyes.com/client_data/fd49381d73780402b69b38a8/script.js": {
         "url": "https://cdn-cookieyes.com/client_data/fd49381d73780402b69b38a8/script.js",
@@ -618,17 +717,77 @@
           }
         ],
         "commandsUnanswered": [],
-        "markersUnknown": [
-          "data-cky-tag"
-        ]
+        "markersUnknown": []
+      },
+      "cdn-cookieyes.com/client_data/abc5538d5c96d86245102829/banner.js": {
+        "url": "https://cdn-cookieyes.com/client_data/abc5538d5c96d86245102829/banner.js",
+        "bytes": 166198,
+        "sha256": "1c0b9b8ed7f4dbff",
+        "history": [
+          {
+            "sha256": "1c0b9b8ed7f4dbff",
+            "bytes": 166198,
+            "seen": "2026-12-24"
+          }
+        ],
+        "followedFrom": "cdn-cookieyes.com/client_data/abc5538d5c96d86245102829/script.js",
+        "commandsUnanswered": [
+          "getInAppTCData",
+          "getVendorList"
+        ],
+        "markersUnknown": []
+      },
+      "cdn-cookieyes.com/client_data/bd95b818579d7f1d6bf4ba71/banner.js": {
+        "url": "https://cdn-cookieyes.com/client_data/bd95b818579d7f1d6bf4ba71/banner.js",
+        "bytes": 168759,
+        "sha256": "36cb40f82ba9aae2",
+        "history": [
+          {
+            "sha256": "36cb40f82ba9aae2",
+            "bytes": 168759,
+            "seen": "2026-12-24"
+          }
+        ],
+        "followedFrom": "cdn-cookieyes.com/client_data/bd95b818579d7f1d6bf4ba71/script.js",
+        "commandsUnanswered": [
+          "getInAppTCData",
+          "getVendorList"
+        ],
+        "markersUnknown": []
+      },
+      "cdn-cookieyes.com/client_data/f5d49d5552b3b72b233e297d6264756f/banner.js": {
+        "url": "https://cdn-cookieyes.com/client_data/f5d49d5552b3b72b233e297d6264756f/banner.js",
+        "bytes": 29169,
+        "sha256": "0a24c148b6d50ec3",
+        "history": [
+          {
+            "sha256": "0a24c148b6d50ec3",
+            "bytes": 29169,
+            "seen": "2026-12-24"
+          }
+        ],
+        "followedFrom": "cdn-cookieyes.com/client_data/f5d49d5552b3b72b233e297d6264756f/script.js",
+        "commandsUnanswered": [],
+        "markersUnknown": []
+      },
+      "cdn-cookieyes.com/client_data/fd49381d73780402b69b38a8/banner.js": {
+        "url": "https://cdn-cookieyes.com/client_data/fd49381d73780402b69b38a8/banner.js",
+        "bytes": 28870,
+        "sha256": "8905085dd75ad71a",
+        "history": [
+          {
+            "sha256": "8905085dd75ad71a",
+            "bytes": 28870,
+            "seen": "2026-12-24"
+          }
+        ],
+        "followedFrom": "cdn-cookieyes.com/client_data/fd49381d73780402b69b38a8/script.js",
+        "commandsUnanswered": [],
+        "markersUnknown": []
       }
     },
     "stale": {
-      "commands": [
-        "getTCData",
-        "addEventListener",
-        "removeEventListener"
-      ],
+      "commands": [],
       "cookies": []
     }
   },
@@ -827,6 +986,21 @@
         ],
         "commandsUnanswered": [],
         "markersUnknown": []
+      },
+      "cdn.iubenda.com/cons/iubenda_cons/core-8bf1bb16c848c35a646951d6dc3df100.js": {
+        "url": "https://cdn.iubenda.com/cons/iubenda_cons/core-8bf1bb16c848c35a646951d6dc3df100.js",
+        "bytes": 22858,
+        "sha256": "2f606163b42ad358",
+        "history": [
+          {
+            "sha256": "2f606163b42ad358",
+            "bytes": 22858,
+            "seen": "2026-12-24"
+          }
+        ],
+        "followedFrom": "cdn.iubenda.com/cons/iubenda_cons.js",
+        "commandsUnanswered": [],
+        "markersUnknown": []
       }
     },
     "stale": {
@@ -924,17 +1098,30 @@
         ],
         "commandsUnanswered": [],
         "markersUnknown": []
+      },
+      "cdn.ketchjs.com/ketchtag/stable/v2.12/ketch-sdk.js": {
+        "url": "https://cdn.ketchjs.com/ketchtag/stable/v2.12/ketch-sdk.js",
+        "bytes": 1146836,
+        "sha256": "e09c09dc8433673e",
+        "history": [
+          {
+            "sha256": "e09c09dc8433673e",
+            "bytes": 1146836,
+            "seen": "2026-12-24"
+          }
+        ],
+        "followedFrom": "global.ketchcdn.com/web/v3/config/cbs/cbs/boot.js",
+        "commandsUnanswered": [
+          "getInAppTCData",
+          "getVendorList",
+          "setGdprApplies"
+        ],
+        "markersUnknown": []
       }
     },
     "stale": {
-      "commands": [
-        "consent",
-        "trigger",
-        "getTCData"
-      ],
-      "cookies": [
-        "_ketch_consent_v1_"
-      ]
+      "commands": [],
+      "cookies": []
     }
   },
   "opencmp": {
@@ -1093,6 +1280,36 @@
           "data-js-pt-label",
           "data-js-pt-wait-for"
         ]
+      },
+      "cdn.pubtech.ai/prod-gcm-debugger/index.js": {
+        "url": "https://cdn.pubtech.ai/prod-gcm-debugger/index.js",
+        "bytes": 96233,
+        "sha256": "ac40b28f21c3f510",
+        "history": [
+          {
+            "sha256": "ac40b28f21c3f510",
+            "bytes": 96233,
+            "seen": "2026-12-24"
+          }
+        ],
+        "followedFrom": "cmp.pubtech.ai/272/pubtech-cmp-v2.js",
+        "commandsUnanswered": [],
+        "markersUnknown": []
+      },
+      "cdn.pubtech.ai/prod-dev-tools/index.js": {
+        "url": "https://cdn.pubtech.ai/prod-dev-tools/index.js",
+        "bytes": 31849,
+        "sha256": "a079e90082fbe4c7",
+        "history": [
+          {
+            "sha256": "a079e90082fbe4c7",
+            "bytes": 31849,
+            "seen": "2026-12-24"
+          }
+        ],
+        "followedFrom": "cmp.pubtech.ai/272/pubtech-cmp-v2.js",
+        "commandsUnanswered": [],
+        "markersUnknown": []
       }
     },
     "stale": {
@@ -1166,16 +1383,66 @@
         ],
         "commandsUnanswered": [],
         "markersUnknown": []
+      },
+      "choices.consentframework.com/js/b/gdpr-v3/c41aac14f65ad4522c78066e38dd29d0/banner.js": {
+        "url": "https://choices.consentframework.com/js/b/gdpr-v3/c41aac14f65ad4522c78066e38dd29d0/banner.js",
+        "bytes": 296957,
+        "sha256": "119eb5715290cf2c",
+        "history": [
+          {
+            "sha256": "119eb5715290cf2c",
+            "bytes": 296957,
+            "seen": "2026-12-24"
+          }
+        ],
+        "followedFrom": "cache.consentframework.com/js/pa/41707/c/KGWlR/cmp",
+        "commandsUnanswered": [
+          "hasSection",
+          "getSection",
+          "getField"
+        ],
+        "markersUnknown": []
+      },
+      "choices.consentframework.com/js/b/gdpr-v3/1a5ab0fb2e37082de0e413f256cdc054/details.js": {
+        "url": "https://choices.consentframework.com/js/b/gdpr-v3/1a5ab0fb2e37082de0e413f256cdc054/details.js",
+        "bytes": 97888,
+        "sha256": "78813b5cea581da3",
+        "history": [
+          {
+            "sha256": "78813b5cea581da3",
+            "bytes": 97888,
+            "seen": "2026-12-24"
+          }
+        ],
+        "followedFrom": "cache.consentframework.com/js/pa/41707/c/KGWlR/cmp",
+        "commandsUnanswered": [],
+        "markersUnknown": []
+      },
+      "choices.consentframework.com/js/b/gdpr-v3/598f53152980fbf8f90a485f910af702/cmp.js": {
+        "url": "https://choices.consentframework.com/js/b/gdpr-v3/598f53152980fbf8f90a485f910af702/cmp.js",
+        "bytes": 379929,
+        "sha256": "49e6304b5886959d",
+        "history": [
+          {
+            "sha256": "49e6304b5886959d",
+            "bytes": 379929,
+            "seen": "2026-12-24"
+          }
+        ],
+        "followedFrom": "cache.consentframework.com/js/pa/41707/c/KGWlR/cmp",
+        "commandsUnanswered": [
+          "hasSection",
+          "getSection",
+          "getField"
+        ],
+        "markersUnknown": []
       }
     },
     "stale": {
       "commands": [
-        "getTCData",
-        "removeEventListener"
+        "getTCData"
       ],
-      "cookies": [
-        "euconsent-v2"
-      ]
+      "cookies": []
     }
   },
   "sourcepoint": {
@@ -1241,16 +1508,22 @@
         "markersUnknown": []
       },
       "tarteaucitron.io/load.js": {
-        "url": "https://tarteaucitron.io/load.js?domain=captainverify.com&uuid=7e9eb0783439aad1bf259a0de1ee2e835dba8607",
-        "bytes": 117482,
-        "sha256": "6e7d96883d4eee1f",
+        "url": "https://tarteaucitron.io/load.js",
+        "bytes": 59,
+        "sha256": "9b140a037eea5900",
         "history": [
           {
             "sha256": "6e7d96883d4eee1f",
             "bytes": 117482,
             "seen": "2026-12-24"
+          },
+          {
+            "sha256": "9b140a037eea5900",
+            "bytes": 59,
+            "seen": "2026-12-24"
           }
         ],
+        "followedFrom": "cdntag.tarteaucitron.io/load.js",
         "commandsUnanswered": [],
         "markersUnknown": []
       }
@@ -1281,10 +1554,15 @@
       "app.termly.io/resource-blocker/5da45508-6c03-47ef-9784-81dc954f23cf": {
         "url": "https://app.termly.io/resource-blocker/5da45508-6c03-47ef-9784-81dc954f23cf?autoBlock=on",
         "bytes": 500728,
-        "sha256": "1333795c019de791",
+        "sha256": "1cbb448dc6b31018",
         "history": [
           {
             "sha256": "1333795c019de791",
+            "bytes": 500728,
+            "seen": "2026-12-24"
+          },
+          {
+            "sha256": "1cbb448dc6b31018",
             "bytes": 500728,
             "seen": "2026-12-24"
           }
@@ -1297,10 +1575,15 @@
       "app.termly.io/resource-blocker/64bc9ee4-ef55-4cbe-b0ae-78a06a508235": {
         "url": "https://app.termly.io/resource-blocker/64bc9ee4-ef55-4cbe-b0ae-78a06a508235?autoBlock=on",
         "bytes": 500910,
-        "sha256": "6fff7c93d86d777d",
+        "sha256": "d003b321f5e9f3ed",
         "history": [
           {
             "sha256": "6fff7c93d86d777d",
+            "bytes": 500910,
+            "seen": "2026-12-24"
+          },
+          {
+            "sha256": "d003b321f5e9f3ed",
             "bytes": 500910,
             "seen": "2026-12-24"
           }
@@ -1313,10 +1596,15 @@
       "app.termly.io/resource-blocker/951c4eb2-ccc3-47a0-b968-dc53a42f7196": {
         "url": "https://app.termly.io/resource-blocker/951c4eb2-ccc3-47a0-b968-dc53a42f7196?autoBlock=on",
         "bytes": 501203,
-        "sha256": "831d355a19b1560f",
+        "sha256": "4d2cb76b75e77de2",
         "history": [
           {
             "sha256": "831d355a19b1560f",
+            "bytes": 501203,
+            "seen": "2026-12-24"
+          },
+          {
+            "sha256": "4d2cb76b75e77de2",
             "bytes": 501203,
             "seen": "2026-12-24"
           }
@@ -1329,10 +1617,15 @@
       "app.termly.io/resource-blocker/e8725538-91e1-4613-818a-5ce2b8f4d586": {
         "url": "https://app.termly.io/resource-blocker/e8725538-91e1-4613-818a-5ce2b8f4d586?autoBlock=on",
         "bytes": 505040,
-        "sha256": "5889889aa06dca1f",
+        "sha256": "7bb58f327fd50de1",
         "history": [
           {
             "sha256": "5889889aa06dca1f",
+            "bytes": 505040,
+            "seen": "2026-12-24"
+          },
+          {
+            "sha256": "7bb58f327fd50de1",
             "bytes": 505040,
             "seen": "2026-12-24"
           }
@@ -1345,10 +1638,15 @@
       "app.termly.io/resource-blocker/f5b5a310-2f89-43b4-8c56-499db3e98bab": {
         "url": "https://app.termly.io/resource-blocker/f5b5a310-2f89-43b4-8c56-499db3e98bab",
         "bytes": 503673,
-        "sha256": "0c0bd8e689087849",
+        "sha256": "21b69fd27117096b",
         "history": [
           {
             "sha256": "0c0bd8e689087849",
+            "bytes": 503673,
+            "seen": "2026-12-24"
+          },
+          {
+            "sha256": "21b69fd27117096b",
             "bytes": 503673,
             "seen": "2026-12-24"
           }
@@ -1574,6 +1872,107 @@
         "commandsUnanswered": [
           "getUSPData"
         ],
+        "markersUnknown": []
+      },
+      "cdn.ziffstatic.com/jst/zdvtools.js": {
+        "url": "https://cdn.ziffstatic.com/jst/zdvtools.js",
+        "bytes": 77,
+        "sha256": "052f40bdf408e4c5",
+        "history": [
+          {
+            "sha256": "052f40bdf408e4c5",
+            "bytes": 77,
+            "seen": "2026-12-24"
+          }
+        ],
+        "followedFrom": "cdn.ziffstatic.com/jst/zdconsent.js",
+        "commandsUnanswered": [],
+        "markersUnknown": []
+      },
+      "cdn.ziffstatic.com/geo.js": {
+        "url": "https://cdn.ziffstatic.com/geo.js",
+        "bytes": 732,
+        "sha256": "723c50f06bc27e7b",
+        "history": [
+          {
+            "sha256": "723c50f06bc27e7b",
+            "bytes": 732,
+            "seen": "2026-12-24"
+          }
+        ],
+        "followedFrom": "cdn.ziffstatic.com/pg/askmen.js",
+        "commandsUnanswered": [],
+        "markersUnknown": []
+      },
+      "cdn.ziffstatic.com/pg/openads.js": {
+        "url": "https://cdn.ziffstatic.com/pg/openads.js",
+        "bytes": 300687,
+        "sha256": "c7ec0777a95d19ea",
+        "history": [
+          {
+            "sha256": "c7ec0777a95d19ea",
+            "bytes": 300687,
+            "seen": "2026-12-24"
+          }
+        ],
+        "followedFrom": "cdn.ziffstatic.com/pg/askmen.js",
+        "commandsUnanswered": [
+          "ping",
+          "addEventListener",
+          "getUSPData"
+        ],
+        "markersUnknown": []
+      },
+      "pg.ziffstatic.com/pgout.js": {
+        "url": "https://pg.ziffstatic.com/pgout.js",
+        "bytes": 38745,
+        "sha256": "6492db297aef8ce4",
+        "history": [
+          {
+            "sha256": "6492db297aef8ce4",
+            "bytes": 38745,
+            "seen": "2026-12-24"
+          }
+        ],
+        "followedFrom": "cdn.ziffstatic.com/pg/askmen.js",
+        "commandsUnanswered": [],
+        "markersUnknown": []
+      },
+      "cdn.ziffstatic.com/pg/askmen.prebid.js": {
+        "url": "https://cdn.ziffstatic.com/pg/askmen.prebid.js",
+        "bytes": 745862,
+        "sha256": "bb5141fd42874d26",
+        "history": [
+          {
+            "sha256": "bb5141fd42874d26",
+            "bytes": 745862,
+            "seen": "2026-12-24"
+          }
+        ],
+        "followedFrom": "cdn.ziffstatic.com/pg/askmen.js",
+        "commandsUnanswered": [
+          "ping",
+          "addEventListener",
+          "removeEventListener",
+          "getUSPData",
+          "getSection",
+          "getGPPData"
+        ],
+        "markersUnknown": []
+      },
+      "pg.ziffstatic.com/pogoadkit.js": {
+        "url": "https://pg.ziffstatic.com/pogoadkit.js",
+        "bytes": 212853,
+        "sha256": "009f103b0ac76385",
+        "history": [
+          {
+            "sha256": "009f103b0ac76385",
+            "bytes": 212853,
+            "seen": "2026-12-24"
+          }
+        ],
+        "followedFrom": "cdn.ziffstatic.com/pg/askmen.js",
+        "commandsUnanswered": [],
         "markersUnknown": []
       }
     },

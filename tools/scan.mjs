@@ -317,6 +317,35 @@ const quoted = (text, token) =>
 // stays a file a person can read.
 const HISTORY_KEPT = 12;
 
+// Assets followed out of one family's scripts. WHY THIS EXISTS: what a tenant's
+// html names is often only a loader, and the code that decides consent is a
+// fetch deeper - cookiefirst's named file is 6370 bytes and holds the url of
+// the banner bundle that does the work, ketch's is a 22017-byte boot config,
+// trustarc's answered 50. Hashing the loader says a CMP has not changed when
+// its whole implementation has. Six is enough for the shapes seen: cookiefirst
+// names four, most families name none because their script IS the bundle -
+// osano ships 342427 bytes of it.
+const FOLLOW_PER_FAMILY = 6;
+
+// Only within the family's own vendor domains. Following every .js a CMP
+// mentions walks straight into googletagmanager, jsdelivr and the tenant's own
+// bundle, none of which is this CMP changing.
+const assetsIn = (text, domains) => {
+    const out = new Set();
+    const pattern =
+        /(?:https?:)?\/\/[a-z0-9.-]+\/[a-zA-Z0-9._\/?=&%~+-]*?\.js\b/gi;
+    for ( const m of text.matchAll(pattern) ) {
+        const href = m[0].startsWith('//') ? 'https:' + m[0] : m[0];
+        let host = '';
+        try { host = new URL(href).hostname; } catch ( ex ) { continue; }
+        const mine = [ ...domains ].some(
+            d => host === d || host.endsWith('.' + d));
+        if ( mine === false ) { continue; }
+        out.add(href);
+    }
+    return out;
+};
+
 const IAB_COMMANDS = [
     'ping', 'getTCData', 'getInAppTCData', 'getVendorList',
     'addEventListener', 'removeEventListener', 'setGdprApplies',
@@ -331,6 +360,23 @@ const DECIDED = new Map([
     [ 'opencmp setGdprApplies', 'their stub answers it and their core has no ' +
         'reference to it at all; this stands in for the loaded core, so ' +
         'refusing it matches the page\'s end state' ],
+    // A BANNER BUNDLE IS FULL OF SELECTORS FOR ITS OWN BANNER, which is what
+    // following a loader down to the bundle brings into view. These are hooks
+    // into markup the CMP renders itself, not attributes it parks a tenant's
+    // scripts with, and a stub that shows no banner never meets them. The
+    // parking attribute is the one to care about and we already answer it:
+    // cookieyes parks with data-cky-src, cookiefirst with
+    // data-cookiefirst-categories.
+    [ 'cookieyes data-cky-tag', 'their banner\'s own dom hooks - it queries ' +
+        '[data-cky-tag="audit-table"] and [data-cky-tag=x] p:last-child to ' +
+        'build the notice it renders. data-cky-src is the parking attribute ' +
+        'and src/cookieyes answers it' ],
+    ...[ 'widget', 'bg-color', 'accent-color', 'accent-bg-color',
+        'outline-accent-color', 'button' ].map(name => [
+        'cookiefirst data-cookiefirst-' + name,
+        'styling and structure on their own widget, read by the banner bundle ' +
+            'this follows down to; nothing parks a tenant script with it',
+    ]),
 ]);
 
 const drift = async (vendorUrls, factsFor, snapshotPath) => {
@@ -387,7 +433,17 @@ const drift = async (vendorUrls, factsFor, snapshotPath) => {
         // and all four cookies of opencmp's were gone, because they live in
         // their core and the stub is what a tenant's html names.
         let whole = '';
-        for ( const [ key, url ] of [ ...urls ].sort() ) {
+        // A worklist rather than a loop over what the tenants named, so a
+        // loader's own assets can be appended as they are found. Only what a
+        // tenant named is followed - depth stays at one, because the bundle a
+        // bundle mentions is a chunk of itself and the fetch count stops being
+        // bounded.
+        const queue = [ ...urls ].sort()
+            .map(([ key, url ]) => ({ key, url, from: '' }));
+        const queued = new Set(queue.map(item => item.url));
+        let followed = 0;
+        for ( let at = 0; at < queue.length; at += 1 ) {
+            const { key, url, from } = queue[at];
             const page = await fetchPage(url);
             readCount += 1;
             if ( page.unreachable !== undefined ) {
@@ -399,6 +455,21 @@ const drift = async (vendorUrls, factsFor, snapshotPath) => {
                 continue;
             }
             whole += '\n' + page.html;
+            if ( from === '' ) {
+                for ( const href of assetsIn(page.html, facts.domains) ) {
+                    if ( followed >= FOLLOW_PER_FAMILY ) { break; }
+                    if ( queued.has(href) ) { continue; }
+                    let parsed;
+                    try { parsed = new URL(href); } catch ( ex ) { continue; }
+                    queued.add(href);
+                    followed += 1;
+                    queue.push({
+                        key: parsed.hostname + parsed.pathname,
+                        url: href,
+                        from: key,
+                    });
+                }
+            }
             const markers = new Set();
             for ( const m of page.html.matchAll(/data-[a-z0-9-]*/g) ) {
                 // Same as for ours: a stem is not an attribute. Their bundle
@@ -428,6 +499,10 @@ const drift = async (vendorUrls, factsFor, snapshotPath) => {
                 bytes: page.html.length,
                 sha256: sha,
                 history,
+                // Where it came from, so a reader can tell a file a tenant
+                // names from one this followed out of it - and so a path that
+                // moves can be traced back to the loader that named it.
+                ...(from !== '' ? { followedFrom: from } : {}),
                 // Only where a command set could be derived at all: with
                 // none, every command theirs names looks unanswered, and
                 // cookiebot's four were all answered - by methods rather

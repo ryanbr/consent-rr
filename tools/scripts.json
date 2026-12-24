@@ -1,5 +1,5 @@
 {
-  "_comment": "Scripts a CMP loads that no tenant's html names, so tools/scan.mjs --drift cannot harvest them: a loader that builds its own next url at runtime. Each was read by hand once; the path is theirs and may move, which the scan reports as unreachable rather than quietly skipping. cookietractor is not listed here: its cdn.cookietractor.com and cdn-eu.cookietractor.com urls come off the tenants, and a hand-written cookietractor.com/cookietractor.js answered 404.",
+  "_comment": "Scripts a CMP loads that no tenant's html names, so tools/scan.mjs --drift cannot harvest them: a loader that builds its own next url at runtime. Each was read by hand once; the path is theirs and may move, which the scan reports as unreachable rather than quietly skipping. cookietractor is not listed here: its cdn.cookietractor.com and cdn-eu.cookietractor.com urls come off the tenants, and a hand-written cookietractor.com/cookietractor.js answered 404. Since the asset follower landed, a loader's own assets are found by reading the loader rather than by being listed here - this file is for a url nothing names at all, which is what opencmp's two are.",
   "opencmp": [
     "https://cdn.opencmp.net/tcf-v2/platforms/modern/cmp-latest.js",
     "https://cdn.opencmp.net/tcf-v2/platforms/legacy/cmp-latest.js"

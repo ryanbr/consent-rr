@@ -215,6 +215,24 @@ pointed at it. The notes below are the things that have actually gone wrong.
   reads the CMPs' **own scripts** and records size, sha256 and what of their
   surface bears on this repo. `npm run drift`. Commit the snapshot: its diff is
   the alert, and the lists beside each sha say whether a change touches us -
+  It **follows a loader down to the bundle**, because what a tenant's html
+  names is often not the code that decides consent: cookiefirst's named file is
+  6370 bytes and holds the urls of a 64125-byte banner bundle, ketch's is a
+  22017-byte boot config, trustarc's answered 50. Hashing the loader says a CMP
+  has not changed when its whole implementation has. Absolute `.js` urls are
+  read out of each script a tenant named, kept only if the host is one of that
+  family's own vendor domains - following every `.js` a CMP mentions walks into
+  googletagmanager and the tenant's own bundle - and capped at 6 a family, one
+  level deep: the bundle a bundle mentions is a chunk of itself. 25 assets
+  across 9 families, 69 scripts to 95, 88s to 152s. Each carries `followedFrom`,
+  so a file a tenant named is distinguishable from one followed out of it.
+  Vendor code is **not executed** to find these; the urls turned out to be
+  literal strings in the loaders, which is worth re-checking before anyone
+  reaches for a headless boot. What it brings with it: a banner bundle is full
+  of selectors for its own banner, so cookieyes' `data-cky-tag` and six
+  `data-cookiefirst-*` arrived as unknown markers. They are its own UI, not
+  parking - cookieyes parks with `data-cky-src`, which `src/` answers - and they
+  are in `DECIDED` with that reason.
   Each script keeps a short **history** of the builds it has served, newest
   last, capped at 12. One generation could only answer "different from last
   time", which is the question that called 17 of 65 scripts changed between two
