@@ -42,6 +42,9 @@
     Run: node tools/scan.mjs [family ...]           report only
          node tools/scan.mjs --preview [family ...] what it would file
          node tools/scan.mjs --issue [family ...]   report and file
+         node tools/scan.mjs --drift [family ...]   read the CMPs' own
+                                                    scripts and diff them
+                                                    against tools/snapshot.json
 
 */
 
@@ -70,6 +73,12 @@ const PARALLEL = 4;
 // path-only pattern matched anywhere in the url. Options after $ are not
 // evaluated - this answers "would a rule here cover this url", and $script
 // against a script url is the only case that comes up.
+// Words that turn up in a === test without being a command.
+const NOT_COMMANDS = new Set([
+    'string', 'number', 'boolean', 'object', 'function', 'undefined', 'symbol',
+    'type', 'name', 'value', 'id', 'true', 'false', 'null',
+]);
+
 const SEPARATOR = '(?:[/?&=:;]|$)';
 
 const toRegExp = pattern => {
@@ -113,6 +122,7 @@ const familyFacts = async family => {
     }
     const markers = new Set();
     const commands = new Set();
+    const cookies = new Set();
     const read = async dir => {
         let files = [];
         try { files = await fs.readdir(dir); } catch ( ex ) { return; }
@@ -122,8 +132,36 @@ const familyFacts = async family => {
             for ( const m of text.matchAll(/data-[a-z0-9-]+/g) ) {
                 markers.add(m[0]);
             }
+            // Every dispatch style in this repo, because reading only one
+            // of them is how nine families came back clean without being
+            // checked at all: switch/case, an if-chain on command or name,
+            // and a COMMANDS array.
             for ( const m of text.matchAll(/case '([a-zA-Z._]+)'/g) ) {
                 commands.add(m[1]);
+            }
+            for ( const m of text.matchAll(
+                /(?:command|name|cmd)\s*===\s*'([a-zA-Z._]+)'/g) )
+            {
+                // name === 'string' and name === 'type' are a typeof test and
+                // a property name, not commands. Counted as answered they
+                // pad the set, and a padded set is how a real gap reads as
+                // clean.
+                if ( NOT_COMMANDS.has(m[1]) ) { continue; }
+                commands.add(m[1]);
+            }
+            for ( const m of text.matchAll(
+                /const COMMANDS = \[([\s\S]*?)\];/g) )
+            {
+                for ( const q of m[1].matchAll(/'([a-zA-Z._]+)'/g) ) {
+                    commands.add(q[1]);
+                }
+            }
+            for ( const m of text.matchAll(
+                /const (?:COOKIES|RECORD) = \[([\s\S]*?)\];/g) )
+            {
+                for ( const q of m[1].matchAll(/'([a-zA-Z0-9_.-]{3,40})'/g) ) {
+                    cookies.add(q[1]);
+                }
             }
         }
     };
@@ -156,7 +194,192 @@ const familyFacts = async family => {
                 : name;
         })),
         commands,
+        cookies,
     };
+};
+
+/******************************************************************************/
+
+// What a CMP's own script is asked about. Their bundle names the markers it
+// reads and the commands it answers, so diffing these against ours says what
+// a silent change means for this repo - rather than that 195 KB of minified
+// javascript is now different, which it always is.
+// A command counts as named only where their script QUOTES it, which is how
+// a dispatcher names one - e.GET_VENDOR_LIST="getVendorList". Matching the
+// bare substring said their script answers addEventListener and ping, which
+// are a DOM method and an English word: every bundle contains both, so the
+// check fired on cookiebot, cookietractor and trustarc alike and said
+// nothing.
+const quoted = (text, token) =>
+    text.includes("'" + token + "'") || text.includes('"' + token + '"');
+
+const IAB_COMMANDS = [
+    'ping', 'getTCData', 'getInAppTCData', 'getVendorList',
+    'addEventListener', 'removeEventListener', 'setGdprApplies',
+    'getUSPData', 'getUspData',
+    'hasSection', 'getSection', 'getField', 'getGPPData',
+];
+
+// Findings already weighed and settled, so they stop being reported. The
+// reason is the point: without it this is a list of things someone once
+// decided to ignore, which is worse than no list at all.
+const DECIDED = new Map([
+    [ 'opencmp setGdprApplies', 'their stub answers it and their core has no ' +
+        'reference to it at all; this stands in for the loaded core, so ' +
+        'refusing it matches the page\'s end state' ],
+]);
+
+const drift = async (vendorUrls, factsFor, snapshotPath) => {
+    let before = {};
+    try {
+        before = JSON.parse(await fs.readFile(snapshotPath, 'utf8'));
+    } catch ( ex ) {
+    }
+    let extra = {};
+    try {
+        extra = JSON.parse(await fs.readFile(
+            path.join(root, 'tools', 'scripts.json'), 'utf8'));
+    } catch ( ex ) {
+    }
+
+    // One representative per host+path: a tenant id in the query makes every
+    // tenant's url distinct while the file behind them is the same one.
+    const byFamily = new Map();
+    const add = (family, url) => {
+        let parsed;
+        try { parsed = new URL(url); } catch ( ex ) { return; }
+        if ( byFamily.has(family) === false ) { byFamily.set(family, new Map()); }
+        const key = parsed.hostname + parsed.pathname;
+        if ( byFamily.get(family).has(key) === false ) {
+            byFamily.get(family).set(key, url);
+        }
+    };
+    for ( const { family, url } of vendorUrls ) { add(family, url); }
+    for ( const family of factsFor.keys() ) {
+        for ( const url of extra[family] || [] ) { add(family, url); }
+    }
+
+    const after = { _comment: 'Written by tools/scan.mjs --drift. The diff of ' +
+        'this file is the alert: a changed sha256 means the CMP shipped ' +
+        'something, and the lists beside it say whether it touches this repo.' };
+    let changedCount = 0;
+    let readCount = 0;
+
+    for ( const [ family, urls ] of [ ...byFamily ].sort() ) {
+        const facts = factsFor.get(family);
+        const was = (before[family] || {});
+        const wasScripts = was.scripts || {};
+        const scripts = {};
+        // Their whole surface, for the questions that are about the family
+        // and not about one file. Asking them per script said every command
+        // and all four cookies of opencmp's were gone, because they live in
+        // their core and the stub is what a tenant's html names.
+        let whole = '';
+        for ( const [ key, url ] of [ ...urls ].sort() ) {
+            const page = await fetchPage(url);
+            readCount += 1;
+            if ( page.unreachable !== undefined ) {
+                console.log('  ' + family + ' ' + key + ': unreachable (' +
+                    page.unreachable + '), keeping what was recorded');
+                if ( wasScripts[key] !== undefined ) {
+                    scripts[key] = wasScripts[key];
+                }
+                continue;
+            }
+            whole += '\n' + page.html;
+            const markers = new Set();
+            for ( const m of page.html.matchAll(/data-[a-z0-9-]+/g) ) {
+                markers.add(m[0]);
+            }
+            scripts[key] = {
+                url,
+                bytes: page.html.length,
+                sha256: createHash('sha256').update(page.html)
+                    .digest('hex').slice(0, 16),
+                // Only where a command set could be derived at all: with
+                // none, every command theirs names looks unanswered, and
+                // cookiebot's four were all answered - by methods rather
+                // than by a switch this can read.
+                commandsUnanswered: facts.commands.size === 0 ? [] :
+                    IAB_COMMANDS
+                        .filter(c => quoted(page.html, c))
+                        .filter(c => facts.commands.has(c) === false)
+                        .filter(c => DECIDED.has(family + ' ' + c) === false),
+                markersUnknown: [ ...markers ]
+                    .filter(name => facts.markers.has(name) === false)
+                    .filter(name => [ ...facts.prefixes ]
+                        .some(prefix => name.startsWith(prefix)))
+                    .filter(name => DECIDED.has(family + ' ' + name) === false),
+            };
+            const old = wasScripts[key];
+            if ( old === undefined ) {
+                console.log('  ' + family + ' ' + key + ': first reading, ' +
+                    scripts[key].bytes + ' bytes');
+            } else if ( old.sha256 === scripts[key].sha256 ) {
+                console.log('  ' + family + ' ' + key + ': unchanged');
+            } else {
+                changedCount += 1;
+                console.log('  ' + family + ' ' + key + ': CHANGED, ' +
+                    old.bytes + ' -> ' + scripts[key].bytes + ' bytes');
+            }
+        }
+
+        // Absent from the scripts read is not the same as taken away: this
+        // reads the files it can reach, and a CMP keeps more. trustarc's
+        // notice does not name getUSPData because their uspapi.js does, and
+        // calling that a removal would be a confident lie. So it is recorded
+        // for the diff and reported as what it is.
+        const stale = {
+            commands: [ ...facts.commands ]
+                .filter(c => quoted(whole, c) === false)
+                .filter(c => DECIDED.has(family + ' ' + c) === false),
+            cookies: [ ...facts.cookies ]
+                .filter(c => quoted(whole, c) === false)
+                .filter(c => DECIDED.has(family + ' ' + c) === false),
+        };
+        after[family] = { scripts, stale };
+
+        // The report: only what bears on this repo.
+        const lines = [];
+        for ( const [ key, now ] of Object.entries(scripts) ) {
+            const old = wasScripts[key] || {};
+            const delta = (field, label) => {
+                const added = (now[field] || [])
+                    .filter(x => (old[field] || []).includes(x) === false);
+                if ( added.length !== 0 ) {
+                    lines.push('    ' + key + ': ' + label + ' ' +
+                        added.join(', '));
+                }
+            };
+            delta('commandsUnanswered', 'answers, and this does not:');
+            delta('markersUnknown', 'names a marker this does not know:');
+        }
+        const staleDelta = (field, label) => {
+            const added = stale[field]
+                .filter(x => ((was.stale || {})[field] || []).includes(x) === false);
+            if ( added.length !== 0 ) {
+                lines.push('    not in the scripts read: ' + label + ' ' +
+                    added.join(', ') + ', which this still ' +
+                    (field === 'cookies' ? 'writes' : 'answers') +
+                    ' - check their other assets before calling it a removal');
+            }
+        };
+        if ( whole !== '' ) {
+            staleDelta('commands', 'command');
+            staleDelta('cookies', 'cookie');
+        }
+        if ( lines.length !== 0 ) {
+            console.log('  what of it is ours:');
+            for ( const line of lines ) { console.log(line); }
+        }
+    }
+
+    await fs.writeFile(snapshotPath,
+        JSON.stringify(after, null, 2) + '\n', 'utf8');
+    console.log('');
+    console.log(readCount + ' scripts read, ' + changedCount +
+        ' changed; snapshot written - commit it, the diff is the record');
+    return changedCount;
 };
 
 /******************************************************************************/
@@ -216,7 +439,8 @@ const parkedTags = (html, markers) => {
 const scanSite = async (family, url, facts) => {
     const page = await fetchPage(url);
     if ( page.unreachable !== undefined ) {
-        return [ { kind: 'unreachable', family, url, detail: page.unreachable } ];
+        return { findings: [ { kind: 'unreachable', family, url,
+            detail: page.unreachable } ], urls: [] };
     }
     const html = page.html;
     const found = [];
@@ -284,7 +508,10 @@ const scanSite = async (family, url, facts) => {
         if ( facts.matchers.some(re => re.test(clean)) ) { continue; }
         found.push({ kind: 'uncovered endpoint', family, url, detail: clean });
     }
-    if ( mentioned === 0 ) {
+    if ( facts.domains.size === 0 ) {
+        // Self-hosted: there is no vendor domain to find, so silence here
+        // means nothing. Reported once per family in main, not per tenant.
+    } else if ( mentioned === 0 ) {
         found.push({ kind: 'no longer loads it', family, url,
             detail: 'nothing under ' + [ ...facts.domains ].join(', ') });
     } else if ( seen.size === 0 ) {
@@ -320,7 +547,11 @@ const scanSite = async (family, url, facts) => {
     for ( const row of found ) {
         unique.set(row.kind + '\u0000' + row.detail, row);
     }
-    return [ ...unique.values() ];
+    // The urls go back too, covered ones included: those are the CMP's own
+    // files, and --drift fetches them. Harvesting them here rather than
+    // keeping a list of script urls by hand means a vendor that moves a path
+    // is followed on the next run, with no edit.
+    return { findings: [ ...unique.values() ], urls: [ ...seen ] };
 };
 
 /******************************************************************************/
@@ -419,18 +650,45 @@ const main = async ( ) => {
     }
 
     const findings = [];
+    const vendorUrls = [];
+    const factsFor = new Map();
+    const blind = [];
     let scanned = 0;
     for ( const family of families ) {
         const facts = await familyFacts(family);
+        factsFor.set(family, facts);
         const urls = sites[family];
         console.log('# ' + family + ' - ' + urls.length + ' tenants, ' +
             facts.rules.length + ' rules, ' + facts.markers.size +
-            ' markers, ' + facts.commands.size + ' commands answered');
+            ' markers, ' + facts.commands.size + ' commands, ' +
+            facts.cookies.size + ' cookies');
+        // Say what cannot be checked. A check that silently does nothing
+        // reads as a clean family, and nine of them did: the command set is
+        // grepped out of src/, so a family whose api is methods rather than
+        // commands has nothing to compare and must say so here.
+        if ( facts.commands.size === 0 ) {
+            blind.push(family + ': no command set derived, command check ' +
+                'skipped');
+        }
+        if ( facts.domains.size === 0 ) {
+            blind.push(family + ': no vendor domain in filters/' + family +
+                '.txt - a self-hosted CMP, so endpoint coverage and the ' +
+                '"no longer loads it" check are both skipped');
+        }
+        if ( facts.cookies.size === 0 ) {
+            blind.push(family + ': no cookie names derived, so a renamed ' +
+                'cookie would not show under --drift');
+        }
         for ( let i = 0; i < urls.length; i += PARALLEL ) {
             const batch = urls.slice(i, i + PARALLEL);
             const results = await Promise.all(
                 batch.map(url => scanSite(family, url, facts)));
-            for ( const rows of results ) { findings.push(...rows); }
+            for ( const result of results ) {
+                findings.push(...result.findings);
+                for ( const found of result.urls ) {
+                    vendorUrls.push({ family, url: found });
+                }
+            }
             scanned += batch.length;
         }
     }
@@ -464,6 +722,12 @@ const main = async ( ) => {
         }
         console.log('');
     }
+    if ( blind.length !== 0 ) {
+        console.log('not checked at all:');
+        for ( const line of blind ) { console.log('  ' + line); }
+        console.log('');
+    }
+
     const quiet = new Set([
         'unreachable', 'no longer loads it', 'not checkable here' ]);
     const actionable = rows.filter(row => quiet.has(row.kind) === false);
@@ -474,6 +738,14 @@ const main = async ( ) => {
     console.log(scanned + ' tenants scanned, ' + actionable.length +
         ' to look at, ' + unreachable.size + ' unreachable' +
         (unreachable.size === 0 ? '' : ' (' + [ ...unreachable ].join(', ') + ')'));
+
+    if ( argv.includes('--drift') ) {
+        console.log('');
+        console.log('# their own scripts, against tools/snapshot.json');
+        await drift(vendorUrls, factsFor,
+            path.join(root, 'tools', 'snapshot.json'));
+        return 0;
+    }
 
     // What --issue would put on GitHub, without putting it there. Filing is
     // the one thing here that cannot be taken back, so it can be read first.

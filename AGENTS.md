@@ -147,6 +147,35 @@ pointed at it. The notes below are the things that have actually gone wrong.
   unreachable, no longer loads it and not checkable here are reported and
   never filed. It reads html only, so a family whose tag lives in an SPA
   bundle is under-read - absence of a finding is not evidence.
+- `tools/scan.mjs --drift` + `tools/snapshot.json` + `tools/scripts.json` -
+  reads the CMPs' **own scripts** and records size, sha256 and what of their
+  surface bears on this repo. `npm run drift`. Commit the snapshot: its diff is
+  the alert, and the lists beside each sha say whether a change touches us -
+  a command theirs quotes that `src/` has no case for, a marker theirs names
+  that neither `src/` nor `docs/` knows, and the reverse, a command or cookie
+  of ours their scripts no longer name. **This is the check that catches a
+  CMP changing under a site**; everything in the tenant-page scan is
+  downstream of it. Script urls are harvested from the tenants already
+  fetched, so a vendor moving a path is followed with no edit; the ones no
+  tenant's html can name - a loader that builds its next url at runtime, like
+  OpenCMP's two `platforms/*/cmp-latest.js` - are listed in `scripts.json`,
+  and a stale entry there is reported as unreachable rather than skipped,
+  which is how a wrong `cookietractor.com/cookietractor.js` showed up as a 404.
+  Four things it got wrong first, all worth keeping in mind for any check like
+  it: asking "is ours in theirs" **per script** called every opencmp command
+  and all four of its cookies gone, because they live in their core while a
+  tenant's html only names the stub - it is one question per family, over the
+  union; matching a command as a bare substring said their script answers
+  `addEventListener` and `ping`, a DOM method and an English word that every
+  bundle contains, so a command counts only where theirs **quotes** it;
+  a family whose command set cannot be derived has every command theirs names
+  look unanswered, so that check is skipped rather than guessed; and `name ===
+  'string'` was being counted as an answered command, which pads the set and
+  is how a real gap would read as clean. Absent from the scripts read is NOT
+  removed - trustarc's notice does not name `getUSPData` because their
+  `uspapi.js` does - so that direction says "not in the scripts read" and asks
+  for their other assets to be checked. `DECIDED` holds findings already
+  weighed, with the reason, so they stop being reported.
 - `tools/gvl-check.mjs` - checks every vendor list version named in `src/`
   against the published IAB list. `npm run gvl`. **Nothing in the suite can
   catch a stale one**: a list version that was right when it was read still

@@ -1,0 +1,117 @@
+{
+  "_comment": "Written by tools/scan.mjs --drift. The diff of this file is the alert: a changed sha256 means the CMP shipped something, and the lists beside it say whether it touches this repo.",
+  "cookiebot": {
+    "scripts": {
+      "consent.cookiebot.com/uc.js": {
+        "url": "https://consent.cookiebot.com/uc.js",
+        "bytes": 126485,
+        "sha256": "873c4509caee5ad1",
+        "commandsUnanswered": [
+          "ping",
+          "addEventListener",
+          "setGdprApplies"
+        ],
+        "markersUnknown": [
+          "data-wipe-preferences",
+          "data-wipe-marketing",
+          "data-ms-clarity-consent-mode",
+          "data-consentmode-dataredaction"
+        ]
+      }
+    },
+    "stale": {
+      "commands": [],
+      "cookies": []
+    }
+  },
+  "cookietractor": {
+    "scripts": {
+      "cdn-eu.cookietractor.com/cookietractor.js": {
+        "url": "https://cdn-eu.cookietractor.com/cookietractor.js",
+        "bytes": 29291,
+        "sha256": "c0e3343eaa426331",
+        "commandsUnanswered": [],
+        "markersUnknown": []
+      },
+      "cdn.cookietractor.com/cookietractor.js": {
+        "url": "https://cdn.cookietractor.com/cookietractor.js",
+        "bytes": 29291,
+        "sha256": "c0e3343eaa426331",
+        "commandsUnanswered": [],
+        "markersUnknown": []
+      }
+    },
+    "stale": {
+      "commands": [],
+      "cookies": []
+    }
+  },
+  "opencmp": {
+    "scripts": {
+      "cdn.opencmp.net/tcf-v2/cmp-stub-latest.js": {
+        "url": "https://cdn.opencmp.net/tcf-v2/cmp-stub-latest.js",
+        "bytes": 29331,
+        "sha256": "693231b65fdd8436",
+        "commandsUnanswered": [],
+        "markersUnknown": []
+      },
+      "cdn.opencmp.net/tcf-v2/platforms/legacy/cmp-latest.js": {
+        "url": "https://cdn.opencmp.net/tcf-v2/platforms/legacy/cmp-latest.js",
+        "bytes": 794208,
+        "sha256": "f24c482c2a7eca02",
+        "commandsUnanswered": [],
+        "markersUnknown": [
+          "data-cmp-vendor",
+          "data-cmp-custom-vendor"
+        ]
+      },
+      "cdn.opencmp.net/tcf-v2/platforms/modern/cmp-latest.js": {
+        "url": "https://cdn.opencmp.net/tcf-v2/platforms/modern/cmp-latest.js",
+        "bytes": 195681,
+        "sha256": "dc86b53b7353cffc",
+        "commandsUnanswered": [],
+        "markersUnknown": [
+          "data-cmp-vendor",
+          "data-cmp-custom-vendor"
+        ]
+      }
+    },
+    "stale": {
+      "commands": [
+        "openPage"
+      ],
+      "cookies": []
+    }
+  },
+  "trustarc": {
+    "scripts": {
+      "consent.trustarc.com/v2/notice/fv2an1": {
+        "url": "https://consent.trustarc.com/v2/notice/fv2an1?js=nj",
+        "bytes": 50,
+        "sha256": "48dfe94e82d64fa7",
+        "commandsUnanswered": [],
+        "markersUnknown": []
+      },
+      "consent.truste.com/notice": {
+        "url": "https://consent.truste.com/notice?domain=nandos.co.uk",
+        "bytes": 40870,
+        "sha256": "fe74fb08d9426e29",
+        "commandsUnanswered": [],
+        "markersUnknown": []
+      }
+    },
+    "stale": {
+      "commands": [
+        "getConsent",
+        "getConsentDecision",
+        "getConsentCategories",
+        "optout_domains_pc",
+        "getUSPData",
+        "registerDeletion",
+        "performDeletion",
+        "__uspapi"
+      ],
+      "cookies": []
+    }
+  }
+}
