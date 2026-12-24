@@ -35,12 +35,22 @@ on:
   workflow_dispatch:
     inputs:
       file_issues:
-        description: 'File findings as GitHub issues'
+        description: 'File findings as GitHub issues (the schedule does this anyway)'
         type: boolean
         default: false
 
 # Findings are never a build failure. A red X on somebody else's website
 # change teaches everyone to ignore this workflow; the report is the product.
+#
+# THE SCHEDULE FILES ISSUES. It can, because the scan reports change and not
+# state: it compares against the _findings baseline in tools/snapshot.json and
+# files only what is new, so a week in which the CMPs did nothing files
+# nothing. Before that it would have opened an issue for all 24 standing
+# findings, 21 of them settled long ago, and been switched off within a week.
+# Two things keep it from running away: at most ten issues a run, the rest
+# named in the report and already in the baseline, so they are neither lost nor
+# new again next week; and the fingerprint in each issue body, which is checked
+# against the open issues so a reopened question is not asked twice.
 permissions:
   contents: write
   issues: write
@@ -72,9 +82,20 @@ jobs:
             echo '```'
           } >> "$GITHUB_STEP_SUMMARY"
 
+      # Filing happens HERE, in the same run that reports, not in a step of
+      # its own. The scan writes its baseline every run, so a second
+      # invocation would compare against the baseline the first one just
+      # wrote, find nothing new, and file nothing for ever - a switch that
+      # looks on and does nothing.
       - name: tenants
+        env:
+          GH_TOKEN: ${{ github.token }}
         run: |
-          node tools/scan.mjs > scan.txt 2>&1 || true
+          if [ "${{ github.event_name }}" = "schedule" ] || [ "${{ inputs.file_issues }}" = "true" ]; then
+            node tools/scan.mjs --issue > scan.txt 2>&1 || true
+          else
+            node tools/scan.mjs > scan.txt 2>&1 || true
+          fi
           {
             echo '## tenants'
             echo '```'
@@ -113,18 +134,3 @@ jobs:
           git commit -m 'watch: the CMPs moved' -m "$(sed -n '/CHANGED/p' drift.txt)"
           git push
 
-      # Off by default, including on the schedule: filing is the one thing
-      # here that cannot be taken back. Dispatch the workflow with the input
-      # set once the report has been read.
-      #
-      # Safer than it was, now the scan reports change rather than state: it
-      # files only findings absent from tools/snapshot.json, so a run where the
-      # CMPs did nothing files nothing. Still off by default, because the
-      # snapshot this compares against is committed by the step above, and a
-      # job that both decides what is new and acts on it unattended wants to
-      # have been watched working first.
-      - name: file findings
-        if: inputs.file_issues
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: node tools/scan.mjs --issue

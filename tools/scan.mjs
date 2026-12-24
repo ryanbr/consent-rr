@@ -990,7 +990,26 @@ const main = async ( ) => {
     const existing = openIssues();
     if ( existing === null ) { return 1; }
     console.log('');
-    for ( const row of fresh ) {
+    // A CEILING, because this runs unattended on a schedule. A vendor shipping
+    // one build can add several markers at once, and a maintainer adding a
+    // family's tenants adds every finding they carry in one go - the run that
+    // follows would file the lot. Ten is enough to describe a real change and
+    // few enough to read; the rest stay in the report and in the baseline, so
+    // they are not lost and are not new again next week either. Raising it is
+    // a decision about how much unattended filing is wanted, not a constant to
+    // tune by feel.
+    const CEILING = 10;
+    if ( fresh.length > CEILING ) {
+        console.log('holding back ' + (fresh.length - CEILING) + ' of ' +
+            fresh.length + ' new findings - filing the first ' + CEILING +
+            ', the rest are in the report above and in the baseline:');
+        for ( const row of fresh.slice(CEILING) ) {
+            console.log('  not filed: ' + row.family + ' ' + row.kind + ': ' +
+                row.detail);
+        }
+        console.log('');
+    }
+    for ( const row of fresh.slice(0, CEILING) ) {
         const id = fingerprint(row);
         const already = existing.find(issue =>
             (issue.body || '').includes(id));

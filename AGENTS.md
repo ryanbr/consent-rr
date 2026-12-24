@@ -163,9 +163,17 @@ pointed at it. The notes below are the things that have actually gone wrong.
   scan 71s, the 45-script drift 88s. Not on push: nothing in a commit here
   changes what a website serves. **Findings are never a build failure** - a red
   X on somebody else's website change teaches everyone to ignore the workflow,
-  so the report goes to the step summary and the job stays green. Issue filing
-  is **off even on the schedule**, and needs a dispatch with `file_issues`,
-  because filing is the one thing here that cannot be taken back. Two caveats
+  so the report goes to the step summary and the job stays green. **The
+  schedule files issues**, which it can only because the scan reports change
+  rather than state: it files what is absent from the `_findings` baseline, so
+  a week in which the CMPs did nothing files nothing. Filing happens inside the
+  tenants step, not a step of its own - the scan writes its baseline on every
+  run, so a second invocation would compare against the baseline the first one
+  just wrote and file nothing for ever, a switch that looks on and does
+  nothing. Two brakes: at most ten issues a run, the rest named in the report
+  and already in the baseline so they are neither lost nor new again next week;
+  and the fingerprint in each issue body, checked against the open issues.
+  A dispatch can file too, with `file_issues`. Two caveats
   the workflow's own header spells out: a runner answers from another region
   and CMP behaviour is regional, so **the snapshot is the workflow's to own** -
   running `--drift` locally and committing it would diff against every CI run
