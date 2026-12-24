@@ -147,6 +147,21 @@ pointed at it. The notes below are the things that have actually gone wrong.
   unreachable, no longer loads it and not checkable here are reported and
   never filed. It reads html only, so a family whose tag lives in an SPA
   bundle is under-read - absence of a finding is not evidence.
+- `.github/workflows/watch.yml` - runs all three of the below weekly, and on
+  dispatch. A whole run is about three minutes: gvl-check 1s, the 96-tenant
+  scan 71s, the 45-script drift 88s. Not on push: nothing in a commit here
+  changes what a website serves. **Findings are never a build failure** - a red
+  X on somebody else's website change teaches everyone to ignore the workflow,
+  so the report goes to the step summary and the job stays green. Issue filing
+  is **off even on the schedule**, and needs a dispatch with `file_issues`,
+  because filing is the one thing here that cannot be taken back. Two caveats
+  the workflow's own header spells out: a runner answers from another region
+  and CMP behaviour is regional, so **the snapshot is the workflow's to own** -
+  running `--drift` locally and committing it would diff against every CI run
+  for ever on nothing but where it was read from; and a datacentre address is
+  likelier to be refused than a maintainer's, so a run warns loudly when a
+  quarter or more of the tenants come back unreachable, a run like that having
+  measured nothing.
 - `tools/scan.mjs --drift` + `tools/snapshot.json` + `tools/scripts.json` -
   reads the CMPs' **own scripts** and records size, sha256 and what of their
   surface bears on this repo. `npm run drift`. Commit the snapshot: its diff is

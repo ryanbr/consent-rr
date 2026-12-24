@@ -1,0 +1,123 @@
+name: watch
+
+# Watches the CMPs and their tenants, which nothing else here can: the suite
+# proves a resource does what it was written to do, and says nothing about the
+# script it stands in for changing underneath it. Every substantive gap found
+# by hand came out of a vendor's own bundle - a command added to their
+# dispatcher, a marker their core reads, a cookie renamed - and none of it
+# shows up in a test.
+#
+# A whole run is about three minutes: gvl-check 1s, the 96-tenant scan 71s,
+# the 45-script drift 88s. It is scheduled weekly rather than on push because
+# nothing in a commit here changes what a website serves, and a push-triggered
+# run would only spend minutes re-reading the same pages.
+#
+# TWO THINGS TO KNOW BEFORE TRUSTING A RUN:
+#
+# Geography. A runner answers from a datacentre in another region, and a CMP's
+# behaviour is regional: TrustArc's v2 notice refuses a region outright, and a
+# tenant can serve a CCPA build to one visitor and a TCF build to another. So
+# findings here are not the same findings a maintainer sees locally, and the
+# snapshot is this workflow's to own - running --drift locally and committing
+# the result would diff against every run from here, for ever, on nothing but
+# where it was read from.
+#
+# Datacentre IPs. Several sites already refuse an automated fetch from here
+# (independent.com.mt, foraum.de, forbes), and a runner's address is likelier
+# to be refused than a maintainer's. That shows up as "unreachable", which is
+# never a finding and never filed - but a run where most tenants are
+# unreachable is measuring nothing, so the count is put in the summary where
+# it cannot be missed.
+
+on:
+  schedule:
+    - cron: '0 6 * * 1'
+  workflow_dispatch:
+    inputs:
+      file_issues:
+        description: 'File findings as GitHub issues'
+        type: boolean
+        default: false
+
+# Findings are never a build failure. A red X on somebody else's website
+# change teaches everyone to ignore this workflow; the report is the product.
+permissions:
+  contents: write
+  issues: write
+
+concurrency:
+  group: watch
+  cancel-in-progress: false
+
+jobs:
+  watch:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+
+      # Exits 1 when a list version needs looking at, which is a finding and
+      # not a failure.
+      - name: vendor list versions
+        continue-on-error: true
+        run: |
+          {
+            echo '## vendor list versions'
+            echo '```'
+            node tools/gvl-check.mjs || true
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      - name: tenants
+        run: |
+          node tools/scan.mjs > scan.txt 2>&1 || true
+          {
+            echo '## tenants'
+            echo '```'
+            cat scan.txt
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
+          # Loud, because a run that could not read the pages proved nothing.
+          unreachable=$(sed -n 's/.*, \([0-9]*\) unreachable.*/\1/p' scan.txt | tail -1)
+          scanned=$(sed -n 's/^\([0-9]*\) tenants scanned.*/\1/p' scan.txt | tail -1)
+          if [ -n "$unreachable" ] && [ -n "$scanned" ] && [ "$scanned" -gt 0 ]; then
+            if [ "$((unreachable * 100 / scanned))" -ge 25 ]; then
+              echo "::warning::$unreachable of $scanned tenants unreachable - a datacentre address is likelier to be refused, so treat this run as partial"
+            fi
+          fi
+
+      # The diff of tools/snapshot.json is the record of what the CMPs did.
+      - name: their own scripts
+        run: |
+          node tools/scan.mjs --drift > drift.txt 2>&1 || true
+          {
+            echo '## their own scripts'
+            echo '```'
+            cat drift.txt
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      - name: commit the snapshot
+        run: |
+          if git diff --quiet -- tools/snapshot.json; then
+            echo "snapshot unchanged"
+            exit 0
+          fi
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add tools/snapshot.json
+          git commit -m 'watch: the CMPs moved' -m "$(sed -n '/CHANGED/p' drift.txt)"
+          git push
+
+      # Off by default, including on the schedule: filing is the one thing
+      # here that cannot be taken back. Dispatch the workflow with the input
+      # set once the report has been read.
+      - name: file findings
+        if: inputs.file_issues
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: node tools/scan.mjs --issue
