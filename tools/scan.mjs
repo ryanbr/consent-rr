@@ -74,9 +74,21 @@ const PARALLEL = 4;
 // evaluated - this answers "would a rule here cover this url", and $script
 // against a script url is the only case that comes up.
 // Words that turn up in a === test without being a command.
+// Domains a CMP shares with the publisher's own assets, so "every url here
+// should be matched by a rule" is false of them. rcs is served off
+// corriereobjects.it, which also carries corriere.it's scripts, components and
+// its thumbor image urls - which have no extension to recognise them by, so no
+// url-shape rule can tell them from a script. 118 of 137 findings over 96
+// tenants were that one family's front-page images. Endpoint coverage is
+// skipped for these; markers, commands and --drift still run.
+const SHARED_ASSET_DOMAINS = new Map([
+    [ 'corriereobjects.it', 'RCS serves the CMP and corriere.it\'s own assets' ],
+    [ 'gazzettaobjects.it', 'the same, for gazzetta.it' ],
+]);
+
 const NOT_COMMANDS = new Set([
     'string', 'number', 'boolean', 'object', 'function', 'undefined', 'symbol',
-    'type', 'name', 'value', 'id', 'true', 'false', 'null',
+    'type', 'name', 'value', 'id', 'true', 'false', 'null', 'src', 'href',
 ]);
 
 const SEPARATOR = '(?:[/?&=:;]|$)';
@@ -121,6 +133,7 @@ const familyFacts = async family => {
     } catch ( ex ) {
     }
     const markers = new Set();
+    const stems = new Set();
     const commands = new Set();
     const cookies = new Set();
     const read = async dir => {
@@ -129,7 +142,14 @@ const familyFacts = async family => {
         for ( const file of files ) {
             if ( file.endsWith('.js') === false ) { continue; }
             const text = await fs.readFile(path.join(dir, file), 'utf8');
-            for ( const m of text.matchAll(/data-[a-z0-9-]+/g) ) {
+            for ( const m of text.matchAll(/data-[a-z0-9-]*/g) ) {
+                // A bare "data-" is prose - docs say "its data- attributes" -
+                // and a name ending in a hyphen is a stem, like trustarc's
+                // data-ta-. Neither is an attribute, and taking them for one
+                // makes "data-" a prefix that matches every attribute on the
+                // page and makes any tag containing the word look parked.
+                if ( m[0] === 'data-' ) { continue; }
+                if ( m[0].endsWith('-') ) { stems.add(m[0]); continue; }
                 markers.add(m[0]);
             }
             // Every dispatch style in this repo, because reading only one
@@ -173,13 +193,34 @@ const familyFacts = async family => {
     try {
         const text = await fs.readFile(
             path.join(root, 'docs', family + '.md'), 'utf8');
-        for ( const m of text.matchAll(/data-[a-z0-9-]+/g) ) {
+        for ( const m of text.matchAll(/data-[a-z0-9-]*/g) ) {
+            if ( m[0] === 'data-' ) { continue; }
+            if ( m[0].endsWith('-') ) { stems.add(m[0]); continue; }
             markers.add(m[0]);
         }
     } catch ( ex ) {
     }
+    // The path part of each rule, for spotting the same file served
+    // FIRST-PARTY. fcn.de and nn.de load consentmanager from /delivery/cmp.php
+    // on their own domain, which ||consentmanager.net/delivery/cmp.php cannot
+    // match, so our resource never loads there at all - a real gap that read
+    // as "no longer loads it" until this existed.
+    const paths = new Set();
+    for ( const rule of rules ) {
+        const dollar = rule.indexOf('$');
+        let body = dollar === -1 ? rule : rule.slice(0, dollar);
+        if ( body.startsWith('||') ) {
+            const slash = body.indexOf('/', 2);
+            body = slash === -1 ? '' : body.slice(slash);
+        }
+        if ( body.includes('*') || body.startsWith('/') === false ) { continue; }
+        // A path worth matching by itself: a file with an extension.
+        if ( /\/[a-z0-9_.-]+\.[a-z0-9]{2,5}$/i.test(body) === false ) { continue; }
+        paths.add(body);
+    }
     return {
         rules,
+        paths,
         matchers: rules.map(toRegExp),
         domains: new Set(rules.map(domainOf).filter(Boolean)),
         markers,
@@ -187,12 +228,12 @@ const familyFacts = async family => {
         // one the family already names - data-cmp-, data-ta-, data-consent-.
         // Without this every attribute a site invents for itself is a
         // finding, and serienjunkies.de's data-idbraze-conf was one.
-        prefixes: new Set([ ...markers ].map(name => {
+        prefixes: new Set([ ...stems, ...[ ...markers ].map(name => {
             const parts = name.split('-');
             return parts.length > 2
                 ? parts.slice(0, 2).join('-') + '-'
                 : name;
-        })),
+        }) ].filter(prefix => prefix !== 'data-')),
         commands,
         cookies,
     };
@@ -288,7 +329,11 @@ const drift = async (vendorUrls, factsFor, snapshotPath) => {
             }
             whole += '\n' + page.html;
             const markers = new Set();
-            for ( const m of page.html.matchAll(/data-[a-z0-9-]+/g) ) {
+            for ( const m of page.html.matchAll(/data-[a-z0-9-]*/g) ) {
+                // Same as for ours: a stem is not an attribute. Their bundle
+                // builds names from one, so consentmanager's script yielded
+                // a bare data-cmp- as a finding.
+                if ( m[0] === 'data-' || m[0].endsWith('-') ) { continue; }
                 markers.add(m[0]);
             }
             scripts[key] = {
@@ -324,11 +369,15 @@ const drift = async (vendorUrls, factsFor, snapshotPath) => {
             }
         }
 
-        // Absent from the scripts read is not the same as taken away: this
-        // reads the files it can reach, and a CMP keeps more. trustarc's
-        // notice does not name getUSPData because their uspapi.js does, and
-        // calling that a removal would be a confident lie. So it is recorded
-        // for the diff and reported as what it is.
+        // Absent from the scripts read is not the same as taken away, for
+        // two reasons, and this is the weakest of the four signals here.
+        // One: a CMP keeps more files than this reaches - trustarc's notice
+        // has no getUSPData because their uspapi.js does. Two: an endpoint
+        // that takes a tenant in its query serves that tenant's build, and
+        // one representative is not representative - their notice for
+        // extremereach.com carries no cmapi_gtm_bl at all while the one for
+        // nandos.co.uk does, that tenant having gtm=1 and the other not. The
+        // url read is recorded beside the reading so this is checkable.
         const stale = {
             commands: [ ...facts.commands ]
                 .filter(c => quoted(whole, c) === false)
@@ -478,14 +527,35 @@ const scanSite = async (family, url, facts) => {
     for ( const m of html.matchAll(/<(?:script|iframe)\b[^>]*\bsrc\s*=\s*["']([^"']+)["']/gi) ) {
         scripted.add(decode(m[1]));
     }
+    // Slashes come back escaped out of embedded json, which is how a modern
+    // site carries its config: rp-online.de names its CMP as
+    // "https:\\/\\/rp.my.onetrust.eu\\/...\\/otSDKStub.js". The url pattern below
+    // excludes backslashes, so such a url was never matched at all, and four
+    // onetrust tenants, two consentmanager and one sourcepoint were reported
+    // as having dropped a CMP whose path-only rule covers them.
+    const flat = html.replace(/\\\//g, '/');
     const seen = new Set();
     let mentioned = 0;
-    for ( const m of html.matchAll(/https?:\/\/[^\s"'<>()\\]+|\/\/[a-z0-9.-]+\/[^\s"'<>()\\]*/gi) ) {
+    // Whether any rule of this family matches anything on the page, whatever
+    // the host. It is the only sound test of "is the CMP here", because a CMP
+    // is often served FIRST-PARTY off the site's own domain and never appears
+    // under the vendor's at all: sourcepoint proxies
+    // /wrapperMessagingWithoutDetection.js, onetrust otSDKStub.js, and
+    // consentmanager cmp.php. Going by the vendor domain alone reported
+    // focus.de, rp-online.de and fcn.de - and 12 others - as having dropped a
+    // CMP that was plainly in the html, which is the worst thing this can say.
+    let ruleHit = false;
+    // Their file found on someone else's host. The CMP is here either way, so
+    // it is no more absent than one a rule matched - it is uncovered, which
+    // is said once, above, and not absent, which would be said twice.
+    let firstParty = false;
+    for ( const m of flat.matchAll(/https?:\/\/[^\s"'<>()\\]+|\/\/[a-z0-9.-]+\/[^\s"'<>()\\]*/gi) ) {
         const raw0 = decode(m[0]);
         const raw = raw0.startsWith('//') ? 'https:' + raw0 : raw0;
         let parsed;
         try { parsed = new URL(raw); } catch ( ex ) { continue; }
         const host = parsed.hostname;
+        if ( facts.matchers.some(re => re.test(raw)) ) { ruleHit = true; }
         const mine = [ ...facts.domains ].some(d =>
             host === d || host.endsWith('.' + d));
         if ( mine === false ) { continue; }
@@ -495,10 +565,22 @@ const scanSite = async (family, url, facts) => {
         // cannot check - not a tenant that dropped its CMP. Counting the
         // checkable urls for both called three live cookiebot tenants gone.
         mentioned += 1;
+        // An asset no $script rule can act on. rcs is why: corriereobjects.it
+        // carries corriere.it's images as well as the CMP, so every jpeg on
+        // the front page came back as an uncovered endpoint - 800-odd of the
+        // 886 findings on the first run over 96 tenants.
+        if ( /\.(jpe?g|png|gif|webp|avif|svg|ico|css|woff2?|ttf|eot|mp4|webm|mp3|pdf|zip)$/i
+            .test(parsed.pathname) )
+        {
+            continue;
+        }
         // A preconnect or a bare mention of the host: nothing to redirect.
         if ( parsed.pathname === '' || parsed.pathname === '/' ) {
             if ( parsed.search === '' ) { continue; }
         }
+        const shared = [ ...SHARED_ASSET_DOMAINS.keys() ].find(d =>
+            host === d || host.endsWith('.' + d));
+        if ( shared !== undefined ) { continue; }
         const clean = raw.replace(/[),;'"]+$/, '');
         const onlyLinked = (linked.has(clean) || linked.has(raw0)) &&
             scripted.has(clean) === false && scripted.has(raw0) === false;
@@ -508,9 +590,32 @@ const scanSite = async (family, url, facts) => {
         if ( facts.matchers.some(re => re.test(clean)) ) { continue; }
         found.push({ kind: 'uncovered endpoint', family, url, detail: clean });
     }
-    if ( facts.domains.size === 0 ) {
-        // Self-hosted: there is no vendor domain to find, so silence here
-        // means nothing. Reported once per family in main, not per tenant.
+    // The CMP's own file, served off a host no rule names - the site's own,
+    // or a proxy of it. The file is theirs; only the host has moved.
+    for ( const m of flat.matchAll(/(?:https?:)?\/\/[^\s"'<>()\\]+|["'(](\/[a-z0-9_./-]+\.[a-z0-9]{2,5})\b/gi) ) {
+        const raw = (m[1] || m[0]).replace(/^["'(]/, '');
+        const asUrl = raw.startsWith('//') ? 'https:' + raw :
+            raw.startsWith('/') ? 'https://' + new URL(url).hostname + raw : raw;
+        let parsed;
+        try { parsed = new URL(asUrl); } catch ( ex ) { continue; }
+        const hit = [ ...facts.paths ].find(one =>
+            parsed.pathname.endsWith(one));
+        if ( hit === undefined ) { continue; }
+        if ( facts.matchers.some(re => re.test(asUrl)) ) { ruleHit = true; continue; }
+        const already = seen.has(asUrl);
+        seen.add(asUrl);
+        firstParty = true;
+        if ( already === false ) {
+            found.push({ kind: 'uncovered endpoint', family, url,
+                detail: asUrl + '  (their ' + hit + ', served off a host no ' +
+                    'rule names)' });
+        }
+    }
+
+    if ( facts.domains.size === 0 || ruleHit || firstParty ) {
+        // Self-hosted, or a rule matched: either way the CMP is accounted for
+        // and silence under the vendor's domain says nothing. Families with
+        // no vendor domain at all are reported once in main, not per tenant.
     } else if ( mentioned === 0 ) {
         found.push({ kind: 'no longer loads it', family, url,
             detail: 'nothing under ' + [ ...facts.domains ].join(', ') });
@@ -716,7 +821,7 @@ const main = async ( ) => {
         if ( mine.length === 0 ) { continue; }
         console.log(kind + ':');
         for ( const row of mine ) {
-            console.log('  ' + row.family.padEnd(14) + row.detail +
+            console.log('  ' + row.family.padEnd(18) + row.detail +
                 '  (' + row.sites.length + ' site' +
                 (row.sites.length === 1 ? '' : 's') + ')');
         }

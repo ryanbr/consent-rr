@@ -1,5 +1,85 @@
 {
   "_comment": "Written by tools/scan.mjs --drift. The diff of this file is the alert: a changed sha256 means the CMP shipped something, and the lists beside it say whether it touches this repo.",
+  "civic": {
+    "scripts": {
+      "cc.cdn.civiccomputing.com/9/cookieControl-9.x.min.js": {
+        "url": "https://cc.cdn.civiccomputing.com/9/cookieControl-9.x.min.js",
+        "bytes": 443715,
+        "sha256": "32c0f25d7b288a83",
+        "commandsUnanswered": [],
+        "markersUnknown": []
+      }
+    },
+    "stale": {
+      "commands": [
+        "ping",
+        "getTCData",
+        "addEventListener",
+        "removeEventListener"
+      ],
+      "cookies": []
+    }
+  },
+  "consently": {
+    "scripts": {
+      "app.consently.net/consently.js": {
+        "url": "https://app.consently.net/consently.js",
+        "bytes": 241547,
+        "sha256": "86c315c0b849a5b4",
+        "commandsUnanswered": [
+          "getTCData",
+          "getInAppTCData",
+          "getUSPData"
+        ],
+        "markersUnknown": []
+      }
+    },
+    "stale": {
+      "commands": [],
+      "cookies": []
+    }
+  },
+  "consentmanager": {
+    "scripts": {
+      "cdn.consentmanager.net/delivery/js/semiautomatic.min.js": {
+        "url": "https://cdn.consentmanager.net/delivery/js/semiautomatic.min.js",
+        "bytes": 18677,
+        "sha256": "a21ee5353b5789fb",
+        "commandsUnanswered": [],
+        "markersUnknown": [
+          "data-cmp-id",
+          "data-cmp-cdid",
+          "data-cmp-host",
+          "data-cmp-cdn",
+          "data-cmp-gpc-consent-mode"
+        ]
+      }
+    },
+    "stale": {
+      "commands": [
+        "getUserGeo",
+        "setUserID",
+        "getUserID",
+        "setAgeCallback",
+        "setConsent",
+        "showScreen",
+        "showScreenAdvanced",
+        "showCCPAScreen",
+        "showCCPAScreenAdvanced",
+        "hide",
+        "close",
+        "gpp.getGPPData",
+        "dsa.collect",
+        "hasSection",
+        "getSection",
+        "getField",
+        "setMspaCoveredTransaction",
+        "setMspaOptOutOptionMode",
+        "setMspaServiceProviderMode"
+      ],
+      "cookies": []
+    }
+  },
   "cookiebot": {
     "scripts": {
       "consent.cookiebot.com/uc.js": {
@@ -17,6 +97,42 @@
           "data-ms-clarity-consent-mode",
           "data-consentmode-dataredaction"
         ]
+      }
+    },
+    "stale": {
+      "commands": [],
+      "cookies": []
+    }
+  },
+  "cookiefirst": {
+    "scripts": {
+      "consent.cookiefirst.com/sites/aboutgjirafa.com-dbdb6685-5e06-4327-bd47-54df46dc9428/consent.js": {
+        "url": "https://consent.cookiefirst.com/sites/aboutgjirafa.com-dbdb6685-5e06-4327-bd47-54df46dc9428/consent.js",
+        "bytes": 6370,
+        "sha256": "c92a2bec056aa293",
+        "commandsUnanswered": [],
+        "markersUnknown": []
+      },
+      "consent.cookiefirst.com/sites/driversupport.com-073eaf6d-dc12-4b00-bf7a-5a84d6533b7b/consent.js": {
+        "url": "https://consent.cookiefirst.com/sites/driversupport.com-073eaf6d-dc12-4b00-bf7a-5a84d6533b7b/consent.js",
+        "bytes": 5698,
+        "sha256": "dfc7c48f9def045a",
+        "commandsUnanswered": [],
+        "markersUnknown": []
+      },
+      "consent.cookiefirst.com/sites/stiftung-gesundheitswissen.de-148848d3-f698-42d4-a073-2588e6bf4b07/consent.js": {
+        "url": "https://consent.cookiefirst.com/sites/stiftung-gesundheitswissen.de-148848d3-f698-42d4-a073-2588e6bf4b07/consent.js",
+        "bytes": 15705,
+        "sha256": "8461efc951032d35",
+        "commandsUnanswered": [],
+        "markersUnknown": []
+      },
+      "consent.cookiefirst.com/sites/vegascreativesoftware.com-2666a7dd-7c08-4a0f-9288-e99a70ab861e/consent.js": {
+        "url": "https://consent.cookiefirst.com/sites/vegascreativesoftware.com-2666a7dd-7c08-4a0f-9288-e99a70ab861e/consent.js",
+        "bytes": 8125,
+        "sha256": "750da5c961d42a4f",
+        "commandsUnanswered": [],
+        "markersUnknown": []
       }
     },
     "stale": {
@@ -43,6 +159,93 @@
     },
     "stale": {
       "commands": [],
+      "cookies": []
+    }
+  },
+  "cookieyes": {
+    "scripts": {
+      "cdn-cookieyes.com/client_data/0ea6b4d20dfd6a75b151e9b2/script.js": {
+        "url": "https://cdn-cookieyes.com/client_data/0ea6b4d20dfd6a75b151e9b2/script.js",
+        "bytes": 15088,
+        "sha256": "cad583b322cbeeb1",
+        "commandsUnanswered": [],
+        "markersUnknown": []
+      },
+      "cdn-cookieyes.com/client_data/abc5538d5c96d86245102829/script.js": {
+        "url": "https://cdn-cookieyes.com/client_data/abc5538d5c96d86245102829/script.js",
+        "bytes": 31508,
+        "sha256": "e4f1e9a654aae83d",
+        "commandsUnanswered": [
+          "setGdprApplies"
+        ],
+        "markersUnknown": [
+          "data-cky-tag"
+        ]
+      },
+      "cdn-cookieyes.com/client_data/bd95b818579d7f1d6bf4ba71/script.js": {
+        "url": "https://cdn-cookieyes.com/client_data/bd95b818579d7f1d6bf4ba71/script.js",
+        "bytes": 30350,
+        "sha256": "770b8330e9e1da50",
+        "commandsUnanswered": [
+          "setGdprApplies"
+        ],
+        "markersUnknown": [
+          "data-cky-tag"
+        ]
+      },
+      "cdn-cookieyes.com/client_data/f5d49d5552b3b72b233e297d6264756f/script.js": {
+        "url": "https://cdn-cookieyes.com/client_data/f5d49d5552b3b72b233e297d6264756f/script.js",
+        "bytes": 26768,
+        "sha256": "49abc2f5c2e93af3",
+        "commandsUnanswered": [],
+        "markersUnknown": [
+          "data-cky-tag"
+        ]
+      },
+      "cdn-cookieyes.com/client_data/fd49381d73780402b69b38a8/script.js": {
+        "url": "https://cdn-cookieyes.com/client_data/fd49381d73780402b69b38a8/script.js",
+        "bytes": 25462,
+        "sha256": "155b3dea4be3a1a8",
+        "commandsUnanswered": [],
+        "markersUnknown": [
+          "data-cky-tag"
+        ]
+      }
+    },
+    "stale": {
+      "commands": [
+        "getTCData",
+        "addEventListener",
+        "removeEventListener"
+      ],
+      "cookies": []
+    }
+  },
+  "ketch": {
+    "scripts": {
+      "cdn.ketchjs.com/plugins/v1/gpp/stub.js": {
+        "url": "https://cdn.ketchjs.com/plugins/v1/gpp/stub.js",
+        "bytes": 2247,
+        "sha256": "a71710e2b7dfbbe7",
+        "commandsUnanswered": [],
+        "markersUnknown": []
+      },
+      "cdn.ketchjs.com/plugins/v1/tcf/stub.js": {
+        "url": "https://cdn.ketchjs.com/plugins/v1/tcf/stub.js",
+        "bytes": 1398,
+        "sha256": "511297b871b708fb",
+        "commandsUnanswered": [
+          "setGdprApplies"
+        ],
+        "markersUnknown": []
+      }
+    },
+    "stale": {
+      "commands": [
+        "consent",
+        "trigger",
+        "getTCData"
+      ],
       "cookies": []
     }
   },
@@ -83,6 +286,147 @@
       "cookies": []
     }
   },
+  "pubtech": {
+    "scripts": {
+      "cmp.pubtech.ai/312/pubtech-cmp-v2-esm.js": {
+        "url": "https://cmp.pubtech.ai/312/pubtech-cmp-v2-esm.js",
+        "bytes": 227037,
+        "sha256": "2bb55883c5ed1bdb",
+        "commandsUnanswered": [],
+        "markersUnknown": [
+          "data-js-pt-label",
+          "data-js-pt-wait-for"
+        ]
+      },
+      "cmp.pubtech.ai/312/pubtech-cmp-v2.js": {
+        "url": "https://cmp.pubtech.ai/312/pubtech-cmp-v2.js",
+        "bytes": 393582,
+        "sha256": "e7c4018a868e2198",
+        "commandsUnanswered": [],
+        "markersUnknown": [
+          "data-js-pt-label",
+          "data-js-pt-wait-for"
+        ]
+      }
+    },
+    "stale": {
+      "commands": [
+        "ping",
+        "getTCData",
+        "addEventListener",
+        "removeEventListener"
+      ],
+      "cookies": []
+    }
+  },
+  "sirdata": {
+    "scripts": {
+      "cache.consentframework.com/js/pa/41707/c/KGWlR/cmp": {
+        "url": "https://cache.consentframework.com/js/pa/41707/c/KGWlR/cmp",
+        "bytes": 70596,
+        "sha256": "61166691bd6384bb",
+        "commandsUnanswered": [],
+        "markersUnknown": []
+      },
+      "cache.consentframework.com/js/pa/41707/c/KGWlR/stub": {
+        "url": "https://cache.consentframework.com/js/pa/41707/c/KGWlR/stub",
+        "bytes": 17430,
+        "sha256": "96c98e3e0687d573",
+        "commandsUnanswered": [],
+        "markersUnknown": []
+      },
+      "cache.consentframework.com/js/pa/41707/c/V2Sw7/cmp": {
+        "url": "https://cache.consentframework.com/js/pa/41707/c/V2Sw7/cmp",
+        "bytes": 67839,
+        "sha256": "d7d1731cfd0babb8",
+        "commandsUnanswered": [],
+        "markersUnknown": []
+      },
+      "cache.consentframework.com/js/pa/41707/c/V2Sw7/stub": {
+        "url": "https://cache.consentframework.com/js/pa/41707/c/V2Sw7/stub",
+        "bytes": 17430,
+        "sha256": "a1f71a624b3a5544",
+        "commandsUnanswered": [],
+        "markersUnknown": []
+      }
+    },
+    "stale": {
+      "commands": [
+        "getTCData",
+        "removeEventListener"
+      ],
+      "cookies": []
+    }
+  },
+  "sourcepoint": {
+    "scripts": {
+      "cdn.privacy-mgmt.com/unified/wrapperMessagingWithoutDetection.js": {
+        "url": "https://cdn.privacy-mgmt.com/unified/wrapperMessagingWithoutDetection.js",
+        "bytes": 151402,
+        "sha256": "105b1d8cfcd7ec7c",
+        "commandsUnanswered": [],
+        "markersUnknown": []
+      },
+      "gdpr-tcfv2.sp-prod.net/wrapperMessagingWithoutDetection.js": {
+        "url": "https://gdpr-tcfv2.sp-prod.net/wrapperMessagingWithoutDetection.js",
+        "bytes": 255080,
+        "sha256": "a0275f966bf0454d",
+        "commandsUnanswered": [
+          "getVendorList"
+        ],
+        "markersUnknown": []
+      }
+    },
+    "stale": {
+      "commands": [
+        "getCustomVendorConsents",
+        "postCustomConsent",
+        "postRejectAll",
+        "getVendorPurposeMapping",
+        "hasSection",
+        "getSection",
+        "getField"
+      ],
+      "cookies": []
+    }
+  },
+  "tarteaucitron": {
+    "scripts": {
+      "cdntag.tarteaucitron.io/load.js": {
+        "url": "https://cdntag.tarteaucitron.io/load.js?domain=www.ircam.fr",
+        "bytes": 59,
+        "sha256": "9b140a037eea5900",
+        "commandsUnanswered": [],
+        "markersUnknown": []
+      },
+      "tarteaucitron.io/load.js": {
+        "url": "https://tarteaucitron.io/load.js?domain=www.francesoir.fr&uuid=1affc2077679ca06548205331d0c1934258e46a7",
+        "bytes": 187080,
+        "sha256": "275b01711a8bf0b1",
+        "commandsUnanswered": [],
+        "markersUnknown": []
+      }
+    },
+    "stale": {
+      "commands": [],
+      "cookies": []
+    }
+  },
+  "transcend": {
+    "scripts": {
+      "transcend-cdn.com/cm/ef49a3f1-d8c1-47d6-88fc-50e41130631f/airgap.js": {
+        "url": "https://transcend-cdn.com/cm/ef49a3f1-d8c1-47d6-88fc-50e41130631f/airgap.js",
+        "bytes": 290630,
+        "sha256": "510b07e8cc5f4296",
+        "commandsUnanswered": [],
+        "markersUnknown": []
+      }
+    },
+    "stale": {
+      "commands": [],
+      "cookies": []
+    }
+  },
   "trustarc": {
     "scripts": {
       "consent.trustarc.com/v2/notice/fv2an1": {
@@ -93,9 +437,9 @@
         "markersUnknown": []
       },
       "consent.truste.com/notice": {
-        "url": "https://consent.truste.com/notice?domain=nandos.co.uk",
-        "bytes": 40870,
-        "sha256": "fe74fb08d9426e29",
+        "url": "https://consent.truste.com/notice?domain=extremereach.com&c=teconsent&js=nj&noticeType=bb&text=true",
+        "bytes": 60519,
+        "sha256": "625539c1f58ce62f",
         "commandsUnanswered": [],
         "markersUnknown": []
       }
@@ -104,12 +448,103 @@
       "commands": [
         "getConsent",
         "getConsentDecision",
+        "getGDPRConsentDecision",
         "getConsentCategories",
         "optout_domains_pc",
         "getUSPData",
         "registerDeletion",
         "performDeletion",
         "__uspapi"
+      ],
+      "cookies": [
+        "notice_preferences",
+        "cmapi_gtm_bl",
+        "cmapi_cookie_privacy"
+      ]
+    }
+  },
+  "usercentrics": {
+    "scripts": {
+      "app.usercentrics.eu/browser-ui/latest/loader.js": {
+        "url": "https://app.usercentrics.eu/browser-ui/latest/loader.js",
+        "bytes": 46323,
+        "sha256": "ff361b17a30c2da2",
+        "commandsUnanswered": [],
+        "markersUnknown": []
+      },
+      "privacy-proxy.usercentrics.eu/latest/uc-block.bundle.js": {
+        "url": "https://privacy-proxy.usercentrics.eu/latest/uc-block.bundle.js",
+        "bytes": 107910,
+        "sha256": "61dfa3a0df10fe76",
+        "commandsUnanswered": [],
+        "markersUnknown": []
+      },
+      "web.cmp.usercentrics.eu/ui/loader.js": {
+        "url": "https://web.cmp.usercentrics.eu/ui/loader.js",
+        "bytes": 77033,
+        "sha256": "145fb0d1bcd48518",
+        "commandsUnanswered": [
+          "setGdprApplies"
+        ],
+        "markersUnknown": []
+      }
+    },
+    "stale": {
+      "commands": [
+        "getUSPData",
+        "getTCData"
+      ],
+      "cookies": []
+    }
+  },
+  "zdconsent": {
+    "scripts": {
+      "cdn.ziffstatic.com/jst/zdconsent.js": {
+        "url": "https://cdn.ziffstatic.com/jst/zdconsent.js",
+        "bytes": 154723,
+        "sha256": "858dbde35340f4be",
+        "commandsUnanswered": [
+          "ping",
+          "addEventListener",
+          "removeEventListener",
+          "hasSection",
+          "getSection",
+          "getField",
+          "getGPPData"
+        ],
+        "markersUnknown": []
+      },
+      "cdn.ziffstatic.com/pg/askmen.js": {
+        "url": "https://cdn.ziffstatic.com/pg/askmen.js",
+        "bytes": 323652,
+        "sha256": "3568b3896b099fea",
+        "commandsUnanswered": [
+          "getUSPData"
+        ],
+        "markersUnknown": []
+      },
+      "cdn.ziffstatic.com/pg/mashable.js": {
+        "url": "https://cdn.ziffstatic.com/pg/mashable.js",
+        "bytes": 329534,
+        "sha256": "87ca102221df1b0b",
+        "commandsUnanswered": [
+          "getUSPData"
+        ],
+        "markersUnknown": []
+      },
+      "cdn.ziffstatic.com/pg/speedtest2.js": {
+        "url": "https://cdn.ziffstatic.com/pg/speedtest2.js",
+        "bytes": 123342,
+        "sha256": "e8191587a924e49a",
+        "commandsUnanswered": [
+          "getUSPData"
+        ],
+        "markersUnknown": []
+      }
+    },
+    "stale": {
+      "commands": [
+        "EU"
       ],
       "cookies": []
     }

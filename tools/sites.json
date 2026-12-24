@@ -1,42 +1,147 @@
 {
-  "_comment": "Tenants per family, each verified to load that CMP when it was added. Used by tools/scan.mjs. A site that stops loading its CMP is reported, not removed automatically: a redesign and a blocked fetch look alike from here.",
-  "opencmp": [
-    "https://www.serienjunkies.de/",
-    "https://www.markt.de/",
-    "https://www.shooter-bubble.com/",
-    "https://www.brutto-netto-rechner.info/",
-    "https://iphone-tricks.de/",
-    "https://www.mactechnews.de/",
-    "https://www.jornadaperfecta.com/"
+  "_comment": "Tenants per family for tools/scan.mjs, each verified to load that CMP when it was added - by fetching it and finding the vendor there, not by trusting the doc it came from. A site that stops loading its CMP is reported, not removed automatically: a redesign and a blocked fetch look alike from here. No entry for ampconsent, appconsent, complianz, cookieinformation, cookielawinfo, cookiescript, cookiez, fundingchoices, inmobi, iubenda, osano, securiti, termly: their docs record no tenant domain, and what looks like one is the vendor's own infrastructure or an embedded service the family wraps - youtube.com and recaptcha.net are not tenants. securiti is the near miss, vox.com being named in its doc but answering without securiti.ai anywhere in the page.",
+  "chcookieconsent": [
+    "https://www.expodom.hu/",
+    "https://www.lookandfin.com/",
+    "https://www.teigundzeug.de/",
+    "https://www.trapicheos.net/",
+    "https://www.zoo-frankfurt.de/"
   ],
-  "trustarc": [
-    "https://www.nandos.co.uk/",
-    "https://www.borealisgroup.com/",
-    "https://www.bolero.be/nl",
-    "https://shots.net/",
-    "https://www.xerox.it/it-it",
-    "https://www.lumentum.com/en"
+  "civic": [
+    "https://www.gold.ac.uk/"
   ],
-  "cookietractor": [
-    "https://www.matteboken.se/",
-    "https://jobnet.dk/",
-    "https://www.lansfast.se/",
-    "https://spsm.se/",
-    "https://www.visitstockholm.com/"
+  "consently": [
+    "https://www.dorik.com/"
+  ],
+  "consentmanager": [
+    "https://www.fasthosts.co.uk/",
+    "https://www.fcn.de/",
+    "https://www.nn.de/"
   ],
   "cookiebot": [
+    "https://doteasy.com/",
     "https://iv.lt/",
-    "https://www.internations.org/",
+    "https://jyllands-posten.dk/",
+    "https://www.caseking.de/",
+    "https://www.domainssaubillig.de/",
+    "https://www.e-klase.lv/",
+    "https://www.earthcam.com/",
     "https://www.fractal-design.com/",
     "https://www.intercity.pl/pl/",
-    "https://www.e-klase.lv/",
-    "https://www.domainssaubillig.de/",
+    "https://www.internations.org/",
     "https://www.iracing.com/",
     "https://www.ucc.ie/en/",
-    "https://doteasy.com/",
-    "https://www.earthcam.com/",
-    "https://www.ul.ie/",
-    "https://jyllands-posten.dk/",
-    "https://www.caseking.de/"
+    "https://www.ul.ie/"
+  ],
+  "cookieconsent": [
+    "https://www.csc.edu/"
+  ],
+  "cookiefirst": [
+    "https://www.aboutgjirafa.com/",
+    "https://www.driversupport.com/",
+    "https://www.stiftung-gesundheitswissen.de/",
+    "https://www.vegascreativesoftware.com/"
+  ],
+  "cookietractor": [
+    "https://jobnet.dk/",
+    "https://spsm.se/",
+    "https://www.lansfast.se/",
+    "https://www.matteboken.se/",
+    "https://www.visitstockholm.com/"
+  ],
+  "cookieyes": [
+    "https://www.factorydirectcraft.com/",
+    "https://www.fontspace.com/",
+    "https://www.galeriasavaria.hu/",
+    "https://www.prezi.com/",
+    "https://www.rotowire.com/",
+    "https://www.zamzar.com/"
+  ],
+  "didomi": [
+    "https://www.kleber.pl/",
+    "https://www.marmiton.org/"
+  ],
+  "ketch": [
+    "https://www.accuweather.com/"
+  ],
+  "onetrust": [
+    "https://www.ga.de/",
+    "https://www.rp-online.de/",
+    "https://www.saarbruecker-zeitung.de/",
+    "https://www.wz.de/"
+  ],
+  "opencmp": [
+    "https://iphone-tricks.de/",
+    "https://www.brutto-netto-rechner.info/",
+    "https://www.jornadaperfecta.com/",
+    "https://www.mactechnews.de/",
+    "https://www.markt.de/",
+    "https://www.serienjunkies.de/",
+    "https://www.shooter-bubble.com/"
+  ],
+  "pubtech": [
+    "https://www.gds.it/"
+  ],
+  "rcs": [
+    "https://www.amica.it/",
+    "https://www.corriere.it/",
+    "https://www.gazzetta.it/",
+    "https://www.iodonna.it/",
+    "https://www.oggi.it/"
+  ],
+  "sirdata": [
+    "https://www.gizmodo.com/",
+    "https://www.kotaku.com/"
+  ],
+  "sourcepoint": [
+    "https://www.bbcgoodfood.com/",
+    "https://www.bild.de/",
+    "https://www.focus.de/",
+    "https://www.giga.de/",
+    "https://www.goal.com/",
+    "https://www.golem.de/",
+    "https://www.ibaset.com/",
+    "https://www.inside-digital.de/",
+    "https://www.spieletipps.de/",
+    "https://www.standard.co.uk/",
+    "https://www.stern.de/",
+    "https://www.viki.com/"
+  ],
+  "tarteaucitron": [
+    "https://www.francesoir.fr/",
+    "https://www.ircam.fr/",
+    "https://www.jet.fr/",
+    "https://www.meteojob.com/"
+  ],
+  "transcend": [
+    "https://www.airtable.com/",
+    "https://www.routledge.com/"
+  ],
+  "trustarc": [
+    "https://shots.net/",
+    "https://www.bolero.be/nl",
+    "https://www.borealisgroup.com/",
+    "https://www.lumentum.com/en",
+    "https://www.nandos.co.uk/",
+    "https://www.xerox.it/it-it"
+  ],
+  "trustcommander": [
+    "https://www.lecomparateurassurance.com/",
+    "https://www.promod.com/"
+  ],
+  "usercentrics": [
+    "https://www.falke.com/",
+    "https://www.festool.de/",
+    "https://www.oeamtc.at/"
+  ],
+  "webtoffee": [
+    "https://mahidol.ac.th/",
+    "https://www.paykickstart.com/"
+  ],
+  "zdconsent": [
+    "https://www.askmen.com/",
+    "https://www.mashable.com/",
+    "https://www.speedtest.net/",
+    "https://zdbb.net/"
   ]
 }
