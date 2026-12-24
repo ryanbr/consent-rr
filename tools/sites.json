@@ -1,0 +1,42 @@
+{
+  "_comment": "Tenants per family, each verified to load that CMP when it was added. Used by tools/scan.mjs. A site that stops loading its CMP is reported, not removed automatically: a redesign and a blocked fetch look alike from here.",
+  "opencmp": [
+    "https://www.serienjunkies.de/",
+    "https://www.markt.de/",
+    "https://www.shooter-bubble.com/",
+    "https://www.brutto-netto-rechner.info/",
+    "https://iphone-tricks.de/",
+    "https://www.mactechnews.de/",
+    "https://www.jornadaperfecta.com/"
+  ],
+  "trustarc": [
+    "https://www.nandos.co.uk/",
+    "https://www.borealisgroup.com/",
+    "https://www.bolero.be/nl",
+    "https://shots.net/",
+    "https://www.xerox.it/it-it",
+    "https://www.lumentum.com/en"
+  ],
+  "cookietractor": [
+    "https://www.matteboken.se/",
+    "https://jobnet.dk/",
+    "https://www.lansfast.se/",
+    "https://spsm.se/",
+    "https://www.visitstockholm.com/"
+  ],
+  "cookiebot": [
+    "https://iv.lt/",
+    "https://www.internations.org/",
+    "https://www.fractal-design.com/",
+    "https://www.intercity.pl/pl/",
+    "https://www.e-klase.lv/",
+    "https://www.domainssaubillig.de/",
+    "https://www.iracing.com/",
+    "https://www.ucc.ie/en/",
+    "https://doteasy.com/",
+    "https://www.earthcam.com/",
+    "https://www.ul.ie/",
+    "https://jyllands-posten.dk/",
+    "https://www.caseking.de/"
+  ]
+}

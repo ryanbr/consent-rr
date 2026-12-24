@@ -126,6 +126,27 @@ pointed at it. The notes below are the things that have actually gone wrong.
   read - and to correct - as prose.
 - `tools/build.mjs` - bundles, substitutes, and refuses to ship what uBO cannot
   parse. `npm run build`.
+- `tools/scan.mjs` + `tools/sites.json` - reads the html of the tenants listed
+  per family and reports where a page has moved past the resource. `npm run
+  scan`, `--preview` to read what it would file on GitHub, `--issue` to file
+  it, deduplicated by a fingerprint in the issue body. All three checks derive
+  their vocabulary from this repo - rules and vendor domains out of
+  `filters/<family>.txt`, markers out of `src/` and `docs/`, answered commands
+  out of `src/` - so none of them can drift from the code they describe, and
+  adding a case or a doc line is what retires a finding.
+  **Its value is precision, not recall.** Four false positives were designed
+  out while writing it, each of which would have taught a reader to ignore it:
+  every url on the page flagged a `preconnect`, a "do not sell" link and a
+  preferences link, none of which a `$script` rule can act on; requiring a
+  literal `<script src>` instead reported nandos.co.uk and bolero.be as having
+  dropped TrustArc, whose url has no `.js` on it and whose tag they build in
+  js; excluding a url for sitting in a `<link>` took three cookiebot tenants'
+  script with their preload of it; and counting only checkable urls called
+  three more cookiebot tenants gone when the tag is simply built in js, which
+  is now its own quiet finding. A page the scan cannot read is never a gap:
+  unreachable, no longer loads it and not checkable here are reported and
+  never filed. It reads html only, so a family whose tag lives in an SPA
+  bundle is under-read - absence of a finding is not evidence.
 - `tools/gvl-check.mjs` - checks every vendor list version named in `src/`
   against the published IAB list. `npm run gvl`. **Nothing in the suite can
   catch a stale one**: a list version that was right when it was read still
