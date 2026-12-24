@@ -19,11 +19,34 @@
 !
 ! Replace the loader and neither arrives.
 !
+! THE SAME FILES SIT BEHIND A SECOND PATH, with a build segment after /cs/, and
+! the literal rules below walked straight past it. automoto.it loads
+!
+!   //cdn.iubenda.com/cs/stable/iubenda_cs.js      twice, protocol-relative
+!   //cdn.iubenda.com/cs/tcf/stable/stub-v2.js
+!   //cdn.iubenda.com/cs/gpp/stable/stub.js
+!
+! and none of this file's seven rules matched any of them, so the resource
+! never loaded and their real solution ran. /cs/stable/iubenda_cs.js is 4088
+! bytes against 4093 for /cs/iubenda_cs.js: the same 4KB loader, twice served.
+! /cs/tcf/stable/safe-tcf-v2.js answers too, at 59184 against 59272.
+!
+! Each rule is therefore paired with a wildcard on that segment rather than a
+! second literal /stable/, because the rename is the thing that caught us and
+! the next one would catch us again. The segment only exists under /cs/,
+! /cs/tcf/ and /cs/gpp/ - /cs/gpp/stable/stub-v2.js and
+! cookie_solution/safemode/stable/iubenda_cs.js both 404 - so the wildcards go
+! no wider than the paths they answer for. The host is anchored to
+! cdn.iubenda.com, which is not the cs.iubenda.com their auto-blocker and
+! per-site configuration live on, so nothing deliberately left alone below
+! comes within reach of them.
+!
 ! Swap in iubenda-accept.js where a refusal is not an option: theirs is often
 ! run as a consent wall, and a wall answers to the record rather than to the
 ! tags - freeing the parked scripts does not take the wall down.
 ! -----------------------------------------------------------------------------
 ||cdn.iubenda.com/cs/iubenda_cs.js$script,redirect=iubenda-reject.js
+||cdn.iubenda.com/cs/*/iubenda_cs.js$script,redirect=iubenda-reject.js
 
 ! -----------------------------------------------------------------------------
 ! Their safemode loader, which is the same entry point with the core named by
@@ -60,7 +83,9 @@
 ! ever.
 ! -----------------------------------------------------------------------------
 ||cdn.iubenda.com/cs/tcf/stub-v2.js$script,redirect=noopjs
+||cdn.iubenda.com/cs/tcf/*/stub-v2.js$script,redirect=noopjs
 ||cdn.iubenda.com/cs/gpp/stub.js$script,redirect=noopjs
+||cdn.iubenda.com/cs/gpp/*/stub.js$script,redirect=noopjs
 
 ! -----------------------------------------------------------------------------
 ! THEIR SAFE MODE GETS THE RESOURCE, not an empty answer.
@@ -75,6 +100,7 @@
 ! and finds it installed - the marker is the guard.
 ! -----------------------------------------------------------------------------
 ||cdn.iubenda.com/cs/tcf/safe-tcf-v2.js$script,redirect=iubenda-reject.js
+||cdn.iubenda.com/cs/tcf/*/safe-tcf-v2.js$script,redirect=iubenda-reject.js
 
 ! -----------------------------------------------------------------------------
 ! DO NOT BLOCK THEIR AUTO-BLOCKER.

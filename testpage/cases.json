@@ -196,6 +196,12 @@
     },
     {
       "family": "iubenda",
+      "rule": "||cdn.iubenda.com/cs/*/iubenda_cs.js$script,redirect=iubenda-reject.js",
+      "url": "https://cdn.iubenda.com/cs/stable/iubenda_cs.js",
+      "setup": "var _iub = _iub || []; _iub.csConfiguration = { siteId: 1, cookiePolicyId: 1, lang: 'en' };"
+    },
+    {
+      "family": "iubenda",
       "rule": "||cdn.iubenda.com/cookie_solution/safemode/iubenda_cs.js$script,redirect=iubenda-reject.js",
       "url": "https://cdn.iubenda.com/cookie_solution/safemode/iubenda_cs.js",
       "setup": "var _iub = _iub || []; _iub.csConfiguration = { siteId: 1, cookiePolicyId: 1, lang: 'en' };"
@@ -204,6 +210,12 @@
       "family": "iubenda",
       "rule": "||cdn.iubenda.com/cs/tcf/safe-tcf-v2.js$script,redirect=iubenda-reject.js",
       "url": "https://cdn.iubenda.com/cs/tcf/safe-tcf-v2.js",
+      "setup": "var _iub = _iub || []; _iub.csConfiguration = { siteId: 1, cookiePolicyId: 1, lang: 'en', enableTcf: true };"
+    },
+    {
+      "family": "iubenda",
+      "rule": "||cdn.iubenda.com/cs/tcf/*/safe-tcf-v2.js$script,redirect=iubenda-reject.js",
+      "url": "https://cdn.iubenda.com/cs/tcf/stable/safe-tcf-v2.js",
       "setup": "var _iub = _iub || []; _iub.csConfiguration = { siteId: 1, cookiePolicyId: 1, lang: 'en', enableTcf: true };"
     },
     {

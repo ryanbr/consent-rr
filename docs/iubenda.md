@@ -12,6 +12,17 @@ fields and fetches the real thing -
 
 — 450KB of it. Replace the loader and neither arrives.
 
+The same loader sits at a second path, with a build segment after `cs/`:
+`cdn.iubenda.com/cs/stable/iubenda_cs.js`, 4088 bytes against 4093. automoto.it
+loads that one twice, written protocol-relative, and this doc knew only the
+first. Their IAB stubs and safe mode carry the segment too -
+`cs/tcf/stable/stub-v2.js`, `cs/gpp/stable/stub.js` and
+`cs/tcf/stable/safe-tcf-v2.js` all answer - while `cs/gpp/stable/stub-v2.js`
+and `cookie_solution/safemode/stable/iubenda_cs.js` both 404, so it exists
+under `cs/`, `cs/tcf/` and `cs/gpp/` and nowhere else. Every rule in
+`filters/iubenda.txt` is paired with a wildcard on that segment rather than a
+second literal path, the rename being what caught us the first time.
+
 **Their record**, which is what stops the banner coming back, built the way
 their own `getConsentObj` builds it and written where theirs is: a cookie named
 `_iub_cs-` plus their storage id, URL-encoded because their own converter
