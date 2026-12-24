@@ -215,7 +215,17 @@ pointed at it. The notes below are the things that have actually gone wrong.
   reads the CMPs' **own scripts** and records size, sha256 and what of their
   surface bears on this repo. `npm run drift`. Commit the snapshot: its diff is
   the alert, and the lists beside each sha say whether a change touches us -
-  **but a sha is not an alert on its own.** Two CI runs nine minutes apart
+  Each script keeps a short **history** of the builds it has served, newest
+  last, capped at 12. One generation could only answer "different from last
+  time", which is the question that called 17 of 65 scripts changed between two
+  CI runs nine minutes apart; a history answers the useful one, because a hash
+  that comes back is an edge another run already read and a hash that arrives
+  and stays is a release. Measured first: three reads of termly, pubtech and
+  osano from one place gave one hash each, so the variation is at the edge, not
+  the request. This is the direct form of the test the extracted lists below
+  only approximate, and it catches what they cannot - a real release that
+  happens to touch no command and no marker.
+  **A sha is not an alert on its own, either.** Two CI runs nine minutes apart
   reported 17 of 65 scripts changed; one was a different tenant answering for
   the same host+path, and all 16 of the rest carried identical command and
   marker lists, byte counts often identical to the byte - the same files from

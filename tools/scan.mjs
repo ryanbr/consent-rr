@@ -312,6 +312,11 @@ const familyFacts = async family => {
 const quoted = (text, token) =>
     text.includes("'" + token + "'") || text.includes('"' + token + '"');
 
+// Builds kept per script. Twelve is a quarter of weekly runs, long enough for
+// a set of edges to show itself as a set and short enough that the snapshot
+// stays a file a person can read.
+const HISTORY_KEPT = 12;
+
 const IAB_COMMANDS = [
     'ping', 'getTCData', 'getInAppTCData', 'getVendorList',
     'addEventListener', 'removeEventListener', 'setGdprApplies',
@@ -402,11 +407,27 @@ const drift = async (vendorUrls, factsFor, snapshotPath) => {
                 if ( m[0] === 'data-' || m[0].endsWith('-') ) { continue; }
                 markers.add(m[0]);
             }
+            // WHAT THIS FILE HAS SERVED BEFORE, newest last and capped, so a
+            // hash can be told from a hash that keeps coming back. One
+            // generation could only answer "different from last time", which
+            // is the question that produced 17 changed of 65 between two runs
+            // nine minutes apart. Each distinct build is kept once, with the
+            // day it was last read: a file that cycles among a few edges
+            // settles into a short list and stops being news, while a file
+            // that moves to a hash never seen is the thing worth a look.
+            const priorHistory = (wasScripts[key] || {}).history || [];
+            const sha = createHash('sha256').update(page.html)
+                .digest('hex').slice(0, 16);
+            const history = priorHistory
+                .filter(seen => seen.sha256 !== sha)
+                .concat([ { sha256: sha, bytes: page.html.length,
+                    seen: new Date().toISOString().slice(0, 10) } ])
+                .slice(-HISTORY_KEPT);
             scripts[key] = {
                 url,
                 bytes: page.html.length,
-                sha256: createHash('sha256').update(page.html)
-                    .digest('hex').slice(0, 16),
+                sha256: sha,
+                history,
                 // Only where a command set could be derived at all: with
                 // none, every command theirs names looks unanswered, and
                 // cookiebot's four were all answered - by methods rather
@@ -428,6 +449,24 @@ const drift = async (vendorUrls, factsFor, snapshotPath) => {
                     scripts[key].bytes + ' bytes');
             } else if ( old.sha256 === scripts[key].sha256 ) {
                 console.log('  ' + family + ' ' + key + ': unchanged');
+            } else if ( (old.history || []).some(
+                seen => seen.sha256 === scripts[key].sha256) )
+            {
+                // A BUILD THIS FILE HAS SERVED BEFORE, so the CMP did not ship
+                // anything - a runner landed on an edge another run already
+                // read. Measured before this was written: three reads of
+                // termly, pubtech and osano from one place gave one hash each,
+                // while two CI runs nine minutes apart disagreed on 16 files,
+                // which puts the variation at the edge and not the request.
+                // This is the direct form of the test the lists below only
+                // approximate: a hash that comes back is not a release, and a
+                // hash that arrives and stays is.
+                const ago = (old.history || [])
+                    .filter(seen => seen.sha256 === scripts[key].sha256)
+                    .map(seen => seen.seen).join(', ');
+                rebuiltCount += 1;
+                console.log('  ' + family + ' ' + key + ': a build this file ' +
+                    'already served (' + ago + '), not a release');
             } else if ( old.url !== scripts[key].url ) {
                 // Not comparable: a different tenant answered for this
                 // host+path than last time, so the two shas are two builds for
