@@ -197,6 +197,21 @@ const familyFacts = async family => {
                     cookies.add(q[1]);
                 }
             }
+            // A SINGLE NAME IS THE COMMON SHAPE, and reading only the arrays
+            // above left 30 of the 37 families with no cookie names at all -
+            // so a renamed cookie, which is how a refusal record stops being
+            // read and a banner comes back, was invisible in nearly all of
+            // them. cookiebot writes doc.cookie = COOKIE + '=' with
+            // const COOKIE = 'CookieConsent'; ketch and osano use KEY,
+            // sourcepoint LEGACY_RECORD and RECORD_KEY, civic CC_COOKIE and
+            // TC_COOKIE. The identifier has to carry COOKIE, KEY or RECORD:
+            // matching NAME as well took SECTION_NAME = 'tcfeuv2' and 'usnat',
+            // which are GPP section names and not stored anywhere.
+            for ( const m of text.matchAll(
+                /const [A-Z][A-Z_]*(?:COOKIE|KEY|RECORD)[A-Z_]*\s*=\s*'([a-zA-Z0-9_.-]{2,60})'/g) )
+            {
+                cookies.add(m[1]);
+            }
         }
     };
     await read(path.join(root, 'src', family));
