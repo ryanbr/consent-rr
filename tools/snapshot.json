@@ -548,5 +548,205 @@
       ],
       "cookies": []
     }
+  },
+  "_findings": {
+    "scan-010a82c282fcb31b": {
+      "family": "zdconsent",
+      "kind": "uncovered endpoint",
+      "detail": "https://cdn.ziffstatic.com/pg/speedtest2.js",
+      "firstSeen": "2026-12-24"
+    },
+    "scan-0a77d69f4af62d9d": {
+      "family": "webtoffee",
+      "kind": "unknown marker",
+      "detail": "data-cli-category",
+      "firstSeen": "2026-12-24"
+    },
+    "scan-0c1e0bc4a5b2305e": {
+      "family": "pubtech",
+      "kind": "not checkable here",
+      "detail": "only a preconnect or a link under pubtech.ai, tag built in js",
+      "firstSeen": "2026-12-24"
+    },
+    "scan-137bf037d2a465fa": {
+      "family": "consentmanager",
+      "kind": "unknown marker",
+      "detail": "data-cmp-host",
+      "firstSeen": "2026-12-24"
+    },
+    "scan-3933c80059489232": {
+      "family": "iubenda",
+      "kind": "uncovered endpoint",
+      "detail": "https://cs.iubenda.com/sync/1963623.js",
+      "firstSeen": "2026-12-24"
+    },
+    "scan-3d31d1a33fb8a063": {
+      "family": "transcend",
+      "kind": "not checkable here",
+      "detail": "only a preconnect or a link under transcend-cdn.com, tag built in js",
+      "firstSeen": "2026-12-24"
+    },
+    "scan-4154ac2075221ba3": {
+      "family": "consentmanager",
+      "kind": "unknown marker",
+      "detail": "data-cmp-cdid",
+      "firstSeen": "2026-12-24"
+    },
+    "scan-5bfc37c78fef3342": {
+      "family": "ketch",
+      "kind": "uncovered endpoint",
+      "detail": "https://cdn.ketchjs.com/plugins/v1/gpp/stub.js",
+      "firstSeen": "2026-12-24"
+    },
+    "scan-5c365d6e5e5bce24": {
+      "family": "consentmanager",
+      "kind": "not checkable here",
+      "detail": "only a preconnect or a link under consentmanager.net, tag built in js",
+      "firstSeen": "2026-12-24"
+    },
+    "scan-5daf221409544e4a": {
+      "family": "zdconsent",
+      "kind": "uncovered endpoint",
+      "detail": "https://cdn.ziffstatic.com/pg/mashable.js",
+      "firstSeen": "2026-12-24"
+    },
+    "scan-60ed8007d6dcf452": {
+      "family": "fundingchoices",
+      "kind": "unanswered command",
+      "detail": "displayConsentUi",
+      "firstSeen": "2026-12-24"
+    },
+    "scan-6b7b1a1a32ae75b5": {
+      "family": "ketch",
+      "kind": "unanswered command",
+      "detail": "getUSPData",
+      "firstSeen": "2026-12-24"
+    },
+    "scan-6d09d7d99f030d2e": {
+      "family": "iubenda",
+      "kind": "uncovered endpoint",
+      "detail": "https://cs.iubenda.com/sync/1671648.js",
+      "firstSeen": "2026-12-24"
+    },
+    "scan-6d3554ab6d3d96db": {
+      "family": "transcend",
+      "kind": "uncovered endpoint",
+      "detail": "https://transcend-cdn.com/cm/ef49a3f1-d8c1-47d6-88fc-50e41130631f/airgap.js",
+      "firstSeen": "2026-12-24"
+    },
+    "scan-758ea9732d621064": {
+      "family": "zdconsent",
+      "kind": "uncovered endpoint",
+      "detail": "https://cdn.ziffstatic.com/pg/askmen.js",
+      "firstSeen": "2026-12-24"
+    },
+    "scan-98a33c60a96ee90d": {
+      "family": "sourcepoint",
+      "kind": "uncovered endpoint",
+      "detail": "https://wrapper-api.sp-prod.net/tcfv2",
+      "firstSeen": "2026-12-24"
+    },
+    "scan-98ac240f8399b245": {
+      "family": "consentmanager",
+      "kind": "unknown marker",
+      "detail": "data-cmp-codesrc",
+      "firstSeen": "2026-12-24"
+    },
+    "scan-a45197b3d66ef7ea": {
+      "family": "sourcepoint",
+      "kind": "not checkable here",
+      "detail": "only a preconnect or a link under sp-prod.net, privacy-mgmt.com, tag built in js",
+      "firstSeen": "2026-12-24"
+    },
+    "scan-b0af9b9e1be59cb8": {
+      "family": "opencmp",
+      "kind": "unknown marker",
+      "detail": "data-cmp-vendor",
+      "firstSeen": "2026-12-24"
+    },
+    "scan-b1ae76ce9c95d525": {
+      "family": "didomi",
+      "kind": "not checkable here",
+      "detail": "only a preconnect or a link under privacy-center.org, tag built in js",
+      "firstSeen": "2026-12-24"
+    },
+    "scan-bdf1a89ddc3c75f1": {
+      "family": "consentmanager",
+      "kind": "unknown marker",
+      "detail": "data-cmp-cdn",
+      "firstSeen": "2026-12-24"
+    },
+    "scan-c60fc970648e7b99": {
+      "family": "consentmanager",
+      "kind": "unknown marker",
+      "detail": "data-cmp-preview",
+      "firstSeen": "2026-12-24"
+    },
+    "scan-c6c1d7132e14a7c0": {
+      "family": "ketch",
+      "kind": "uncovered endpoint",
+      "detail": "https://cdn.ketchjs.com/plugins/v1/tcf/stub.js",
+      "firstSeen": "2026-12-24"
+    },
+    "scan-c835122389b784d7": {
+      "family": "opencmp",
+      "kind": "unknown marker",
+      "detail": "data-cmp-custom-vendor",
+      "firstSeen": "2026-12-24"
+    },
+    "scan-c89a0826c7ddc35d": {
+      "family": "consentmanager",
+      "kind": "unknown marker",
+      "detail": "data-cmp-vendor",
+      "firstSeen": "2026-12-24"
+    },
+    "scan-c8ac524b2f7ed185": {
+      "family": "iubenda",
+      "kind": "uncovered endpoint",
+      "detail": "https://cdn.iubenda.com/cookie_solution/empty.html",
+      "firstSeen": "2026-12-24"
+    },
+    "scan-d7b39750a8bc0333": {
+      "family": "sourcepoint",
+      "kind": "no longer loads it",
+      "detail": "nothing under sp-prod.net, privacy-mgmt.com",
+      "firstSeen": "2026-12-24"
+    },
+    "scan-e86850c7f2f1eb7e": {
+      "family": "trustcommander",
+      "kind": "not checkable here",
+      "detail": "only a preconnect or a link under trustcommander.net, tag built in js",
+      "firstSeen": "2026-12-24"
+    },
+    "scan-e968f8837cea65ae": {
+      "family": "rcs",
+      "kind": "not checkable here",
+      "detail": "only a preconnect or a link under corriereobjects.it, gazzettaobjects.it, tag built in js",
+      "firstSeen": "2026-12-24"
+    },
+    "scan-ea5f9300a0bac23a": {
+      "family": "ketch",
+      "kind": "uncovered endpoint",
+      "detail": "https://global.ketchcdn.com/web/v3/config/",
+      "firstSeen": "2026-12-24"
+    },
+    "scan-ef58a95e9759bf83": {
+      "family": "inmobi",
+      "kind": "not checkable here",
+      "detail": "only a preconnect or a link under inmobi.com, tag built in js",
+      "firstSeen": "2026-12-24"
+    },
+    "scan-f166367f0b393fb7": {
+      "family": "usercentrics",
+      "kind": "uncovered endpoint",
+      "detail": "https://privacy-proxy.usercentrics.eu/latest/uc-block.bundle.js",
+      "firstSeen": "2026-12-24"
+    },
+    "scan-f70559a9696dff2b": {
+      "family": "iubenda",
+      "kind": "uncovered endpoint",
+      "detail": "https://cdn.iubenda.com/cons/iubenda_cons.js",
+      "firstSeen": "2026-12-24"
+    }
   }
 }

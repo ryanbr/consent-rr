@@ -116,6 +116,13 @@ jobs:
       # Off by default, including on the schedule: filing is the one thing
       # here that cannot be taken back. Dispatch the workflow with the input
       # set once the report has been read.
+      #
+      # Safer than it was, now the scan reports change rather than state: it
+      # files only findings absent from tools/snapshot.json, so a run where the
+      # CMPs did nothing files nothing. Still off by default, because the
+      # snapshot this compares against is committed by the step above, and a
+      # job that both decides what is new and acts on it unattended wants to
+      # have been watched working first.
       - name: file findings
         if: inputs.file_issues
         env:

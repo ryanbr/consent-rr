@@ -129,7 +129,18 @@ pointed at it. The notes below are the things that have actually gone wrong.
 - `tools/scan.mjs` + `tools/sites.json` - reads the html of the tenants listed
   per family and reports where a page has moved past the resource. `npm run
   scan`, `--preview` to read what it would file on GitHub, `--issue` to file
-  it, deduplicated by a fingerprint in the issue body. All three checks derive
+  it, deduplicated by a fingerprint in the issue body.
+  **It reports change, not state.** The baseline is `_findings` in
+  `tools/snapshot.json`, beside the vendors' scripts: a finding is new the
+  first time it appears and known ever after, so a run prints `NEW` against
+  what moved and `GONE` against what the CMP stopped doing, and `--preview` and
+  `--issue` act on the new alone. Without that it reported all 24 findings
+  every run, 21 of them settled long ago - and `--issue` would have opened 24
+  issues on a repo that had one. The baseline is written on every run, the way
+  `--drift` writes its half, so git holds the history and a finding is printed
+  before it is absorbed; only the families a run looked at are touched, so
+  scanning one does not retire the rest. `--drift` carries `_findings` across
+  its own rewrite, which is what stops a drift run retiring everything. All three checks derive
   their vocabulary from this repo - rules and vendor domains out of
   `filters/<family>.txt`, markers out of `src/` and `docs/`, answered commands
   out of `src/` - so none of them can drift from the code they describe, and

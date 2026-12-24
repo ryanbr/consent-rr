@@ -317,6 +317,10 @@ const drift = async (vendorUrls, factsFor, snapshotPath) => {
     const after = { _comment: 'Written by tools/scan.mjs --drift. The diff of ' +
         'this file is the alert: a changed sha256 means the CMP shipped ' +
         'something, and the lists beside it say whether it touches this repo.' };
+    // The tenant baseline is the plain scan's half of this file and is none of
+    // drift's business - but drift rewrites the whole file, so carrying it over
+    // is what stops a --drift run retiring every finding the scan has seen.
+    if ( before._findings !== undefined ) { after._findings = before._findings; }
     let changedCount = 0;
     let readCount = 0;
 
@@ -853,15 +857,52 @@ const main = async ( ) => {
         order.indexOf(a.kind) - order.indexOf(b.kind) ||
         a.family.localeCompare(b.family));
 
+    // WHAT IS NEW, which is the whole point. Reporting state rather than
+    // change meant 24 findings every run, 21 of them settled long ago - and a
+    // report that says the same thing every week is a report nobody reads.
+    // The baseline lives in tools/snapshot.json beside the vendors' scripts,
+    // so git holds the history: a finding is new the first time it appears and
+    // known ever after, and one that stops appearing is a change too - the CMP
+    // took something away.
+    const snapshotPath = path.join(root, 'tools', 'snapshot.json');
+    let snapshot = {};
+    try {
+        snapshot = JSON.parse(await fs.readFile(snapshotPath, 'utf8'));
+    } catch ( ex ) { snapshot = {}; }
+    const baseline = snapshot._findings || {};
+    const todayStamp = new Date().toISOString().slice(0, 10);
+    const current = new Map();
+    for ( const row of rows ) { current.set(fingerprint(row), row); }
+    const isNew = row => baseline[fingerprint(row)] === undefined;
+    // Only the families this run actually looked at: scanning one family must
+    // not retire every other family's findings.
+    const looked = new Set(rows.map(row => row.family));
+    for ( const site of Object.keys(sites) ) {
+        if ( site.startsWith('_') ) { continue; }
+        if ( wanted.length !== 0 && wanted.includes(site) === false ) { continue; }
+        looked.add(site);
+    }
+    const gone = Object.entries(baseline).filter(([ id, was ]) =>
+        looked.has(was.family) && current.has(id) === false);
+
     console.log('');
     for ( const kind of order ) {
         const mine = rows.filter(row => row.kind === kind);
         if ( mine.length === 0 ) { continue; }
         console.log(kind + ':');
         for ( const row of mine ) {
-            console.log('  ' + row.family.padEnd(18) + row.detail +
+            console.log('  ' + (isNew(row) ? 'NEW ' : '    ') +
+                row.family.padEnd(18) + row.detail +
                 '  (' + row.sites.length + ' site' +
                 (row.sites.length === 1 ? '' : 's') + ')');
+        }
+        console.log('');
+    }
+    if ( gone.length !== 0 ) {
+        console.log('GONE since the snapshot - they stopped doing it:');
+        for ( const [ , was ] of gone ) {
+            console.log('  ' + was.family.padEnd(18) + was.kind + ': ' +
+                was.detail + '  (first seen ' + was.firstSeen + ')');
         }
         console.log('');
     }
@@ -878,8 +919,10 @@ const main = async ( ) => {
     for ( const row of rows.filter(r => r.kind === 'unreachable') ) {
         for ( const site of row.sites ) { unreachable.add(site); }
     }
+    const fresh = actionable.filter(isNew);
     console.log(scanned + ' tenants scanned, ' + actionable.length +
-        ' to look at, ' + unreachable.size + ' unreachable' +
+        ' to look at, ' + fresh.length + ' new, ' + gone.length + ' gone, ' +
+        unreachable.size + ' unreachable' +
         (unreachable.size === 0 ? '' : ' (' + [ ...unreachable ].join(', ') + ')'));
 
     if ( argv.includes('--drift') ) {
@@ -893,7 +936,7 @@ const main = async ( ) => {
     // What --issue would put on GitHub, without putting it there. Filing is
     // the one thing here that cannot be taken back, so it can be read first.
     if ( preview ) {
-        for ( const row of actionable ) {
+        for ( const row of fresh ) {
             const { title, body } = issueText(row, row.sites);
             console.log('--- would file ' + '-'.repeat(52));
             console.log(title);
@@ -904,8 +947,30 @@ const main = async ( ) => {
         return 0;
     }
 
+    // The baseline is written on every run, the way --drift writes its own
+    // half: git is the record, and a finding absorbed here was printed above
+    // before it was absorbed. Only the families this run looked at are
+    // touched.
+    const kept = Object.fromEntries(Object.entries(baseline)
+        .filter(([ , was ]) => looked.has(was.family) === false));
+    for ( const [ id, row ] of current ) {
+        kept[id] = {
+            family: row.family, kind: row.kind, detail: row.detail,
+            firstSeen: baseline[id] ? baseline[id].firstSeen : todayStamp,
+        };
+    }
+    snapshot._findings = Object.fromEntries(Object.entries(kept)
+        .sort((a, b) => a[0].localeCompare(b[0])));
+    if ( snapshot._comment === undefined ) {
+        snapshot._comment = 'Written by tools/scan.mjs. _findings is the ' +
+            'tenant baseline: a finding is new the first time it appears here ' +
+            'and known ever after, so a run reports change rather than state.';
+    }
+    await fs.writeFile(snapshotPath,
+        JSON.stringify(snapshot, null, 2) + '\n', 'utf8');
+
     if ( post === false ) {
-        if ( actionable.length !== 0 ) {
+        if ( fresh.length !== 0 ) {
             console.log('');
             console.log('run again with --preview to read what would be ' +
                 'filed, or --issue to file it');
@@ -916,10 +981,16 @@ const main = async ( ) => {
     // Only the actionable kinds are ever filed. An unreachable site and a
     // page that stopped loading its CMP are for a human to read, not for an
     // issue that will be reopened every run.
+    if ( fresh.length === 0 ) {
+        console.log('');
+        console.log('nothing new to file - every finding above was already in ' +
+            'tools/snapshot.json, so the CMPs have not changed since it');
+        return 0;
+    }
     const existing = openIssues();
     if ( existing === null ) { return 1; }
     console.log('');
-    for ( const row of actionable ) {
+    for ( const row of fresh ) {
         const id = fingerprint(row);
         const already = existing.find(issue =>
             (issue.body || '').includes(id));
