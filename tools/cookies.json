@@ -1,0 +1,264 @@
+{
+  "_note": "Written by tools/boot.mjs: the cookie and storage names each resource writes when booted, watched at the setter so a name it expires counts too. Observed, not guessed - scan.mjs reads this for the --drift cookie check. Rebuild with npm run cookies after changing what a resource stores.",
+  "chcookieconsent": {
+    "cookies": [
+      "Cookie_Category_analytics",
+      "Cookie_Category_marketing",
+      "Cookie_Category_social_media",
+      "Cookie_Category_tracking",
+      "Cookie_Consent",
+      "Cookie_Consent_Key"
+    ],
+    "storage": [],
+    "from": [
+      "chcookieconsent-reject.js"
+    ]
+  },
+  "complianz": {
+    "cookies": [
+      "cmplz_banner-status",
+      "cmplz_consented_services",
+      "cmplz_functional",
+      "cmplz_marketing",
+      "cmplz_preferences",
+      "cmplz_saved_categories",
+      "cmplz_saved_services",
+      "cmplz_statistics"
+    ],
+    "storage": [],
+    "from": [
+      "complianz-reject.js"
+    ]
+  },
+  "consently": {
+    "cookies": [
+      "consently"
+    ],
+    "storage": [],
+    "from": [
+      "consently-reject.js"
+    ]
+  },
+  "consentmanager": {
+    "cookies": [
+      "euconsent-v2"
+    ],
+    "storage": [],
+    "from": [
+      "consentmanager-reject.js"
+    ]
+  },
+  "cookiebot": {
+    "cookies": [
+      "CookieConsent"
+    ],
+    "storage": [],
+    "from": [
+      "cookiebot-reject.js"
+    ]
+  },
+  "cookiefirst": {
+    "cookies": [
+      "cookiefirst-consent"
+    ],
+    "storage": [
+      "cookiefirst-consent"
+    ],
+    "from": [
+      "cookiefirst-reject.js"
+    ]
+  },
+  "cookieinformation": {
+    "cookies": [
+      "CookieInformationConsent"
+    ],
+    "storage": [],
+    "from": [
+      "cookieinformation-reject.js"
+    ]
+  },
+  "cookielawinfo": {
+    "cookies": [
+      "viewed_cookie_policy"
+    ],
+    "storage": [],
+    "from": [
+      "cookielawinfo-reject.js"
+    ]
+  },
+  "cookiescript": {
+    "cookies": [
+      "CookieScriptConsent"
+    ],
+    "storage": [
+      "CookieScriptConsentString"
+    ],
+    "from": [
+      "cookiescript-reject.js"
+    ]
+  },
+  "cookietractor": {
+    "cookies": [
+      "_cc_cookieConsent"
+    ],
+    "storage": [],
+    "from": [
+      "cookietractor-reject.js"
+    ]
+  },
+  "cookieyes": {
+    "cookies": [
+      "cookieyes-consent"
+    ],
+    "storage": [],
+    "from": [
+      "cookieyes-reject.js",
+      "cookieyes-wp-reject.js"
+    ]
+  },
+  "didomi": {
+    "cookies": [
+      "didomi_token",
+      "euconsent-v2"
+    ],
+    "storage": [
+      "didomi_token",
+      "euconsent-v2"
+    ],
+    "from": [
+      "didomi-reject.js"
+    ]
+  },
+  "inmobi": {
+    "cookies": [
+      "IABGPP_HDR_GppString",
+      "euconsent-v2"
+    ],
+    "storage": [],
+    "from": [
+      "inmobi-reject.js"
+    ]
+  },
+  "onetrust": {
+    "cookies": [
+      "OTAdditionalConsentString",
+      "OptanonAlertBoxClosed",
+      "OptanonConsent",
+      "eupubconsent-v2"
+    ],
+    "storage": [
+      "cookieChoiceMade"
+    ],
+    "from": [
+      "onetrust-reject-unblock.js",
+      "onetrust-reject.js"
+    ]
+  },
+  "osano": {
+    "cookies": [
+      "osano_consentmanager",
+      "osano_consentmanager_expdate",
+      "osano_consentmanager_uuid"
+    ],
+    "storage": [
+      "osano_consentmanager",
+      "osano_consentmanager_expdate",
+      "osano_consentmanager_uuid"
+    ],
+    "from": [
+      "osano-reject.js"
+    ]
+  },
+  "pubtech": {
+    "cookies": [
+      "ac_euconsent-v2",
+      "euconsent-v2",
+      "pubtech-cmp-pcstring"
+    ],
+    "storage": [
+      "ac_euconsent-v2"
+    ],
+    "from": [
+      "pubtech-reject.js"
+    ]
+  },
+  "rcs": {
+    "cookies": [
+      "euconsent-v2"
+    ],
+    "storage": [],
+    "from": [
+      "rcs-reject.js"
+    ]
+  },
+  "securiti": {
+    "cookies": [
+      "__privaci_cookie_consent_uuid",
+      "__privaci_cookie_consents",
+      "__privaci_cookie_no_action"
+    ],
+    "storage": [],
+    "from": [
+      "securiti-reject.js"
+    ]
+  },
+  "termly": {
+    "cookies": [],
+    "storage": [
+      "TERMLY_API_CACHE"
+    ],
+    "from": [
+      "termly-reject.js"
+    ]
+  },
+  "trustarc": {
+    "cookies": [
+      "TAconsentID",
+      "cmapi_cookie_privacy",
+      "cmapi_gtm_bl",
+      "notice_gdpr_prefs",
+      "notice_preferences",
+      "optout_domains_pc"
+    ],
+    "storage": [
+      "truste.eu.cookie.TAconsentID",
+      "truste.eu.cookie.cmapi_cookie_privacy",
+      "truste.eu.cookie.cmapi_gtm_bl",
+      "truste.eu.cookie.notice_gdpr_prefs",
+      "truste.eu.cookie.notice_preferences"
+    ],
+    "from": [
+      "trustarc-reject.js"
+    ]
+  },
+  "usercentrics": {
+    "cookies": [],
+    "storage": [
+      "ucData",
+      "uc_interaction_type",
+      "uc_settings",
+      "uc_user_interaction"
+    ],
+    "from": [
+      "usercentrics-reject.js"
+    ]
+  },
+  "zdconsent": {
+    "cookies": [
+      "OTAdditionalConsentString",
+      "OptanonAlertBoxClosed",
+      "OptanonConsent",
+      "eupubconsent-v2",
+      "opt_out",
+      "usprivacy",
+      "zd_core_lialready",
+      "zdconsent"
+    ],
+    "storage": [
+      "cookieChoiceMade"
+    ],
+    "from": [
+      "zdconsent-reject.js"
+    ]
+  }
+}

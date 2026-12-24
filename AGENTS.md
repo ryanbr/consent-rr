@@ -189,6 +189,28 @@ pointed at it. The notes below are the things that have actually gone wrong.
   likelier to be refused than a maintainer's, so a run warns loudly when a
   quarter or more of the tenants come back unreachable, a run like that having
   measured nothing.
+- `tools/boot.mjs` + `tools/cookies.json` - the cookie and storage names each
+  resource **actually writes**, recorded by booting it in jsdom and watching
+  the setters. `npm run cookies`; rebuild it whenever a resource changes what it
+  stores, and `test/cookies.test.mjs` fails if you forget. Reading the names out
+  of `src/` instead reached 15 families of 37: an identifier assigned a literal
+  is one shape of several, didomi and transcend compute theirs, and onetrust,
+  usercentrics, cookielawinfo and complianz carry theirs as bare strings sitting
+  beside `'OptanonLoaded'` and `'AwaitingReconsent'`, which are event names and
+  not cookies. Nothing in the text tells those apart, and an invented name
+  becomes a claim that a vendor dropped a cookie. Booting settles it: 30
+  families with no cookie names became 6. Three things it has to keep doing -
+  watch the **setter** and not just the jar at the end, because ten families
+  clear a CMP's cookies by expiring them and an expired cookie is already gone;
+  wrap `Storage.prototype`, not the instance, which silently caught nothing and
+  lost usercentrics' four keys; and drop **our own** names, the `consentRRProbe`
+  / `consentrr<random>` writability probes and cookiescript's
+  `consent-rr-cookiescript` reload marker, which no vendor was ever going to
+  name and whose random half rewrote the manifest every run. A family that
+  writes nothing against a bare page is **named in the report**, not recorded as
+  empty: an empty list would read as "no names" and pass, which is the blind
+  spot wearing a better disguise. 15 of the 40 resources are in that state,
+  waiting on a tenant's config.
 - `tools/scan.mjs --drift` + `tools/snapshot.json` + `tools/scripts.json` -
   reads the CMPs' **own scripts** and records size, sha256 and what of their
   surface bears on this repo. `npm run drift`. Commit the snapshot: its diff is

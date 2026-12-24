@@ -52,6 +52,7 @@
     "gvl": "node tools/gvl-check.mjs",
     "scan": "node tools/scan.mjs",
     "drift": "node tools/scan.mjs --drift",
+    "cookies": "node tools/boot.mjs",
     "lint": "node tools/lint.mjs",
     "mutate": "node tools/mutate.mjs",
     "comparison": "node tools/comparison.mjs",

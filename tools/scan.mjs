@@ -55,6 +55,16 @@ import { promisify } from 'node:util';
 import { createHash } from 'node:crypto';
 
 const root = path.join(import.meta.dirname, '..');
+
+// Recorded by tools/boot.mjs. Absent is survivable - the text derivation still
+// runs and the blind list says so - because this is an addition to the facts
+// and not the whole of them.
+let observed = {};
+try {
+    observed = JSON.parse(await fs.readFile(
+        path.join(root, 'tools/cookies.json'), 'utf8'));
+} catch ( ex ) {
+}
 const run = async (cmd, args) => {
     const { stdout } = await promisify(execFile)(cmd, args, {
         maxBuffer: 32 * 1024 * 1024,
@@ -207,8 +217,13 @@ const familyFacts = async family => {
             // TC_COOKIE. The identifier has to carry COOKIE, KEY or RECORD:
             // matching NAME as well took SECTION_NAME = 'tcfeuv2' and 'usnat',
             // which are GPP section names and not stored anywhere.
+            // The leading run of capitals is optional on purpose: requiring one
+            // meant a bare `const COOKIE = 'CookieConsent'` never matched,
+            // which is cookiebot, ketch and osano - the very shape this was
+            // written for. Caught by deleting tools/cookies.json and finding
+            // cookiebot back at no cookie names.
             for ( const m of text.matchAll(
-                /const [A-Z][A-Z_]*(?:COOKIE|KEY|RECORD)[A-Z_]*\s*=\s*'([a-zA-Z0-9_.-]{2,60})'/g) )
+                /const [A-Z_]*(?:COOKIE|KEY|RECORD)[A-Z_]*\s*=\s*'([a-zA-Z0-9_.-]{2,60})'/g) )
             {
                 cookies.add(m[1]);
             }
@@ -246,6 +261,20 @@ const familyFacts = async family => {
         // A path worth matching by itself: a file with an extension.
         if ( /\/[a-z0-9_.-]+\.[a-z0-9]{2,5}$/i.test(body) === false ) { continue; }
         paths.add(body);
+    }
+    // WHAT THE RESOURCE ACTUALLY WROTE beats what its text looks like it
+    // writes. tools/cookies.json is recorded by tools/boot.mjs, which boots
+    // each resource and watches the cookie and storage setters, so these names
+    // are observed. Reading them out of src/ reached 15 families; this reaches
+    // 22, onetrust, usercentrics, complianz and cookielawinfo among them -
+    // exactly the ones whose names sit in the text beside event names that no
+    // pattern can tell apart. The two are unioned rather than swapped: a
+    // family that writes nothing against a bare page still has whatever its
+    // constants name.
+    const booted = observed[family];
+    if ( booted !== undefined ) {
+        for ( const name of booted.cookies ) { cookies.add(name); }
+        for ( const name of booted.storage ) { cookies.add(name); }
     }
     return {
         rules,
@@ -869,8 +898,9 @@ const main = async ( ) => {
                 '"no longer loads it" check are both skipped');
         }
         if ( facts.cookies.size === 0 ) {
-            blind.push(family + ': no cookie names derived, so a renamed ' +
-                'cookie would not show under --drift');
+            blind.push(family + ': no cookie names, from its text or from ' +
+                'booting it - it writes nothing against a bare page, so a ' +
+                'renamed cookie would not show under --drift. npm run cookies');
         }
         for ( let i = 0; i < urls.length; i += PARALLEL ) {
             const batch = urls.slice(i, i + PARALLEL);
