@@ -1,5 +1,4 @@
 {
-  "_comment": "Tenants per family for tools/scan.mjs, each verified to load that CMP when it was added - by fetching it and finding the vendor there, not by trusting the doc it came from. A site that stops loading its CMP is reported, not removed automatically: a redesign and a blocked fetch look alike from here. No entry for ampconsent, appconsent, complianz, cookieinformation, cookielawinfo, cookiescript, cookiez, fundingchoices, inmobi, iubenda, osano, securiti, termly: their docs record no tenant domain, and what looks like one is the vendor's own infrastructure or an embedded service the family wraps - youtube.com and recaptcha.net are not tenants. securiti is the near miss, vox.com being named in its doc but answering without securiti.ai anywhere in the page.",
   "chcookieconsent": [
     "https://www.expodom.hu/",
     "https://www.lookandfin.com/",
@@ -117,6 +116,14 @@
     "https://www.jet.fr/",
     "https://www.meteojob.com/"
   ],
+  "termly": [
+    "https://hypebeast.com/",
+    "https://jobscan.co/",
+    "https://trinityschool.org/",
+    "https://uservoice.com/",
+    "https://www.blacknight.com/",
+    "https://www.bonfire.com/"
+  ],
   "transcend": [
     "https://www.airtable.com/",
     "https://www.routledge.com/"
@@ -147,5 +154,6 @@
     "https://www.mashable.com/",
     "https://www.speedtest.net/",
     "https://zdbb.net/"
-  ]
+  ],
+  "_comment": "Tenants per family for tools/scan.mjs, each verified to load that CMP when it was added - by fetching it and finding the vendor there, not by trusting the doc it came from. A site that stops loading its CMP is reported, not removed automatically: a redesign and a blocked fetch look alike from here. No entry for ampconsent, appconsent, complianz, cookieinformation, cookielawinfo, cookiescript, cookiez, fundingchoices, inmobi, iubenda, osano, securiti, termly: their docs record no tenant domain, and what looks like one is the vendor's own infrastructure or an embedded service the family wraps - youtube.com and recaptcha.net are not tenants. securiti is the near miss, vox.com being named in its doc but answering without securiti.ai anywhere in the page."
 }
