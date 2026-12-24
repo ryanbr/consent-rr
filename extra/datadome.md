@@ -60,16 +60,35 @@ is not under `js.datadome.co`, turns the `/tags.js` in it into `/js/` to
 find the collection endpoint. So the collection becomes first-party too,
 which is the point of serving it that way.
 
-Three such hosts are known, all fetched 2026-12-01:
+Four such hosts are known, all re-fetched 2026-12-25:
 
 ```
-js.datadome.co/tags.js    149075   c13de52315740bfce75b2f411cf3e985
-dd.g2.com/tags.js         149075   c13de52315740bfce75b2f411cf3e985
-dd.reuters.com/tags.js    149075   c13de52315740bfce75b2f411cf3e985
-dd.viator.com/tags.js     149075   c13de52315740bfce75b2f411cf3e985
+js.datadome.co/tags.js            144195   8dd8046ecd589747dbde1d0fa4b347a4
+dd.g2.com/tags.js                 144195   8dd8046ecd589747dbde1d0fa4b347a4
+dd.reuters.com/tags.js            144195   8dd8046ecd589747dbde1d0fa4b347a4
+dd.viator.com/tags.js             144195   8dd8046ecd589747dbde1d0fa4b347a4
+dd.blackhawknetwork.com/tags.js   144195   8dd8046ecd589747dbde1d0fa4b347a4
 ```
 
-**Byte-identical, all four.** There is no per-tenant customisation in the
+They have shipped since this was first read: **5.12.0 at 149075 bytes became
+5.13.3 at 144195**, and the whole page-facing surface is unchanged. Checked
+rather than assumed, because a version that moves is the one worth checking -
+every global the 5.13.3 build assigns is answered here:
+
+```
+DataDomeCaptchaDisplayed  DataDomeResponseDisplayed  DataDomeServiceWorkerConnected
+dataDomeOptions  dataDomeProcessed  dataDomeUnpartitionedCookieCleanupExecuted
+ddSbh  ddShouldSkipFingerPrintReq  displayDataDomeCaptchaPage
+displayDataDomeResponsePage  Request  fetch
+```
+
+The one global it assigns that is not answered is `testJsData`, and that is
+correct: it is set only behind `dataDomeOptions.testingMode`, which no
+production page sets, and a stub inventing one would be inventing their test
+harness. All 30 options the build reads are carried, `check`, `debug` and
+`testingMode` included.
+
+**Byte-identical, all five.** There is no per-tenant customisation in the
 file at all - none of the three carries its own hostname anywhere in it -
 so one resource covers every host, and the tenant is named by
 `window.ddjskey` on the page rather than in the build. That is worth
@@ -81,7 +100,12 @@ So each gets a line of its own:
 ||dd.g2.com/tags.js$script,redirect=datadome.js
 ||dd.reuters.com/tags.js$script,redirect=datadome.js
 ||dd.viator.com/tags.js$script,redirect=datadome.js
+||dd.blackhawknetwork.com/tags.js$script,redirect=datadome.js
 ```
+
+A fifth host is no more work than the fourth, and that is the point of the
+paragraph above: the file carries no tenant of its own. The new one was checked
+the same way - `blackhawk` appears nowhere in its 144195 bytes.
 
 and there is deliberately no generic `/tags.js` form: that filename is far
 too common to wildcard, and a redirect that misfires replaces somebody
