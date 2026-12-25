@@ -157,37 +157,76 @@ for ( const file of extras ) {
 /******************************************************************************/
 
 // A RESOURCE IS NOT A FILTER LIST, BUT SOMEBODY WILL SUBSCRIBE TO ONE AS IF IT
-// WERE, and uBO will read every line in it as a filter. A comment holding an
-// example rule is the hazard: `//   ||dd.g2.com/js/$xhr` has a pattern that
-// starts and ends with `/`, so it is read as a REGEX, and the `||` inside a
-// regex is alternation with an empty branch - which matches every url there is.
-// Paired with $xhr that blocks every XHR on every site, and a single-page app
-// renders blank. That is a real report, on kegsteakhouse.cashstar.com, and
-// disabling the reader's own rules did nothing because the rule was never
-// theirs. extra/ is where this bites: those files ship with their comments,
-// where src/ is compacted and loses them.
-for ( const file of [ ...files, ...extras ] ) {
+// WERE, and uBO then reads every line in it as a filter. Reported from the
+// field: a blank kegsteakhouse.cashstar.com, with the uBO logger naming
+// extra/datadome.js as the list, and the reader's own rules making no
+// difference because the rule was never theirs. The line was
+//
+//   //   ||dd.g2.com/js/$xhr
+//
+// whose pattern - everything before the $ - starts and ends with a slash, so
+// uBO compiles it as a REGEX, and `||` in a regex is alternation with an EMPTY
+// branch, which matches every url there is. With $xhr that is every XHR on
+// every site. The giveaway in the report was that dd.g2.com has nothing to do
+// with cashstar: a host-anchored rule could not have fired there, but a regex
+// does not care what host it names.
+//
+// Two shapes do this, so the test is not "does it look like a rule" but "can
+// this line match a request": a regex, as above, and a plain pattern whose `*`
+// wildcards reduce it to nothing - `/****...` is the banner this very file
+// opens with, and as a filter it means "any url containing a slash".
+//
+// Scope is dist/ and extra/, which are what a raw URL serves. src/ is the
+// build input, and every file in it matches on its banner - 147 of them - but
+// nothing subscribes to src/. dist/ is compacted and carries no comments at
+// all, which is why only extra/ has ever been exposed.
+const asFilterHits = (raw, urls) => {
+    const line = raw.trim();
+    if ( line === '' || line.startsWith('!') || line.startsWith('[') ) { return []; }
+    if ( /#[@?$%]?#/.test(line) ) { return []; }
+    let body = line;
+    const at = line.lastIndexOf('$');
+    if ( at !== -1 ) { body = line.slice(0, at); }
+    if ( body.startsWith('@@') ) { body = body.slice(2); }
+    if ( body.length < 3 ) { return []; }
+    let re;
+    if ( body.startsWith('/') && body.endsWith('/') ) {
+        try { re = new RegExp(body.slice(1, -1)); } catch ( ex ) { return []; }
+    } else {
+        // uBO rejects a plain pattern holding whitespace, which is the only
+        // reason the 44 commented rules in extra/ are inert: they are indented.
+        if ( /\s/.test(body) ) { return []; }
+        let anchored = false;
+        if ( body.startsWith('||') ) { anchored = true; body = body.slice(2); }
+        const src = body.replace(/[.+?^${}()|[\]\\]/g, '\\$&')
+            .replace(/\*/g, '.*')
+            .replace(/\\\^/g, '[/?:&=]');
+        try {
+            re = new RegExp((anchored ? '^https?://([a-z0-9-]+\\.)*' : '') + src);
+        } catch ( ex ) { return []; }
+    }
+    return urls.filter(url => re.test(url));
+};
+
+const served = [ ...extras ];
+try { served.push(...await walk(path.join(root, 'dist'))); } catch ( ex ) { }
+const probeUrls = [
+    'https://kegsteakhouse.cashstar.com/store-v2/product?locale=en-us',
+    'https://dd.g2.com/tags.js',
+    'https://js.datadome.co/tags.js',
+    'https://cdn.cookielaw.org/scripttemplates/otSDKStub.js',
+    'https://example.com/anything.json',
+    'https://a.b/c',
+];
+for ( const file of served ) {
     const lines = (await fs.readFile(file, 'utf8')).split('\n');
     lines.forEach((raw, i) => {
-        const line = raw.trim();
-        if ( line === '' || line.startsWith('!') ) { return; }
-        // How uBO splits a network filter: pattern, then $options.
-        const at = line.lastIndexOf('$');
-        const pattern = at === -1 ? line : line.slice(0, at);
-        if ( pattern.length <= 2 ) { return; }
-        if ( pattern.startsWith('/') === false ) { return; }
-        if ( pattern.endsWith('/') === false ) { return; }
-        let re;
-        try { re = new RegExp(pattern.slice(1, -1)); } catch ( ex ) { return; }
-        const matches = [
-            'https://example.com/x.json',
-            'https://a.b/c',
-        ].filter(url => re.test(url));
-        if ( matches.length === 0 ) { return; }
-        complain(file, i + 1, 'read as a filter list line this is a regex ' +
-            'that matches ' + JSON.stringify(matches[0]) + ' - every url, in ' +
-            'other words. Put a word before the $, or end the line in ' +
-            'anything but a slash');
+        const hits = asFilterHits(raw, probeUrls);
+        if ( hits.length === 0 ) { return; }
+        complain(file, i + 1, 'read as a filter list line, this matches ' +
+            JSON.stringify(hits[0]) + ' - a reader who subscribes to this ' +
+            'resource as a list gets it applied to real requests. Keep the ' +
+            'rule indented, and do not let the pattern end in a slash');
     });
 }
 

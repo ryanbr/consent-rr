@@ -200,9 +200,19 @@ pointed at it. The notes below are the things that have actually gone wrong.
   nothing because the rule was never theirs - the uBO logger named
   `extra/datadome.js` as the list it came from. `extra/` is where this bites:
   those files ship with their comments, where `src/` is compacted and loses
-  them. `tools/lint.mjs` now fails any line in `src/` or `extra/` that would
-  compile to a regex matching an arbitrary url; mutation-tested both ways. Put a
-  word before the `$`, or end the line in anything but a slash.
+  them. Two shapes do it, so what `tools/lint.mjs` asks is not "does this
+  look like a rule" but **can this line match a request**: the regex above, and
+  a plain pattern whose `*` wildcards reduce it to nothing - `/*****...` is the
+  banner every file here opens with, and as a filter that means "any url with a
+  slash in it". The check is scoped to `dist/` and `extra/`, which is what a raw
+  URL serves. Measured: `dist/` is compacted and carries 0 commented rules and 0
+  matching lines, which is the whole reason only `extra/` has ever been exposed;
+  `src/` matches on its banner in all 147 files, and is safe only because
+  nothing subscribes to the build input. Mutation-tested on both shapes - the
+  regex line and an unindented `//dd.g2.com/tags.js` - and on the fixed form.
+  The 44 commented rules in `extra/` are inert for one reason only: they are
+  indented, and uBO rejects a plain pattern holding whitespace. Keep them
+  indented, and do not let a pattern end in a slash.
 - `tools/boot.mjs` + `tools/cookies.json` - the cookie and storage names each
   resource **actually writes**, recorded by booting it in jsdom and watching
   the setters. `npm run cookies`; rebuild it whenever a resource changes what it
