@@ -122,22 +122,26 @@ the same way - `blackhawk` appears nowhere in its 144195 bytes.
 and there is deliberately no generic `/tags.js` form: that filename is far
 too common to wildcard, and a redirect that misfires replaces somebody
 else's script with this one. A first-party host also collects on its own
-`/js/` path, so `||dd.g2.com/js/$xhr` goes with the line above it rather
+`/js/` path, so `||dd.g2.com/js$xhr` goes with the line above it rather
 than relying on the `api-js.datadome.co` block.
 
 A test drives the derivation for all three, because the endpoint is the
 one thing the serving host actually changes.
 
 Their collection endpoint is a block rather than a redirect, and nothing
-on a challenge path reaches it. **A redirect on `/js/` is a mistake worth
-naming, because someone made it:** it is a POST endpoint - a GET answers
+on a challenge path reaches it. **Neither of those ends in a slash, and
+that is deliberate** - see the note in AGENTS.md: a rule written
+`||host/js/$xhr` inside a `//` comment is read as a regex if the file is ever
+subscribed as a filter list, and `||` in a regex is an empty alternation that
+matches every url. A prefix match needs no trailing slash anyway.
+**A redirect on `/js/` is a mistake worth naming, because someone made it:** it is a POST endpoint - a GET answers
 HTTP 405 - so `redirect=datadome.js` hands their XHR a JavaScript file where a
 JSON verdict belongs, and their tag gets a parse failure instead of an answer.
 `$xhr` is not another spelling of the redirect here; it is the whole of what
 this endpoint wants.
 
 ```
-||api-js.datadome.co/js/$xhr
+||api-js.datadome.co/js$xhr
 ```
 
 On Chromium a redirect naming a user resource neither injects nor blocks,

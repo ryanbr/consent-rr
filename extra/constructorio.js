@@ -16,7 +16,7 @@
 // member and where it came from, and what a page keeps and loses.
 // --
 // THE RULES
-//   ||cnstrc.com/js/cust/$script,redirect=constructorio.js
+//   ||cnstrc.com/js/cust$script,redirect=constructorio.js
 // The DIRECTORY, not a filename. The filename is the tenant's bundle name
 // and nothing else: their own install doc is
 //   <script defer src="https://cnstrc.com/js/cust/CUSTOM_BUNDLE_NAME.js">
@@ -33,7 +33,7 @@
 // --
 // On Chromium a redirect naming a USER resource neither injects nor
 // blocks, so pair it with a plain block there:
-//   ||cnstrc.com/js/cust/
+//   ||cnstrc.com/js/cust
 // A bare block is mild for this vendor. Their docs call the beacon
 // "largely made up of event listeners to track your users' clickstream
 // activity"; it renders nothing and gates no content, and the results on

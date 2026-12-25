@@ -63,7 +63,7 @@ helpers whose whole job is to attach a delegated listener and build a
 payload from the DOM when it fires.
 
 ```
-||cnstrc.com/js/cust/$script,redirect=constructorio.js
+||cnstrc.com/js/cust$script,redirect=constructorio.js
 ```
 
 The directory, not a filename. Their install snippet, from their own
@@ -112,7 +112,7 @@ On Chromium, a `redirect=` naming a USER resource neither injects nor
 blocks, so pair it with a plain block there:
 
 ```
-||cnstrc.com/js/cust/
+||cnstrc.com/js/cust
 ```
 
 A bare block is mild for this vendor. It renders nothing and gates no
@@ -218,7 +218,7 @@ survive, but only because the prefix is the narrow one.
 ## The two deliveries, and when each one is wrong
 
 ```
-||cnstrc.com/js/cust/$script,redirect=constructorio.js   the replacement
+||cnstrc.com/js/cust$script,redirect=constructorio.js   the replacement
 example.com##+js(constructorio)                          the gag
 ```
 

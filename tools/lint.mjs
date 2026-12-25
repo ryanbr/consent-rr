@@ -156,6 +156,43 @@ for ( const file of extras ) {
 
 /******************************************************************************/
 
+// A RESOURCE IS NOT A FILTER LIST, BUT SOMEBODY WILL SUBSCRIBE TO ONE AS IF IT
+// WERE, and uBO will read every line in it as a filter. A comment holding an
+// example rule is the hazard: `//   ||dd.g2.com/js/$xhr` has a pattern that
+// starts and ends with `/`, so it is read as a REGEX, and the `||` inside a
+// regex is alternation with an empty branch - which matches every url there is.
+// Paired with $xhr that blocks every XHR on every site, and a single-page app
+// renders blank. That is a real report, on kegsteakhouse.cashstar.com, and
+// disabling the reader's own rules did nothing because the rule was never
+// theirs. extra/ is where this bites: those files ship with their comments,
+// where src/ is compacted and loses them.
+for ( const file of [ ...files, ...extras ] ) {
+    const lines = (await fs.readFile(file, 'utf8')).split('\n');
+    lines.forEach((raw, i) => {
+        const line = raw.trim();
+        if ( line === '' || line.startsWith('!') ) { return; }
+        // How uBO splits a network filter: pattern, then $options.
+        const at = line.lastIndexOf('$');
+        const pattern = at === -1 ? line : line.slice(0, at);
+        if ( pattern.length <= 2 ) { return; }
+        if ( pattern.startsWith('/') === false ) { return; }
+        if ( pattern.endsWith('/') === false ) { return; }
+        let re;
+        try { re = new RegExp(pattern.slice(1, -1)); } catch ( ex ) { return; }
+        const matches = [
+            'https://example.com/x.json',
+            'https://a.b/c',
+        ].filter(url => re.test(url));
+        if ( matches.length === 0 ) { return; }
+        complain(file, i + 1, 'read as a filter list line this is a regex ' +
+            'that matches ' + JSON.stringify(matches[0]) + ' - every url, in ' +
+            'other words. Put a word before the $, or end the line in ' +
+            'anything but a slash');
+    });
+}
+
+/******************************************************************************/
+
 if ( problems.length !== 0 ) {
     for ( const problem of problems ) { console.error('  ' + problem); }
     console.error('\n  ' + problems.length + ' problem' +

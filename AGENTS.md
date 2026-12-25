@@ -189,6 +189,20 @@ pointed at it. The notes below are the things that have actually gone wrong.
   likelier to be refused than a maintainer's, so a run warns loudly when a
   quarter or more of the tenants come back unreachable, a run like that having
   measured nothing.
+- **An example rule in a comment can become a filter that blocks everything.**
+  A resource is not a filter list, but somebody will subscribe to one as if it
+  were, and uBO then reads every line in it as a filter. `//   ||dd.g2.com/js/
+  $xhr` has a pattern that starts and ends with `/`, so uBO compiles it as a
+  **regex** - and `||` inside a regex is alternation with an empty branch, which
+  matches every url there is. With `$xhr` that blocks every XHR on every site,
+  and a single-page app goes blank. Reported from the field on
+  kegsteakhouse.cashstar.com, where disabling the reader's own rules changed
+  nothing because the rule was never theirs - the uBO logger named
+  `extra/datadome.js` as the list it came from. `extra/` is where this bites:
+  those files ship with their comments, where `src/` is compacted and loses
+  them. `tools/lint.mjs` now fails any line in `src/` or `extra/` that would
+  compile to a regex matching an arbitrary url; mutation-tested both ways. Put a
+  word before the `$`, or end the line in anything but a slash.
 - `tools/boot.mjs` + `tools/cookies.json` - the cookie and storage names each
   resource **actually writes**, recorded by booting it in jsdom and watching
   the setters. `npm run cookies`; rebuild it whenever a resource changes what it

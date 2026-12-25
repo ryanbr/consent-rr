@@ -59,10 +59,10 @@
 // somebody else's script.
 // Their collection endpoint is a block, not a redirect, and it is not
 // reachable from a challenge:
-//   ||api-js.datadome.co/js/$xhr
+//   ||api-js.datadome.co/js$xhr
 // A first-party host collects on its own /js/ path, so one of these per
 // host goes with the line above it:
-//   ||dd.g2.com/js/$xhr
+//   ||dd.g2.com/js$xhr
 // --
 // On Chromium a redirect naming a USER resource neither injects nor
 // blocks, so pair it with a plain block there:
