@@ -76,7 +76,7 @@ pointed at it. The notes below are the things that have actually gone wrong.
   filter list; README and every page in `extra/` say so, because a reader did
   the other thing. The list: `tealium.js`, `perimeterx.js`, `optimizely.js`,
   `adobe-launch.js`, `vwo.js`, `application-insights.js`, `cxense.js`,
-  `datadome.js`, `ensighten.js`, `constructorio.js`,
+  `datadome.js`, `datadome2.js`, `ensighten.js`, `constructorio.js`,
   `liveramp-launchpad.js`. `ensighten.js` is the
   odd one there: the
   file it replaces is a tag manager AND a consent manager in one, because
