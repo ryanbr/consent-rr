@@ -129,7 +129,12 @@ A test drives the derivation for all three, because the endpoint is the
 one thing the serving host actually changes.
 
 Their collection endpoint is a block rather than a redirect, and nothing
-on a challenge path reaches it:
+on a challenge path reaches it. **A redirect on `/js/` is a mistake worth
+naming, because someone made it:** it is a POST endpoint - a GET answers
+HTTP 405 - so `redirect=datadome.js` hands their XHR a JavaScript file where a
+JSON verdict belongs, and their tag gets a parse failure instead of an answer.
+`$xhr` is not another spelling of the redirect here; it is the whole of what
+this endpoint wants.
 
 ```
 ||api-js.datadome.co/js/$xhr
@@ -182,6 +187,20 @@ So, ranked:
 - **riskiest**: a site that 403s its own API mid-session and relies on the
   tag to put a challenge in front of the person. Nothing here can stand in
   for that, and no amount of api coverage changes it.
+
+  First instance of it, reported 2026-12-25:
+  `kegsteakhouse.cashstar.com/store-v2/product?locale=en-us`, blank with this
+  in place. A `store-v2` single-page app on a DataDome-protected host,
+  `dd.blackhawknetwork.com` - content by XHR, so a mid-session 403 is a failed
+  request and nothing renders it. Its navigation still answers the ordinary
+  self-contained block page to an automated fetch, so that path is as safe as
+  the three measured above, and `ct.captcha-delivery.com/c.js` answers 200 and
+  is blocked by nothing here: EasyPrivacy carries `||datado.me^$third-party`
+  but nothing for `captcha-delivery.com`. What is NOT established is which of
+  two things blanks it - a challenge that never rendered because the tag is
+  gone, or a block page whose `c.js` the reader's own lists stopped. They look
+  identical from outside, and a view-source showing `<p id="cmsg">` separates
+  them. That is the HAR this section has wanted since it was written.
 - **separately**: all three block pages say *"Please enable JS and disable
   any ad blocker"*, so on sites configured like these a person using a
   blocker is already being challenged at navigation, before this resource
