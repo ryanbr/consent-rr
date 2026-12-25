@@ -343,6 +343,34 @@ redirect rules, and the console line is how to tell which one took.
 api by api; patching uBO so it does not; how a broad rule now reports itself;
 and one line for every site instead of a line per site.
 
+### The `extra/` resources are not in `dist/`, and are added one by one
+
+`extra/` holds hand-maintained replacements for SDKs that are not consent
+managers - `datadome.js`, `perimeterx.js`, `tealium.js`, `vwo.js`,
+`optimizely.js`, `adobe-launch.js`, `application-insights.js`, `cxense.js`,
+`ensighten.js`, `constructorio.js`, `liveramp-launchpad.js`. **The build never
+sees them**, so none of them is in `dist/` and none is covered by the resource
+URLs above. A `redirect=` rule naming one of them resolves to nothing on a
+standard install: uBO blocks the request and injects no replacement, which
+blanks a page as surely as a broken stub would.
+
+To use one, add that file's own raw URL to `userResourcesLocation`, alongside
+whichever `dist/` resources you already list:
+
+```
+https://raw.githubusercontent.com/ryanbr/consent-rr/main/extra/datadome.js
+```
+
+**Never put an `extra/` URL under Filter lists.** uBO reads every line of a
+subscribed file as a filter, including the comments, and an example rule in a
+comment can compile to a regex that matches every url - with `$xhr` on it, that
+is every XHR on every site, and the page goes blank. That is a real report
+rather than a hypothetical; `tools/lint.mjs` now fails any line in `dist/` or
+`extra/` that could match a request, and each page in `extra/` repeats the
+warning. A resource is not a filter list.
+
+Each one's rules, and what it answers, are on its own page in `extra/`.
+
 ## Per-family notes
 
 How each stub was read off the CMP it replaces, what it answers, what it

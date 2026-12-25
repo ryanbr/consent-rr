@@ -70,7 +70,11 @@ pointed at it. The notes below are the things that have actually gone wrong.
   `.../civic-tcf.js` is the IAB layer, which only installs where the page's own
   load() config asks for it.
 - `extra/` - hand-maintained resources that are not consent managers and are
-  not built: `tealium.js`, `perimeterx.js`, `optimizely.js`,
+  not built, so **none of them is in `dist/`** and a `redirect=` rule naming one
+  resolves to nothing on a standard install - uBO blocks and injects nothing.
+  Each is added by its own raw URL to `userResourcesLocation`, and never as a
+  filter list; README and every page in `extra/` say so, because a reader did
+  the other thing. The list: `tealium.js`, `perimeterx.js`, `optimizely.js`,
   `adobe-launch.js`, `vwo.js`, `application-insights.js`, `cxense.js`,
   `datadome.js`, `ensighten.js`, `constructorio.js`,
   `liveramp-launchpad.js`. `ensighten.js` is the

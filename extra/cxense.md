@@ -1,5 +1,20 @@
 # extra/cxense.js
 
+> **Not in `dist/`.** This resource is hand-maintained and `tools/build.mjs`
+> never sees it, so any `redirect=` rule here names something a standard
+> install does not have - uBO blocks the request and injects nothing, which
+> blanks a page as surely as a broken stub. Add this file's own raw URL to
+> uBO's `userResourcesLocation` (Settings -> Advanced settings):
+>
+> ```
+> https://raw.githubusercontent.com/ryanbr/consent-rr/main/extra/cxense.js
+> ```
+>
+> **Never put that URL under Filter lists.** uBO reads every line of a
+> subscribed file as a filter, and a comment holding an example rule can
+> compile to a regex that matches every url - which is what happened, and
+> why `tools/lint.mjs` now checks for it. A resource is not a filter list.
+
 Notes for the Cxense replacement - the Piano Browser SDK, which is what
 Cxense became after Piano bought it in 2019. The global is still `cX`, the
 hosts are still `*.cxense.com`, and the files are still named `cx.js` and
