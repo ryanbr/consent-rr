@@ -831,6 +831,23 @@ const FIXTURES = [
         },
     },
     {
+        resource: 'clickio-reject.js',
+        cmp: 'Clickio Consent',
+        page: '<html lang="it"><head>' +
+            '<script src="https://clickiocmp.com/t/consent_201911.js" id="clickio-loader"></' + 'script>' +
+            '</head><body><p>x</p></body></html>',
+        // Served in place of their loader, as the redirect does: the page's own
+        // tag is the current script, and its name carries the site id their
+        // bundle reads back. Inline, it waits for a global of theirs.
+        drive: w => {
+            const tag = w.document.getElementById('clickio-loader');
+            Object.defineProperty(w.document, 'currentScript', {
+                get: ( ) => tag, configurable: true,
+            });
+        },
+    },
+    { resource: 'clickio-accept.js', cmp: 'Clickio Consent', sameAs: 'clickio-reject.js' },
+    {
         resource: 'sirdata-reject.js',
         cmp: 'Sirdata',
         page: '<html lang="fr"><head>' +

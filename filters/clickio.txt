@@ -1,0 +1,33 @@
+! Title: consent-rr - Clickio
+! Description: Replaces Clickio's per-tenant loader with one that records a
+!              refusal and answers __tcfapi with it under their cmpId 63.
+! Expires: 7 days
+! Homepage: https://github.com/ryanbr/consent-rr
+!
+! These filters do nothing on their own: the resources they name have to be
+! installed through uBlock Origin's userResourcesLocation setting first. See the
+! README.
+
+! -----------------------------------------------------------------------------
+! Clickio Consent - a site loads one per-tenant file, numbered with its own
+! site id:
+!
+!   <script src="https://clickiocmp.com/t/consent_247823.js"></script>
+!
+! That file is the whole CMP, not a stub: 78630 bytes on each of the three
+! tenants read, with the IAB cmpapi inside it and their own config baked in -
+! cmpId 63, cmpVersion 5, and the base urls it fetches its UI from. It is
+! generated per site AND per region, stamped "/* geo: NonEu */" for a visitor
+! outside the EEA, so the same path serves different bytes to different
+! visitors. With it replaced, none of the UI under /t/cmp/v3/ is requested.
+!
+! Clickio parks no tags: there is no auto-blocker in that bundle, and their
+! pausing feature is opt-in through data-clickio-cmp-json attributes on the
+! publisher's own tags, which none of the three tenants read carries. What
+! gates a page is the consent signal the vendors read for themselves. Measured
+! on fcinter1908.it, that leaves an ad-funded Dailymotion player loading and
+! fetching its video exactly as before while the ad-exchange calls fall from
+! 212 to 40 - so a player stopping on a refusal is the player's own doing, not
+! a parked tag, and clickio-accept.js is the build for a page where it does.
+! -----------------------------------------------------------------------------
+||clickiocmp.com/t/consent_$script,redirect=clickio-reject.js

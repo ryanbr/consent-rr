@@ -46,6 +46,8 @@ describe('resources file', ( ) => {
                 'chcookieconsent-reject.js',
                 'civic-reject-unblock.js',
                 'civic-reject.js',
+                'clickio-accept.js',
+                'clickio-reject.js',
                 'complianz-accept.js',
                 'complianz-reject-unblock.js',
                 'complianz-reject.js',

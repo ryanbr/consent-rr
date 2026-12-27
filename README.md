@@ -45,6 +45,8 @@ Control**, **Cookiebot**, **Securiti**, **Transcend**, **Usercentrics**,
 | `termly-reject.js` | Termly: no banner, their own opted-in record - essential alone - with their denied Google consent mode, their consent events and WordPress Consent API bridge, and the tags a site parked for them left parked. Their auto-blocker goes with their file. |
 | `pubtech-reject.js` | PubTech CMP: no banner, their publisher-cookie string with every choice off, and `__tcfapi` answering a refusal the IAB's own library agrees is one. |
 | `opencmp-reject.js` | OpenCMP, Traffective's CMP: no banner and no consent-or-pay wall, a refusal in `euconsent-v2`, and `__tcfapi` answering it under their cmpId 21, with what their stub queued answered too. |
+| `clickio-reject.js` | Clickio Consent: no banner, their `__lxG__consent__` answering a decided refusal - Google declined, TCF purpose 1 refused - and `__tcfapi` answering a refusal the IAB's own library agrees is one, under their cmpId 63. Their `clickioConsentEvent` is fired where their own bundle fires it and their consent queue is run. They park no tags, so nothing here needs freeing: a tag that stops on this stopped on the consent signal it read for itself. |
+| `clickio-accept.js` | Clickio, granting - for a page that gates an embed or an ad-funded player on the consent signal rather than on a parked tag. Every purpose and vendor consented, Google Consent Mode granted, and their simplified API answering personalized ads. |
 | `sirdata-reject.js` | Sirdata's CMP (`consentframework.com`): no banner, a refusal in `euconsent-v2`, and `__tcfapi` and their own `__sdcmpapi` answering it under their cmpId 92, with what their stub queued answered too; tags parked with `data-cmp-src` stay parked, as their refusal leaves them |
 | `sirdata-reject-unblock.js` | Sirdata, for a site that withholds something until consent - Kotaku's comments: the same refusal, while every tag parked with `data-cmp-src` is freed and YouTube embeds are taken back from their video wall |
 | `trustcommander-reject.js` | Commanders Act's TrustCommander banner (`cdn.trustcommander.net/privacy/`), on edf.fr and group.vig: no banner, and a refusal saved through the site's own TagCommander container, which writes their `TC_PRIVACY` record, holds its tags back by it and wakes what waits on `cact('consent.onReady')`; the choice is not logged to their servers, and Google consent mode is denied. On a tenant that runs the IAB's framework, the `__tcfapi` stub their container puts up is answered with a refusal under their cmpId 90. Redirect only. |
@@ -166,6 +168,8 @@ files, not described.
    https://raw.githubusercontent.com/ryanbr/consent-rr/v1.72.0/dist/usercentrics-accept.js
    https://raw.githubusercontent.com/ryanbr/consent-rr/v1.72.0/dist/pubtech-reject.js
    https://raw.githubusercontent.com/ryanbr/consent-rr/v1.72.0/dist/opencmp-reject.js
+   https://raw.githubusercontent.com/ryanbr/consent-rr/v1.72.0/dist/clickio-reject.js
+   https://raw.githubusercontent.com/ryanbr/consent-rr/v1.72.0/dist/clickio-accept.js
    https://raw.githubusercontent.com/ryanbr/consent-rr/v1.72.0/dist/sirdata-reject.js
    https://raw.githubusercontent.com/ryanbr/consent-rr/v1.72.0/dist/sirdata-reject-unblock.js
    https://raw.githubusercontent.com/ryanbr/consent-rr/v1.72.0/dist/trustcommander-reject.js
@@ -240,6 +244,7 @@ files, not described.
    [`filters/usercentrics.txt`](filters/usercentrics.txt) and
    [`filters/pubtech.txt`](filters/pubtech.txt) and
    [`filters/opencmp.txt`](filters/opencmp.txt) and
+   [`filters/clickio.txt`](filters/clickio.txt) and
    [`filters/sirdata.txt`](filters/sirdata.txt) and
    [`filters/trustcommander.txt`](filters/trustcommander.txt) and
    [`filters/termly.txt`](filters/termly.txt) and
@@ -391,6 +396,7 @@ deliberately leaves out, and the filters for it - one page each:
 | Usercentrics | [docs/usercentrics.md](docs/usercentrics.md) |
 | PubTech CMP | [docs/pubtech.md](docs/pubtech.md) |
 | OpenCMP | [docs/opencmp.md](docs/opencmp.md) |
+| Clickio | [docs/clickio.md](docs/clickio.md) |
 | Sirdata | [docs/sirdata.md](docs/sirdata.md) |
 | TrustCommander | [docs/trustcommander.md](docs/trustcommander.md) |
 | Termly | [docs/termly.md](docs/termly.md) |

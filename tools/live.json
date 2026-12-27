@@ -7,6 +7,10 @@
       "known": "iubenda's own banner does go - #iubenda-cs-banner is not in the page with the rules applied. What stays is ANSA's, built first-party: the Consentless subscription offer at 16,99 EUR/yr beside \"ACCETTA I COOKIE E CONTINUA\". The same markup sits inside #iubenda-cs-banner in the control, so ANSA renders the wall and iubenda only hosted it. Removing it is a different job from standing in for a CMP, and this repo does not claim to do it." },
     { "family": "didomi", "url": "https://20minutos.es/" },
     { "family": "onetrust", "url": "https://www.rp-online.de/" },
-    { "family": "sourcepoint", "url": "https://www.focus.de/" }
+    { "family": "sourcepoint", "url": "https://www.focus.de/" },
+    { "family": "clickio", "url": "https://www.laleggepertutti.it/",
+      "known": "Only judgeable from inside the EEA. Clickio generates the loader per region and stamps it \"/* geo: NonEu */\" with isGdpr=0 for a visitor outside, and their own documentation says __tcfapi is not published to non-EEA visitors at all - so the control raises no consent banner here and there is nothing for the rules to remove. The overlay this reports is the site's own #offcanvas-drawer navigation menu, 320x900, identical in the control and with the rules applied. The swap itself is confirmed: clickiocmp.com/t/consent_<sid>.js is served from dist/, the site id is read back off that name, and __tcfapi answers cmpId 63 with nothing consented." },
+    { "family": "clickio", "url": "https://www.navigaweb.net/",
+      "known": "Only judgeable from inside the EEA. Clickio generates the loader per region and stamps it \"/* geo: NonEu */\" with isGdpr=0 for a visitor outside, and their own documentation says __tcfapi is not published to non-EEA visitors at all - so the control raises no consent banner here and there is nothing for the rules to remove. The overlay this reports is the site's own #offcanvas-drawer navigation menu, 320x900, identical in the control and with the rules applied. The swap itself is confirmed: clickiocmp.com/t/consent_<sid>.js is served from dist/, the site id is read back off that name, and __tcfapi answers cmpId 63 with nothing consented." }
   ]
 }

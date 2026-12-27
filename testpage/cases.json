@@ -63,6 +63,11 @@
       "url": "https://cc.cdn.civiccomputing.com/9/cookieControl-9.x.min.js"
     },
     {
+      "family": "clickio",
+      "rule": "||clickiocmp.com/t/consent_$script,redirect=clickio-reject.js",
+      "url": "https://clickiocmp.com/t/consent_201911.js"
+    },
+    {
       "family": "complianz",
       "rule": "/wp-content/plugins/*/complianz.min.js$script,redirect=complianz-reject.js",
       "url": "wp-content/plugins/complianz-gdpr/cookiebanner/js/complianz.min.js",

@@ -109,11 +109,11 @@ Sizes: `reject` 58.9 KB, `reject-unblock` 58.9 KB, `accept` 58.9 KB.
 
 # Every resource, side by side
 
-39 consent managers, 71 resources. Each one was booted on a page its own
+40 consent managers, 73 resources. Each one was booted on a page its own
 consent manager would recognise, and the rows below are what it did there - the
-globals it defined, the cookies it wrote, the signals it sent. 16 of them share a
+globals it defined, the cookies it wrote, the signals it sent. 17 of them share a
 page with a sibling of the same consent manager, and were measured on its
-fixture: `onetrust-accept`, `onetrust-reject-unblock`, `inmobi-accept`, `sourcepoint-accept`, `civic-reject-unblock`, `cookiebot-reject-unblock`, `webtoffee-reject-unblock`, `webtoffee-wcc-reject-unblock`, `cookieyes-wp-reject-unblock`, `cookiescript-reject-unblock`, `appconsent-accept`, `ketch-reject-unblock`, `chcookieconsent-reject-unblock`, `sirdata-reject-unblock`, `usercentrics-accept`, `usercentrics-reject-unblock`.
+fixture: `onetrust-accept`, `onetrust-reject-unblock`, `inmobi-accept`, `sourcepoint-accept`, `civic-reject-unblock`, `cookiebot-reject-unblock`, `webtoffee-reject-unblock`, `webtoffee-wcc-reject-unblock`, `cookieyes-wp-reject-unblock`, `cookiescript-reject-unblock`, `appconsent-accept`, `ketch-reject-unblock`, `chcookieconsent-reject-unblock`, `clickio-accept`, `sirdata-reject-unblock`, `usercentrics-accept`, `usercentrics-reject-unblock`.
 
 | Resource | Size | What it defines |
 | --- | --- | --- |
@@ -180,6 +180,8 @@ fixture: `onetrust-accept`, `onetrust-reject-unblock`, `inmobi-accept`, `sourcep
 | `termly-reject` | 20.2 KB | `TERMLY_RESOURCE_BLOCKER_LOADED`, `displayPreferenceModal`, `Termly`, `wp_consent_type` |
 | `pubtech-reject` | 19.1 KB | `__tcfapi`, `__pubtech_queue_on_consent__pre`, `__pubtech_queue_on_consent`, `__pub_tech_cmp_on_consent_queue__pre`, `__pub_tech_cmp_on_consent_queue`, `__pub_tech_cmp_consent_rr` |
 | `opencmp-reject` | 19.6 KB | `__cmpConfig`, `__tcfapi` |
+| `clickio-reject` | 23.3 KB | `__lxG__consent__`, `__lxG__`, `__tcfapi` |
+| `clickio-accept` | 23.3 KB | `__lxG__consent__`, `__lxG__`, `__tcfapi` |
 | `sirdata-reject` | 26.9 KB | `Sddan`, `__tcfapi`, `__sdcmpapi` |
 | `sirdata-reject-unblock` | 26.9 KB | `Sddan`, `__tcfapi`, `__sdcmpapi` |
 | `trustcommander-reject` | 18.0 KB | - |
@@ -256,6 +258,8 @@ fixture: `onetrust-accept`, `onetrust-reject-unblock`, `inmobi-accept`, `sourcep
 | `termly-reject` | - | `TERMLY_API_CACHE` | default: granted security_storage | same | - | no |
 | `pubtech-reject` | `pubtech-cmp-pcstring`, `euconsent-v2`, `ac_euconsent-v2` | `ac_euconsent-v2` | - | - | `__tcfapi` | no |
 | `opencmp-reject` | `euconsent-v2` | - | default: granted nothing | same | `__tcfapi` | no |
+| `clickio-reject` | - | - | update: granted nothing | **nothing** | `__tcfapi` | no |
+| `clickio-accept` | - | - | update: granted ad_storage, ad_user_data, ad_personalization, analytics_storage, functionality_storage, personalization_storage, security_storage | **nothing** | `__tcfapi` | no |
 | `sirdata-reject` | `euconsent-v2` | - | default: granted nothing | same | `__tcfapi` | no |
 | `sirdata-reject-unblock` | `euconsent-v2` | - | default: granted nothing | same | `__tcfapi` | no |
 | `trustcommander-reject` | `TC_PRIVACY` | - | default: granted nothing | same | - | no |
@@ -265,7 +269,7 @@ fixture: `onetrust-accept`, `onetrust-reject-unblock`, `inmobi-accept`, `sourcep
 | `usercentrics-reject-unblock` | - | `ucData`, `uc_interaction_type`, `uc_user_interaction` | update: granted nothing | same | - | no |
 | `sourcepoint-reject` | `euconsent-v2` ×2 | - | - | - | `__tcfapi` | no |
 
-10 of them grant - the `-accept` ones - and the other 61 refuse; what
+11 of them grant - the `-accept` ones - and the other 62 refuse; what
 differs is what each consent manager gives a page to read, and therefore what
 an answer has to cover. A cookie marked ×2 is one name written twice -
 once for the host alone and once for the site's domain - so a page on either
@@ -276,7 +280,7 @@ all - no `gtag` and no layer. Every other boot here hands one over, so a
 resource that only calls a `gtag` the page supplied looked identical to one
 that makes its own until this column existed; cookiescript did, and shipped
 that way. `same` means the refusal still reached the layer, `**nothing**`
-that it did not. 7 do not, and that is a flag to check rather than a verdict:
+that it did not. 9 do not, and that is a flag to check rather than a verdict:
 cookiez is right to send nothing, because its own plugin prints a `gtag` and
 its default at the top of every page it runs on, so the page this models is one
 it never sees. iubenda is right too, on this fixture: their own `start()` makes
@@ -293,7 +297,7 @@ The last column is measured by booting each one twice, with the clock and the
 randomness pinned so the two runs differ in nothing but the signal, and then
 comparing what the visitor is left carrying. The 13 it changes carry a
 field for it to change - OneTrust's own `browserGpcFlag`, InMobi's
-legitimate interest, Osano's opt-out. The 58 it does not have nowhere to
+legitimate interest, Osano's opt-out. The 60 it does not have nowhere to
 put it: the answer is the same with or without the signal.
 
 ## What each one does to a parked tag
@@ -392,6 +396,8 @@ uBlock Origin does the blocking.
 [consent-rr] termly-reject 1.3.8 consented=essential denied=advertising,analytics,performance,social_networking,unclassified dns=true gcm=denied freed=1 api=ready tcf=off wp=waiting cache=written
 [consent-rr] pubtech-reject 1.0.9 pc=0-000 tcf=refused cc=AA/default ac=empty queues=drained gtm=sent
 [consent-rr] opencmp-reject 1.0.4 tcf=refused cookie=written gcm=later
+[consent-rr] clickio-reject 1.0.0 sid=201911 tcf=refused event=waiting queue=0 gcm=later
+[consent-rr] clickio-accept 1.0.0 sid=201911 tcf=granted event=waiting queue=0 gcm=later
 [consent-rr] sirdata-reject 1.0.6 tcf=refused cookie=written gcm=later
 [consent-rr] sirdata-reject-unblock 1.0.6 tcf=refused cookie=written gcm=later
 [consent-rr] trustcommander-reject 1.0.2 consent=refused tcf=none gcm=later
