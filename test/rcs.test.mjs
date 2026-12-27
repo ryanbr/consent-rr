@@ -413,16 +413,21 @@ describe('filters, rcs', ( ) => {
     const rules = filtersText.split('\n')
         .filter(line => line.startsWith('||') && line.includes('rcs-reject'));
 
-    it('replaces the CMP on both their component hosts', ( ) => {
+    it('replaces the CMP on their component hosts and on la7', ( ) => {
         assert.deepEqual(rules, [
             '||components2.corriereobjects.it/rcs_iabtfc2/$script,redirect=rcs-reject.js',
             '||components2.gazzettaobjects.it/rcs_iabtfc2/$script,redirect=rcs-reject.js',
+            // La7 serves the same bundle first-party, under its own prefix:
+            // Cairo Communication owns both. Its export name is CmpRcs.
+            '||la7.it/la7_iabtcf2/*/index.min.js$script,redirect=rcs-reject.js',
         ]);
         for ( const url of [
             'https://components2.corriereobjects.it/rcs_iabtfc2/v6/index.min.js?v=7d44e476a8d5d1cfa87e9fefb3f8a6a0',
             'https://components2.gazzettaobjects.it/rcs_iabtfc2/v6/index.min.js?v=7d44e476a8d5d1cfa87e9fefb3f8a6a0',
             // Picked by ?tcfVersion=v5 on the page.
             'https://components2.corriereobjects.it/rcs_iabtfc2/v5/index.min.js?v=2026121700',
+            'https://www.la7.it/la7_iabtcf2/v7/index.min.js?v=202611301710',
+            'https://tg.la7.it/la7_iabtcf2/v7/index.min.js',
         ] ) {
             assert.ok(rules.some(r => matches(r, url)), 'no rule matches ' + url);
         }
@@ -433,6 +438,12 @@ describe('filters, rcs', ( ) => {
             'https://components2.corriereobjects.it/rcs_tag-manager/v1/index.min.js?v=96afa157bab5fb532263888eafe1574b',
             'https://components2.corriereobjects.it/rcs_tag-manager/v1/20261216084957955.extra/chunks/Corriere-CMP-feature.min.js',
             'https://components2.gazzettaobjects.it/rcs_tag-manager/v1/20261216084957955.extra/chunks/Gazzetta-CMP-feature.min.js',
+            // La7's equivalent of those chunks: it names CmpRcs and constructs
+            // it, but it also holds the page's other wiring, and without the
+            // constructor it builds no wall. Same reasoning, same treatment.
+            'https://tg.la7.it/la7_iabtcf2/cmp_v7.js?v=53252523523',
+            // And the site's own bundle, which only looks like the target.
+            'https://tg.la7.it/sites/all/themes/bootstrap/js/index.js?v=2024030817',
         ] ) {
             for ( const rule of rules ) {
                 assert.equal(matches(rule, url), false, rule + ' matches ' + url);
