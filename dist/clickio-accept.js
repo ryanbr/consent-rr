@@ -728,11 +728,15 @@ function consentRRClickio(mode, tcfLayer) {
         }
         if ( Array.isArray(queue) === false ) { queue = []; }
         const pending = queue.slice();
-        queue.length = 0;
         try {
             queue.push = (...fns) => {
+                let length = queue.length;
+                try {
+                    length = Array.prototype.push.apply(queue, fns);
+                } catch(ex) {
+                }
                 for ( const fn of fns ) { run(fn); }
-                return 0;
+                return length;
             };
             holder.consentQueue = queue;
         } catch(ex) {

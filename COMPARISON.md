@@ -180,8 +180,8 @@ fixture: `onetrust-accept`, `onetrust-reject-unblock`, `inmobi-accept`, `sourcep
 | `termly-reject` | 20.2 KB | `TERMLY_RESOURCE_BLOCKER_LOADED`, `displayPreferenceModal`, `Termly`, `wp_consent_type` |
 | `pubtech-reject` | 19.1 KB | `__tcfapi`, `__pubtech_queue_on_consent__pre`, `__pubtech_queue_on_consent`, `__pub_tech_cmp_on_consent_queue__pre`, `__pub_tech_cmp_on_consent_queue`, `__pub_tech_cmp_consent_rr` |
 | `opencmp-reject` | 19.6 KB | `__cmpConfig`, `__tcfapi` |
-| `clickio-reject` | 31.4 KB | `__lxG__consent__`, `__lxG__`, `disableGoogleLoadControl`, `__tcfapi` |
-| `clickio-accept` | 31.4 KB | `__lxG__consent__`, `__lxG__`, `disableGoogleLoadControl`, `__tcfapi` |
+| `clickio-reject` | 31.5 KB | `__lxG__consent__`, `__lxG__`, `disableGoogleLoadControl`, `__tcfapi` |
+| `clickio-accept` | 31.5 KB | `__lxG__consent__`, `__lxG__`, `disableGoogleLoadControl`, `__tcfapi` |
 | `sirdata-reject` | 26.9 KB | `Sddan`, `__tcfapi`, `__sdcmpapi` |
 | `sirdata-reject-unblock` | 26.9 KB | `Sddan`, `__tcfapi`, `__sdcmpapi` |
 | `trustcommander-reject` | 18.0 KB | - |

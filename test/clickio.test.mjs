@@ -323,6 +323,22 @@ describe('clickio', ( ) => {
         assert.deepEqual(plain(seen), [ [ null, true ] ], 'a late watcher heard nothing');
     });
 
+    // Theirs stays Array.prototype.push underneath, so the array keeps what it
+    // is given and the call answers the new length.
+    it('answers a late push with the length, and keeps what it was given', async ( ) => {
+        const { window: w } = boot();
+        await settle();
+        const seen = [];
+        const queue = w.__lxG__.consentQueue;
+        const length = queue.push(( ) => { seen.push('ran'); });
+        assert.deepEqual(plain(seen), [ 'ran' ], 'a late push never ran');
+        assert.equal(length, 1, 'push answered the wrong length');
+        assert.equal(queue.length, 1, 'the array did not keep it');
+        const second = queue.push(( ) => { seen.push('again'); });
+        assert.equal(second, 2, 'the length did not grow');
+        assert.deepEqual(plain(seen), [ 'ran', 'again' ]);
+    });
+
     // medicitalia.it, verbatim in shape: its own markup queues a function that
     // reaches for __lxG__.onConsentStateUpdate. With the method on the wrong
     // object that call throws and the page's AdSense and googletag targeting

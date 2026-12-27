@@ -630,6 +630,26 @@ disagree with the shipped SDK in several places (`InsertHTML` vs `InsertHtml`,
   clear) and boot on that, or every measurement is of the error path. The same
   trick appears as a per-page token elsewhere: Funding Choices' /l/ url answers
   403 to anything but the page it was minted for.
+- **A tenant that listens is worth more than the bundle that dispatches.**
+  Everything this repo got wrong about Clickio's event - the target, the
+  payload, which object the methods hang off - is spelled out in nine lines of
+  `superluchas.com`'s own markup, which listens on `document.documentElement`,
+  reads `detail.state`, and on a decided state reaches for
+  `getGoogleConsentMode()` and `getPurposeOneAllowed()` on `__lxG__consent__`.
+  It also sets a **five second deadline**, firing its own `state: 0` if nothing
+  came. When a family is being built, grep the tenants for
+  `addEventListener`, the CMP's own globals and its event name before reading
+  the bundle a third time: the publisher's integration is a specification
+  written by someone who had the documentation.
+- **The CMP's loader does not always run at document_start.** WordPress
+  performance plugins park it like any other script - `pianetabambini.it` has
+  `type="pmdelayedscript"` on `consent_<sid>.js`, held until the visitor
+  interacts, and `meteoweb.eu` carries `data-no-optimize="1"` on 29 tags. So a
+  resource standing in for a loader can start with `readyState` already
+  `complete` and the whole page, parked tags included, already there. Both ends
+  need to work: the deferred sweep for the document_start case, and an
+  immediate pass plus an immediate announcement for the late one. A probe that
+  injects at document start only ever tests the first.
 - **Which object a method hangs off is a finding, not a detail.** Clickio's
   simplified API lives on `__lxG__consent__`, so this repo put
   `getConsentType`, `getConsentApplicable` and `onConsentStateUpdate` there too.

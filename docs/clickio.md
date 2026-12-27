@@ -300,6 +300,67 @@ argument and never reads it. The answer never changes here, so each watcher is
 called once, and one registered after the state was announced is called at
 once.
 
+## A tenant's own listener, which is the best check there is
+
+`superluchas.com` writes this, and it reads as a specification for everything
+above:
+
+```js
+document.documentElement.addEventListener("clickioConsentEvent", function(o){
+    var a = o.detail.state; l = true;
+    null === a ? (t = true, n = true, s())
+      : -1 === a || (0 === a ? (t = false, n = false, s())
+      : 1 === a && (t = !!e.__lxG__consent__.getGoogleConsentMode(),
+                    n = !!e.__lxG__consent__.getPurposeOneAllowed(), s()))
+}, false);
+setTimeout(function(){ l || document.documentElement.dispatchEvent(
+    new CustomEvent("clickioConsentEvent", {detail:{state:0}})) }, 5000);
+```
+
+Every detail this family had to get right is in those nine lines: the listener
+is on `document.documentElement` and not on `window` or `document`, the payload
+is read as `detail.state`, and a state of `1` sends it straight to
+`getGoogleConsentMode()` and `getPurposeOneAllowed()` **on `__lxG__consent__`** -
+which is where those two live and where `onConsentStateUpdate` does not. There
+is also a **five second deadline**: if no event has arrived the page fires its
+own with `state: 0`. The announcement here waits for `DOMContentLoaded`, which
+is inside that window on every page measured.
+
+Measured on that page, control against the resource: the control's event carries
+`state: null`, which sends its handler down the `null === a` branch and has it
+assume **consent** - out of scope, nothing applies. The resource's event carries
+`state: 1`, so the same handler reads `!!getGoogleConsentMode()`, gets `false`
+from the declined `0`, and treats the visitor as refusing. The page needs no
+changes for that to work; it was already written to read it.
+
+`showConsent()` answering `null` is theirs, not an assumption: called on that
+page's control, where the real CMP is loaded, it also answers `null` and draws
+nothing. It is the most-reached-for method across the tenants read - a footer
+control on `pcbolsa.com` ("Gestionar cookies") and the Azerion privacy badge on
+`pianetabambini.it`, which guards it with `null !== getState()` and so does try
+it here. Those controls do nothing, and nothing is what the CMP they call into
+can do once it is not there.
+
+## The loader is not always fetched at document_start
+
+`pianetabambini.it` parks the Clickio loader itself, with a WordPress
+performance plugin:
+
+```html
+<script async type="pmdelayedscript" src="//clickiocmp.com/t/consent_236852.js"
+        data-perfmatters-type="text/javascript" data-cfasync="false"
+        data-no-optimize="1" data-no-defer="1" data-no-minify="1"></script>
+```
+
+Perfmatters holds it until the visitor interacts, so on a page opened and left
+alone the loader is never requested at all - and `meteoweb.eu` carries
+`data-no-optimize="1"` on 29 tags for the same family of plugin. The
+consequence for this resource is that it can start long after the document is
+parsed rather than at `document_start`, with `readyState` already `complete`
+and every parked tag already in the page. Both paths are covered: the
+announcement and the consent-mode push run at once where the document is no
+longer `loading`, and the first sweep catches tags that are already there.
+
 ## Where the event goes
 
 This is the whole of it, and it is the easiest thing to get wrong. Their

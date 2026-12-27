@@ -361,11 +361,24 @@ function consentRRClickio(mode, tcfLayer) {
         }
         if ( Array.isArray(queue) === false ) { queue = []; }
         const pending = queue.slice();
-        queue.length = 0;
         try {
+            // Theirs keeps every pushed function in the array and answers with
+            // the new length, because it is still Array.prototype.push
+            // underneath - it tracks how far it has got with an index rather
+            // than by emptying what it has run:
+            //   value: function(){ var r = arguments;
+            //     r = Array.prototype.push.apply(this, r); d(f); return r }
+            // An earlier cut here emptied the array and answered 0, so a page
+            // reading consentQueue.length saw nothing waiting and one writing
+            // if (queue.push(fn) > 1) read a length that was never true.
             queue.push = (...fns) => {
+                let length = queue.length;
+                try {
+                    length = Array.prototype.push.apply(queue, fns);
+                } catch(ex) {
+                }
                 for ( const fn of fns ) { run(fn); }
-                return 0;
+                return length;
             };
             holder.consentQueue = queue;
         } catch(ex) {
