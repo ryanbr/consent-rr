@@ -371,15 +371,27 @@ function consentRRClickio(mode, tcfLayer) {
             // An earlier cut here emptied the array and answered 0, so a page
             // reading consentQueue.length saw nothing waiting and one writing
             // if (queue.push(fn) > 1) read a length that was never true.
-            queue.push = (...fns) => {
-                let length = queue.length;
-                try {
-                    length = Array.prototype.push.apply(queue, fns);
-                } catch(ex) {
-                }
-                for ( const fn of fns ) { run(fn); }
-                return length;
-            };
+            // Not an assignment: theirs defines it non-enumerable, and that
+            // is deliberate on an array - a plain queue.push = ... leaves an
+            // own enumerable property, so a page walking the queue with
+            // for (var i in consentQueue) is handed "push" along with its
+            // indices. Theirs spells it out:
+            //   Object.defineProperty(g[f].j, "push", {configurable:!0,
+            //     enumerable:!1, writable:!0, value: function(){...}})
+            Object.defineProperty(queue, 'push', {
+                configurable: true,
+                enumerable: false,
+                writable: true,
+                value: (...fns) => {
+                    let length = queue.length;
+                    try {
+                        length = Array.prototype.push.apply(queue, fns);
+                    } catch(ex) {
+                    }
+                    for ( const fn of fns ) { run(fn); }
+                    return length;
+                },
+            });
             holder.consentQueue = queue;
         } catch(ex) {
         }

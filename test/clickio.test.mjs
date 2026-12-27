@@ -337,6 +337,11 @@ describe('clickio', ( ) => {
         const second = queue.push(( ) => { seen.push('again'); });
         assert.equal(second, 2, 'the length did not grow');
         assert.deepEqual(plain(seen), [ 'ran', 'again' ]);
+        // Theirs defines it non-enumerable, so a page walking the queue with
+        // for..in is handed its indices and not the patched method.
+        const walked = [];
+        for ( const key in queue ) { walked.push(key); }
+        assert.deepEqual(walked, [ '0', '1' ], 'for..in saw the patched push');
     });
 
     // medicitalia.it, verbatim in shape: its own markup queues a function that
