@@ -285,6 +285,51 @@ throwing on before that was put on the right object.
 **Across nine tenants, a refusal has not once cost a video.** What costs the
 visitor the video is the question nobody answered.
 
+### Their five second fallback is a race this cannot reliably win
+
+`superluchas.com` and `tvdream.net` carry the same snippet, which gives the CMP
+five seconds and then answers for it:
+
+```js
+setTimeout(function(){ l || document.documentElement.dispatchEvent(
+    new CustomEvent("clickioConsentEvent", { detail: { state: 0 } })) }, 5e3)
+```
+
+The announcement here goes out at `DOMContentLoaded`, and on most tenants that
+is inside five seconds - 1045ms on `superluchas.com`, 2306ms on
+`tvdream.net` - but not on all of them. Measured with the resource in place,
+timed from navigation start:
+
+| tenant | DOMContentLoaded | announcement |
+| --- | --- | --- |
+| `superluchas.com` | 1045ms | 1044ms |
+| `tvdream.net` | 2306ms | 2296ms |
+| `tvblog.it` | 2436ms | 2436ms |
+| `meteoweb.eu` | 4768ms | 4762ms |
+| `pcbolsa.com` | 6459ms | 6426ms |
+
+Losing that race would cost the **accept** build its grant, because their queue
+runs its functions on the fallback's no-consent answer and blanks each one
+afterwards, so a later state of 1 arrives at callbacks that are already spent.
+The reject build is unharmed either way, since the fallback's 0 and this
+resource's 1 both come out as no consent.
+
+**Capping the wait does not fix it, and it was tried.** A 3000ms timer
+alongside the `DOMContentLoaded` listener changed no measured outcome on any of
+those six: their deadline is counted from their own snippet, which runs early in
+`<head>`, while any timer here can only start when the loader is fetched. On
+`pcbolsa.com` that is around 3.4s and on `meteoweb.eu` around 1.8s, so
+`start + 3000` lands at or past `DOMContentLoaded` anyway and the listener still
+wins. The change cost 726 bytes for nothing and was reverted.
+
+So this is a documented race and not a fixed one. It is also not currently lost:
+the two tenants carrying the snippet reach `DOMContentLoaded` in about a second
+and two seconds, and `pcbolsa.com`, the slow one, carries no fallback at all -
+it only calls `showConsent`. What would lose it is a tenant with both the
+snippet and a slow document, and none of the thirty-one has both. **If one turns
+up, the fix is not a timer** - it is to announce as soon as a listener could
+exist, which means knowing where that tenant registers one.
+
 **None of the six is a Consent or Pay wall.** Every one offers "Rifiuta e
 chiudi" alongside "Continua senza accettare" or "Se vuoi puoi non accettare",
 and not one offers a price, a subscription or a paid tier. The partner counts
