@@ -20,6 +20,7 @@ import {
     versions, watchObservers,
 } from './helpers.mjs';
 import { freesListener } from './helpers.mjs';
+import { until } from './helpers.mjs';
 import { assertDisclosure } from './helpers.mjs';
 import { JSDOM, VirtualConsole, requestInterceptor } from 'jsdom';
 
@@ -1221,7 +1222,9 @@ describe('iubenda-accept', ( ) => {
 
     it('frees what their blocker parked, as their accept does', async ( ) => {
         const w = win(accept);
-        await settle(60);
+        // Wait for the outcome, not for 60ms: this is the test that failed on
+        // CI with the release tagged, and it had passed here every time.
+        await until(() => state(w, 'yt') === 'freed');
         assert.ok(w.document.querySelector('script[src="https://a.example/ga.js"]'));
         assert.equal(state(w, 'yt'), 'freed');
     });

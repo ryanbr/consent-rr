@@ -186,6 +186,30 @@ export const settle = (ms = 30) => new Promise(resolve => {
     setTimeout(resolve, ms);
 });
 
+// Wait for a condition rather than for a duration.
+//
+// settle(60) asserts that the work finishes inside 60ms, which is a claim
+// about the machine and not about the code. test/iubenda.test.mjs held that
+// way locally through eight consecutive runs and failed on a loaded CI runner,
+// where it read 'parked' instead of 'freed' - and that failure is what stopped
+// the 1.72.0 publish with the release already tagged.
+//
+// This does not weaken the test: the assertions after it are unchanged, so a
+// resource that never frees the tag still fails, just at the deadline instead
+// of at 60ms. Deliberately not swept across the other ~900 settle() calls -
+// most are waiting for a turn of the event loop rather than for an outcome,
+// and a blind sweep would be its own kind of damage.
+export const until = async (fn, ms = 3000, step = 10) => {
+    const deadline = Date.now() + ms;
+    for (;;) {
+        let value;
+        try { value = fn(); } catch ( ex ) { value = undefined; }
+        if ( value ) { return value; }
+        if ( Date.now() >= deadline ) { return value; }
+        await new Promise(resolve => setTimeout(resolve, step));
+    }
+};
+
 // Whether a callback handed to register() can be collected once the caller
 // lets go of it. A TCF answer never changes, so a CMP layer that keeps a
 // listener only to answer removeEventListener holds it for nothing - and a
