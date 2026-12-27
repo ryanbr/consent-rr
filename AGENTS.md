@@ -1083,10 +1083,32 @@ When `dist/` really has changed:
 npm pkg set version=1.2.5                   # the repo's own version
 # bump the pinned URLs in README.md - the build refuses to run otherwise
 npm run build && npm test
-git commit -a && git tag -a v1.2.5 -m '1.2.5 - what changed'
-git push origin main --follow-tags
+git commit -a && git push origin main          # no tag yet - see below
+gh run watch "$(gh run list --workflow=build.yml --limit 1 \
+    --json databaseId -q '.[0].databaseId')" --exit-status
+git tag -a v1.2.5 -m '1.2.5 - what changed' && git push origin v1.2.5
 gh release create v1.2.5 --verify-tag --title v1.2.5 --notes-file notes.md
 ```
+
+**Tag after CI is green, not before.** A green `npm test` here is not evidence
+that CI will pass: the suite leans on sleeps, so a slow or contended runner can
+fail a test this machine never fails. That is not hypothetical. 1.72.0 was
+bumped, committed, tagged, pushed and released on GitHub, and only then did
+`publish.yml` run the suite and fail on one test in `test/iubenda.test.mjs` -
+`settle(60)` followed by an assertion, which had passed here through eight
+consecutive runs of that file and four of the whole suite. npm never got the
+version. The tag and the release existed for a broken state, and fixing it
+meant force-moving a tag that was already public.
+
+Pushing first costs one wait and removes that entirely: `build.yml` runs on
+every push to `main`, so the flake surfaces while the release is still nothing
+but a commit. If it goes red, fix it and push again - no tag to move, no
+release to explain, no version burnt.
+
+If you are reading this *after* tagging a release whose publish failed, and
+`dist/` is byte-identical to what the tag names, moving the tag onto the fix is
+sound: nothing was ever published from it, so no consumer holds the old commit.
+Cut a new version instead when anything a user fetches has changed.
 
 `npm pkg set` rather than `npm version`, because `npm version` rewrites the
 root version in `package-lock.json` too and that lands two lines of noise in
