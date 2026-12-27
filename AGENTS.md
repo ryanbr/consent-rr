@@ -1248,7 +1248,20 @@ all 47,986 characters, the packument's top-level `readme` was byte-identical to
 page for 1.72.0 rendered its README and the page for 1.73.0 did not, from the
 same stored data, which puts it in npm's own per-version indexing rather than in
 anything publishable. A publish event is the only thing that re-runs that
-indexing from outside, so the version was spent to get one.
+indexing from outside, so the version was spent to get one - **and it worked**:
+the page carried the README again as soon as 1.73.1 was published. So this is a
+remedy that has been tried rather than a theory, and the next occurrence can go
+straight to it.
+
+**Rule out a parse failure first, because it costs nothing and a republish will
+not fix one.** Render the README that failed and the last one that rendered
+through any markdown parser and compare: 1.72.0 gave 55,220 characters of HTML
+and 1.73.0 gave 56,583, two tables and five headings each, neither throwing. The
+version that failed producing *more* HTML is what rules out anything being
+swallowed. Check as well that code fences are balanced, that no line carries an
+odd number of backticks, that no table row's column count differs from its
+header, and that no pipe sits inside inline code - any one of those does swallow
+the rest of a document, and all of them are cheap to check.
 
 That is the exception and not a loosening of the rule above: a release with no
 `dist/` change needs a reason this concrete, and the reason belongs in its commit
