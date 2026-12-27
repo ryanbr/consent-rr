@@ -344,6 +344,67 @@ describe('clickio', ( ) => {
         }
     });
 
+    // Theirs creates both before pushing, so the refusal still lands where the
+    // tag manager has not loaded yet. This is the signal carrying the denials,
+    // and requiring gtag to exist first dropped it.
+    it('records the refusal even where no tag manager has loaded yet', async ( ) => {
+        const { window: w } = boot({
+            before: ww => {
+                delete ww.gtag;
+                delete ww.dataLayer;
+            },
+        });
+        await settle();
+        assert.ok(Array.isArray(w.dataLayer), 'queue made');
+        assert.equal(typeof w.gtag, 'function', 'shim made');
+        const rows = w.dataLayer.map(entry => Array.from(entry.length !== undefined
+            ? entry
+            : [ entry ]));
+        const update = rows.find(row => row[0] === 'consent' && row[1] === 'update');
+        assert.ok(update !== undefined, JSON.stringify(rows));
+        assert.deepEqual(plain(update[2]), {
+            ad_storage: 'denied',
+            ad_user_data: 'denied',
+            ad_personalization: 'denied',
+            analytics_storage: 'denied',
+            functionality_storage: 'denied',
+            personalization_storage: 'denied',
+            security_storage: 'denied',
+        });
+    });
+
+    // Theirs tells Microsoft UET too, but creates the queue off a tenant flag
+    // that arrives with the configuration this never fetches.
+    it('tells a Microsoft UET queue the page already has', async ( ) => {
+        const { window: w } = boot({ before: ww => { ww.uetq = []; } });
+        await settle();
+        assert.equal(w.uetq.length, 3, JSON.stringify(plain(w.uetq)));
+        assert.equal(w.uetq[0], 'consent');
+        assert.equal(w.uetq[1], 'update');
+        assert.deepEqual(plain(w.uetq[2]), { ad_storage: 'denied' });
+    });
+
+    it('does not invent a UET queue on a page with no Bing tag', async ( ) => {
+        const { window: w } = boot();
+        await settle();
+        assert.equal(w.uetq, undefined);
+    });
+
+    it('settles the flag their loader settles', ( ) => {
+        const { window: w } = boot();
+        assert.equal(w.disableGoogleLoadControl, false);
+    });
+
+    // Neither string is in their bundle once, so an unsupported command falls
+    // through the way the IAB's own cmpapi lets one.
+    it('refuses the commands their bundle does not carry', ( ) => {
+        const { window: w } = boot();
+        for ( const command of [ 'showUi', 'openPage', 'nonsense' ] ) {
+            const out = call(w, command);
+            assert.deepEqual(out, { value: null, success: false }, command);
+        }
+    });
+
     // A page's element ids are named properties of the window, so an element
     // with this id would otherwise be adopted and the API hung off a DOM node.
     it('does not hang their API off an element that shares its name', ( ) => {

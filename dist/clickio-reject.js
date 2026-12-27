@@ -356,10 +356,6 @@ function consentRRClickioTcf(grantAll, language) {
             case 'setGdprApplies':
                 callSafely(callback, undefined, true);
                 break;
-            case 'showUi':
-            case 'openPage':
-                callSafely(callback, false);
-                break;
             default:
                 callSafely(callback, null, false);
                 break;
@@ -577,24 +573,45 @@ function consentRRClickio(mode, tcfLayer) {
         const decision = accept ? 'granted' : 'denied';
         const signals = {};
         for ( const signal of SIGNALS ) { signals[signal] = decision; }
-        let told = false;
+        const sent = [];
+        try {
+            if ( Array.isArray(w.dataLayer) === false ) { w.dataLayer = []; }
+        } catch(ex) {
+        }
+        try {
+            if ( typeof w.gtag !== 'function' ) {
+                w.gtag = function( ) {
+                    w.dataLayer.push(arguments);
+                };
+            }
+        } catch(ex) {
+        }
         try {
             if ( typeof w.gtag === 'function' ) {
                 w.gtag('consent', 'update', signals);
-                told = true;
+                sent.push('gcm');
             }
         } catch(ex) {
         }
         try {
-            const layer = w.dataLayer;
-            if ( Array.isArray(layer) ) {
-                layer.push({ consent_scope_applies: true });
-                layer.push({ event: 'clickio_consent_update' });
-                told = true;
+            if ( Array.isArray(w.dataLayer) ) {
+                w.dataLayer.push({ consent_scope_applies: true });
+                w.dataLayer.push({ event: 'clickio_consent_update' });
+                sent.push('gtm');
             }
         } catch(ex) {
         }
-        return told ? 'told' : 'none';
+        try {
+            const uetq = w.uetq;
+            if ( uetq !== null && uetq !== undefined &&
+                typeof uetq.push === 'function' )
+            {
+                uetq.push('consent', 'update', { ad_storage: decision });
+                sent.push('uet');
+            }
+        } catch(ex) {
+        }
+        return sent.length !== 0 ? sent.join('+') : 'none';
     };
     const start = ( ) => {
         const api = adopt('__lxG__consent__');
@@ -627,6 +644,12 @@ function consentRRClickio(mode, tcfLayer) {
         if ( base.isGdpr === undefined ) { base.isGdpr = 1; }
         try {
             w.__lxG__ = base;
+        } catch(ex) {
+        }
+        try {
+            if ( w.disableGoogleLoadControl === undefined ) {
+                w.disableGoogleLoadControl = false;
+            }
         } catch(ex) {
         }
         const installed = tcf.install();

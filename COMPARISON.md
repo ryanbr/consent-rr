@@ -180,8 +180,8 @@ fixture: `onetrust-accept`, `onetrust-reject-unblock`, `inmobi-accept`, `sourcep
 | `termly-reject` | 20.2 KB | `TERMLY_RESOURCE_BLOCKER_LOADED`, `displayPreferenceModal`, `Termly`, `wp_consent_type` |
 | `pubtech-reject` | 19.1 KB | `__tcfapi`, `__pubtech_queue_on_consent__pre`, `__pubtech_queue_on_consent`, `__pub_tech_cmp_on_consent_queue__pre`, `__pub_tech_cmp_on_consent_queue`, `__pub_tech_cmp_consent_rr` |
 | `opencmp-reject` | 19.6 KB | `__cmpConfig`, `__tcfapi` |
-| `clickio-reject` | 23.3 KB | `__lxG__consent__`, `__lxG__`, `__tcfapi` |
-| `clickio-accept` | 23.3 KB | `__lxG__consent__`, `__lxG__`, `__tcfapi` |
+| `clickio-reject` | 24.0 KB | `__lxG__consent__`, `__lxG__`, `disableGoogleLoadControl`, `__tcfapi` |
+| `clickio-accept` | 24.0 KB | `__lxG__consent__`, `__lxG__`, `disableGoogleLoadControl`, `__tcfapi` |
 | `sirdata-reject` | 26.9 KB | `Sddan`, `__tcfapi`, `__sdcmpapi` |
 | `sirdata-reject-unblock` | 26.9 KB | `Sddan`, `__tcfapi`, `__sdcmpapi` |
 | `trustcommander-reject` | 18.0 KB | - |
@@ -258,8 +258,8 @@ fixture: `onetrust-accept`, `onetrust-reject-unblock`, `inmobi-accept`, `sourcep
 | `termly-reject` | - | `TERMLY_API_CACHE` | default: granted security_storage | same | - | no |
 | `pubtech-reject` | `pubtech-cmp-pcstring`, `euconsent-v2`, `ac_euconsent-v2` | `ac_euconsent-v2` | - | - | `__tcfapi` | no |
 | `opencmp-reject` | `euconsent-v2` | - | default: granted nothing | same | `__tcfapi` | no |
-| `clickio-reject` | - | - | update: granted nothing | **nothing** | `__tcfapi` | no |
-| `clickio-accept` | - | - | update: granted ad_storage, ad_user_data, ad_personalization, analytics_storage, functionality_storage, personalization_storage, security_storage | **nothing** | `__tcfapi` | no |
+| `clickio-reject` | - | - | update: granted nothing | same | `__tcfapi` | no |
+| `clickio-accept` | - | - | update: granted ad_storage, ad_user_data, ad_personalization, analytics_storage, functionality_storage, personalization_storage, security_storage | same | `__tcfapi` | no |
 | `sirdata-reject` | `euconsent-v2` | - | default: granted nothing | same | `__tcfapi` | no |
 | `sirdata-reject-unblock` | `euconsent-v2` | - | default: granted nothing | same | `__tcfapi` | no |
 | `trustcommander-reject` | `TC_PRIVACY` | - | default: granted nothing | same | - | no |
@@ -280,7 +280,7 @@ all - no `gtag` and no layer. Every other boot here hands one over, so a
 resource that only calls a `gtag` the page supplied looked identical to one
 that makes its own until this column existed; cookiescript did, and shipped
 that way. `same` means the refusal still reached the layer, `**nothing**`
-that it did not. 9 do not, and that is a flag to check rather than a verdict:
+that it did not. 7 do not, and that is a flag to check rather than a verdict:
 cookiez is right to send nothing, because its own plugin prints a `gtag` and
 its default at the top of every page it runs on, so the page this models is one
 it never sees. iubenda is right too, on this fixture: their own `start()` makes

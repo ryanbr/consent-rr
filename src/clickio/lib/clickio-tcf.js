@@ -348,12 +348,12 @@ function consentRRClickioTcf(grantAll, language) {
             case 'setGdprApplies':
                 callSafely(callback, undefined, true);
                 break;
-            case 'showUi':
-            case 'openPage':
-                // Nothing here to open, and theirs answers false where it
-                // opens nothing.
-                callSafely(callback, false);
-                break;
+            // showUi and openPage are NOT handled, and that is deliberate:
+            // neither string appears in their bundle once. An earlier cut
+            // answered them false, copied from a sibling family and justified
+            // with a claim about Clickio that was never checked. An unsupported
+            // command falls through here, which is what the IAB's own cmpapi
+            // does with one.
             default:
                 callSafely(callback, null, false);
                 break;

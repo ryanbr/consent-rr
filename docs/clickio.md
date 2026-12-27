@@ -231,6 +231,33 @@ both wait for `DOMContentLoaded` where the document is still arriving: a page's
 own `window.dataLayer = [...]` further down would otherwise take the pushes
 with it.
 
+**And theirs makes both exist before it pushes**, which matters more than it
+looks:
+
+```js
+c.dataLayer = c.dataLayer || [];
+c.gtag = c.gtag || function(k){ c.dataLayer.push(arguments) };
+```
+
+so the update lands on a page whose tag manager has not loaded yet, and the
+container reads the queue when it arrives. An earlier cut here required both to
+be up already and silently dropped the refusal where `gtag` was not - and that
+call is the only thing carrying the denials. On `laleggepertutti.it` and
+`navigaweb.net` `gtag` is a function by then and the all-denied update lands
+after the site's own `consent default`, so the gap was latent on both; it is
+closed anyway.
+
+They tell **Microsoft UET** as well - `c.uetq = c.uetq || []` then
+`c.uetq.push("consent", "update", {...})`, gated on a tenant flag. That flag
+arrives with the configuration a replaced bundle never fetches, so this tells a
+queue the page already has and does not invent one on a page with no Bing tag.
+Neither tenant read carries one.
+
+`disableGoogleLoadControl` is settled too, because their loader settles it
+before anything of theirs runs - `c.disableGoogleLoadControl =
+c.disableGoogleLoadControl || !1` - and a page reading it would otherwise find
+`undefined` where theirs leaves `false`.
+
 Their consent queue is run too. Their documentation says it stays usable
 afterwards - "The queue may be consistently used even after the logic loading,
 there is no need to add any additional checks" - so `push` runs the function
@@ -251,11 +278,36 @@ from then on, and the array stays an array for anything reading its length.
   it, and on any page carrying it theirs is the value that survives. A reading
   from `laleggepertutti.it` and `navigaweb.net` shows `isGdpr: 0` for exactly
   that reason. Inside the EEA theirs says 1, which agrees.
-- **`__gpp` is not answered.** Their bundle pings it, and a US-regulation
-  tenant would need it; no tenant read here runs one.
-- **`messageControl`** is on the live object on `fcinter1908.it` but appears
-  nowhere in that bundle, so it comes from another of their files and is not
-  stood in for.
+- **`showUi` and `openPage` are not answered**, and that is the point: neither
+  string appears in their bundle once. An earlier cut answered them `false`,
+  copied from a sibling family and justified with a claim about Clickio that
+  was never checked. They now fall through to `(null, false)`, which is what
+  the IAB's own cmpapi does with a command it does not carry.
+- **`__gpp` is not answered, and theirs does not install one either.** Their
+  bundle only *patches* a `__gpp` stub the page already put up - setting
+  `cmpStatus: "loaded"`, `cmpDisplayStatus: "disabled"`, `signalStatus:
+  "ready"`, `applicableSections: [-1]` - and it does that on the out-of-scope
+  path, beside `setGdprApplies(false)`. For an in-scope visitor there is
+  nothing of theirs to match. A US (GPP national) tenant is a different job.
+- **`getConsentType()` always answers `"tcf"`.** Their bundle carries `usnat`
+  too, for a US-regulation tenant; which one applies arrives with the
+  configuration, and every tenant read here is TCF.
+- **The `clickio_cmp_<name>` tag-manager variables are not pushed.** Their
+  pusher is generic - `var F={}; u((F["clickio_cmp_"+m] = k, F))`, where the
+  value is a `,key:value,` string - and the names come from the configuration
+  this never fetches. A container keyed on one finds it missing; inventing
+  names would be worse than leaving them out.
+- **`policyUrlMap` is not provided.** Their bundle reads it off their object to
+  resolve a policy link per hostname. It is configuration, not behaviour.
+- **`messageControl`** is on the live object on `fcinter1908.it` and appears in
+  none of their three files - not the loader, not `360.js`, not
+  `common_258.js` - so it comes from the CMP core under `/t/cmp/v3/` that this
+  stops being fetched, and is not stood in for.
+- **GPT's initial load is left alone.** Theirs calls
+  `googletag.setConfig({disableInitialLoad: true})` only where `getState()` is
+  `-1` - shown and undecided - and the state here is decided, so theirs would
+  not either. Nothing of theirs paused the ad stack, so there is nothing here
+  to resume.
 - **The vendor list** is answered with its header only. The entries arrive with
   the configuration a replaced bundle never fetches, so they cannot be
   invented.
