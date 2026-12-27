@@ -1133,6 +1133,61 @@ pin with the name, an `@`, the version and a slash, and the pin check in
 url in the docs fails the build the same way. (Writing one of those urls here
 with a version in it would itself fail the check, which is the check working.)
 
+## Upstreaming to Brave
+
+Brave carries these resources in [brave/adblock-resources](https://github.com/brave/adblock-resources),
+under `resources/`, **byte-identical to `dist/`**. So a PR there is a file copy
+and a rebuild, and nothing else.
+
+Release first. Their library tracks the last merged pull request rather than
+`main`, so the files in a PR should be a published tag - and the per-family
+versions in the headers are what a reviewer reads to see what moved.
+
+Pick the files by **content, not by version string**: `filecmp.cmp(..., shallow=False)`
+between their `resources/<name>` and our `dist/<name>`. Only files already in
+their tree - adding one is a different PR and a different conversation - and
+never an `extra/` family, which they do not carry at all and which are not
+consent managers.
+
+**Then rebuild `dist/resources.json`, or CI fails.** That file is generated
+*and committed*, and it holds every resource base64-encoded, so updating
+`resources/` alone leaves it naming the previous builds. Their `verify.js` says
+so outright:
+
+```js
+test('dist/resources.json is up to date', t => {
+    const committed = JSON.parse(fs.readFileSync('dist/resources.json', 'utf8'))
+    const generated = readResources()
+    assert.deepStrictEqual(committed, generated, 'dist/resources.json is out of date - run "pnpm build"')
+})
+```
+
+PR #382 failed exactly that way: 37 files updated, the artifact left behind, and
+the base64 in the diff decoded to `consent-rr zdconsent 1.0.34` where 1.0.35 was
+expected. `metadata.json` is a different matter and needs nothing - it carries
+names and mime rather than contents, so it only changes when a resource is added
+or renamed. Checking that one and stopping there is what caused the miss.
+
+```sh
+# in a clone of the fork, branched from upstream/master (not main)
+# copy the differing files from dist/, then:
+node build                      # regenerates dist/resources.json
+git diff --stat                 # the 37 files plus dist/resources.json, nothing else
+```
+
+`npm install` there needs the `adblock-rs` cdylib and a Rust toolchain, so
+`node verify` may not run locally - but **`node build` imports only `fs`, `path`
+and `./index.js`**, so it runs anywhere. Run it before pushing even when the
+suite cannot: it is the half that was missed, and their CI is an expensive place
+to discover it.
+
+Worth saying in the PR body, because a reviewer cannot see it: which files were
+deliberately left out and why. The `-unblock` builds Brave defaults to for 18
+families, resources they carry no copy of, and any coverage that lives in
+`filters/` rather than in a resource - RCS's extra hosts are rules, so bumping
+`rcs-reject.js` does not carry them, and that belongs in `brave-elc-resources.txt`
+in `brave/adblock-lists` instead.
+
 ## Commits
 
 Authored `ryanbr <mp3geek@gmail.com>`. No AI attribution trailers, no
