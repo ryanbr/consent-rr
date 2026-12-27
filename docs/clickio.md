@@ -252,8 +252,38 @@ seven ad iframes and takes ad requests from three to thirty-eight.
 This is the same shape as the first measurement this family was built on, on
 `fcinter1908.it`, where the Dailymotion player loaded and fetched its video
 identically with and without the resource while ad-exchange calls fell from 212
-to 40. **Across every tenant measured, a refusal has never cost a video.** What
-costs the visitor the video is the unanswered question.
+to 40.
+
+Checked across every tenant whose markup carries a player, control against
+`clickio-reject.js`:
+
+| tenant | players | media requests | ad requests | requests in all |
+| --- | --- | --- | --- | --- |
+| `violanews.com` | 1 -> 1 | 48 -> **60** | 196 -> **60** | 426 -> 235 |
+| `forzaroma.info` | 1 -> 1 | 48 -> **56** | 152 -> **40** | 359 -> 204 |
+| `superluchas.com` | 1 -> 1 | 1 -> 1 | 81 -> 75 | 352 -> 358 |
+| `rockit.it` | **0 -> 1** | **0 -> 23** | 1 -> 55 | 106 -> 288 |
+| `gossip.it` | 0 -> 0 | 0 -> 0 | 10 -> 5 | 90 -> 80 |
+| `gotovim-doma.ru` | 0 -> 0 | 0 -> 0 | 129 -> 82 | 504 -> 459 |
+| `medicitalia.it` | 0 -> 0 | 0 -> 0 | 0 -> 1 | 41 -> 45 |
+
+**Every player that exists survives the refusal, and the media requests never
+fall.** On the two Dailymotion tenants they rise - 48 to 60 and 48 to 56 - which
+is what skipping an ad break looks like from the network's side: the content
+stream goes on being fetched and the preroll negotiation does not happen. The
+advertising is what collapses, by 69% on `violanews.com` and 74% on
+`forzaroma.info`.
+
+Two of those rows are not evidence and should not be read as any.
+`gotovim-doma.ru` has eleven YouTube references in its markup and initialised no
+player in either pass - click-to-play thumbnails that scrolling does not
+trigger - so it is unmeasured rather than unaffected. And `medicitalia.it`'s
+single ad request where the control made none is this resource's own doing: it
+is the queued AdSense call that `__lxG__.onConsentStateUpdate` had been
+throwing on before that was put on the right object.
+
+**Across nine tenants, a refusal has not once cost a video.** What costs the
+visitor the video is the question nobody answered.
 
 **None of the six is a Consent or Pay wall.** Every one offers "Rifiuta e
 chiudi" alongside "Continua senza accettare" or "Se vuoi puoi non accettare",
