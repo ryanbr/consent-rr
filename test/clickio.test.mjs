@@ -495,6 +495,16 @@ describe('the tags their loader parks under its own MIME type', ( ) => {
             freed: 0,
         },
         {
+            // Their test is the number's truthiness, not a check against zero,
+            // so an unparseable value wants a visitor out of scope.
+            what: 'a tag whose gdpr value does not parse',
+            tag: '<script async type="text/clickiocmp"' +
+                ' data-clickio-cmp-gdpr="yes"' +
+                ' data-clickio-cmp-paywall-subscribed="0"' +
+                ' src="https://a.example/a.js"></script>',
+            freed: 0,
+        },
+        {
             what: 'a tag wanting a visitor the framework does cover',
             tag: '<script async type="text/clickiocmp"' +
                 ' data-clickio-cmp-gdpr="1"' +

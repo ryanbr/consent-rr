@@ -203,9 +203,15 @@ function consentRRClickio(mode, tcfLayer) {
         // A tag for the US regulation, which this does not answer.
         if ( readRaw(element, 'usnat') !== null ) { return false; }
         // gdpr="1" wants a visitor the framework applies to, which this is;
-        // gdpr="0" wants one it does not, which this is not.
+        // gdpr="0" wants one it does not, which this is not. Theirs is
+        //   B = ha(ra) && null !== N().state() || !ha(ra) && null === N().state()
+        // so the test is the number's truthiness, not whether it equals zero.
+        // An unparseable value is NaN, which is falsy there and so wants a
+        // visitor out of scope, which this is not; checking === 0 instead
+        // would hand that tag to a visitor the framework covers. An empty
+        // value parses to 0 and is refused either way.
         const gdpr = readRaw(element, 'gdpr');
-        if ( gdpr !== null && Number(gdpr) === 0 ) { return false; }
+        if ( gdpr !== null && Boolean(Number(gdpr)) === false ) { return false; }
         // Anything resting on consent is met only where consent was given.
         if ( accept === false ) {
             for ( const name of CONSENT_CONDITIONS ) {

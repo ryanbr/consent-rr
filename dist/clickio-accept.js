@@ -616,7 +616,7 @@ function consentRRClickio(mode, tcfLayer) {
     const conditionsMet = element => {
         if ( readRaw(element, 'usnat') !== null ) { return false; }
         const gdpr = readRaw(element, 'gdpr');
-        if ( gdpr !== null && Number(gdpr) === 0 ) { return false; }
+        if ( gdpr !== null && Boolean(Number(gdpr)) === false ) { return false; }
         if ( accept === false ) {
             for ( const name of CONSENT_CONDITIONS ) {
                 if ( readCondition(element, name).length !== 0 ) { return false; }
