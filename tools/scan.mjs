@@ -156,15 +156,35 @@ const familyFacts = async family => {
         }
     } catch ( ex ) {
     }
+    if ( rules.length === 0 ) {
+        // No filters/<family>.txt, which is every family in extra/. Their rules
+        // are written in the resource's own comments, and each family's suite
+        // already parses them back out the same way, so this is not a second
+        // source of truth - it is the only one those families have.
+        try {
+            const text = await fs.readFile(
+                path.join(root, 'extra', family + '.js'), 'utf8');
+            for ( const line of text.split('\n') ) {
+                const rule = line.replace(/^\/\/\s*/, '').trim();
+                if ( rule.startsWith('||') === false ) { continue; }
+                rules.push(rule.replace(/^"|"$/g, ''));
+            }
+        } catch ( ex ) {
+        }
+    }
     const markers = new Set();
     const stems = new Set();
     const commands = new Set();
     const cookies = new Set();
-    const read = async dir => {
+    const read = async (dir, only) => {
         let files = [];
         try { files = await fs.readdir(dir); } catch ( ex ) { return; }
         for ( const file of files ) {
             if ( file.endsWith('.js') === false ) { continue; }
+            // extra/ is one file per family in a shared directory, so reading
+            // the whole directory would hand every family every other family's
+            // markers.
+            if ( only !== undefined && file !== only ) { continue; }
             const text = await fs.readFile(path.join(dir, file), 'utf8');
             for ( const m of text.matchAll(/data-[a-z0-9-]*/g) ) {
                 // A bare "data-" is prose - docs say "its data- attributes" -
@@ -231,6 +251,7 @@ const familyFacts = async family => {
     };
     await read(path.join(root, 'src', family));
     await read(path.join(root, 'src', family, 'lib'));
+    await read(path.join(root, 'extra'), family + '.js');
     // The docs count as naming a marker too: a family that deliberately
     // ignores one records it there rather than in code, and adding the line
     // is what retires the finding.
@@ -535,6 +556,10 @@ const drift = async (vendorUrls, factsFor, snapshotPath) => {
                         .some(prefix => name.startsWith(prefix)))
                     .filter(name => DECIDED.has(family + ' ' + name) === false),
             };
+            // Whether this family reads anything the lists below could
+            // speak for. See the reads === false branch.
+            const reads = facts.commands.size !== 0 ||
+                facts.markers.size !== 0 || facts.prefixes.size !== 0;
             const old = wasScripts[key];
             if ( old === undefined ) {
                 console.log('  ' + family + ' ' + key + ': first reading, ' +
@@ -568,6 +593,21 @@ const drift = async (vendorUrls, factsFor, snapshotPath) => {
                 rebuiltCount += 1;
                 console.log('  ' + family + ' ' + key + ': a different tenant ' +
                     'answered, not compared');
+            } else if ( reads === false ) {
+                // "NOTHING THIS READS MOVED" ONLY MEANS SOMETHING IF SOMETHING
+                // IS READ. The extra/ families derive no commands and no
+                // markers - their resources answer options and boolean flags
+                // rather than a command switch or a data- attribute - so both
+                // lists are empty on every run and sameList() is trivially
+                // true. Left to the branch below, every release of theirs would
+                // be filed as a rebuild and kept out of the headline, which is
+                // precisely the failure this wiring exists to fix: DataDome went
+                // 5.12.0 to 5.13.3 unnoticed for 24 days. Where there are no
+                // facts to speak, the sha is the alert.
+                changedCount += 1;
+                console.log('  ' + family + ' ' + key + ': CHANGED, ' +
+                    old.bytes + ' -> ' + scripts[key].bytes + ' bytes' +
+                    ' (nothing derivable here, so the sha is the alert)');
             } else if (
                 sameList(old.commandsUnanswered, scripts[key].commandsUnanswered) &&
                 sameList(old.markersUnknown, scripts[key].markersUnknown) )
@@ -645,8 +685,27 @@ const drift = async (vendorUrls, factsFor, snapshotPath) => {
         }
     }
 
+    // A FILTERED RUN MUST NOT TAKE THE OTHER FAMILIES WITH IT. `after` is built
+    // only from the families this run read, so `--drift datadome` used to write
+    // a snapshot holding datadome alone - 28 families to 1, and the baseline
+    // every other family is compared against gone with them. Found by running
+    // exactly that while testing the extra/ wiring. Carrying the untouched
+    // families over costs nothing and a filtered run is the normal way to check
+    // one family.
+    let carried = 0;
+    for ( const family of Object.keys(before) ) {
+        if ( family.startsWith('_') ) { continue; }
+        if ( after[family] !== undefined ) { continue; }
+        after[family] = before[family];
+        carried += 1;
+    }
+
     await fs.writeFile(snapshotPath,
         JSON.stringify(after, null, 2) + '\n', 'utf8');
+    if ( carried !== 0 ) {
+        console.log('  ' + carried + ' famil' + (carried === 1 ? 'y' : 'ies') +
+            ' not read this run, carried over from the snapshot');
+    }
     console.log('');
     console.log(readCount + ' scripts read, ' + changedCount +
         ' changed in what this reads, ' + rebuiltCount +
@@ -1008,7 +1067,27 @@ const main = async ( ) => {
     const families = Object.keys(sites)
         .filter(name => name.startsWith('_') === false)
         .filter(name => wanted.length === 0 || wanted.includes(name));
-    if ( families.length === 0 ) {
+    // The extra/ families, which have no tenants in sites.json and so cannot
+    // come out of it. Resolved here rather than at the drift call because
+    // --drift datadome would otherwise bail on "no family to scan" before it
+    // ever reached drift, and that is how anyone would test this.
+    let extraScripts = {};
+    try {
+        extraScripts = JSON.parse(await fs.readFile(
+            path.join(root, 'tools', 'scripts.json'), 'utf8'));
+    } catch ( ex ) {
+    }
+    const extraFamilies = [];
+    for ( const name of Object.keys(extraScripts) ) {
+        if ( name.startsWith('_') ) { continue; }
+        if ( sites[name] !== undefined ) { continue; }
+        if ( wanted.length !== 0 && wanted.includes(name) === false ) { continue; }
+        try { await fs.access(path.join(root, 'extra', name + '.js')); }
+        catch ( ex ) { continue; }
+        extraFamilies.push(name);
+    }
+
+    if ( families.length === 0 && extraFamilies.length === 0 ) {
         console.log('no family to scan; sites.json names: ' +
             Object.keys(sites).filter(n => !n.startsWith('_')).join(', '));
         return 1;
@@ -1145,6 +1224,23 @@ const main = async ( ) => {
         (unreachable.size === 0 ? '' : ' (' + [ ...unreachable ].join(', ') + ')'));
 
     if ( argv.includes('--drift') ) {
+        // THE extra/ FAMILIES JOIN HERE AND NOWHERE ELSE. They have no tenants
+        // in sites.json - these are not consent managers and this repo does not
+        // track who deploys them - so the tenant scan above has nothing to do
+        // for them. What it does have is the vendor's own file, which is the
+        // half that matters: DataDome went 5.12.0 to 5.13.3 and sat unnoticed
+        // for 24 days because nothing here was watching that file. Their urls
+        // are named in tools/scripts.json, because an extra/ rule is often a
+        // path prefix or a wildcard and a rule is not a url.
+        for ( const family of extraFamilies ) {
+            if ( factsFor.has(family) ) { continue; }
+            const facts = await familyFacts(family);
+            factsFor.set(family, facts);
+            console.log('# ' + family + ' - extra/, ' + facts.rules.length +
+                ' rules, ' + facts.markers.size + ' markers, ' +
+                facts.commands.size + ' commands, ' + facts.cookies.size +
+                ' cookies');
+        }
         console.log('');
         console.log('# their own scripts, against tools/snapshot.json');
         await drift(vendorUrls, factsFor,

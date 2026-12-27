@@ -7,8 +7,10 @@ name: watch
 # dispatcher, a marker their core reads, a cookie renamed - and none of it
 # shows up in a test.
 #
-# A whole run is about three minutes: gvl-check 1s, the 96-tenant scan 71s,
-# the 45-script drift 88s. It is scheduled weekly rather than on push because
+# A whole run is about four minutes: gvl-check 1s, the 156-tenant scan, and a
+# drift of roughly 130 scripts - 116 from the CMP tenants plus the 14 the
+# extra/ families contribute, which have no tenants and are watched by their
+# vendor file alone. It is scheduled weekly rather than on push because
 # nothing in a commit here changes what a website serves, and a push-triggered
 # run would only spend minutes re-reading the same pages.
 #

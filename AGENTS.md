@@ -193,6 +193,28 @@ pointed at it. The notes below are the things that have actually gone wrong.
   likelier to be refused than a maintainer's, so a run warns loudly when a
   quarter or more of the tenants come back unreachable, a run like that having
   measured nothing.
+- **`extra/` is wired into `--drift` only, and the empty-facts guard is what
+  makes it worth anything.** Those families have no tenants in `sites.json` -
+  they are not consent managers and this repo does not track who deploys them -
+  so the tenant scan has nothing to do for them and the vendor's own file is the
+  whole of what there is to watch. Their urls are named in `tools/scripts.json`,
+  because an `extra/` rule is often a path prefix or carries a wildcard and a
+  rule is not a url; `familyFacts()` reads `extra/<family>.js` for markers and
+  commands, and falls back to the rule lines in the resource's own comments
+  because there is no `filters/<family>.txt`. **The trap:** drift keeps a
+  sha-only change out of the headline when the command and marker lists are
+  unchanged, and for these families both lists are empty on every run, so
+  `sameList()` is trivially true and every release of theirs would have been
+  filed as a rebuild. Wiring them in without the `reads === false` branch would
+  have reproduced the exact blindness it was built to fix. Mutation-tested by
+  seeding DataDome's old 5.12.0 reading: with the guard, `CHANGED, 149075 ->
+  144195`; without it, `rebuilt, nothing this reads moved`. Where there are no
+  facts to speak, the sha is the alert.
+- **A filtered `--drift` used to take the other families' baselines with it.**
+  `after` is built only from the families a run read, so `--drift datadome`
+  wrote a snapshot holding datadome alone, 28 families to 1. Found by running
+  exactly that. The untouched families are now carried over from `before`, and
+  the run says how many.
 - **An example rule in a comment can become a filter that blocks everything.**
   A resource is not a filter list, but somebody will subscribe to one as if it
   were, and uBO then reads every line in it as a filter. `//   ||dd.g2.com/js/

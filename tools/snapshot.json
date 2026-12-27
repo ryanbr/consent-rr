@@ -200,6 +200,291 @@
       "firstSeen": "2026-12-24"
     }
   },
+  "adobe-launch": {
+    "scripts": {
+      "assets.adobedtm.com/5d4962a43b79/96fada676f0e/launch-95431b44ee81.min.js": {
+        "url": "https://assets.adobedtm.com/5d4962a43b79/96fada676f0e/launch-95431b44ee81.min.js",
+        "bytes": 1848494,
+        "sha256": "4cdfaee7bd724c70",
+        "history": [
+          {
+            "sha256": "4cdfaee7bd724c70",
+            "bytes": 1848494,
+            "seen": "2026-12-27"
+          }
+        ],
+        "commandsUnanswered": [],
+        "markersUnknown": []
+      },
+      "assets.adobedtm.com/5d4962a43b79/96fada676f0e/launch-95431b44ee81.js": {
+        "url": "https://assets.adobedtm.com/5d4962a43b79/96fada676f0e/launch-95431b44ee81.js",
+        "bytes": 2865376,
+        "sha256": "2f2444ea8653995a",
+        "history": [
+          {
+            "sha256": "2f2444ea8653995a",
+            "bytes": 2865376,
+            "seen": "2026-12-27"
+          }
+        ],
+        "followedFrom": "assets.adobedtm.com/5d4962a43b79/96fada676f0e/launch-95431b44ee81.min.js",
+        "commandsUnanswered": [],
+        "markersUnknown": []
+      },
+      "assets.adobedtm.com/5d4962a43b79/96fada676f0e/ff12e7364412/EXea8a172518894e9e9d3a538770eec1ef-libraryCode_source.min.js": {
+        "url": "https://assets.adobedtm.com/5d4962a43b79/96fada676f0e/ff12e7364412/EXea8a172518894e9e9d3a538770eec1ef-libraryCode_source.min.js",
+        "bytes": 54056,
+        "sha256": "4eea02715cc97e34",
+        "history": [
+          {
+            "sha256": "4eea02715cc97e34",
+            "bytes": 54056,
+            "seen": "2026-12-27"
+          }
+        ],
+        "followedFrom": "assets.adobedtm.com/5d4962a43b79/96fada676f0e/launch-95431b44ee81.min.js",
+        "commandsUnanswered": [],
+        "markersUnknown": []
+      },
+      "assets.adobedtm.com/5d4962a43b79/96fada676f0e/ff12e7364412/RC17cc3d305b2c4bf18be526cf66f535d5-source.min.js": {
+        "url": "https://assets.adobedtm.com/5d4962a43b79/96fada676f0e/ff12e7364412/RC17cc3d305b2c4bf18be526cf66f535d5-source.min.js",
+        "bytes": 377,
+        "sha256": "406261a3f5c33840",
+        "history": [
+          {
+            "sha256": "406261a3f5c33840",
+            "bytes": 377,
+            "seen": "2026-12-27"
+          }
+        ],
+        "followedFrom": "assets.adobedtm.com/5d4962a43b79/96fada676f0e/launch-95431b44ee81.min.js",
+        "commandsUnanswered": [],
+        "markersUnknown": []
+      },
+      "assets.adobedtm.com/5d4962a43b79/96fada676f0e/ff12e7364412/RC7319918cf7ee452c9d16207002d3c745-source.min.js": {
+        "url": "https://assets.adobedtm.com/5d4962a43b79/96fada676f0e/ff12e7364412/RC7319918cf7ee452c9d16207002d3c745-source.min.js",
+        "bytes": 1221,
+        "sha256": "d1cd3062d6fa7e36",
+        "history": [
+          {
+            "sha256": "d1cd3062d6fa7e36",
+            "bytes": 1221,
+            "seen": "2026-12-27"
+          }
+        ],
+        "followedFrom": "assets.adobedtm.com/5d4962a43b79/96fada676f0e/launch-95431b44ee81.min.js",
+        "commandsUnanswered": [],
+        "markersUnknown": []
+      },
+      "assets.adobedtm.com/5d4962a43b79/96fada676f0e/ff12e7364412/RCcd1cadaf9bd74fd69b0de61f8b352813-source.min.js": {
+        "url": "https://assets.adobedtm.com/5d4962a43b79/96fada676f0e/ff12e7364412/RCcd1cadaf9bd74fd69b0de61f8b352813-source.min.js",
+        "bytes": 526,
+        "sha256": "05d4290168a9d004",
+        "history": [
+          {
+            "sha256": "05d4290168a9d004",
+            "bytes": 526,
+            "seen": "2026-12-27"
+          }
+        ],
+        "followedFrom": "assets.adobedtm.com/5d4962a43b79/96fada676f0e/launch-95431b44ee81.min.js",
+        "commandsUnanswered": [],
+        "markersUnknown": []
+      },
+      "assets.adobedtm.com/5d4962a43b79/96fada676f0e/ff12e7364412/RC0fdbaefe782a4bd49d41dda85714691e-source.min.js": {
+        "url": "https://assets.adobedtm.com/5d4962a43b79/96fada676f0e/ff12e7364412/RC0fdbaefe782a4bd49d41dda85714691e-source.min.js",
+        "bytes": 621,
+        "sha256": "1c3b091dfcac2065",
+        "history": [
+          {
+            "sha256": "1c3b091dfcac2065",
+            "bytes": 621,
+            "seen": "2026-12-27"
+          }
+        ],
+        "followedFrom": "assets.adobedtm.com/5d4962a43b79/96fada676f0e/launch-95431b44ee81.min.js",
+        "commandsUnanswered": [],
+        "markersUnknown": []
+      }
+    },
+    "stale": {
+      "commands": [],
+      "cookies": []
+    }
+  },
+  "application-insights": {
+    "scripts": {
+      "js.monitor.azure.com/scripts/b/ai.2.min.js": {
+        "url": "https://js.monitor.azure.com/scripts/b/ai.2.min.js",
+        "bytes": 123063,
+        "sha256": "bde9be4cbe799089",
+        "history": [
+          {
+            "sha256": "bde9be4cbe799089",
+            "bytes": 123063,
+            "seen": "2026-12-27"
+          }
+        ],
+        "commandsUnanswered": [],
+        "markersUnknown": []
+      }
+    },
+    "stale": {
+      "commands": [],
+      "cookies": []
+    }
+  },
+  "constructorio": {
+    "scripts": {
+      "cdn.cnstrc.com/js/cust/sephora_L16704.js": {
+        "url": "https://cdn.cnstrc.com/js/cust/sephora_L16704.js",
+        "bytes": 297977,
+        "sha256": "7173ecde7ba0ce25",
+        "history": [
+          {
+            "sha256": "7173ecde7ba0ce25",
+            "bytes": 297977,
+            "seen": "2026-12-27"
+          }
+        ],
+        "commandsUnanswered": [],
+        "markersUnknown": []
+      }
+    },
+    "stale": {
+      "commands": [],
+      "cookies": [
+        "ConstructorioID"
+      ]
+    }
+  },
+  "cxense": {
+    "scripts": {
+      "cdn.cxense.com/cx.cce.js": {
+        "url": "https://cdn.cxense.com/cx.cce.js",
+        "bytes": 26364,
+        "sha256": "816666ae0dc8e24f",
+        "history": [
+          {
+            "sha256": "816666ae0dc8e24f",
+            "bytes": 26364,
+            "seen": "2026-12-27"
+          }
+        ],
+        "commandsUnanswered": [],
+        "markersUnknown": []
+      },
+      "cdn.cxense.com/cx.js": {
+        "url": "https://cdn.cxense.com/cx.js",
+        "bytes": 120295,
+        "sha256": "fad652e82dbd7efe",
+        "history": [
+          {
+            "sha256": "fad652e82dbd7efe",
+            "bytes": 120295,
+            "seen": "2026-12-27"
+          }
+        ],
+        "commandsUnanswered": [
+          "addEventListener",
+          "removeEventListener"
+        ],
+        "markersUnknown": []
+      }
+    },
+    "stale": {
+      "commands": [],
+      "cookies": []
+    }
+  },
+  "perimeterx": {
+    "scripts": {
+      "ic.px-cloud.net/bd/auditor.js": {
+        "url": "https://ic.px-cloud.net/bd/auditor.js",
+        "bytes": 372237,
+        "sha256": "30dfa3e3364b0250",
+        "history": [
+          {
+            "sha256": "30dfa3e3364b0250",
+            "bytes": 372237,
+            "seen": "2026-12-27"
+          }
+        ],
+        "commandsUnanswered": [],
+        "markersUnknown": []
+      }
+    },
+    "stale": {
+      "commands": [],
+      "cookies": []
+    }
+  },
+  "tealium": {
+    "scripts": {
+      "tags.stepstone.com/utag/de/prod/utag.js": {
+        "url": "https://tags.stepstone.com/utag/de/prod/utag.js",
+        "bytes": 460240,
+        "sha256": "8489e2f29d0d044e",
+        "history": [
+          {
+            "sha256": "8489e2f29d0d044e",
+            "bytes": 460240,
+            "seen": "2026-12-27"
+          }
+        ],
+        "commandsUnanswered": [],
+        "markersUnknown": []
+      }
+    },
+    "stale": {
+      "commands": [],
+      "cookies": []
+    }
+  },
+  "vwo": {
+    "scripts": {
+      "dev.visualwebsiteoptimizer.com/tag/1039738.js": {
+        "url": "https://dev.visualwebsiteoptimizer.com/tag/1039738.js",
+        "bytes": 181096,
+        "sha256": "1a0e5916729abf07",
+        "history": [
+          {
+            "sha256": "1a0e5916729abf07",
+            "bytes": 181096,
+            "seen": "2026-12-27"
+          }
+        ],
+        "commandsUnanswered": [],
+        "markersUnknown": []
+      }
+    },
+    "stale": {
+      "commands": [],
+      "cookies": []
+    }
+  },
+  "datadome": {
+    "scripts": {
+      "js.datadome.co/tags.js": {
+        "url": "https://js.datadome.co/tags.js",
+        "bytes": 144195,
+        "sha256": "1f32f740fece304e",
+        "history": [
+          {
+            "sha256": "1f32f740fece304e",
+            "bytes": 144195,
+            "seen": "2026-12-27"
+          }
+        ],
+        "commandsUnanswered": [],
+        "markersUnknown": []
+      }
+    },
+    "stale": {
+      "commands": [],
+      "cookies": []
+    }
+  },
   "appconsent": {
     "scripts": {
       "cdn.appconsent.io/tcf2-clear/current/core.bundle.js": {

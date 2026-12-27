@@ -1,5 +1,31 @@
 {
   "_comment": "Scripts a CMP loads that no tenant's html names, so tools/scan.mjs --drift cannot harvest them: a loader that builds its own next url at runtime. Each was read by hand once; the path is theirs and may move, which the scan reports as unreachable rather than quietly skipping. cookietractor is not listed here: its cdn.cookietractor.com and cdn-eu.cookietractor.com urls come off the tenants, and a hand-written cookietractor.com/cookietractor.js answered 404. Since the asset follower landed, a loader's own assets are found by reading the loader rather than by being listed here - this file is for a url nothing names at all, which is what opencmp's two are.",
+  "_extra": "Below this point are the extra/ families. They have no tenants in sites.json - they are not consent managers and this repo does not track who deploys them - so their vendor file is the only thing to watch, and until now nothing watched it: DataDome shipped 5.12.0 to 5.13.3 and it sat unnoticed for 24 days. Each url was fetched by hand on 2026-12-27 and answered 200. A rule in extra/ is often a path prefix or carries a wildcard, so it cannot be turned into a url; where the vendor serves only from a tenant's own host, one tenant's url stands for the file. Four families are deliberately absent: optimizely, because the project id in its doc is a placeholder and a real one is a tenant's; ensighten, because CHEQ ships inside the tenant's own Bootstrap.js and there is no vendor copy to read; liveramp-launchpad, because the uuid recorded in its doc now answers 403; and datadome2, because it is derived from the same js.datadome.co/tags.js that datadome names, and one alert for one file is enough.",
+  "adobe-launch": [
+    "https://assets.adobedtm.com/5d4962a43b79/96fada676f0e/launch-95431b44ee81.min.js"
+  ],
+  "application-insights": [
+    "https://js.monitor.azure.com/scripts/b/ai.2.min.js"
+  ],
+  "constructorio": [
+    "https://cdn.cnstrc.com/js/cust/sephora_L16704.js"
+  ],
+  "cxense": [
+    "https://cdn.cxense.com/cx.js",
+    "https://cdn.cxense.com/cx.cce.js"
+  ],
+  "datadome": [
+    "https://js.datadome.co/tags.js"
+  ],
+  "perimeterx": [
+    "https://ic.px-cloud.net/bd/auditor.js"
+  ],
+  "tealium": [
+    "https://tags.stepstone.com/utag/de/prod/utag.js"
+  ],
+  "vwo": [
+    "https://dev.visualwebsiteoptimizer.com/tag/1039738.js"
+  ],
   "opencmp": [
     "https://cdn.opencmp.net/tcf-v2/platforms/modern/cmp-latest.js",
     "https://cdn.opencmp.net/tcf-v2/platforms/legacy/cmp-latest.js"
