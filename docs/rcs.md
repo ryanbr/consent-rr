@@ -234,7 +234,7 @@ replaces `__tcfapi`.
 ```
 ||components2.corriereobjects.it/rcs_iabtfc2/$script,redirect=rcs-reject.js
 ||components2.gazzettaobjects.it/rcs_iabtfc2/$script,redirect=rcs-reject.js
-||la7.it/la7_iabtcf2/*/index.min.js$script,redirect=rcs-reject.js
+||la7.it/la7_iabtcf2/*index.min.js$script,redirect=rcs-reject.js
 
 ### La7 serves the same CMP first-party
 
@@ -259,10 +259,47 @@ define("CmpRcs",[],s) ... exports.CmpRcs=s() ... e.CmpRcs=s()
 So the rule takes **only the constructor**, as it does on the RCS titles, and
 leaves `cmp_v7.js` alone for the same reason the `<Site>-CMP-feature` chunks are
 left alone: it holds the page's other wiring, and without `window.CmpRcs` it
-never builds the wall. The version is wildcarded, and the `*/index.min.js` shape
+never builds the wall.
+
+**Read their glue before trusting that.** `cmp_v7.js` is where the construction
+happens, and it is the same shape as on the RCS titles:
+
+```js
+window.addEventListener("purposeReady", function () {
+    window.cmp = new CmpRcs({ "notice": { ... } })
+```
+
+`purposeReady` is fired by the constructor bundle, which the rule replaces, so
+the listener never runs and `new CmpRcs` is never reached. The file holds no
+`try`/`catch` at all and never injects a script of its own, so there is no
+fallback path waiting behind it.
+
+The `*` is deliberately **not** anchored to a version directory, so
+`la7_iabtcf2/index.min.js` matches as well as `la7_iabtcf2/v7/index.min.js`. It
 was checked against `cmp_v7.js`, the site's own
-`sites/all/themes/bootstrap/js/index.js` and a same-path url on another host -
-none of the three match.
+`sites/all/themes/bootstrap/js/index.js`, and a same-path url on another host -
+none of the three match. A rename of the bundle itself would still slip
+through, which the prefix rules on the RCS titles would have caught; the
+narrower shape is the price of leaving `cmp_v7.js` alone.
+
+**What this costs on la7, which the RCS titles do not have.** Their glue also
+exposes an on-demand opener:
+
+```js
+window.showCmp = function () { if (!window.cmp) { window.cmp = new CmpRcs({ "showBanner": false, ... }) } }
+```
+
+With the constructor replaced, a visitor who clicks a cookie-settings link that
+calls `showCmp()` gets an uncaught `ReferenceError`, because there is no
+`try`/`catch` around it. `showBanner: false` says that call opens the
+preferences panel rather than the wall, so what is lost is the ability to
+reopen preferences - on a page whose consent has already been refused on the
+visitor's behalf. Recorded rather than fixed: defining `CmpRcs` to make that
+link work would mean defining the constructor the whole approach depends on
+being absent.
+
+Their glue also returns early, building nothing, on `/privacy`,
+`/cookie-policy` and any path containing `a7/privacy`.
 
 **Two other consent surfaces live on that page and this rule is not either of
 them.** `fundingchoicesmessages.google.com/i/pub-1003797122955615` is Google

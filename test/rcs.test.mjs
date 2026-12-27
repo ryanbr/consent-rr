@@ -419,7 +419,7 @@ describe('filters, rcs', ( ) => {
             '||components2.gazzettaobjects.it/rcs_iabtfc2/$script,redirect=rcs-reject.js',
             // La7 serves the same bundle first-party, under its own prefix:
             // Cairo Communication owns both. Its export name is CmpRcs.
-            '||la7.it/la7_iabtcf2/*/index.min.js$script,redirect=rcs-reject.js',
+            '||la7.it/la7_iabtcf2/*index.min.js$script,redirect=rcs-reject.js',
         ]);
         for ( const url of [
             'https://components2.corriereobjects.it/rcs_iabtfc2/v6/index.min.js?v=7d44e476a8d5d1cfa87e9fefb3f8a6a0',

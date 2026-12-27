@@ -1,7 +1,7 @@
 ! Title: consent-rr - RCS MediaGroup CMP
-! Description: Replaces RCS MediaGroup's CMP (corriere.it, gazzetta.it, la7.it)
-!              with a
-!              stub that answers the TCF API with a refusal and builds no wall.
+! Description: Replaces RCS MediaGroup's CMP (corriere.it, gazzetta.it,
+!              la7.it) with a stub that answers the TCF API with a refusal and
+!              builds no wall.
 ! Expires: 7 days
 ! Homepage: https://github.com/ryanbr/consent-rr
 !
@@ -24,9 +24,14 @@
 ! is the same file: www.la7.it/la7_iabtcf2/v7/index.min.js is a UMD bundle whose
 ! export name is CmpRcs, which is the constructor this resource stands in for.
 ! Reported as a popup still showing on tg.la7.it, where the two rules above
-! cannot reach it. The version is wildcarded as it is above.
+! cannot reach it. Only the constructor is taken: their cmp_v7.js beside it
+! registers the purposeReady listener that calls new CmpRcs, and with the
+! constructor replaced that event never fires, so the listener never runs.
+! The * is deliberately not anchored to a version directory - it matches
+! la7_iabtcf2/index.min.js as well as la7_iabtcf2/v7/index.min.js - but a
+! rename of the bundle itself would still slip through.
 ! -----------------------------------------------------------------------------
-||la7.it/la7_iabtcf2/*/index.min.js$script,redirect=rcs-reject.js
+||la7.it/la7_iabtcf2/*index.min.js$script,redirect=rcs-reject.js
 
 ! -----------------------------------------------------------------------------
 ! The <Site>-CMP-feature chunks of their tag manager are left alone. They
