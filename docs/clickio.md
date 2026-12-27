@@ -149,7 +149,7 @@ apply.
 
 | | control | `clickio-reject.js` |
 |---|---|---|
-| wall overlay | `cl-consent` drawn | none |
+| `cl-consent` overlay | drawn | none |
 | `getState()` | `-1`, shown and undecided | `1`, decided |
 | `/t/cmp/v3/` requests | 3 | 0 |
 | tags left parked | 17 | 2 |
@@ -158,6 +158,24 @@ The two left are the `purpose-consent="1,3,4"` tag, which a refusal does not
 meet, and the deferred `h.js`, which their own sweep passes over. Note the
 control: their CMP left all seventeen parked while it waited for an answer, so
 the tags are not held back by the refusal - they are held back by the question.
+
+**That overlay is a notice, not a wall**, and the distinction matters for what
+this family can claim. In the control the article is fully readable behind it -
+2690 words, `overflow: visible` on both `body` and `documentElement`, the page
+scrollable - and its text is the ordinary TCF one, "Abbiamo a cuore la tua
+privacy / Noi e i nostri partner archiviamo e/o accediamo a informazioni su un
+dispositivo". Clickio does sell a wall: Consent or Pay, their Built-in Paywall
+from January 2024, and a Paywall Integration on PRO+ that sends a visitor who
+declines personalized ads to a subscription page - which is what the
+`paywall-logged-in` and `paywall-subscribed` conditions serve. **Not one of the
+thirteen tenants read runs it**, so this repo has never seen one and nothing
+here should be read as a measurement against one. What can be said is narrower
+and comes from the request log: the UI is drawn by the CMP core under
+`/t/cmp/v3/`, and with the loader replaced that is never fetched - three
+requests in the control, none with the resource - so a wall Clickio itself
+draws cannot render. A paywall the publisher enforces server-side, by
+truncating the article or checking a subscription before it answers, is outside
+anything a resource can reach.
 
 `clickio-accept.js` frees the purpose-gated one too, which is the only thing
 granting consent changes here.
