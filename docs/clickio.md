@@ -180,6 +180,41 @@ anything a resource can reach.
 `clickio-accept.js` frees the purpose-gated one too, which is the only thing
 granting consent changes here.
 
+### Which tenants put anything on screen
+
+Of the thirty-one read, **six draw Clickio's own notice from outside the EEA** -
+`meteoweb.eu`, `meteolive.it`, `scattidigusto.it`, `rockit.it`,
+`artribune.com` and `dizy.com` - each with `#cl-consent` present and
+`getState()` answering `-1`. It is theirs, and the test is causal rather than
+circumstantial: on every one tried, replacing the loader removes `#cl-consent`
+and takes `/t/cmp/v3/` from three requests to none.
+
+Two other overlays look like consent notices and are not. `adv_Intropage` on
+`dday.it` is an ad interstitial and `menu-panel` on `webnews.it` is the site's
+own navigation; both are present with the loader replaced, because nothing of
+Clickio's drew them. Any survey that counts fixed, high-z-index boxes will
+report them, which is why the causal test is the one that settles it.
+
+**One tenant is actually walled, and it is not the obvious one.**
+`artribune.com` carries `body { overflow: hidden }` in the control and
+`visible` with the loader replaced, so Clickio set that lock and this removes
+it. `rockit.it` is also scroll-locked, and **stays locked with Clickio gone** -
+that one is the site's own CSS, and no resource is going to change it.
+`meteoweb.eu`, by contrast, never locked anything: its article is readable
+behind the notice in both passes.
+
+**None of the six is a Consent or Pay wall.** Every one offers "Rifiuta e
+chiudi" alongside "Continua senza accettare" or "Se vuoi puoi non accettare",
+and not one offers a price, a subscription or a paid tier. The partner counts
+differ per tenant - 1761 on `meteoweb.eu`, 476 on four of them, 459 on
+`dizy.com` - which is vendor configuration, not a different product. So the
+paywall conditions this resource answers are provided for, and no tenant read
+has yet exercised them.
+
+All of it from outside the EEA, where `getState()` answers `-1` or `null`.
+Consent or Pay is aimed at EEA visitors, so none of this rules it out; it only
+says that none of thirty-one tenants shows one here.
+
 The consequence people expect from that is a player which stops on a refusal,
 and **on the one page where it was measured it does not**. On `fcinter1908.it`
 the Dailymotion player is embedded with `dailymotion-adv-enabled-value` and
