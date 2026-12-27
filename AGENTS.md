@@ -630,6 +630,35 @@ disagree with the shipped SDK in several places (`InsertHTML` vs `InsertHtml`,
   clear) and boot on that, or every measurement is of the error path. The same
   trick appears as a per-page token elsewhere: Funding Choices' /l/ url answers
   403 to anything but the page it was minted for.
+- **What the shipped resources are allowed to touch, and what guards it.**
+  Audited across all 73: no `eval`, no `new Function`, no `document.write`, no
+  `fetch`, no `sendBeacon`, no `new Image`, no `WebSocket`, no `document.referrer`
+  and no `window.name` anywhere. **Exactly one resource writes storage** (ketch,
+  three of its own CMP's consent keys), **one writes a cookie** (consentmanager,
+  the standard `euconsent-v2`), and **one makes a request** (chcookieconsent,
+  POSTing the page's own form to `form.action` on a real user click). Everything
+  else is inert, and a resource acquiring a fourth of those is the thing to
+  notice in review. Two false positives to avoid when re-running this: the
+  system `grep` here is ugrep, which **rejects lookahead** - `\.innerHTML\s*=(?!=)`
+  errors out rather than matching nothing - so use python; and a naive write
+  pattern counts `localStorage.length === 0` as a write, which is how a first
+  pass reported 23 storage writers where there is one.
+
+- **The HTML sinks are all revivals, and the two guards are worth keeping.**
+  21 `innerHTML`/`insertAdjacentHTML` writes across eight families, every one of
+  them page-authored markup being put back: a parked element's own `outerHTML`,
+  the CMP's script registry, its service catalogue. iubenda parses into an inert
+  `<template>` first, which is the pattern to copy. consentmanager is the only
+  resource that sets an inline `on*` attribute, and it is gated on a capability
+  check - the page's own `cmp_abkey`, at least 16 characters, matching the
+  node's `data-cmp-onload-key` - so an injected node cannot obtain a handler.
+  Its `safeUrl` strips control characters **before** sniffing the scheme, which
+  is what defeats `java&#10;script:`, and blocks `data:` for scripts. zdconsent is
+  the only resource reading `location.hash` or `location.search`; one read is a
+  fixed six-literal alternation and the other is gated by an anchored
+  `/^[a-z0-9.-]+$/i` before it reaches a cookie's `domain=`, which is what keeps
+  a `;` from injecting cookie attributes. **Do not loosen either regex.**
+
 - **Count the deferred sweep's work, do not time it.** Timing it here is
   useless: the same benchmark, run twice in a row on the same build, reported
   the resource making DOM insertion *faster* (-19us and -55us per insertion)

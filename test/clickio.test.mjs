@@ -344,6 +344,22 @@ describe('clickio', ( ) => {
         assert.deepEqual(walked, [ '0', '1' ], 'for..in saw the patched push');
     });
 
+    // Their loader writes nothing - no cookie, no storage key - and neither
+    // should this. The CMP that would have stored a consent record is the one
+    // being stood in for, so a record here would be this resource's own and
+    // would outlive the page that never asked for it.
+    it('writes no cookie and no storage key, in either mode', async ( ) => {
+        for ( const resource of [ reject, accept ] ) {
+            const { window: w } = boot({ resource });
+            await settle();
+            assert.equal(w.document.cookie, '', 'wrote a cookie');
+            assert.deepEqual(plain(Object.keys(w.localStorage)), [],
+                'wrote a localStorage key');
+            assert.deepEqual(plain(Object.keys(w.sessionStorage)), [],
+                'wrote a sessionStorage key');
+        }
+    });
+
     // medicitalia.it, verbatim in shape: its own markup queues a function that
     // reaches for __lxG__.onConsentStateUpdate. With the method on the wrong
     // object that call throws and the page's AdSense and googletag targeting
