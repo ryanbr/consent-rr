@@ -818,23 +818,35 @@ function consentRRClickio(mode, tcfLayer) {
         api.getState = ( ) => STATE_DECIDED;
         api.getGoogleConsentMode = ( ) => googleMode();
         api.getPurposeOneAllowed = ( ) => purposeOne();
-        api.getConsentType = ( ) => 'tcf';
-        api.getConsentApplicable = ( ) => true;
-        api.onConsentStateUpdate = callback => {
-            if ( typeof callback !== 'function' ) { return; }
-            try {
-                callback(tcf.tcData());
-            } catch(ex) {
-            }
-        };
         api.showConsent = ( ) => null;
         api.consentToAll = ( ) => null;
         try {
             w.__lxG__consent__ = api;
         } catch(ex) {
         }
+        const watchers = [];
+        let watchersTold = false;
+        const tellWatcher = fn => {
+            try {
+                fn(null, true);
+            } catch(ex) {
+            }
+        };
+        const tellWatchers = ( ) => {
+            watchersTold = true;
+            while ( watchers.length !== 0 ) {
+                tellWatcher(watchers.shift());
+            }
+        };
         const base = adopt('__lxG__');
         if ( base.isGdpr === undefined ) { base.isGdpr = 1; }
+        base.getConsentType = ( ) => 'tcf';
+        base.getConsentApplicable = ( ) => true;
+        base.onConsentStateUpdate = callback => {
+            if ( typeof callback !== 'function' ) { return; }
+            if ( watchersTold ) { return tellWatcher(callback); }
+            watchers.push(callback);
+        };
         try {
             w.__lxG__ = base;
         } catch(ex) {
@@ -876,6 +888,7 @@ function consentRRClickio(mode, tcfLayer) {
         };
         const announce = ( ) => {
             fired = fireEvent(STATE_DECIDED);
+            tellWatchers();
             try {
                 if ( typeof api.consentCallback === 'function' ) {
                     callOnce(api.consentCallback);

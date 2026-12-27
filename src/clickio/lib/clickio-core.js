@@ -45,14 +45,15 @@
       getGoogleConsentMode()  null unknown, 0 declined, 1 non-personalized,
                               2 personalized, 3 Google requests, 4 limited ads
       getPurposeOneAllowed()  null unknown, 0 no, 1 yes
+    and THREE MORE HANG OFF __lxG__ RATHER THAN THIS OBJECT:
       getConsentType()        "tcf", theirs verbatim
       getConsentApplicable()  their bundle answers false, but that is the
                               out-of-scope path. A refusal only means anything
                               where consent applies, so true.
-      onConsentStateUpdate(f) theirs merges two snapshots their TCF accessor
-                              returns and hands f the result, so f is handed
-                              tcData. The answer never changes here, so it is
-                              called once.
+      onConsentStateUpdate(f) f is handed (null, true). Their merge is dead code
+                              behind if (O && O !== O), so what runs is O.H(e),
+                              and the only readable O.H is
+                              H: function(a){ a.apply(null, [null, !0]) }.
       showConsent()           null, as theirs answers where there is no UI
       consentToAll()          null. NOT a grant: on the reject build there is
                               nothing here that can consent, and theirs returns
@@ -483,15 +484,6 @@ function consentRRClickio(mode, tcfLayer) {
         api.getState = ( ) => STATE_DECIDED;
         api.getGoogleConsentMode = ( ) => googleMode();
         api.getPurposeOneAllowed = ( ) => purposeOne();
-        api.getConsentType = ( ) => 'tcf';
-        api.getConsentApplicable = ( ) => true;
-        api.onConsentStateUpdate = callback => {
-            if ( typeof callback !== 'function' ) { return; }
-            try {
-                callback(tcf.tcData());
-            } catch(ex) {
-            }
-        };
         api.showConsent = ( ) => null;
         api.consentToAll = ( ) => null;
 
@@ -504,8 +496,53 @@ function consentRRClickio(mode, tcfLayer) {
         // geo is not among them: the country is theirs to know and not ours to
         // invent, and a refusal only means anything where consent applies, so
         // isGdpr says that much and no more.
+        //
+        // What onConsentStateUpdate hands its callback is theirs, not a guess:
+        // the only implementation that can be read is
+        //   O = { ..., H: function(a){ a.apply(null, [null, !0]) }, ... }
+        // so the callback is called with (null, true). The in-scope object is
+        // built in the CMP core under /t/cmp/v3/, which this stops being
+        // fetched, and the one key name visible anywhere in their loader is
+        // otherVendors - not enough to invent a schema from, and inventing one
+        // is worse than their own out-of-scope shape. medicitalia.it binds the
+        // argument and never reads it.
+        const watchers = [];
+        let watchersTold = false;
+        const tellWatcher = fn => {
+            try {
+                fn(null, true);
+            } catch(ex) {
+            }
+        };
+        const tellWatchers = ( ) => {
+            watchersTold = true;
+            while ( watchers.length !== 0 ) {
+                tellWatcher(watchers.shift());
+            }
+        };
         const base = adopt('__lxG__');
         if ( base.isGdpr === undefined ) { base.isGdpr = 1; }
+
+        // THESE THREE HANG OFF __lxG__, NOT OFF __lxG__consent__, and a first
+        // cut of this put all three on the wrong object. Read off a live page:
+        // their __lxG__ carries consentQueue, geo, ray, isGdpr, getConsentType,
+        // getConsentApplicable and onConsentStateUpdate, while their
+        // __lxG__consent__ carries only sid, ver, getState,
+        // getPurposeOneAllowed, getGoogleConsentMode, showConsent and
+        // consentToAll. Their own source agrees:
+        //   z(Q().getConsentType) || (Q().getConsentType = ..., Q().
+        //   getConsentApplicable = ..., Q().onConsentStateUpdate = ...)
+        // where Q() is c.__lxG__. medicitalia.it is why it matters: its own
+        // markup queues a function that calls __lxG__.onConsentStateUpdate,
+        // so with the method on the wrong object that call throws and the
+        // page's AdSense load and googletag targeting never run.
+        base.getConsentType = ( ) => 'tcf';
+        base.getConsentApplicable = ( ) => true;
+        base.onConsentStateUpdate = callback => {
+            if ( typeof callback !== 'function' ) { return; }
+            if ( watchersTold ) { return tellWatcher(callback); }
+            watchers.push(callback);
+        };
         try {
             w.__lxG__ = base;
         } catch(ex) {
@@ -574,6 +611,7 @@ function consentRRClickio(mode, tcfLayer) {
         };
         const announce = ( ) => {
             fired = fireEvent(STATE_DECIDED);
+            tellWatchers();
             try {
                 if ( typeof api.consentCallback === 'function' ) {
                     callOnce(api.consentCallback);

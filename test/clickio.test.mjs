@@ -140,8 +140,6 @@ describe('clickio', ( ) => {
         assert.equal(api.getState(), 1, 'a refusal is a decision');
         assert.equal(api.getGoogleConsentMode(), 0, 'declined');
         assert.equal(api.getPurposeOneAllowed(), 0);
-        assert.equal(api.getConsentType(), 'tcf');
-        assert.equal(api.getConsentApplicable(), true);
         assert.equal(api.ver, 'V4');
         // Not a grant: there is nothing here that can consent.
         assert.equal(api.consentToAll(), null);
@@ -289,18 +287,61 @@ describe('clickio', ( ) => {
         assert.deepEqual(seen, [ 1 ], 'and not again once the document is in');
     });
 
-    it('hands their onConsentStateUpdate the data their accessor returns', ( ) => {
+    // Read off a live page: their __lxG__ carries these three and their
+    // __lxG__consent__ does not. A first cut had all three on the wrong object.
+    it('hangs getConsentType and the rest off __lxG__, where theirs are', ( ) => {
+        const { window: w } = boot();
+        const base = w.__lxG__;
+        assert.equal(typeof base.onConsentStateUpdate, 'function');
+        assert.equal(base.getConsentType(), 'tcf');
+        assert.equal(base.getConsentApplicable(), true);
+        // and not on the simplified API object, which theirs keeps clear of them
+        assert.equal(w.__lxG__consent__.onConsentStateUpdate, undefined);
+        assert.equal(w.__lxG__consent__.getConsentType, undefined);
+        assert.equal(w.__lxG__consent__.getConsentApplicable, undefined);
+    });
+
+    // Theirs is O.H = function(a){ a.apply(null, [null, !0]) }, so the callback
+    // is handed (null, true). The in-scope object is built in the CMP core this
+    // stops being fetched, and inventing a schema for it would be worse.
+    it('hands onConsentStateUpdate the arguments their own accessor hands it', async ( ) => {
         const { window: w } = boot();
         const seen = [];
-        w.__lxG__consent__.onConsentStateUpdate(data => { seen.push(data); });
-        assert.equal(seen.length, 1);
-        assert.equal(seen[0].cmpId, 63);
-        // Their bundle carries the IAB's own cmpapi, which names every purpose
-        // and answers each one rather than leaving the map empty.
-        assert.deepEqual(plain(seen[0].purpose.consents), {
-            1: false, 2: false, 3: false, 4: false, 5: false, 6: false,
-            7: false, 8: false, 9: false, 10: false, 11: false,
+        w.__lxG__.onConsentStateUpdate((...args) => { seen.push(args); });
+        // Not at document_start: theirs goes through the queue and arrives once
+        // a state is settled, by which time the page is there.
+        assert.equal(seen.length, 0, 'called before the document arrived');
+        await settle();
+        assert.deepEqual(plain(seen), [ [ null, true ] ]);
+    });
+
+    it('calls a watcher registered after the state was announced', async ( ) => {
+        const { window: w } = boot();
+        await settle();
+        const seen = [];
+        w.__lxG__.onConsentStateUpdate((...args) => { seen.push(args); });
+        assert.deepEqual(plain(seen), [ [ null, true ] ], 'a late watcher heard nothing');
+    });
+
+    // medicitalia.it, verbatim in shape: its own markup queues a function that
+    // reaches for __lxG__.onConsentStateUpdate. With the method on the wrong
+    // object that call throws and the page's AdSense and googletag targeting
+    // never run, which is the breakage this whole test exists for.
+    it('serves the pattern a real tenant queues', async ( ) => {
+        const ran = [];
+        const { window: w } = boot({
+            before: ww => {
+                ww.__lxG__ = ww.__lxG__ || {};
+                ww.__lxG__.consentQueue = ww.__lxG__.consentQueue || [];
+                ww.__lxG__.consentQueue.push(function( ) {
+                    ww.__lxG__.onConsentStateUpdate(function(consentData) {
+                        ran.push(consentData === null ? 'null' : typeof consentData);
+                    });
+                });
+            },
         });
+        await settle();
+        assert.deepEqual(plain(ran), [ 'null' ], 'the queued function never got through');
     });
 
     it('tells Google Consent Mode and the tag manager, as theirs does', async ( ) => {

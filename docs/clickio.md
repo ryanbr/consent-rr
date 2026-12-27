@@ -215,10 +215,43 @@ first.
 | `getState()` | `1` | `1` |
 | `getGoogleConsentMode()` | `0` | `2` |
 | `getPurposeOneAllowed()` | `0` | `1` |
-| `getConsentType()` | `"tcf"` | `"tcf"` |
-| `getConsentApplicable()` | `true` | `true` |
 | `showConsent()` | `null` | `null` |
 | `consentToAll()` | `null` | `null` |
+
+Three more hang off **`__lxG__`**, not off this object, and a first cut of this
+family put all three in the wrong place. Read off a live page, their
+`__lxG__` carries `consentQueue`, `geo`, `ray`, `isGdpr`, `getConsentType`,
+`getConsentApplicable` and `onConsentStateUpdate`, while their
+`__lxG__consent__` carries only the seven above. Their own source says the same:
+
+```js
+z(Q().getConsentType) || (Q().getConsentType = function(){ return "tcf" },
+  Q().getConsentApplicable = function(){ return !1 },
+  Q().onConsentStateUpdate = function(e){ ... })
+```
+
+where `Q()` is `c.__lxG__`.
+
+| method, on `__lxG__` | reject | accept |
+| --- | --- | --- |
+| `getConsentType()` | `"tcf"` | `"tcf"` |
+| `getConsentApplicable()` | `true` | `true` |
+| `onConsentStateUpdate(fn)` | `fn(null, true)` | `fn(null, true)` |
+
+`medicitalia.it` is why the placement matters rather than being a tidiness
+point. Its own markup queues this:
+
+```js
+window.__lxG__.consentQueue.push(function() {
+    __lxG__.onConsentStateUpdate(function (consentData) {
+        runWhenIdle(loadAdSenseBottom);
+        googletag.cmd.push(function(){ googletag.setConfig({targeting: {...}}); });
+    });
+});
+```
+
+so with the method on the wrong object that call throws, and the page's AdSense
+load and its ad targeting never happen.
 
 `getState()` is `1` on both because **a refusal is a decision**. Their scale is
 `null` out of scope, `-1` shown and undecided, `1` decided, and `0` only as a
@@ -250,9 +283,22 @@ that can consent, and `null` is what theirs answers where it cannot either.
 answers `false`, but that is the out-of-scope path talking. A refusal only means
 anything where consent applies, so it answers `true`.
 
-`onConsentStateUpdate(fn)` hands `fn` the TC data. Theirs merges two snapshots
-its TCF accessor returns and passes the result; the answer never changes here,
-so it is called once.
+`onConsentStateUpdate(fn)` hands `fn` **`(null, true)`**, which is theirs rather
+than a guess. The merge their source appears to do is dead - it is guarded by
+`if (O && O !== O)`, which is never true - so what actually runs is `O.H(e)`,
+and the only `O.H` that can be read is
+
+```js
+H: function(a){ a.apply(null, [null, !0]) }
+```
+
+The in-scope object is built in the CMP core under `/t/cmp/v3/`, which this
+stops being fetched, and the one key name visible anywhere in their loader is
+`otherVendors` - not enough to build a schema from. An earlier cut passed the
+TC data instead, which no version of theirs does. `medicitalia.it` binds the
+argument and never reads it. The answer never changes here, so each watcher is
+called once, and one registered after the state was announced is called at
+once.
 
 ## Where the event goes
 

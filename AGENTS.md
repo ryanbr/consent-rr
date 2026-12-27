@@ -630,6 +630,29 @@ disagree with the shipped SDK in several places (`InsertHTML` vs `InsertHtml`,
   clear) and boot on that, or every measurement is of the error path. The same
   trick appears as a per-page token elsewhere: Funding Choices' /l/ url answers
   403 to anything but the page it was minted for.
+- **Which object a method hangs off is a finding, not a detail.** Clickio's
+  simplified API lives on `__lxG__consent__`, so this repo put
+  `getConsentType`, `getConsentApplicable` and `onConsentStateUpdate` there too.
+  All three are on `__lxG__`, which their own source says -
+  `z(Q().getConsentType) || (Q().getConsentType = ..., Q().onConsentStateUpdate
+  = ...)`, where `Q()` is `c.__lxG__` - and a live page confirms: their
+  `__lxG__` has seven keys, their `__lxG__consent__` has seven different ones.
+  Nothing failed, no error was logged, and the suite was green, because every
+  test asked the same wrong object. What found it was a tenant's own markup:
+  medicitalia.it queues a function calling `__lxG__.onConsentStateUpdate`, and
+  on the wrong object that throws and takes the page's AdSense and ad targeting
+  with it. **Enumerate the real objects' keys on a live page and diff them
+  against the resource's** - `Object.keys` on both, control against resource.
+  It takes one probe and it is the only check that catches this.
+- **Do not invent a callback's arguments.** The same method was handing its
+  callback the TC data, which no version of theirs does. Their merge branch is
+  dead - `if (O && O !== O)` is never true - and what actually runs is `O.H(e)`
+  with `H: function(a){ a.apply(null, [null, !0]) }`, so the callback gets
+  `(null, true)`. When the real shape is built in a file the resource stops
+  being fetched, copy the shape that can be read and write down that the rest
+  is unknown; a schema invented from nothing is worse than the vendor's own
+  degenerate one, because a page reading a key that never existed fails in a
+  place nobody will look.
 - **"It parks nothing" needs the CMP's own marker, not the usual ones.** The
   Clickio family shipped claiming they park no tags, on a bundle counted for
   type="text/plain", data-src rewriting, setAttribute("type") and
