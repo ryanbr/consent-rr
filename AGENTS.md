@@ -7,7 +7,7 @@ pointed at it. The notes below are the things that have actually gone wrong.
 ## Layout
 
 - One directory per consent manager under `src/`, shared code in its `lib/`.
-  `dist/` stays flat: uBO addresses a resource by name alone. Thirty-five
+  `dist/` stays flat: uBO addresses a resource by name alone. Thirty-eight
   families so far; `ls src/` is the list, and `src/shared/` is the one
   directory there that is not a consent manager.
 - `src/shared/lib/` - the cross-family libs, each included by the family lib
@@ -537,7 +537,23 @@ disagree with the shipped SDK in several places (`InsertHTML` vs `InsertHtml`,
 - **Where the CMP dispatches, dispatch.** CookieScript's `s()` fires at
   `window.document` with `bubbles`; firing at `window` reaches no page listener.
   CookieScript is the odd one - Cookiebot and Usercentrics both fire at `window`
-  - so check the vendor's own dispatcher rather than copying a sibling resource.
+  - so check the vendor's own dispatcher rather than copying a sibling resource. Clickio is a third answer again: `za = E.documentElement` and
+  then `za.dispatchEvent`, so `clickioConsentEvent` fires at
+  `document.documentElement`, and the string `bubbles` is not in that bundle once
+  - their `new CustomEvent(name, {detail})` path leaves it false, and only their
+  dead `initCustomEvent` path passes true. So it reaches a listener on `<html>`
+  and a capturing one above it, and a bubble-phase listener on `document` hears
+  nothing. Adding `bubbles` to be safe is not safe: it reaches page handlers
+  theirs never reaches. Assert all three positions at once and either mistake
+  fails. **And an event is no use at `document_start`**: fired in place of a
+  loader, before the page below it exists, it reaches nobody, and the same goes
+  for a callback the page has not had the chance to assign yet. Hold the
+  announcement until `DOMContentLoaded` - as the tag-manager push already is -
+  and take a late assignment through a setter. Clickio logged `callback=none`
+  against a live tenant before that was fixed. Beware the probe, too: Chrome
+  replaces the `documentElement` that `evaluateOnNewDocument` sees when the real
+  document parses, so a listener attached there hears nothing and the resource
+  looks broken when it is not.
 - **A tenant can rename what you write.** CookieScript's `j()` takes the consent
   cookie's *name* off a `script[data-cs-cookiename]` attribute and only then
   falls back to `CookieScriptConsent`. A redirected script keeps its attributes
@@ -953,6 +969,32 @@ disagree with the shipped SDK in several places (`InsertHTML` vs `InsertHtml`,
   have written `yes` for a category their own reject erases. Find the list the
   CMP's own code reads and read that one.
 
+## A new family has to be registered in six places
+
+`src/`, `filters/`, `test/`, `docs/` and `package.json` are the obvious five.
+These are the ones the suite fails on, and each failure names something other
+than the thing that is actually missing:
+
+- **`test/onetrust.test.mjs`** holds a hardcoded list of every built resource
+  (`resources file` / `holds exactly the named resources`). An unlisted resource
+  fails a test in another family's file.
+- **`tools/comparison.mjs`'s `FIXTURES`** needs an entry per resource, or
+  `comparison.test.mjs` fails `has a row for every built resource` - and
+  regenerating `COMPARISON.md` will not fix it, because the side-by-side table is
+  built from `FIXTURES` and not from `dist/`. A sibling takes
+  `sameAs: '<the reject>.js'` and needs no page of its own.
+- **`testpage/cases.json`**, `tools/sites.json`, `tools/live.json` and the four
+  places in `README.md` - the resource table, the pinned resource URLs, the
+  filter list and the docs table.
+
+And the one that is a real requirement rather than a registry: **a resource must
+be inert on a page that has never heard of its CMP**, which
+`global-inject.test.mjs` enforces two ways - `is inert where it has been gated`
+and `names the gate in every resource that is off the list`. Wrap the body in
+`consentRRWhenPresent(w, { globals: [ ... ] }, start)` and name the globals the
+CMP itself defines. Do not reach for the `UNGATED` list to make the failure go
+away: it is for the ones still to do, not for new ones.
+
 ## Testing
 
 `npm test` builds, then runs the suite **against `dist/`**, parsed with uBO's own
@@ -1025,6 +1067,15 @@ line rules and joined the way uBO joins several resource URLs.
   the damage, because an inline script in the head has already run (take it in
   `beforeParse`); and two guards that each hold the same invariant survive one at
   a time and only fall when mutated **together**.
+- **A mutation that blanks a line truncates the resource, and then every test
+  fails at once.** Neutering a statement by replacing it with the empty string
+  leaves a blank line in `dist/`, which is where uBO's parser stops - so the rest
+  of the resource is gone and the whole file reports failures. It reads as the
+  strongest possible catch and proves nothing about the line you removed. Four
+  mutations over `clickio` came back `fail=17` out of 17 tests that way. Replace
+  the statement with `void 0;` instead and the count drops to the one or two
+  tests that actually claim the behaviour. **A mutation that fails every test is
+  the tell.**
 - **A hang is not a survivor.** A mutation that leaks an interval leaves node
   alive after the suite has finished, so the harness reads no summary tally. Read
   the partial output before calling it a gap: the spec reporter has already
