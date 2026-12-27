@@ -232,6 +232,18 @@ z(Q().getConsentType) || (Q().getConsentType = function(){ return "tcf" },
 
 where `Q()` is `c.__lxG__`.
 
+The command surface is exact. Their loader answers `ping`, `getTCData`,
+`getInAppTCData`, `addEventListener`, `removeEventListener`, `getVendorList`
+and `setGdprApplies`, and those seven are what this answers - no more, and
+nothing of theirs left out. Verified on `donnaglamour.it` and
+`blitzquotidiano.it` with the loader request answered by the resource, as uBO
+answers it: a listener registered the way those pages register theirs is called
+back with `success: true`, `eventStatus: "tcloaded"`, `cmpId: 63`,
+`gdprApplies: true` and no purpose consented, at `listenerId` 6 and 14 - so
+five and thirteen listeners of the pages' own were already registered and being
+served. Their control publishes no `__tcfapi` at all to a non-EEA visitor,
+which is what their documentation says it does.
+
 | method, on `__lxG__` | reject | accept |
 | --- | --- | --- |
 | `getConsentType()` | `"tcf"` | `"tcf"` |
@@ -502,6 +514,15 @@ from then on, and the array stays an array for anything reading its length.
   it, and on any page carrying it theirs is the value that survives. A reading
   from `laleggepertutti.it` and `navigaweb.net` shows `isGdpr: 0` for exactly
   that reason. Inside the EEA theirs says 1, which agrees.
+- **`displayConsentUi` is not answered either, and neither is theirs.**
+  `donnaglamour.it` binds it to a "Gestione Consensi" link -
+  `jQuery(".change-consent").bind("click", function(){
+  window.__tcfapi('displayConsentUi', 2, function(){}); })` - and the string
+  appears zero times in their loader, so what would have answered it is the CMP
+  core under `/t/cmp/v3/` that this stops being fetched. It falls through to
+  `(null, false)`, the page's empty callback absorbs it, and the link does
+  nothing. The same thing as `showConsent()`, reached a different way: a control
+  for reopening a dialog that is no longer there.
 - **`showUi` and `openPage` are not answered**, and that is the point: neither
   string appears in their bundle once. An earlier cut answered them `false`,
   copied from a sibling family and justified with a claim about Clickio that
