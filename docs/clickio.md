@@ -196,12 +196,34 @@ Clickio's drew them. Any survey that counts fixed, high-z-index boxes will
 report them, which is why the causal test is the one that settles it.
 
 **One tenant is actually walled, and it is not the obvious one.**
-`artribune.com` carries `body { overflow: hidden }` in the control and
-`visible` with the loader replaced, so Clickio set that lock and this removes
-it. `rockit.it` is also scroll-locked, and **stays locked with Clickio gone** -
-that one is the site's own CSS, and no resource is going to change it.
-`meteoweb.eu`, by contrast, never locked anything: its article is readable
-behind the notice in both passes.
+`artribune.com` carries `overflow: hidden` on both `body` and the root element
+in the control, and `visible` on both with the loader replaced.
+
+Measuring that needs care, and the first attempt here got it wrong.
+`window.scrollTo()` moves the page on `artribune.com` even with the notice up,
+which reads as "not blocking" and is an artefact: `overflow: hidden` on the
+root stops a visitor's wheel and not a script. Driven with twelve real wheel
+ticks instead:
+
+| | scrollY after wheeling |
+| --- | --- |
+| `artribune.com`, control | **0** - the visitor cannot move |
+| `artribune.com`, with `clickio-reject.js` | **2640** |
+| `rockit.it`, control | 2640 |
+| `rockit.it`, with `clickio-reject.js` | 2640 |
+
+So `artribune.com` really does trap a visitor at the top of the page until they
+answer, and this frees them - not by undoing the lock but by never letting it be
+applied, since the code that would set it is not fetched. `rockit.it` carries
+`body { overflow: hidden }` too and was called locked here on that basis, but
+its root element still scrolls and a visitor moves 2640px in both passes: that
+one is the site's own styling and was never a wall. `meteoweb.eu`, which these
+docs have used as the example throughout, never locked anything either - its
+article is readable behind the notice in both passes.
+
+Use a wheel, not `scrollTo`, and read the scroll position rather than the
+`overflow` value, which says what the page asked for and not what the visitor
+gets.
 
 **None of the six is a Consent or Pay wall.** Every one offers "Rifiuta e
 chiudi" alongside "Continua senza accettare" or "Se vuoi puoi non accettare",

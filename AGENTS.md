@@ -630,6 +630,18 @@ disagree with the shipped SDK in several places (`InsertHTML` vs `InsertHtml`,
   clear) and boot on that, or every measurement is of the error path. The same
   trick appears as a per-page token elsewhere: Funding Choices' /l/ url answers
   403 to anything but the page it was minted for.
+- **To ask whether a visitor is blocked, use a wheel.** `overflow: hidden` on
+  the root stops a visitor and not a script, so `window.scrollTo()` moves a
+  page that a person cannot move, and reading `getComputedStyle(...).overflow`
+  tells you what the page asked for rather than what the visitor gets. On
+  `artribune.com` those two readings disagree completely: `scrollTo` says the
+  page scrolls behind Clickio's notice, and twelve real wheel ticks leave
+  `scrollY` at 0. Drive `page.mouse.wheel` and read the resulting scroll
+  position. The same care applies to calling an overlay a wall at all: a survey
+  of fixed, high-z-index boxes called six things walls across thirty-one Clickio
+  tenants, of which one blocked anything, one was an ad interstitial and one was
+  a navigation menu. **The test that settles whose overlay it is, is causal** -
+  replace the CMP's loader and see whether the element is still drawn.
 - **A tenant that listens is worth more than the bundle that dispatches.**
   Everything this repo got wrong about Clickio's event - the target, the
   payload, which object the methods hang off - is spelled out in nine lines of
