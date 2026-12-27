@@ -234,7 +234,52 @@ replaces `__tcfapi`.
 ```
 ||components2.corriereobjects.it/rcs_iabtfc2/$script,redirect=rcs-reject.js
 ||components2.gazzettaobjects.it/rcs_iabtfc2/$script,redirect=rcs-reject.js
+||components2.rcsobjects.it/rcs_iabtfc2/$script,redirect=rcs-reject.js
 ||la7.it/la7_iabtcf2/*index.min.js$script,redirect=rcs-reject.js
+
+### A third components host, and it is the one they actually name
+
+`components2.rcsobjects.it` answers `rcs_iabtfc2/v6/index.min.js` with the same
+**1425581 bytes**, md5 `989e1716c86ccdbd04cc82c0190d7a96`, as corriereobjects
+and gazzettaobjects do, and it is the host their own consent bootstrap points
+at. That bootstrap is `rcs_cpmt/v1/distro/<site>_ct.js`:
+
+```js
+cpmt.data.cmp_file = cpmt.dev
+    ? "//dev-components2.rcsobjects.it/rcs_iabtfc2/v6/index.js"
+    : "//components2.rcsobjects.it/rcs_iabtfc2/v6/index.min.js"
+```
+
+Read off three sites, all three naming rcsobjects for the CMP:
+
+| site | bootstrap | `data.pid` |
+|---|---|---|
+| `cairorcsmedia.it` | `corriereobjects.it/rcs_cpmt/v1/distro/cairorcsmedia_ct.js` | 5372 |
+| `giroditalia.it` | `rcsobjects.it/rcs_cpmt/v1/distro/giroditalia_v2_ct.js` | 6975 |
+| `trekking.it` | `rcsobjects.it/rcs_cpmt/v1/distro/trekking_ct.js` | 16110 |
+
+cairorcsmedia is the instructive one: its bootstrap comes from corriereobjects,
+which the rules already covered, and it still points the CMP at rcsobjects,
+which they did not. So covering the bootstrap's host says nothing about
+covering the CMP's.
+
+**`rcs_cpmt` is left alone**, like the `<Site>-CMP-feature` chunks and la7's
+`cmp_v7.js`. It injects the CMP as a `<script id="cmpFile">` and then does:
+
+```js
+e.onload = function () {
+    window.addEventListener("purposeReady", function () {
+        try { window.cmp = new CmpRcs(cpmt.data.gdpr_conf) ...
+```
+
+so with the CMP replaced, `purposeReady` never fires and `new CmpRcs` is never
+reached. It is also the file that **builds the banner** - `banner_text` with its
+`[PREFERENCES_PARTNERS]` and `[NUMERO_PARTNERS]` placeholders, into a
+`div#_cpmt` - which is worth knowing, because it means the banner markup does
+not come from the CMP at all. It still does not survive: the substitution reads
+`cmp.getVendorNumber()` **before** `createElement("div")`, and `window.cmp` only
+exists inside that listener, so the build throws before anything is appended.
+A `style#_cpmt-css` is injected earlier and is all that remains.
 
 ### La7 serves the same CMP first-party
 

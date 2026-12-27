@@ -14,9 +14,21 @@
 ! corriereobjects.it for most titles and gazzettaobjects.it for Gazzetta, at
 ! rcs_iabtfc2/v6/ today. A ?tcfVersion=v5 on the page picks another version,
 ! so the version is wildcarded.
+! A THIRD components host serves the same file, and it is the one their consent
+! bootstrap actually names. rcs_cpmt/v1/distro/<site>_ct.js sets
+!   cpmt.data.cmp_file = "//components2.rcsobjects.it/rcs_iabtfc2/v6/index.min.js"
+! on cairorcsmedia.it, giroditalia.it and trekking.it - cairorcsmedia loads its
+! bootstrap from corriereobjects and still points the CMP at rcsobjects. All
+! three hosts answer with the same 1425581 bytes, md5 989e1716c86ccdbd04cc82c019
+! 0d7a96. rcs_cpmt itself is left alone: it injects the CMP, registers the
+! purposeReady listener that calls new CmpRcs, and builds the banner - but the
+! build reads cmp.getVendorNumber() before it creates an element, and window.cmp
+! is only assigned inside that listener, so with the CMP replaced it throws
+! before anything is appended.
 ! -----------------------------------------------------------------------------
 ||components2.corriereobjects.it/rcs_iabtfc2/$script,redirect=rcs-reject.js
 ||components2.gazzettaobjects.it/rcs_iabtfc2/$script,redirect=rcs-reject.js
+||components2.rcsobjects.it/rcs_iabtfc2/$script,redirect=rcs-reject.js
 
 ! -----------------------------------------------------------------------------
 ! La7 serves the SAME CMP first-party, under its own la7_iabtcf2/ prefix rather

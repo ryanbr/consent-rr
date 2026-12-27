@@ -391,6 +391,11 @@
     },
     {
       "family": "rcs",
+      "rule": "||components2.rcsobjects.it/rcs_iabtfc2/$script,redirect=rcs-reject.js",
+      "url": "https://components2.rcsobjects.it/rcs_iabtfc2/v6/index.min.js"
+    },
+    {
+      "family": "rcs",
       "rule": "||la7.it/la7_iabtcf2/*index.min.js$script,redirect=rcs-reject.js",
       "url": "https://www.la7.it/la7_iabtcf2/v7/index.min.js?v=202611301710"
     },

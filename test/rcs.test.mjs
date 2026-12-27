@@ -417,6 +417,9 @@ describe('filters, rcs', ( ) => {
         assert.deepEqual(rules, [
             '||components2.corriereobjects.it/rcs_iabtfc2/$script,redirect=rcs-reject.js',
             '||components2.gazzettaobjects.it/rcs_iabtfc2/$script,redirect=rcs-reject.js',
+            // The host their own consent bootstrap names, on cairorcsmedia.it,
+            // giroditalia.it and trekking.it. Same bytes as the other two.
+            '||components2.rcsobjects.it/rcs_iabtfc2/$script,redirect=rcs-reject.js',
             // La7 serves the same bundle first-party, under its own prefix:
             // Cairo Communication owns both. Its export name is CmpRcs.
             '||la7.it/la7_iabtcf2/*index.min.js$script,redirect=rcs-reject.js',
@@ -426,6 +429,7 @@ describe('filters, rcs', ( ) => {
             'https://components2.gazzettaobjects.it/rcs_iabtfc2/v6/index.min.js?v=7d44e476a8d5d1cfa87e9fefb3f8a6a0',
             // Picked by ?tcfVersion=v5 on the page.
             'https://components2.corriereobjects.it/rcs_iabtfc2/v5/index.min.js?v=2026121700',
+            'https://components2.rcsobjects.it/rcs_iabtfc2/v6/index.min.js',
             'https://www.la7.it/la7_iabtcf2/v7/index.min.js?v=202611301710',
             'https://tg.la7.it/la7_iabtcf2/v7/index.min.js',
         ] ) {
@@ -441,6 +445,11 @@ describe('filters, rcs', ( ) => {
             // La7's equivalent of those chunks: it names CmpRcs and constructs
             // it, but it also holds the page's other wiring, and without the
             // constructor it builds no wall. Same reasoning, same treatment.
+            // Their consent bootstrap, left alone for the same reason: it
+            // builds the banner, but reads cmp.getVendorNumber() first.
+            'https://components2.rcsobjects.it/rcs_cpmt/v1/distro/trekking_ct.js',
+            // Only cpmt.dev reaches this one, and it is a different host label.
+            'https://dev-components2.rcsobjects.it/rcs_iabtfc2/v6/index.js',
             'https://tg.la7.it/la7_iabtcf2/cmp_v7.js?v=53252523523',
             // And the site's own bundle, which only looks like the target.
             'https://tg.la7.it/sites/all/themes/bootstrap/js/index.js?v=2024030817',
