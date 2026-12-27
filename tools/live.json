@@ -1,0 +1,11 @@
+{
+  "_comment": "Tenants for tools/live.mjs, which loads each in a real browser twice - untouched, then with the family's own filters/<family>.txt redirect rules applied - and reports whether the consent banner went away. One tenant per family is the point: this is a behavioural spot-check, not coverage. A case whose control shows no banner is reported inconclusive rather than passing, and from outside the EU that is the common outcome - several CMPs only raise a wall for European visitors, so run this from where the tenant's users are. tg.la7.it is the case this file was started from: the control shows RCS's wall, the rules remove it.",
+  "cases": [
+    { "family": "rcs", "url": "https://tg.la7.it/" },
+    { "family": "rcs", "url": "https://www.corriere.it/" },
+    { "family": "iubenda", "url": "https://ansa.it/" },
+    { "family": "didomi", "url": "https://20minutos.es/" },
+    { "family": "onetrust", "url": "https://www.rp-online.de/" },
+    { "family": "sourcepoint", "url": "https://www.focus.de/" }
+  ]
+}

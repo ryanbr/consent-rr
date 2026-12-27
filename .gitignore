@@ -1,1 +1,5 @@
 node_modules/
+
+# Screenshots from tools/live.mjs --keep. Evidence for a run, not a record:
+# the page they show changes under us, so a committed one is only ever stale.
+tools/live/

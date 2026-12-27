@@ -193,6 +193,33 @@ pointed at it. The notes below are the things that have actually gone wrong.
   likelier to be refused than a maintainer's, so a run warns loudly when a
   quarter or more of the tenants come back unreachable, a run like that having
   measured nothing.
+- **`tools/live.mjs` is the only check here that looks at a page.** Everything
+  else reads text: the suite boots a resource in jsdom, lint parses lines, the
+  scan hashes files. This loads a real tenant in a real browser twice - once
+  untouched, once with the family's own `filters/<family>.txt` redirect rules
+  serving `dist/<resource>.js` - and compares what is on screen. The rules are
+  parsed by `tools/lib/rules.mjs`, the same matcher `tools/scan.mjs` uses, so a
+  rule that reaches nothing here reaches nothing in uBO either; a hand-written
+  pattern would only have proved the resource works once something calls it.
+  **A control with no banner is not a pass**, it is `INCONCLUSIVE` - from
+  outside the EU that is the usual outcome, because several CMPs only raise a
+  wall for European visitors, so run it from where the tenant's readers are.
+  **What it cannot prove:** the browser is Chromium driven by request
+  interception, and a real uBO `$redirect=` to a *user* resource fails on
+  Chromium with `ERR_UNSAFE_REDIRECT` (see the Chromium note below). A pass
+  says the rule matches and the resource does its job - the two halves this
+  repo owns - and says nothing about delivery. puppeteer is deliberately NOT a
+  dependency: it drags a ~150MB browser into every `npm ci`, including the one
+  that publishes. `npm install --no-save puppeteer` when you want to run it.
+- **Two loads in one browser are not a control and a treatment.** The first
+  version of `live.mjs` shared a browser between the two passes and reported
+  corriere as "not one request matched a rule" - a coverage gap that was not
+  there. The control pass had already run, and its cookies and cached scripts
+  meant the CMP was never fetched again on the second pass: nothing to
+  intercept, and a clean miss. The rule matched that exact url perfectly when
+  tested on its own. Each load now gets its own browser context with the cache
+  off. The lesson generalises: when a check loads the same page twice, the
+  second load is not the same experiment as the first unless you make it one.
 - **`extra/` is wired into `--drift` only, and the empty-facts guard is what
   makes it worth anything.** Those families have no tenants in `sites.json` -
   they are not consent managers and this repo does not track who deploys them -

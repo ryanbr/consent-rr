@@ -57,7 +57,8 @@
     "mutate": "node tools/mutate.mjs",
     "comparison": "node tools/comparison.mjs",
     "prepublishOnly": "npm run build && npm test",
-    "ubo-war": "node tools/ubo-war.mjs"
+    "ubo-war": "node tools/ubo-war.mjs",
+    "live": "node tools/live.mjs"
   },
   "keywords": [
     "ublock-origin",

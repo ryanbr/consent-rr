@@ -53,6 +53,7 @@ import * as path from 'node:path';
 import { execFile, execFileSync } from 'node:child_process';
 import { promisify } from 'node:util';
 import { createHash } from 'node:crypto';
+import { toRegExp } from './lib/rules.mjs';
 
 const root = path.join(import.meta.dirname, '..');
 
@@ -101,21 +102,10 @@ const NOT_COMMANDS = new Set([
     'type', 'name', 'value', 'id', 'true', 'false', 'null', 'src', 'href',
 ]);
 
-const SEPARATOR = '(?:[/?&=:;]|$)';
-
-const toRegExp = pattern => {
-    const dollar = pattern.indexOf('$');
-    let body = dollar === -1 ? pattern : pattern.slice(0, dollar);
-    let anchored = false;
-    if ( body.startsWith('||') ) { anchored = true; body = body.slice(2); }
-    let out = '';
-    for ( const part of body.split(/([*^])/) ) {
-        if ( part === '*' ) { out += '[\\s\\S]*'; }
-        else if ( part === '^' ) { out += SEPARATOR; }
-        else { out += part.replace(/[.+?^${}()|[\]\\]/g, '\\$&'); }
-    }
-    return new RegExp(anchored ? '^https?://(?:[^/]*\\.)?' + out : out, 'i');
-};
+// toRegExp and SEPARATOR now live in tools/lib/rules.mjs, shared with
+// tools/live.mjs - which has to decide "would this request be redirected"
+// exactly as the scan does. Two parsers meant to agree is a drift waiting to
+// happen, and this repo has already paid once for a rule nobody had parsed.
 
 // Somebody else's domain, which the CMP only has a name under. Reducing one
 // of these to its last two labels would hand the family the whole of it:
