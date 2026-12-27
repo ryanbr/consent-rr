@@ -1,5 +1,5 @@
 <p align="center">
-  <img src="docs/consent-rr-logo.png" alt="Consent RR - Consent Resource Replacements" width="600">
+  <img src="https://raw.githubusercontent.com/ryanbr/consent-rr/main/docs/consent-rr-logo.png" alt="Consent RR - Consent Resource Replacements" width="600">
 </p>
 
 # consent-rr
