@@ -241,8 +241,23 @@ answers it: a listener registered the way those pages register theirs is called
 back with `success: true`, `eventStatus: "tcloaded"`, `cmpId: 63`,
 `gdprApplies: true` and no purpose consented, at `listenerId` 6 and 14 - so
 five and thirteen listeners of the pages' own were already registered and being
-served. Their control publishes no `__tcfapi` at all to a non-EEA visitor,
-which is what their documentation says it does.
+served.
+
+**Whether theirs publishes `__tcfapi` to a non-EEA visitor varies by tenant**,
+and an earlier version of this page said flatly that it does not, on two tenants
+that do not. `donnaglamour.it` and `blitzquotidiano.it` publish none, matching
+their documented "not present for non-EEA users by default". `tvdream.net` and
+`dmove.it` publish one, which answers `cmpId: 63`, `eventStatus: "tcloaded"`,
+`gdprApplies: false` and no `purpose` object at all. So the setting is
+per-tenant, and the honest statement is that some tenants answer out of scope
+and some do not answer.
+
+Either way the difference from this resource is the intended one and the
+largest it makes: theirs answers `gdprApplies: false`, because nothing applies
+to that visitor, and this answers `true` with every purpose refused, because a
+refusal only means something where the framework applies. That is the same
+decision `getConsentApplicable()` records below, reached through the IAB's API
+instead of theirs.
 
 | method, on `__lxG__` | reject | accept |
 | --- | --- | --- |
