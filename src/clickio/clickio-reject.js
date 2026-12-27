@@ -23,8 +23,10 @@
     cmpId 63 instead of a stub nothing will replace. Their window.__lxG__consent__
     answers a decided state with Google declined and TCF purpose 1 refused.
 
-    Clickio parks no tags, so there is no -unblock build to pair with this: a
-    tag that stops here stopped on the consent signal it read for itself. See
+    Tags a publisher parked as type="text/clickiocmp" are swept the way their
+    own loader sweeps them, and the ones a refusing visitor meets - the paywall
+    conditions - are freed, while anything resting on purpose or vendor consent
+    is left parked. On meteoweb.eu that frees fifteen of seventeen. See
     lib/clickio-core.js.
 
 */

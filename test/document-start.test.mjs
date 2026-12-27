@@ -98,6 +98,21 @@ const CASES = [
         freed: doc => doc.querySelectorAll('script[src="https://a.example/a.js"]').length,
     },
     {
+        // Inline in <head> there is no currentScript.src for the gate to open
+        // on, so the page has to have named their global - which on a real
+        // page the loader itself does, and under uBO the redirect does.
+        name: 'clickio-reject.js',
+        url: 'https://www.meteoweb.eu/page',
+        settings: 'window.__lxG__ = {};',
+        // Their own MIME type, and a condition a refusing non-subscriber meets.
+        parked: '<script id="p" async type="text/clickiocmp"' +
+            ' data-clickio-cmp-paywall-subscribed="0"' +
+            ' src="https://a.example/a.js"></script>',
+        // Their xa() gives the copy type="text/javascript" and the src.
+        freed: doc => doc.querySelectorAll('script[src="https://a.example/a.js"]'
+            + '[type="text/javascript"]').length,
+    },
+    {
         name: 'termly-reject.js',
         url: 'https://example.org/page',
         parked: '<script id="p" type="text/plain" data-categories="essential"' +

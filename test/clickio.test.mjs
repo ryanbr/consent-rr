@@ -426,3 +426,161 @@ describe('clickio', ( ) => {
         assert.deepEqual(said, [], 'said nothing the second time');
     });
 });
+
+// Their loader sweeps script[type="text/clickiocmp"] and releases the tags
+// whose conditions the visitor meets. The out-of-scope build cannot show which
+// conditions gate what - the loop that checks them runs over an empty list
+// there, because nothing applies - so these follow the condition names and the
+// u/F/H split in that sweep. meteoweb.eu parks seventeen tags this way.
+describe('the tags their loader parks under its own MIME type', ( ) => {
+    const parkedPage = tag => '<!doctype html><html lang="it"><head>' +
+        '<title>t</title></head><body>' + tag +
+        '<p id="content">x</p></body></html>';
+
+    const sweep = (tag, options = {}) => {
+        const { window: w } = boot(Object.assign({ html: parkedPage(tag) }, options));
+        const doc = w.document;
+        return {
+            stillParked: doc.querySelectorAll('script[type="text/clickiocmp"]').length,
+            freed: doc.querySelectorAll('script[type="text/javascript"]').length,
+            doc,
+            w,
+        };
+    };
+
+    const CASES = [
+        {
+            what: 'a tag asking only that the visitor is not subscribed',
+            tag: '<script async type="text/clickiocmp"' +
+                ' data-clickio-cmp-paywall-subscribed="0"' +
+                ' src="https://a.example/a.js"></script>',
+            // A visitor whose CMP never loaded is not subscribed, so this is met.
+            freed: 1,
+        },
+        {
+            what: 'a tag wanting a subscriber',
+            tag: '<script async type="text/clickiocmp"' +
+                ' data-clickio-cmp-paywall-subscribed="1"' +
+                ' src="https://a.example/a.js"></script>',
+            freed: 0,
+        },
+        {
+            what: 'a tag resting on purposes, where consent was refused',
+            tag: '<script async type="text/clickiocmp"' +
+                ' data-clickio-cmp-purpose-consent="1,3,4"' +
+                ' src="https://a.example/a.js"></script>',
+            freed: 0,
+        },
+        {
+            what: 'a tag resting on a vendor, where consent was refused',
+            tag: '<script async type="text/clickiocmp"' +
+                ' data-clickio-cmp-vendor-consent="755"' +
+                ' src="https://a.example/a.js"></script>',
+            freed: 0,
+        },
+        {
+            what: 'a tag for a US regulation this does not answer',
+            tag: '<script async type="text/clickiocmp"' +
+                ' data-clickio-cmp-usnat="1"' +
+                ' data-clickio-cmp-paywall-subscribed="0"' +
+                ' src="https://a.example/a.js"></script>',
+            freed: 0,
+        },
+        {
+            what: 'a tag wanting a visitor the framework does not cover',
+            tag: '<script async type="text/clickiocmp"' +
+                ' data-clickio-cmp-gdpr="0"' +
+                ' data-clickio-cmp-paywall-subscribed="0"' +
+                ' src="https://a.example/a.js"></script>',
+            freed: 0,
+        },
+        {
+            what: 'a tag wanting a visitor the framework does cover',
+            tag: '<script async type="text/clickiocmp"' +
+                ' data-clickio-cmp-gdpr="1"' +
+                ' data-clickio-cmp-paywall-subscribed="0"' +
+                ' src="https://a.example/a.js"></script>',
+            freed: 1,
+        },
+        {
+            // Their sweep takes a src tag only where it also carries async.
+            // meteoweb.eu parks cdn.unblockia.com/h.js exactly this way.
+            what: 'a deferred tag with a src, which their own sweep passes over',
+            tag: '<script defer type="text/clickiocmp"' +
+                ' data-clickio-cmp-paywall-subscribed="0"' +
+                ' src="https://a.example/a.js"></script>',
+            freed: 0,
+        },
+        {
+            what: 'a tag with no condition at all',
+            tag: '<script async type="text/clickiocmp"' +
+                ' src="https://a.example/a.js"></script>',
+            freed: 1,
+        },
+    ];
+
+    for ( const entry of CASES ) {
+        it(entry.what + ' is ' + (entry.freed ? 'freed' : 'left alone'), async ( ) => {
+            const out = sweep(entry.tag);
+            await settle();
+            const freed = out.doc.querySelectorAll(
+                'script[src="https://a.example/a.js"][type="text/javascript"]').length;
+            assert.equal(freed, entry.freed, 'freed');
+            assert.equal(
+                out.doc.querySelectorAll('script[type="text/clickiocmp"]').length,
+                entry.freed ? 0 : 1,
+                'parked node left behind');
+        });
+    }
+
+    // Granting consent is the one thing that changes a purpose-gated answer.
+    it('frees a purpose-gated tag on the accept build', async ( ) => {
+        const out = sweep('<script async type="text/clickiocmp"' +
+            ' data-clickio-cmp-purpose-consent="1,3,4"' +
+            ' src="https://a.example/a.js"></script>', { resource: accept });
+        await settle();
+        assert.equal(out.doc.querySelectorAll(
+            'script[src="https://a.example/a.js"][type="text/javascript"]').length, 1);
+    });
+
+    // Their xa() carries the src and the className over and nothing else, so a
+    // copy must not keep async, defer or the data attributes.
+    it('copies a freed tag the way theirs does, and no more', async ( ) => {
+        const out = sweep('<script async class="keep me" type="text/clickiocmp"' +
+            ' data-clickio-cmp-paywall-subscribed="0"' +
+            ' src="https://a.example/a.js"></script>');
+        await settle();
+        const copy = out.doc.querySelector('script[src="https://a.example/a.js"]');
+        assert.equal(copy.getAttribute('type'), 'text/javascript');
+        assert.equal(copy.className, 'keep me');
+        assert.equal(copy.getAttribute('async'), null, 'async carried over');
+        assert.equal(copy.dataset.clickioCmpPaywallSubscribed, undefined, 'data kept');
+    });
+
+    // The harness runs the page's own scripts outside-only, so this reads the
+    // copy rather than its effect; document-start.test.mjs runs one for real.
+    it('carries an inline tag text across', async ( ) => {
+        const out = sweep('<script type="text/clickiocmp"' +
+            ' data-clickio-cmp-paywall-subscribed="0">window.ran = 1;</script>');
+        await settle();
+        const copy = out.doc.querySelector('script[type="text/javascript"]');
+        assert.ok(copy !== null, 'no copy made');
+        assert.equal(copy.textContent, 'window.ran = 1;');
+        assert.equal(copy.getAttribute('src'), null, 'a src invented');
+    });
+
+    it('leaves a page with nothing parked alone', async ( ) => {
+        const out = sweep('<script id="ordinary" src="https://b.example/b.js"></script>');
+        await settle();
+        assert.equal(out.doc.querySelectorAll('script[type="text/javascript"]').length, 0);
+        assert.ok(out.doc.querySelector('#ordinary') !== null);
+    });
+
+    it('counts what it swept in the line it logs', async ( ) => {
+        const out = sweep('<script async type="text/clickiocmp"' +
+            ' data-clickio-cmp-paywall-subscribed="0"' +
+            ' src="https://a.example/a.js"></script>');
+        await settle();
+        assert.match(out.w.said.join(' '), /tags=1\/1/);
+    });
+});

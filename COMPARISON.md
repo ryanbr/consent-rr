@@ -180,8 +180,8 @@ fixture: `onetrust-accept`, `onetrust-reject-unblock`, `inmobi-accept`, `sourcep
 | `termly-reject` | 20.2 KB | `TERMLY_RESOURCE_BLOCKER_LOADED`, `displayPreferenceModal`, `Termly`, `wp_consent_type` |
 | `pubtech-reject` | 19.1 KB | `__tcfapi`, `__pubtech_queue_on_consent__pre`, `__pubtech_queue_on_consent`, `__pub_tech_cmp_on_consent_queue__pre`, `__pub_tech_cmp_on_consent_queue`, `__pub_tech_cmp_consent_rr` |
 | `opencmp-reject` | 19.6 KB | `__cmpConfig`, `__tcfapi` |
-| `clickio-reject` | 24.0 KB | `__lxG__consent__`, `__lxG__`, `disableGoogleLoadControl`, `__tcfapi` |
-| `clickio-accept` | 24.0 KB | `__lxG__consent__`, `__lxG__`, `disableGoogleLoadControl`, `__tcfapi` |
+| `clickio-reject` | 30.9 KB | `__lxG__consent__`, `__lxG__`, `disableGoogleLoadControl`, `__tcfapi` |
+| `clickio-accept` | 30.9 KB | `__lxG__consent__`, `__lxG__`, `disableGoogleLoadControl`, `__tcfapi` |
 | `sirdata-reject` | 26.9 KB | `Sddan`, `__tcfapi`, `__sdcmpapi` |
 | `sirdata-reject-unblock` | 26.9 KB | `Sddan`, `__tcfapi`, `__sdcmpapi` |
 | `trustcommander-reject` | 18.0 KB | - |
@@ -396,8 +396,8 @@ uBlock Origin does the blocking.
 [consent-rr] termly-reject 1.3.8 consented=essential denied=advertising,analytics,performance,social_networking,unclassified dns=true gcm=denied freed=1 api=ready tcf=off wp=waiting cache=written
 [consent-rr] pubtech-reject 1.0.9 pc=0-000 tcf=refused cc=AA/default ac=empty queues=drained gtm=sent
 [consent-rr] opencmp-reject 1.0.4 tcf=refused cookie=written gcm=later
-[consent-rr] clickio-reject 1.0.0 sid=201911 tcf=refused event=waiting queue=0 gcm=later
-[consent-rr] clickio-accept 1.0.0 sid=201911 tcf=granted event=waiting queue=0 gcm=later
+[consent-rr] clickio-reject 1.0.0 sid=201911 tcf=refused event=waiting queue=0 tags=1/2 gcm=later
+[consent-rr] clickio-accept 1.0.0 sid=201911 tcf=granted event=waiting queue=0 tags=2/2 gcm=later
 [consent-rr] sirdata-reject 1.0.6 tcf=refused cookie=written gcm=later
 [consent-rr] sirdata-reject-unblock 1.0.6 tcf=refused cookie=written gcm=later
 [consent-rr] trustcommander-reject 1.0.2 consent=refused tcf=none gcm=later

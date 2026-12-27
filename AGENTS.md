@@ -630,6 +630,25 @@ disagree with the shipped SDK in several places (`InsertHTML` vs `InsertHtml`,
   clear) and boot on that, or every measurement is of the error path. The same
   trick appears as a per-page token elsewhere: Funding Choices' /l/ url answers
   403 to anything but the page it was minted for.
+- **"It parks nothing" needs the CMP's own marker, not the usual ones.** The
+  Clickio family shipped claiming they park no tags, on a bundle counted for
+  type="text/plain", data-src rewriting, setAttribute("type") and
+  beforescriptexecute - none present. Their marker is
+  `type="text/clickiocmp"`, and their loader sweeps
+  `script[type="text/clickiocmp"]` with `data-clickio-cmp-*` conditions. No
+  grep in that list could find it. Two of thirteen tenants use it, and the
+  first three read were not among them, so the sample agreed with the wrong
+  answer. Before concluding a CMP parks nothing: grep the bundle for
+  querySelectorAll and for the vendor's own name as a MIME type, and read the
+  markup of a tenant that actually uses the feature. A sample of three that all
+  say no is not evidence that the feature does not exist.
+- **An out-of-scope bundle cannot tell you what gates a tag.** Clickio's NonEu
+  build parses every condition into a map and then checks it with
+  `w([], ...)` - a loop over an empty array - so every parked tag is released
+  whatever its conditions say, which is correct for a visitor nothing applies
+  to. Read the gating off a tenant the framework covers, or off the condition
+  names; a geo-specific build will happily show you a pass-through and look
+  like the whole story.
 - **Free only what the CMP itself parked.** A script with type="text/plain"
   might be a template's, another CMP's, or the page's own data; CookieYes
   parks with its own data-cookieyes attribute and with the

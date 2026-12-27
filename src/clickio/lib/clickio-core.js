@@ -24,15 +24,14 @@
     baked in per site at generation time, and the header says when and for
     where, "/* geo: NonEu *\/" on a fetch from outside the EEA.
 
-    CLICKIO PARKS NOTHING, which is why there is no -unblock build here. There
-    is no auto-blocker in that bundle: no type="text/plain", no data-src
-    rewriting, no setAttribute("type"), no beforescriptexecute. Their pausing
-    feature is opt-in and publisher-driven, through data-clickio-cmp-json
-    attributes their bundle reads off the publisher's own tags
-    (G.dataset["clickio-cmp-json"]), and none of the three tenants read carries
-    a single one. What gates a page instead is the TCF string and Google
-    Consent Mode, which the vendors read for themselves - so a tag that stops
-    on a refusal here stopped itself.
+    CLICKIO PARKS TAGS, under a MIME type of its own. An earlier cut of this
+    file said they park nothing, having counted the bundle for type="text/plain",
+    data-src rewriting, setAttribute("type") and beforescriptexecute and found
+    none of them. Their marker is type="text/clickiocmp", which no such grep
+    finds. Of thirteen tenants read, two use it: meteoweb.eu parks seventeen
+    tags and dday.it one. The sweep is below, at CONSENT_CONDITIONS; what gates
+    a page otherwise is the TCF string and Google Consent Mode, which the
+    vendors read for themselves.
 
     THE API THIS STANDS IN FOR. Their object is window.__lxG__consent__, with
     sid taken from this file's own name - /__lxG(\d+?)__/im over
@@ -93,6 +92,7 @@
 */
 
 // @include ../../shared/lib/present.js
+// @include ../../shared/lib/deferred.js
 // @include clickio-tcf.js
 
 function consentRRClickio(mode, tcfLayer) {
@@ -119,6 +119,138 @@ function consentRRClickio(mode, tcfLayer) {
         'personalization_storage',
         'security_storage',
     ];
+
+    // THEY DO PARK TAGS, under a MIME type of their own:
+    //
+    //   <script type="text/clickiocmp" data-clickio-cmp-paywall-subscribed="0"
+    //           src="..."></script>
+    //
+    // and their loader sweeps document.querySelectorAll(
+    // 'script[type="text/clickiocmp"]'), reads the conditions off each one and
+    // releases the ones the visitor meets. Searching that bundle for
+    // text/plain, data-src and beforescriptexecute finds none of this, which
+    // is how a first cut of this family came to claim they park nothing. Of
+    // thirteen tenants read, two use it: meteoweb.eu parks seventeen and
+    // dday.it one.
+    //
+    // Their own condition names, from that sweep verbatim.
+    const CONSENT_CONDITIONS = [
+        'purpose-consent',
+        'vendor-consent',
+        'purpose-li',
+        'vendor-li',
+        'other-vendor-li',
+        'special-feature-consent',
+        'nontcf-purpose-consent',
+        'custom-purpose-consent',
+        'other-vendor-consent',
+    ];
+    // The two their sweep keeps in u, which is what makes a zero meaningful
+    // rather than dropped - see readCondition.
+    const PAYWALL_CONDITIONS = [ 'paywall-logged-in', 'paywall-subscribed' ];
+
+    const datasetKey = name => ('clickio-cmp-' + name)
+        .replace(/-(.)/g, (all, letter) => letter.toUpperCase());
+
+    const readRaw = (element, name) => {
+        try {
+            const value = element.dataset[datasetKey(name)];
+            return value === undefined ? null : value;
+        } catch(ex) {
+        }
+        return null;
+    };
+
+    // Theirs: (h(B,G) || "").split(",").map(K => "" !== K ? ha(K) : null)
+    //   .filter(K => ~u.indexOf(G) || null === K ? null !== K : 0 < K)
+    // so a paywall condition keeps every number it is given, a zero included,
+    // and every other condition keeps only the positive ids.
+    const readCondition = (element, name) => {
+        const raw = readRaw(element, name);
+        if ( raw === null ) { return []; }
+        const paywall = PAYWALL_CONDITIONS.indexOf(name) !== -1;
+        const out = [];
+        for ( const part of String(raw).split(',') ) {
+            if ( part === '' ) { continue; }
+            const value = Number(part);
+            if ( isNaN(value) ) { continue; }
+            if ( paywall || value > 0 ) { out.push(value); }
+        }
+        return out;
+    };
+
+    // Their sweep takes a tag with a src only where it also carries async, and
+    // every tag without one. A deferred script with a src is left where it is -
+    // meteoweb.eu parks cdn.unblockia.com/h.js exactly that way, and freeing it
+    // would be doing something theirs does not.
+    const theirsWouldSweep = element => {
+        try {
+            const src = element.getAttribute('src');
+            if ( src !== null && src !== '' ) {
+                return element.getAttribute('async') !== null;
+            }
+        } catch(ex) {
+            return false;
+        }
+        return true;
+    };
+
+    // What a refusing visitor meets. Their out-of-scope build cannot answer
+    // this - the loop that would check the conditions it has just parsed runs
+    // over an empty list there, because nothing applies to that visitor - so
+    // the reading is the condition names and their own u/F/H split.
+    const conditionsMet = element => {
+        // A tag for the US regulation, which this does not answer.
+        if ( readRaw(element, 'usnat') !== null ) { return false; }
+        // gdpr="1" wants a visitor the framework applies to, which this is;
+        // gdpr="0" wants one it does not, which this is not.
+        const gdpr = readRaw(element, 'gdpr');
+        if ( gdpr !== null && Number(gdpr) === 0 ) { return false; }
+        // Anything resting on consent is met only where consent was given.
+        if ( accept === false ) {
+            for ( const name of CONSENT_CONDITIONS ) {
+                if ( readCondition(element, name).length !== 0 ) { return false; }
+            }
+        }
+        // A visitor whose CMP never loaded is neither logged in nor
+        // subscribed, so a condition asking for 0 is met and one asking for
+        // anything else is not.
+        for ( const name of PAYWALL_CONDITIONS ) {
+            const values = readCondition(element, name);
+            if ( values.length === 0 ) { continue; }
+            if ( values.indexOf(0) === -1 ) { return false; }
+        }
+        return true;
+    };
+
+    // Their xa(): a new script carrying the src and className, or the
+    // className and the original's text, inserted after the original and the
+    // original removed. async, defer and the data attributes are NOT carried
+    // over, because theirs does not carry them either.
+    const freeTag = element => {
+        try {
+            const copy = doc.createElement('script');
+            copy.type = 'text/javascript';
+            const src = element.getAttribute('src');
+            copy.className = element.className;
+            if ( src !== null && src !== '' ) {
+                copy.src = src;
+            } else {
+                const text = element.text || element.textContent ||
+                    element.innerHTML || '';
+                copy.appendChild(doc.createTextNode(text));
+            }
+            const parent = element.parentNode;
+            if ( parent === null || parent === undefined ) { return false; }
+            parent.insertBefore(copy, element.nextSibling);
+            if ( element.parentNode !== null ) {
+                element.parentNode.removeChild(element);
+            }
+            return true;
+        } catch(ex) {
+        }
+        return false;
+    };
 
     const googleMode = ( ) => accept ? GOOGLE_PERSONALIZED : GOOGLE_DECLINED;
     const purposeOne = ( ) => accept ? PURPOSE_ONE_YES : PURPOSE_ONE_NO;
@@ -384,6 +516,23 @@ function consentRRClickio(mode, tcfLayer) {
         }
 
         const installed = tcf.install();
+
+        // A resource runs at document_start, so none of these tags exists yet:
+        // the sweep has to run again as the document arrives, which is what
+        // their own MutationObserver over the documentElement does.
+        let parked = 0;
+        let freed = 0;
+        consentRRDeferred(w, doc, added => {
+            const nodes = consentRRDeferredFind(doc, added,
+                'script[type="text/clickiocmp"]');
+            for ( const element of Array.from(nodes) ) {
+                if ( theirsWouldSweep(element) === false ) { continue; }
+                parked += 1;
+                if ( conditionsMet(element) === false ) { continue; }
+                if ( freeTag(element) ) { freed += 1; }
+            }
+        });
+
         const ran = flushQueue(base);
 
         // Theirs pushes once its settings have come down, the page parsed by
@@ -469,6 +618,7 @@ function consentRRClickio(mode, tcfLayer) {
                 ' tcf=' + (installed ? (accept ? 'granted' : 'refused') : 'theirs') +
                 ' event=' + (fired ? 'fired' : 'waiting') +
                 ' queue=' + ran +
+                ' tags=' + freed + '/' + parked +
                 ' gcm=' + gcm
             );
         } catch(ex) {

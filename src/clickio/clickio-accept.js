@@ -23,9 +23,10 @@
     Mode granted, and __tcfapi answering with consent for every purpose and
     vendor under their own cmpId 63.
 
-    For the pages that gate an embed or a player on the consent signal rather
-    than on a parked tag - Clickio parks none - this is the build that answers
-    them. See lib/clickio-core.js.
+    For the pages that gate an embed or a player on the consent signal, and for
+    the ones that park it as type="text/clickiocmp" behind purpose consent, this
+    is the build that answers them: granting is the one thing that frees a
+    purpose-gated tag. See lib/clickio-core.js.
 
 */
 

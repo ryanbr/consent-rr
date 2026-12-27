@@ -57,19 +57,110 @@ given come from their documentation where the bundle only carries the
 out-of-scope path. The two agree wherever both can be read, which is what the
 cross-check below rests on.
 
-## They park nothing
+## They do park tags, under a MIME type of their own
 
-There is no auto-blocker in that bundle. Counted over it: no
-`type="text/plain"`, no `data-src` rewriting, no `setAttribute("type")`, no
-`beforescriptexecute`. Their pausing feature is opt-in and publisher-driven,
-through `data-clickio-cmp-json` attributes their bundle reads off the
-publisher's own tags (`G.dataset["clickio-cmp-json"]`), and **none of the three
-tenants read carries a single one**.
+An earlier version of this page said they park nothing. That was wrong, and the
+way it was wrong is worth keeping: the bundle was counted for
+`type="text/plain"`, `data-src` rewriting, `setAttribute("type")` and
+`beforescriptexecute`, found none of them, and the conclusion was drawn. Clickio
+uses **its own MIME type**, which none of those greps would ever find:
 
-That is why there is no `clickio-reject-unblock.js`. An unblock build exists to
-free a tag a CMP parked, and there is no parked tag here to free. What gates a
-page instead is the TCF string and Google Consent Mode, which the vendors read
-for themselves.
+```html
+<script async type="text/clickiocmp"
+        data-clickio-cmp-paywall-subscribed="0"
+        src="https://cdn.example/prebid.js"></script>
+```
+
+and their loader sweeps for exactly that:
+
+```js
+var p = document.querySelectorAll('script[type="text/clickiocmp"]'), n = [];
+w(p, function(B){ p[B].getAttribute("src") && null !== p[B].getAttribute("async")
+    ? n.push(p[B]) : p[B].getAttribute("src") || n.push(p[B]) });
+```
+
+Of thirteen tenants read, two use it: **`meteoweb.eu` parks seventeen tags and
+`dday.it` one.** So the feature is opt-in, and the first three tenants read
+happened to be the ones not using it.
+
+### What a tag is gated on
+
+The conditions are `data-clickio-cmp-*` attributes, read through
+`element.dataset`, and their sweep names them:
+
+| condition | met by a refusing visitor |
+|---|---|
+| `paywall-logged-in`, `paywall-subscribed` | `0` is met - a visitor whose CMP never loaded is neither |
+| `purpose-consent`, `vendor-consent`, `purpose-li`, `vendor-li`, `other-vendor-li`, `special-feature-consent` | no |
+| `nontcf-purpose-consent`, `custom-purpose-consent`, `other-vendor-consent` | no |
+| `usnat` present | a US regulation this does not answer - left parked |
+| `gdpr="0"` | wants a visitor the framework does not cover; this one is covered |
+
+The zero matters, and their own code is what says so. A condition is parsed with
+
+```js
+(h(B,G) || "").split(",").map(K => "" !== K ? ha(K) : null)
+  .filter(K => ~u.indexOf(G) || null === K ? null !== K : 0 < K)
+```
+
+where `u` holds the two paywall keys. For those, every number survives the
+filter, a zero included; for every other condition only the positive ids do. So
+`paywall-subscribed="0"` is a real condition meaning *not subscribed*, while a
+consent condition is a list of ids that must have been consented to.
+
+Two details are copied deliberately. Their sweep takes a tag with a `src` **only
+where it also carries `async`**, so a deferred one is left where it is -
+`meteoweb.eu` parks `cdn.unblockia.com/h.js` exactly that way, and freeing it
+would be doing something theirs does not. And their `xa()` builds the
+replacement with the `src` and the `className` and nothing else:
+
+```js
+var q = wa("script", d); q.type = "text/javascript";
+if (z(a.src) && a.src) q.src = a.src, q.className = a.className;
+else { var v = a.text || a.textContent || a.innerHTML || ""; q.className =
+  a.className; q.appendChild(d.createTextNode(v)); }
+a.parentNode.insertBefore(q, a.nextSibling); a.parentNode.removeChild(a);
+```
+
+so `async`, `defer` and the data attributes are **not** carried over, and the
+copy goes in after the original before the original is removed.
+
+### What the out-of-scope build cannot tell you
+
+Reading the gating off a `geo: NonEu` bundle does not work, and it is worth
+being clear why. In that build the loop that would check the conditions it has
+just parsed runs over an empty array:
+
+```js
+ba && w([], function(Y, pa){ if (e(K[pa])) return ba = !1 });
+ba && xa(G, !0)
+```
+
+so `ba` stays true and every parked tag is released, whatever its conditions
+say - which is right, because nothing applies to that visitor. `dday.it` shows
+it: out of scope there, `getState()` is `null`, and their own loader frees its
+one parked tag. The condition semantics above therefore come from the names,
+from the `u`/`F`/`H` split, and from `meteoweb.eu`, where the framework does
+apply.
+
+### Measured
+
+`meteoweb.eu` in a real browser, control against `clickio-reject.js`:
+
+| | control | `clickio-reject.js` |
+|---|---|---|
+| wall overlay | `cl-consent` drawn | none |
+| `getState()` | `-1`, shown and undecided | `1`, decided |
+| `/t/cmp/v3/` requests | 3 | 0 |
+| tags left parked | 17 | 2 |
+
+The two left are the `purpose-consent="1,3,4"` tag, which a refusal does not
+meet, and the deferred `h.js`, which their own sweep passes over. Note the
+control: their CMP left all seventeen parked while it waited for an answer, so
+the tags are not held back by the refusal - they are held back by the question.
+
+`clickio-accept.js` frees the purpose-gated one too, which is the only thing
+granting consent changes here.
 
 The consequence people expect from that is a player which stops on a refusal,
 and **on the one page where it was measured it does not**. On `fcinter1908.it`
@@ -265,9 +356,17 @@ from then on, and the array stays an array for anything reading its length.
 
 ## Deliberate gaps
 
-- **No `-unblock` build**, for the reason above: there is no parked tag to
-  free. If a tenant turns up using `data-clickio-cmp-json` on its own tags,
-  that is the evidence that would justify one.
+- **No `-unblock` build.** The reject build already frees what a refusing
+  visitor meets, which is the paywall-gated tags - fifteen of the seventeen on
+  `meteoweb.eu`. An unblock build would additionally free the ones resting on
+  purpose or vendor consent, and the field evidence for that is one tag across
+  thirteen tenants. If a site turns up withholding its content behind such a
+  tag, that is what would justify one.
+- **`data-clickio-cmp-json` is not read.** Their sweep looks it up as
+  `G.dataset["clickio-cmp-json"]`, and a `dataset` key never contains a dash -
+  the attribute would be `dataset.clickioCmpJson` - so that lookup is always
+  `undefined` and the JSON path in their own code cannot fire. The per-condition
+  attributes, which do work, are read instead.
 - **`geo` is not set, and `isGdpr` is theirs in practice.** Their bundle sets
   `geo`, `ray` and `isGdpr` before anything else runs. `isGdpr` is set here,
   because a refusal rests on the framework applying; the country is theirs to

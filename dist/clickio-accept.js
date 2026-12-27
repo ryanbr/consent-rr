@@ -78,6 +78,113 @@ function consentRRWhenPresent(w, probes, run) {
         }
     }
 }
+const consentRRDeferredFind = (doc, added, selector) => {
+    if ( Array.isArray(added) === false ) {
+        return Array.from(doc.querySelectorAll(selector));
+    }
+    const found = new Set();
+    for ( const root of added ) {
+        if ( root.isConnected === false ) { continue; }
+        if ( root.matches(selector) ) { found.add(root); }
+        for ( const node of root.querySelectorAll(selector) ) {
+            found.add(node);
+        }
+    }
+    return Array.from(found).sort((a, b) =>
+        a.compareDocumentPosition(b) & 4 ? -1 : 1);
+};
+function consentRRDeferred(w, doc, scan, label) {
+    'use strict';
+    const MOST = 64;
+    let observer;
+    let timer;
+    let stopped = false;
+    let added = [];
+    let whole = false;
+    const stop = ( ) => {
+        stopped = true;
+        try {
+            if ( observer !== undefined ) { observer.disconnect(); }
+        } catch ( ex ) {
+        }
+        if ( timer === undefined ) { return; }
+        try {
+            w.clearTimeout(timer);
+        } catch ( ex ) {
+        }
+        timer = undefined;
+    };
+    let passes = 0;
+    const run = narrowed => {
+        if ( stopped ) { return; }
+        added = [];
+        whole = false;
+        let freed = 0;
+        try {
+            freed = Array.isArray(narrowed) ? scan(narrowed) : scan();
+        } catch ( ex ) {
+        }
+        if ( freed === false ) {
+            stop();
+            return;
+        }
+        passes += 1;
+        if ( passes === 1 || typeof freed !== 'number' || freed === 0 ) { return; }
+        if ( typeof label !== 'string' || label === '' ) { return; }
+        if ( typeof console !== 'object' ) { return; }
+        if ( typeof console.info !== 'function' ) { return; }
+        console.info('[consent-rr] ' + label + ' freed=' + freed + ' deferred');
+    };
+    const flush = ( ) => {
+        timer = undefined;
+        run(whole ? undefined : added);
+    };
+    const defer = records => {
+        try {
+            if ( doc.readyState === 'loading' || Array.isArray(records) === false ) {
+                whole = true;
+            } else if ( whole === false ) {
+                for ( const record of records ) {
+                    for ( const node of record.addedNodes ) {
+                        if ( node.nodeType !== 1 ) { continue; }
+                        if ( added.length >= MOST ) { whole = true; break; }
+                        added.push(node);
+                    }
+                    if ( whole ) { break; }
+                }
+            }
+        } catch ( ex ) {
+            whole = true;
+        }
+        if ( whole ) { added = []; }
+        if ( timer !== undefined ) { return; }
+        try {
+            timer = w.setTimeout(flush, 100);
+        } catch ( ex ) {
+            run();
+        }
+    };
+    run();
+    if ( stopped ) { return; }
+    try {
+        observer = new w.MutationObserver(defer);
+        observer.observe(doc.documentElement || doc, {
+            childList: true,
+            subtree: true,
+        });
+    } catch ( ex ) {
+    }
+    try {
+        if ( doc.readyState === 'loading' ) {
+            doc.addEventListener('DOMContentLoaded', ( ) => { run(); },
+                { once: true });
+        }
+        if ( doc.readyState !== 'complete' ) {
+            w.addEventListener('load', ( ) => { run(); }, { once: true });
+        }
+    } catch ( ex ) {
+    }
+}
 function consentRRRelayWatch(w) {
     'use strict';
     let current = null;
@@ -460,6 +567,92 @@ function consentRRClickio(mode, tcfLayer) {
         'personalization_storage',
         'security_storage',
     ];
+    const CONSENT_CONDITIONS = [
+        'purpose-consent',
+        'vendor-consent',
+        'purpose-li',
+        'vendor-li',
+        'other-vendor-li',
+        'special-feature-consent',
+        'nontcf-purpose-consent',
+        'custom-purpose-consent',
+        'other-vendor-consent',
+    ];
+    const PAYWALL_CONDITIONS = [ 'paywall-logged-in', 'paywall-subscribed' ];
+    const datasetKey = name => ('clickio-cmp-' + name)
+        .replace(/-(.)/g, (all, letter) => letter.toUpperCase());
+    const readRaw = (element, name) => {
+        try {
+            const value = element.dataset[datasetKey(name)];
+            return value === undefined ? null : value;
+        } catch(ex) {
+        }
+        return null;
+    };
+    const readCondition = (element, name) => {
+        const raw = readRaw(element, name);
+        if ( raw === null ) { return []; }
+        const paywall = PAYWALL_CONDITIONS.indexOf(name) !== -1;
+        const out = [];
+        for ( const part of String(raw).split(',') ) {
+            if ( part === '' ) { continue; }
+            const value = Number(part);
+            if ( isNaN(value) ) { continue; }
+            if ( paywall || value > 0 ) { out.push(value); }
+        }
+        return out;
+    };
+    const theirsWouldSweep = element => {
+        try {
+            const src = element.getAttribute('src');
+            if ( src !== null && src !== '' ) {
+                return element.getAttribute('async') !== null;
+            }
+        } catch(ex) {
+            return false;
+        }
+        return true;
+    };
+    const conditionsMet = element => {
+        if ( readRaw(element, 'usnat') !== null ) { return false; }
+        const gdpr = readRaw(element, 'gdpr');
+        if ( gdpr !== null && Number(gdpr) === 0 ) { return false; }
+        if ( accept === false ) {
+            for ( const name of CONSENT_CONDITIONS ) {
+                if ( readCondition(element, name).length !== 0 ) { return false; }
+            }
+        }
+        for ( const name of PAYWALL_CONDITIONS ) {
+            const values = readCondition(element, name);
+            if ( values.length === 0 ) { continue; }
+            if ( values.indexOf(0) === -1 ) { return false; }
+        }
+        return true;
+    };
+    const freeTag = element => {
+        try {
+            const copy = doc.createElement('script');
+            copy.type = 'text/javascript';
+            const src = element.getAttribute('src');
+            copy.className = element.className;
+            if ( src !== null && src !== '' ) {
+                copy.src = src;
+            } else {
+                const text = element.text || element.textContent ||
+                    element.innerHTML || '';
+                copy.appendChild(doc.createTextNode(text));
+            }
+            const parent = element.parentNode;
+            if ( parent === null || parent === undefined ) { return false; }
+            parent.insertBefore(copy, element.nextSibling);
+            if ( element.parentNode !== null ) {
+                element.parentNode.removeChild(element);
+            }
+            return true;
+        } catch(ex) {
+        }
+        return false;
+    };
     const googleMode = ( ) => accept ? GOOGLE_PERSONALIZED : GOOGLE_DECLINED;
     const purposeOne = ( ) => accept ? PURPOSE_ONE_YES : PURPOSE_ONE_NO;
     const siteId = ( ) => {
@@ -653,6 +846,18 @@ function consentRRClickio(mode, tcfLayer) {
         } catch(ex) {
         }
         const installed = tcf.install();
+        let parked = 0;
+        let freed = 0;
+        consentRRDeferred(w, doc, added => {
+            const nodes = consentRRDeferredFind(doc, added,
+                'script[type="text/clickiocmp"]');
+            for ( const element of Array.from(nodes) ) {
+                if ( theirsWouldSweep(element) === false ) { continue; }
+                parked += 1;
+                if ( conditionsMet(element) === false ) { continue; }
+                if ( freeTag(element) ) { freed += 1; }
+            }
+        });
         const ran = flushQueue(base);
         let gcm = 'later';
         if ( doc.readyState === 'loading' ) {
@@ -715,6 +920,7 @@ function consentRRClickio(mode, tcfLayer) {
                 ' tcf=' + (installed ? (accept ? 'granted' : 'refused') : 'theirs') +
                 ' event=' + (fired ? 'fired' : 'waiting') +
                 ' queue=' + ran +
+                ' tags=' + freed + '/' + parked +
                 ' gcm=' + gcm
             );
         } catch(ex) {

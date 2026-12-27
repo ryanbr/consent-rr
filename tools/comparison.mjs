@@ -835,7 +835,16 @@ const FIXTURES = [
         cmp: 'Clickio Consent',
         page: '<html lang="it"><head>' +
             '<script src="https://clickiocmp.com/t/consent_201911.js" id="clickio-loader"></' + 'script>' +
-            '</head><body><p>x</p></body></html>',
+            '</head><body>' +
+            // What meteoweb.eu parks: a tag a refusing non-subscriber meets,
+            // and one resting on purposes that a refusal does not.
+            '<script async type="text/clickiocmp"' +
+            ' data-clickio-cmp-paywall-subscribed="0"' +
+            ' src="https://cdn.example/prebid.js"></' + 'script>' +
+            '<script async type="text/clickiocmp"' +
+            ' data-clickio-cmp-purpose-consent="1,3,4"' +
+            ' src="https://cdn.example/ads.js"></' + 'script>' +
+            '<p>x</p></body></html>',
         // Served in place of their loader, as the redirect does: the page's own
         // tag is the current script, and its name carries the site id their
         // bundle reads back. Inline, it waits for a global of theirs.

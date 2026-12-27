@@ -21,10 +21,17 @@
 ! outside the EEA, so the same path serves different bytes to different
 ! visitors. With it replaced, none of the UI under /t/cmp/v3/ is requested.
 !
-! Clickio parks no tags: there is no auto-blocker in that bundle, and their
-! pausing feature is opt-in through data-clickio-cmp-json attributes on the
-! publisher's own tags, which none of the three tenants read carries. What
-! gates a page is the consent signal the vendors read for themselves. Measured
+! Clickio DOES park tags, under a MIME type of its own: a publisher marks a tag
+! type="text/clickiocmp" with data-clickio-cmp-* conditions, and their loader
+! sweeps for that selector and frees the ones the visitor meets. Searching the
+! bundle for text/plain, data-src and beforescriptexecute finds none of it,
+! which is how the first cut of this family came to claim they park nothing. Of
+! thirteen tenants read, two use it: meteoweb.eu parks seventeen and dday.it
+! one. The reject resource runs that sweep itself and frees what a refusing
+! visitor meets - the paywall-gated tags - leaving the ones resting on purpose
+! or vendor consent parked. On meteoweb.eu that is fifteen of seventeen freed,
+! the wall gone and /t/cmp/v3/ never fetched. What
+! gates a page otherwise is the consent signal the vendors read for themselves. Measured
 ! on fcinter1908.it, that leaves an ad-funded Dailymotion player loading and
 ! fetching its video exactly as before while the ad-exchange calls fall from
 ! 212 to 40 - so a player stopping on a refusal is the player's own doing, not
