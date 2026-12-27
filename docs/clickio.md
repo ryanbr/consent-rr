@@ -225,6 +225,20 @@ Use a wheel, not `scrollTo`, and read the scroll position rather than the
 `overflow` value, which says what the page asked for and not what the visitor
 gets.
 
+The other four were then wheeled as well, rather than left on the `overflow`
+reading that this section has just finished calling unreliable, and the answer
+holds: `meteoweb.eu` moves 2420px behind its notice, `meteolive.it` and
+`scattidigusto.it` 2640px, `dizy.com` 1065px. **`artribune.com` is the only one
+of the six that blocks a visitor**, and that is measured on all six now and
+inferred on none.
+
+The same pass counted what sits over the page - anything fixed or sticky,
+covering most of the viewport, visible and not transparent - and each of those
+four carries exactly one in the control and **none** with `clickio-reject.js`.
+That is the notice itself, and it is the plainest statement of what this
+resource does to these tenants: the cover is gone on every one, whether or not
+it was holding the visitor still.
+
 ### Refusing does not cost you the video; leaving the notice up does
 
 The thing a refusal is expected to break is an embed, and on the one tenant
@@ -282,7 +296,11 @@ single ad request where the control made none is this resource's own doing: it
 is the queued AdSense call that `__lxG__.onConsentStateUpdate` had been
 throwing on before that was put on the right object.
 
-**Across nine tenants, a refusal has not once cost a video.** What costs the
+Counted honestly, that is nine tenants measured of which **five had a player or
+a video element to lose** - `violanews.com`, `forzaroma.info`,
+`superluchas.com`, `rockit.it` and `meteoweb.eu`, plus `fcinter1908.it`
+earlier - and **not one of them lost it to a refusal.** The remaining four had
+nothing to lose, so they are arithmetic rather than evidence. What costs the
 visitor the video is the question nobody answered.
 
 ### Their five second fallback is a race this cannot reliably win
@@ -296,17 +314,22 @@ setTimeout(function(){ l || document.documentElement.dispatchEvent(
 ```
 
 The announcement here goes out at `DOMContentLoaded`, and on most tenants that
-is inside five seconds - 1045ms on `superluchas.com`, 2306ms on
-`tvdream.net` - but not on all of them. Measured with the resource in place,
-timed from navigation start:
+is inside five seconds - but not on all of them. Timed from navigation start,
+with `clickio-reject.js` answering the loader, over three runs:
 
 | tenant | DOMContentLoaded | announcement |
 | --- | --- | --- |
-| `superluchas.com` | 1045ms | 1044ms |
-| `tvdream.net` | 2306ms | 2296ms |
-| `tvblog.it` | 2436ms | 2436ms |
-| `meteoweb.eu` | 4768ms | 4762ms |
-| `pcbolsa.com` | 6459ms | 6426ms |
+| `superluchas.com` | 812 - 1045ms | tracks it within 100ms |
+| `tvdream.net` | 2192 - 2325ms | tracks it within 10ms |
+| `tvblog.it` | 2436 - 3352ms | tracks it within 1ms |
+| `meteoweb.eu` | 4023 - 4768ms | tracks it within 10ms |
+| `pcbolsa.com` | 6056 - 8229ms | tracks it within 50ms |
+
+Read those as ranges and not as figures. `pcbolsa.com` moved by two seconds
+between runs on the same machine and the same connection, so any single number
+here says more about the run than about the tenant. What does not move is that
+the announcement lands with `DOMContentLoaded`, give or take milliseconds,
+which is the only part the resource controls.
 
 Losing that race would cost the **accept** build its grant, because their queue
 runs its functions on the fallback's no-consent answer and blanks each one
@@ -322,13 +345,23 @@ those six: their deadline is counted from their own snippet, which runs early in
 `start + 3000` lands at or past `DOMContentLoaded` anyway and the listener still
 wins. The change cost 726 bytes for nothing and was reverted.
 
-So this is a documented race and not a fixed one. It is also not currently lost:
-the two tenants carrying the snippet reach `DOMContentLoaded` in about a second
-and two seconds, and `pcbolsa.com`, the slow one, carries no fallback at all -
-it only calls `showConsent`. What would lose it is a tenant with both the
-snippet and a slow document, and none of the thirty-one has both. **If one turns
-up, the fix is not a timer** - it is to announce as soon as a listener could
-exist, which means knowing where that tenant registers one.
+So this is a documented race and not a fixed one. It is also not currently lost.
+Of the twenty-nine tenants whose markup was read, three listen for
+`clickioConsentEvent` at all and only two answer it themselves - and those two,
+`superluchas.com` and `tvdream.net`, reach `DOMContentLoaded` in about one and
+two seconds. `meteoweb.eu` listens without any fallback, so its 4600ms costs it
+nothing. `pcbolsa.com`, the slow one, does not listen at all; it only calls
+`showConsent`.
+
+Losing the race needs a tenant with both the snippet and a slow document, and
+none read has both. That is twenty-nine of thirty-one, read statically, so it is
+not a guarantee for two reasons: two tenants were never sampled, and a snippet
+injected at runtime would not appear in markup at all - which is exactly how
+`forzaroma.info` and `violanews.com` turned out to carry the loader after a
+static grep said they did not.
+
+**If one does turn up, the fix is not a timer** - it is to announce as soon as a
+listener could exist, which means knowing where that tenant registers one.
 
 **None of the six is a Consent or Pay wall.** Every one offers "Rifiuta e
 chiudi" alongside "Continua senza accettare" or "Se vuoi puoi non accettare",
