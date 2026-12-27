@@ -225,6 +225,36 @@ Use a wheel, not `scrollTo`, and read the scroll position rather than the
 `overflow` value, which says what the page asked for and not what the visitor
 gets.
 
+### Refusing does not cost you the video; leaving the notice up does
+
+The thing a refusal is expected to break is an embed, and on the one tenant
+read that carries real video embeds it is the other way round. `rockit.it` is a
+music magazine with five YouTube embeds in its markup, and it is one of the
+sites that calls `getState()`:
+
+| `rockit.it` | YouTube frames | YouTube requests | ad requests | iframes |
+| --- | --- | --- | --- | --- |
+| control, notice unanswered | **0** | **0** | 1 | 0 |
+| `clickio-reject.js` | **1** | **23** | 55 | 8 |
+| `clickio-accept.js` | 1 | 24 | 67 | 15 |
+
+With the notice sitting there undecided the page loads no embed at all. A
+refusal makes it inject the embed and fetch it, because what that page waits for
+is a decision and not a particular one - `getState()` answering `-1` holds it,
+and `1` releases it either way. Refusing and consenting differ only in how much
+advertising comes with it: 55 ad requests against 67, eight iframes against
+fifteen.
+
+`meteoweb.eu`'s native `<video>` carries the same `src` and the same
+`readyState` in all three passes, so consent never touched it; consenting adds
+seven ad iframes and takes ad requests from three to thirty-eight.
+
+This is the same shape as the first measurement this family was built on, on
+`fcinter1908.it`, where the Dailymotion player loaded and fetched its video
+identically with and without the resource while ad-exchange calls fell from 212
+to 40. **Across every tenant measured, a refusal has never cost a video.** What
+costs the visitor the video is the unanswered question.
+
 **None of the six is a Consent or Pay wall.** Every one offers "Rifiuta e
 chiudi" alongside "Continua senza accettare" or "Se vuoi puoi non accettare",
 and not one offers a price, a subscription or a paid tier. The partner counts
