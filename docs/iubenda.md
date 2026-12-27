@@ -181,6 +181,27 @@ ids; until iubenda 1.0.8 it was taken for the ceiling, and list 179's 1223
 left every vendor from 1224 up without consent. It consents on your behalf;
 `iubenda-reject.js` is the default everywhere else.
 
+### ansa.it builds its own wall behind theirs
+
+Measured in a browser by `tools/live.mjs`, which loads the page untouched and
+then with `filters/iubenda.txt` applied. Our half works: `#iubenda-cs-banner`
+is in the untouched load at z299999 and is simply not in the page once
+`cdn.iubenda.com/cs/iubenda_cs.js` is answered with `iubenda-reject.js`.
+
+What stays is ANSA's own, and it is a full wall: the "Consentless" subscription
+at EUR 16,99/yr on one side, "ALTRI ABBONAMENTI" on the other, and "ACCETTA I
+COOKIE E CONTINUA" below. The same markup sits **inside** `#iubenda-cs-banner`
+in the untouched load, so ANSA renders the offer and iubenda's banner was only
+hosting it - which is why removing the host leaves the content standing, in a
+plain `div` at z9999.
+
+So this is not a gap in the resource. Taking down a publisher's own
+consent-or-pay markup is a different job from standing in for a CMP, and
+nothing here claims to do it: there is no tenant-specific cosmetic rule in
+`filters/iubenda.txt` and adding one would start a list this repo does not
+keep. The case is marked `known` in `tools/live.json` so the run stays honest
+without the finding costing an exit code.
+
 ## The IAB layer
 
 Installed only where their tenant sets `"enableTcf": true`, and every constant

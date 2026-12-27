@@ -211,6 +211,12 @@ pointed at it. The notes below are the things that have actually gone wrong.
   repo owns - and says nothing about delivery. puppeteer is deliberately NOT a
   dependency: it drags a ~150MB browser into every `npm ci`, including the one
   that publishes. `npm install --no-save puppeteer` when you want to run it.
+- **A case that can never pass is as useless as one that cannot fail.** A
+  `known` string on a case in `tools/live.json` downgrades a FAIL to KNOWN and
+  leaves the exit code alone, for a wall this repo does not claim to remove:
+  ansa.it builds its own consent-or-pay markup first-party, and iubenda's
+  banner was only hosting it, so our half works and a wall still stands. It
+  only ever downgrades a FAIL, so a case that starts passing still passes.
 - **Two loads in one browser are not a control and a treatment.** The first
   version of `live.mjs` shared a browser between the two passes and reported
   corriere as "not one request matched a rule" - a coverage gap that was not

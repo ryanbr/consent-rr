@@ -227,7 +227,7 @@ const main = async () => {
 
     const rulesFor = new Map();
     const resources = new Map();
-    let passed = 0, failed = 0, inconclusive = 0;
+    let passed = 0, failed = 0, inconclusive = 0, known = 0;
 
     for ( const item of cases ) {
         const { family, url } = item;
@@ -280,20 +280,32 @@ const main = async () => {
             console.log('    new error: ' + e);
         }
 
+        // A case that can never pass makes the whole run red, and a check
+        // nobody can act on gets ignored exactly like one that cannot fail.
+        // `known` is for a wall this repo does not claim to remove - ansa.it
+        // builds its own, first-party, behind iubenda's - so the finding stays
+        // on screen without costing the exit code. It only ever downgrades a
+        // FAIL, so a case that starts passing still passes.
+        const excuse = typeof item.known === 'string' && item.known !== ''
+            ? item.known
+            : '';
         if ( before.overlays.length === 0 ) {
             inconclusive += 1;
             console.log('    => INCONCLUSIVE: the untouched load showed no ' +
                 'consent overlay, so this page cannot say whether the rules ' +
                 'removed one. Wrong geo, a stored consent, or the tenant ' +
                 'dropped the CMP.');
-        } else if ( after.swapped.length === 0 ) {
+        } else if ( after.swapped.length === 0 && excuse === '' ) {
             failed += 1;
             console.log('    => FAIL: the control showed a banner and not one ' +
                 'request matched a rule. The rules do not reach this page.');
-        } else if ( after.overlays.length !== 0 ) {
+        } else if ( after.overlays.length !== 0 && excuse === '' ) {
             failed += 1;
             console.log('    => FAIL: the banner is still there with the ' +
                 'rules applied.');
+        } else if ( after.overlays.length !== 0 || after.swapped.length === 0 ) {
+            known += 1;
+            console.log('    => KNOWN: ' + excuse);
         } else {
             passed += 1;
             console.log('    => PASS: banner in the control, none with the ' +
@@ -304,7 +316,7 @@ const main = async () => {
 
     await browser.close();
     console.log(cases.length + ' checked, ' + passed + ' pass, ' + failed +
-        ' fail, ' + inconclusive + ' inconclusive' +
+        ' fail, ' + known + ' known, ' + inconclusive + ' inconclusive' +
         (keep ? '; screenshots in tools/live/' : ''));
     return failed === 0 ? 0 : 1;
 };

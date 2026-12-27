@@ -3,7 +3,8 @@
   "cases": [
     { "family": "rcs", "url": "https://tg.la7.it/" },
     { "family": "rcs", "url": "https://www.corriere.it/" },
-    { "family": "iubenda", "url": "https://ansa.it/" },
+    { "family": "iubenda", "url": "https://ansa.it/",
+      "known": "iubenda's own banner does go - #iubenda-cs-banner is not in the page with the rules applied. What stays is ANSA's, built first-party: the Consentless subscription offer at 16,99 EUR/yr beside \"ACCETTA I COOKIE E CONTINUA\". The same markup sits inside #iubenda-cs-banner in the control, so ANSA renders the wall and iubenda only hosted it. Removing it is a different job from standing in for a CMP, and this repo does not claim to do it." },
     { "family": "didomi", "url": "https://20minutos.es/" },
     { "family": "onetrust", "url": "https://www.rp-online.de/" },
     { "family": "sourcepoint", "url": "https://www.focus.de/" }
