@@ -1240,6 +1240,23 @@ still serve the right file, and a new version would only move the pins and
 publish release notes for a file nobody needs again. 1.18.1 was released that
 way by mistake; it shipped a filter line and two paragraphs.
 
+**One release has been cut with `dist/` unchanged on purpose, and 1.73.1 is it.**
+npm's package page showed "This package does not have a README" for 1.73.0 while
+the registry held the file perfectly well - `npm view consent-rr readme` printed
+all 47,986 characters, the packument's top-level `readme` was byte-identical to
+`README.md`, `README.md` was in the tarball, and npmmirror had synced it. The
+page for 1.72.0 rendered its README and the page for 1.73.0 did not, from the
+same stored data, which puts it in npm's own per-version indexing rather than in
+anything publishable. A publish event is the only thing that re-runs that
+indexing from outside, so the version was spent to get one.
+
+That is the exception and not a loosening of the rule above: a release with no
+`dist/` change needs a reason this concrete, and the reason belongs in its commit
+message. Note also that npmjs.com cannot be read from here at all - curl, headless
+Chrome and WebFetch each get a 403 or a Cloudflare interstitial - so what the page
+shows has to come from the person asking, which is how the 1.72.0-against-1.73.0
+comparison was made.
+
 The pins come in two shapes now - `consent-rr/v<version>/` for raw GitHub and
 the name, an `@`, the version and a slash for the CDNs - and a bump has to move
 both. The build fails on either being stale, which is how the CDN pair was
