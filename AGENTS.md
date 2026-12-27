@@ -630,6 +630,28 @@ disagree with the shipped SDK in several places (`InsertHTML` vs `InsertHtml`,
   clear) and boot on that, or every measurement is of the error path. The same
   trick appears as a per-page token elsewhere: Funding Choices' /l/ url answers
   403 to anything but the page it was minted for.
+- **Count the deferred sweep's work, do not time it.** Timing it here is
+  useless: the same benchmark, run twice in a row on the same build, reported
+  the resource making DOM insertion *faster* (-19us and -55us per insertion)
+  and its absolute times swung from 1414ms to 7329ms. A machine that noisy
+  cannot resolve a per-insertion cost, and a negative answer is the tell.
+  Count selector queries instead, by wrapping `document.querySelectorAll` and
+  `Element.prototype.querySelectorAll` - deterministic, and it answers the
+  actual question. For clickio that gives one scoped query per added node under
+  light traffic and, once a batch passes `MOST`, a single document-wide query
+  for the batch: 2000 nodes cost 9 queries and 5000 nodes cost 3, so the cost
+  per node *falls* as churn rises. **Drain the debounce before reading the
+  counter.** jsdom delivers observer callbacks as microtasks and the pass is on
+  a timer, so a synchronous read after the insertion loop reports zero work and
+  looks like a perfect result.
+
+- **Seed the gate, then check the resource actually started.** Comparing cold
+  cost across resources, three of four never ran - didomi, sourcepoint and
+  usercentrics each wait on a global the harness had not set - and their 0.11ms
+  "results" read as the others being fifty times slower. Assert a side effect
+  (`typeof __tcfapi === 'function'` serves) before believing any number, or the
+  comparison is between one resource working and three parsing.
+
 - **To ask whether a visitor is blocked, use a wheel.** `overflow: hidden` on
   the root stops a visitor and not a script, so `window.scrollTo()` moves a
   page that a person cannot move, and reading `getComputedStyle(...).overflow`
