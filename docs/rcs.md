@@ -234,6 +234,42 @@ replaces `__tcfapi`.
 ```
 ||components2.corriereobjects.it/rcs_iabtfc2/$script,redirect=rcs-reject.js
 ||components2.gazzettaobjects.it/rcs_iabtfc2/$script,redirect=rcs-reject.js
+||la7.it/la7_iabtcf2/*/index.min.js$script,redirect=rcs-reject.js
+
+### La7 serves the same CMP first-party
+
+Reported as a popup still showing on `tg.la7.it`, where the two rules above
+cannot reach it. It is the same CMP, deployed by the same owner - Cairo
+Communication holds both RCS MediaGroup and La7 - under its own prefix:
+
+| | RCS titles | La7 |
+|---|---|---|
+| prefix | `rcs_iabtfc2/` | `la7_iabtcf2/` (note the different spelling) |
+| host | `components2.corriereobjects.it` | `www.la7.it`, first-party |
+| constructor | `rcs_iabtfc2/v6/index.min.js` | `la7_iabtcf2/v7/index.min.js`, 1459898 b |
+| glue | `<Site>-CMP-feature` chunk | `la7_iabtcf2/cmp_v7.js`, 41963 b |
+
+That it is the same file is not inferred from the path. The 1.4 MB bundle is
+UMD, and its export name is the global this resource stands in for:
+
+```js
+define("CmpRcs",[],s) ... exports.CmpRcs=s() ... e.CmpRcs=s()
+```
+
+So the rule takes **only the constructor**, as it does on the RCS titles, and
+leaves `cmp_v7.js` alone for the same reason the `<Site>-CMP-feature` chunks are
+left alone: it holds the page's other wiring, and without `window.CmpRcs` it
+never builds the wall. The version is wildcarded, and the `*/index.min.js` shape
+was checked against `cmp_v7.js`, the site's own
+`sites/all/themes/bootstrap/js/index.js` and a same-path url on another host -
+none of the three match.
+
+**Two other consent surfaces live on that page and this rule is not either of
+them.** `fundingchoicesmessages.google.com/i/pub-1003797122955615` is Google
+Funding Choices, already covered by `filters/fundingchoices.txt`; and the
+page's own `privacy_ok` reads Drupal's `cookie-agreed`, from the EU Cookie
+Compliance module, which is site code rather than a CMP and is covered by
+nothing here.
 ```
 
 The tag manager and its `*-CMP-feature` chunks are left alone: they carry
