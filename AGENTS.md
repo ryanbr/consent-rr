@@ -681,6 +681,17 @@ disagree with the shipped SDK in several places (`InsertHTML` vs `InsertHtml`,
   (`typeof __tcfapi === 'function'` serves) before believing any number, or the
   comparison is between one resource working and three parsing.
 
+- **A static grep for a CMP's loader proves nothing about whether a site runs
+  it.** Nineteen Clickio tenants were checked and **not one** has a loader tag in
+  its markup: each carries only `<link rel="preconnect">` for the host, with the
+  script injected at runtime by a shared ad layer. A grep for `consent_<sid>.js`
+  finds nothing on any of them, and all nineteen answer the loader request at
+  runtime. Two earlier sites were recorded as carrying no loader on exactly this
+  evidence and both inject one. Load the page and watch the requests; treat a
+  markup grep as a lower bound and never as an absence. The upside is that a
+  `$script` redirect rule still catches an injected loader, because the rule
+  matches the request and not whoever created it.
+
 - **To ask whether a visitor is blocked, use a wheel.** `overflow: hidden` on
   the root stops a visitor and not a script, so `window.scrollTo()` moves a
   page that a person cannot move, and reading `getComputedStyle(...).overflow`

@@ -335,6 +335,34 @@ frees them, at one player and 51 media requests. So on those two this is not
 repairing damage a block did; it is better than leaving the CMP alone, the same
 shape `rockit.it` showed.
 
+**The API surface was checked on the same nineteen, and nothing is missing.**
+With `clickio-reject.js` answering the loader: **zero uncaught exceptions on all
+nineteen**, no tag left parked anywhere, `getState()` answering 1 and `__tcfapi`
+a function on every one. The only console error across the set is
+`fantamagazine.com`'s id-sync script saying *"Aborting because no consent was
+present on the request or stored server-side"*, which is a third party declining
+to sync because the refusal reached it - the resource working rather than a gap.
+
+The objects end up carrying `consentQueue`, `getConsentApplicable`,
+`getConsentType`, `isGdpr` and `onConsentStateUpdate` on `__lxG__`, and
+`consentCallback`, `consentRR`, `consentToAll`, `getGoogleConsentMode`,
+`getPurposeOneAllowed`, `getState`, `messageControl`, `showConsent`, `sid` and
+`ver` on `__lxG__consent__`. `messageControl` is **not** this resource's - the
+page's own ad stack puts it there, and it survives because the resource adopts
+the object it finds rather than replacing it. `geo` and `ray` stay absent, which
+is the deliberate gap recorded below and not an oversight; nothing on these
+nineteen reads them.
+
+**None of these nineteen carries a loader tag in its markup.** Each has only
+`<link rel="preconnect" href="https://clickiocmp.com">` and an identical
+preconnect block naming the same UUID-named wrapper host, so the loader is
+injected at runtime by a shared ad-management layer rather than written into the
+page. That is the `forzaroma.info` and `violanews.com` case from earlier, and it
+is the norm across this publisher network rather than an exception - a static
+grep for `consent_<sid>.js` finds nothing on any of them. It also confirms the
+filter rule reaches a dynamically injected loader: `$script` matches the request
+whoever created it, and all nineteen were answered.
+
 **Measure the blocked pass, not just control against the resource.** The
 nine-tenant table above compares those two and concludes a refusal costs no
 video, which is true and is the weaker half of the story. Only the blocked
