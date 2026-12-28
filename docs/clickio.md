@@ -303,6 +303,47 @@ earlier - and **not one of them lost it to a refusal.** The remaining four had
 nothing to lose, so they are arithmetic rather than evidence. What costs the
 visitor the video is the question nobody answered.
 
+### Blocking the loader breaks the video; this is what fixes it
+
+The reason this resource exists, measured. Twenty tenants were reported as
+losing their video when Clickio is blocked, so each was loaded three ways: the
+control, with the loader request **aborted** the way a plain block rule aborts
+it, and with the loader answered by `clickio-reject.js`.
+
+| | tenants with a player | player iframes | media requests |
+| --- | --- | --- | --- |
+| control, Clickio loading | 17 of 19 | 1 | 36-57 |
+| **loader blocked** | **0 of 19** | **0** | **5** |
+| `clickio-reject.js` | **19 of 19** | **1** | 50-62 |
+
+**Blocking breaks the video on every tenant, and this restores it on every
+tenant.** The failure is total and identical across all of them - the player
+iframe is never created and media requests fall to five - which is what the
+report described. The site list: `calcionapoli1926.it`, `cittaceleste.it`,
+`derbyderbyderby.it`, `fantamagazine.com`, `fcinter1908.it`, `forzaroma.info`,
+`golssip.it`, `ilmilanista.it`, `juvenews.eu`, `mediagol.it`,
+`milanistichannel.com`, `mondoudinese.it`, `numericalcio.it`, `padovasport.tv`,
+`pianetamilan.it`, `sosfanta.com`, `toronews.net`, `tuttobolognaweb.it` and
+`violanews.com`. `hellas1903.it` was on the report and carries no Clickio loader
+at all, so it is unaffected in all three passes and whatever broke there is
+something else.
+
+Two of them are worth separating out. `ilmilanista.it` and `juvenews.eu` have
+**no player in the control either** - 0 players and five media requests with
+Clickio running normally and its notice unanswered - and the resource is what
+frees them, at one player and 51 media requests. So on those two this is not
+repairing damage a block did; it is better than leaving the CMP alone, the same
+shape `rockit.it` showed.
+
+**Measure the blocked pass, not just control against the resource.** The
+nine-tenant table above compares those two and concludes a refusal costs no
+video, which is true and is the weaker half of the story. Only the blocked
+column shows what the resource is *for*: without it, every one of these pages
+loses its player, and the filter list this ships with has no plain block rule on
+`clickiocmp.com` precisely so that never happens - the single rule is
+`||clickiocmp.com/t/consent_$script,redirect=clickio-reject.js`, a redirect
+rather than a block.
+
 ### Their five second fallback is a race this cannot reliably win
 
 `superluchas.com` and `tvdream.net` carry the same snippet, which gives the CMP
