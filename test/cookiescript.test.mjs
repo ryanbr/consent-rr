@@ -598,10 +598,8 @@ describe('cookiescript-reject', ( ) => {
 
     it('dispatches their ready event again for a data-reload script',
     async ( ) => {
-        let out;
         const dom = boot({
             html: '<!doctype html><html><head></head><body></body></html>',
-            before: w_ => { out = lines(w_); },
         });
         const w = dom.window;
         // Wait for the real event to be gone, then listen like a script that
@@ -622,10 +620,8 @@ describe('cookiescript-reject', ( ) => {
     });
 
     it('leaves the ready event alone without their flag', async ( ) => {
-        let out;
         const dom = boot({
             html: '<!doctype html><html><head></head><body></body></html>',
-            before: w_ => { out = lines(w_); },
         });
         const w = dom.window;
         await settle(50);

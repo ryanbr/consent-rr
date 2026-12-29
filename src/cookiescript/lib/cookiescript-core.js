@@ -737,7 +737,6 @@ function consentRRCookieScript(mode, installTcf) {
     const PARKED = '[data-cookiescript="accepted"]';
 
     // What the watch below frees, which the console line reports.
-    let observed = 0;
 
     const sweep = ( ) => {
         let freed = 0;
@@ -844,7 +843,6 @@ function consentRRCookieScript(mode, installTcf) {
             if ( mayFree(element) === false ) { return; }
             const asked = free(element);
             if ( asked === null ) { return; }
-            observed += 1;
             if ( asked ) { askedReady = true; }
         };
         const onMutation = records => {

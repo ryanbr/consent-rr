@@ -714,7 +714,7 @@ describe('cookiez, as the document arrives', ( ) => {
     // report itself as deferred. Only a later pass does.
     it('does not report the first pass as deferred', async ( ) => {
         let out;
-        const w = boot(unblock, { before: ww => { out = lines(ww); } });
+        boot(unblock, { before: ww => { out = lines(ww); } });
         await settle(200);
         assert.equal(
             out.filter(line => / deferred$/.test(line)).length, 0,

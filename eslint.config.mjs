@@ -68,10 +68,28 @@ const READ_BARE = {
 
 const asGlobals = names => Object.fromEntries(names.map(n => [ n, 'readonly' ]));
 
-// Dead code rather than a defect, and the bundler's doing: a lib goes in whole,
-// so a resource that uses one of its helpers and not another gets a warning for
-// the other. Warnings do not fail the run; errors do.
-const UNUSED = [ 'warn', { caughtErrors: 'none', args: 'none' } ];
+// Three names are unused on purpose, and a permanent warning is how a check
+// earns being ignored - so they are named here instead of left to sit:
+//
+//   consentRRDeferredFind  shared/lib/deferred.js goes in whole, and 14 families
+//                          call it where 5 do not. Splitting the lib to save 744
+//                          bytes would complicate the build for nothing.
+//   ITEM_UNKNOWN           the fourth member of their CONSENT_ITEM_STATE enum,
+//                          transcribed from AppConsent's own bundle beside
+//                          ACCEPTED, REJECTED and NOT_REQUIRED. The record of
+//                          what their reader returns is the point of it.
+//   CMP_VERSION            in sourcepoint/lib/sourcepoint-us.js: their GPP
+//                          CmpApi is constructed with version 1, which is worth
+//                          recording even though @iabgpp/cmpapi's own PingData
+//                          carries no cmpVersion field for it to go in.
+//
+// Anything else unused is a leftover and should go. Warnings do not fail the
+// run; errors do.
+const UNUSED = [ 'warn', {
+    caughtErrors: 'none',
+    args: 'none',
+    varsIgnorePattern: '^(consentRRDeferredFind|ITEM_UNKNOWN|CMP_VERSION)$',
+} ];
 
 const CORRECTNESS = {
     'no-undef': 'error',

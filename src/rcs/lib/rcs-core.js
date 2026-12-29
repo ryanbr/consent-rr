@@ -267,7 +267,7 @@ function consentRRRcs() {
         case 'removeEventListener': {
             // Theirs compares loosely, so '1' removes listener 1.
             const before = listeners.length;
-            listeners = listeners.filter(id => id != parameter); // eslint-disable-line eqeqeq
+            listeners = listeners.filter(id => id != parameter);
             // callSafely swallows a missing callback, as theirs checks.
             callSafely(callback, listeners.length < before);
             break;

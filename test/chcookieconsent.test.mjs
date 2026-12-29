@@ -1007,7 +1007,7 @@ describe('chcookieconsent, at document_start', ( ) => {
     });
 
     it('fires their event late enough for a page to hear it', async ( ) => {
-        const { w, heard } = parse();
+        const { heard } = parse();
         await settle(400);
         assert.equal(heard.length, 1);
         assert.equal(

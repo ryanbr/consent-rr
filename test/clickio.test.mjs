@@ -366,7 +366,7 @@ describe('clickio', ( ) => {
     // never run, which is the breakage this whole test exists for.
     it('serves the pattern a real tenant queues', async ( ) => {
         const ran = [];
-        const { window: w } = boot({
+        boot({
             before: ww => {
                 ww.__lxG__ = ww.__lxG__ || {};
                 ww.__lxG__.consentQueue = ww.__lxG__.consentQueue || [];

@@ -57,7 +57,6 @@
 */
 
 function consentRRAppConsentTcf(grantAll, previousString, language) {
-    const w = window;
     const B64 = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_';
 
     const CMP_ID = 2;

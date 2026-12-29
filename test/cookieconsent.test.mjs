@@ -756,9 +756,6 @@ describe('cookieconsent, as their 3.3.1 does it', ( ) => {
 });
 
 describe('a parked tag whose data-src runs as code', ( ) => {
-    const parked = (id, url) => '<script id="' + id + '" type="text/plain" ' +
-        'data-category="analytics" data-src="' + url + '"></' + 'script>';
-
     it('is not freed onto a live script, however the scheme is spelled', async ( ) => {
         for ( const url of [
             'javascript:window.PWNED=1', 'JaVaScRiPt:window.PWNED=1',
@@ -1001,7 +998,7 @@ describe('cookieconsent, the console line and the lists', ( ) => {
     });
 
     it('is pinned at the version the package names', ( ) => {
-        assert.equal(versions.cookieconsent, '1.0.6');
+        assert.equal(versions.cookieconsent, '1.0.7');
     });
 
     // One rule, because the filename is the same wherever it is served from -

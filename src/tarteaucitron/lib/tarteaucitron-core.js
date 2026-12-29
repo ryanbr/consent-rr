@@ -581,7 +581,6 @@ function consentRRTarteaucitron(mode) {
     // Their script loader. A launcher that pulls a platform's own widget code
     // goes through this, and uBlock Origin decides what it is allowed to
     // fetch - as it would have either way.
-    let fetched = 0;
     const addScript = (url, id, callback, execute, attrName, attrVal) => {
         // Theirs reads execute === false as "do not load it, but call the
         // callback anyway", and a launcher uses that to run its own work
@@ -611,7 +610,6 @@ function consentRRTarteaucitron(mode) {
             const head = doc.getElementsByTagName('head')[0] ||
                 doc.documentElement;
             if ( head !== null ) { head.appendChild(node); }
-            fetched += 1;
         } catch ( ex ) {
         }
     };
@@ -875,7 +873,6 @@ function consentRRTarteaucitron(mode) {
             const head = doc.getElementsByTagName('head')[0] ||
                 doc.documentElement;
             head.appendChild(node);
-            fetched += 1;
         } catch ( ex ) {
             answer();
         }

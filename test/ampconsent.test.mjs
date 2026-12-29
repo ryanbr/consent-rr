@@ -575,7 +575,7 @@ describe('ampconsent, their store', ( ) => {
     });
 
     it('survives a store it cannot read or write', async ( ) => {
-        const { w, amp } = boot(reject, {
+        const { amp } = boot(reject, {
             before: ww => {
                 ww.localStorage.setItem(
                     'amp-store:https://example.org', 'not base64 json'

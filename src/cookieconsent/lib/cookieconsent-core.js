@@ -166,7 +166,6 @@ function consentRRCookieConsent(mode) {
     let servicesByCategory = {};
     let acceptedCategories = [];
     let reportedCategories = [];
-    let acceptedServices = {};
     let reportedServices = {};
     let record = {};
     let started = false;
@@ -655,7 +654,6 @@ function consentRRCookieConsent(mode) {
 
         acceptedCategories = accept ? categoryIds.slice() : readOnlyIds.slice();
         reportedCategories = reported ? categoryIds.slice() : acceptedCategories;
-        acceptedServices = servicesFor(acceptedCategories);
         reportedServices = servicesFor(reportedCategories);
 
         const previous = readRecord();

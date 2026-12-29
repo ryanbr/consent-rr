@@ -118,9 +118,6 @@ function consentRRConsentManager(mode, installTcf) {
 
     const noopfn = function() {
     }.bind();
-    const noopstrfn = function() {
-        return '';
-    }.bind();
     const noopfalsefn = function() {
         return false;
     }.bind();
@@ -420,7 +417,6 @@ function consentRRConsentManager(mode, installTcf) {
     // and keeping one would keep a framed caller's window alive with it.
     const listeners = new Set();
     let nextId = 0;
-    let answered = 0;
     // Their own listeners, the documented form: __cmp('addEventListener',
     // [type, fn, capture]). Theirs calls fn(type, cmpmngr, subtype) for each
     // event of that type, and so does this.
@@ -430,7 +426,6 @@ function consentRRConsentManager(mode, installTcf) {
 
     // Their own callback shape: cb(callback, data, success).
     const cb = (callback, value, success) => {
-        answered += 1;
         if ( typeof callback !== 'function' ) { return value; }
         try {
             callback(value, success !== false);
@@ -466,7 +461,6 @@ function consentRRConsentManager(mode, installTcf) {
             return cb(callback, at !== -1, true);
         }
         if ( name.startsWith('gpp.') && gpp !== null ) {
-            answered += 1;
             return gpp.api(name.slice(4), callback, parameter);
         }
         if ( name === 'addEventListener' ) {
