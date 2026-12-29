@@ -1246,6 +1246,38 @@ and `names the gate in every resource that is off the list`. Wrap the body in
 CMP itself defines. Do not reach for the `UNGATED` list to make the failure go
 away: it is for the ones still to do, not for new ones.
 
+## Two lints, and they do different jobs
+
+`npm run lint` is `tools/lint.mjs`: the resource **format** uBO parses - blank
+lines, non-ASCII, template literals, the `///` header, a lib no entry includes -
+read per src file.
+
+`npm run lint:js` is eslint, and it reads **names**, which lint.mjs cannot: a src
+file is a fragment, and what it calls is declared in a lib the bundler puts
+beside it. So eslint reads `dist/`, where each resource is a whole script, plus
+`tools/` and `test/`. Why it is worth a step of its own: uBO wraps a scriptlet in
+an empty `catch`, so a `ReferenceError` in a resource is not an error in anyone's
+console - the resource stops, the CMP stays up, and nothing anywhere says why.
+A mistyped helper was injected to prove it: `dist/didomi-reject.js` and
+`dist/didomi-accept.js` both failed on the name.
+
+Only correctness rules are on, no style ones. Warnings do not fail the run,
+because a bundler includes a lib whole and an unused helper in some resource is
+expected. `eslint.config.mjs` carries a short list of names a resource reads that
+the bundle does not declare, each with the reason it is safe; the point of the
+list is that anything not on it fails.
+
+It paid for itself on the first run, on `test/`, not on a resource:
+
+- `test/tarteaucitron.test.mjs` asserted
+  `job._push === (undefined || job._push)`, which is `X === X` and could not
+  fail. It was there to say something about `_push`, and when `_push` was taken
+  off the array in 1.2.7 it went on passing. This is the hazard CLAUDE.md names,
+  caught by a linter rather than by mutation.
+- Two tests had a `set(value)` that returned a value.
+- And the thing that prompted this: a test calling a `plain()` helper it never
+  imported, which cost a build and a suite run to find as `plain is not defined`.
+
 ## `npm run build` is not enough before a commit
 
 CI's build job does not only rebuild `dist/` - it diffs **`COMPARISON.md`** too:

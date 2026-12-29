@@ -147,7 +147,7 @@ const bootWatched = ( ) => {
                     get() { note('cookie read'); return jar.get.call(doc); },
                     set(value) {
                         note('cookie write');
-                        return jar.set.call(doc, value);
+                        jar.set.call(doc, value);
                     },
                 });
                 for ( const name of [

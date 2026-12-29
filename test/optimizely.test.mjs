@@ -183,7 +183,7 @@ const bootWatched = (options = {}) => {
                     get() { note('cookie read'); return cookie.get.call(doc); },
                     set(value) {
                         note('cookie write');
-                        return cookie.set.call(doc, value);
+                        cookie.set.call(doc, value);
                     },
                 });
                 // On the prototype: jsdom serves each Storage through a

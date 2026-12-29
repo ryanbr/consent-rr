@@ -328,8 +328,10 @@ describe('tarteaucitron-reject', ( ) => {
         w.tarteaucitron.job = [ 'googleads', 'xiti' ];
         assert.equal(record(w), '!googleads=false!xiti=false');
         assert.equal(typeof w.tarteaucitron.job.push, 'function');
-        assert.equal(w.tarteaucitron.job._push, undefined ||
-            w.tarteaucitron.job._push);
+        // Was `job._push === (undefined || job._push)` until 1.2.7, which is
+        // X === X and could not fail: _push was taken off the array in 1.2.7
+        // and this said nothing either way. Theirs keeps nothing beside push.
+        assert.equal(w.tarteaucitron.job._push, undefined);
     });
 
     // Their README's line for every service assigns the list to itself. Fed

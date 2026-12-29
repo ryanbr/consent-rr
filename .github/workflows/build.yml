@@ -36,6 +36,17 @@ jobs:
       # literal before the bundler silently strips the line it is on, and a
       # lib no entry includes. It ran nowhere for a long time, and rotted.
       - run: npm run lint
+      # Names, in the finished article. lint.mjs reads each src file alone and so
+      # cannot judge one, because a src file is a fragment whose callees are
+      # declared in a lib the bundler puts beside it. This reads dist/, where
+      # each resource is a whole script by then, plus tools/ and test/. It
+      # matters more here than in most codebases: uBO wraps a scriptlet in an
+      # empty catch, so a ReferenceError in a resource is not an error in
+      # anyone's console - the resource stops, the CMP stays up, and nothing
+      # anywhere says why. Warnings do not fail it, because a bundler includes a
+      # lib whole and an unused helper in one resource is expected. It reads the
+      # committed dist/, which the step below proves is the built one.
+      - run: npm run lint:js
       # Builds, then runs the suite against the built files.
       - run: npm test
       - name: dist and COMPARISON.md match src
