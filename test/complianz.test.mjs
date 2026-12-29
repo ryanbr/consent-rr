@@ -1254,3 +1254,37 @@ describe('complianz, as the document arrives', ( ) => {
         );
     });
 });
+
+/******************************************************************************/
+
+// A characterisation test, not an endorsement: it says what the accept build
+// does today on a tcf_active site, which is nothing, so that closing the gap has
+// to be a decision somebody takes rather than something that drifts. See
+// docs/complianz.md - their build cannot answer once the banner script is
+// replaced, and the list keeps it out besides, so the stub's queue is left
+// standing.
+describe('complianz-accept, their TCF mode', ( ) => {
+    it('leaves their __tcfapi alone, where the refusal takes it over', ( ) => {
+        const theirs = bootTcf(accept);
+        const ours = bootTcf(reject);
+        // The refusal takes the stub's place and answers.
+        let answered = null;
+        ours.__tcfapi('getTCData', 2, (data, ok) => { answered = ok; });
+        assert.equal(answered, true, 'the refusal did not answer getTCData');
+        // The accept build does not, and their stub is still the one in place.
+        let got = 'none';
+        theirs.__tcfapi('getTCData', 2, (data, ok) => { got = String(ok); });
+        assert.equal(got, 'none',
+            'the accept build answered getTCData: ' + got);
+    });
+
+    it('carries no TCF layer at all, which is why', ( ) => {
+        // Including the refusal here would answer an accept with a refusal,
+        // which is worse than answering nothing; a grant mode is what it wants.
+        assert.equal(/consentRRComplianzTcf\s*=/.test(accept), false,
+            'the accept build now defines a TCF layer - update this test and ' +
+            'docs/complianz.md, the gap is closed');
+        assert.ok(/consentRRComplianzTcf/.test(reject),
+            'the reject build lost its TCF layer');
+    });
+});

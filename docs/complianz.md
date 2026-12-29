@@ -250,7 +250,33 @@ Control helper, which is on the visitor's side.
 /wp-content/plugins/*/pro/tcf/build/index.js$script,redirect=noopjs
 ```
 
-**With `complianz.tcf_active` on, the refusal answers `__tcfapi` too** (1.3.0).
+**With `complianz.tcf_active` on, the refusal answers `__tcfapi` too** (1.3.0). The
+**accept build answers nothing**, and deliberately so as far as the layer goes:
+`complianz-tcf.js` is a refusal, which writes a string granting no vendor
+anything and rewrites a stored acceptance, so including it in the accept build
+would answer an accept user with a refusal - worse than silence.
+
+What was wrong until 1.3.6 was the reason given for it, which said TCF was there
+"left to their build". It is not, twice over. The list redirects
+`pro/tcf/build/index.js` to `noopjs`; and even unblocked their build cannot
+answer, because `CmpApi.update()` is only reached from their banner script's own
+decision path, and that script is the one the resource replaced. Reproduced
+against the built resources on a page carrying the IAB stub, which the list does
+not keep out: `complianz-reject` replaces `__tcfapi` and answers `getTCData`,
+while `complianz-accept` leaves `__tcfapi` theirs and the calls sit in the stub's
+queue for good.
+
+How much it costs: `tcf_active` was read as on for two of seven tenants in
+December 2026 - disclose.tv and mundo.com, the two this layer was read off - and
+empty on leanlibrary.com, radio.cmc.com.hr, rambox.app and statisticsanddata.org,
+with thebarn.de no longer carrying their config at all. The shipped filter list
+points at the refusal, so what is affected is an opt-in accept user on a Premium
+TCF site, where every TCF vendor waits on a queue nothing drains.
+
+Closing it means a grant mode in `complianz-tcf.js` - `didomi-tcf.js` carries
+both in 457 lines and is the template - and a decision on their
+`cmplz_ac_string`, which this layer drops because their own save drops it when no
+vendor is consented, and which an accept would have to write instead.
 Premium then loads two more files beside the banner script: `pro/tcf-stub/`,
 the IAB's standard stub, and `pro/tcf/build/index.js`, the IAB's own `CmpApi`.
 Their build records a decision only on `cmplz_revoke`, and only for a region in

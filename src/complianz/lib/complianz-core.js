@@ -795,8 +795,23 @@ function consentRRComplianz(mode) {
 
     // Their TCF mode: the refusal answered in place of their build, which the
     // list keeps out. Only where the page turned it on, and only in a build
-    // that carries the TCF layer - which the accept resource does not, so
-    // there it is left to their build.
+    // that carries the TCF layer - which the accept resource does not, because
+    // this layer is a refusal and answering an accept with one would be worse
+    // than answering nothing.
+    //
+    // SO ON A tcf_active SITE THE ACCEPT BUILD ANSWERS NOTHING, and the line
+    // here used to say that was "left to their build", which is not true twice
+    // over: the list redirects pro/tcf/build/index.js to noopjs, and even
+    // unblocked their build cannot answer, because it calls CmpApi.update()
+    // only from their banner script's own decision path and that script is
+    // what the resource replaced. Reproduced against the built resources on a
+    // page carrying the IAB stub: complianz-reject replaces __tcfapi and
+    // answers getTCData; complianz-accept leaves it theirs and the calls sit in
+    // the stub's queue for good. tcf_active is on for two of the seven tenants
+    // read in December 2026 - disclose.tv and mundo.com - and the shipped list
+    // points at the refusal, so this is the opt-in accept user on a Premium TCF
+    // site. Closing it means a grant mode in complianz-tcf.js, the way
+    // didomi-tcf.js carries both.
     const answerTcf = ( ) => {
         if ( cfg.tcf === false ) { return 'off'; }
         if ( typeof consentRRComplianzTcf !== 'function' ) { return 'left'; }
