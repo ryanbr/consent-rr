@@ -38,7 +38,10 @@ self-hosted build, `info.gouv.fr/build/tarteaucitron.<hash>.js`:
   `tarteaucitron.init({...})` and pushes its services afterwards. Both arrive
   after the resource, so `init()` merges what it is given the way theirs does -
   page values win, by `hasOwnProperty` - and `job.push` is live, which is also
-  what theirs is: their own build replaces `job.push` after init.
+  what theirs is: their own build replaces `job.push` after init. Theirs hangs
+nothing beside it - a plain `tarteaucitron.job.push = function (id) { ...
+Array.prototype.push.call(this, id); ... }` and no `_push` - so since 1.2.7 the
+native push is held in a closure here rather than on their array.
 
 **Their own line for adding a service assigns the list to itself**, and until
 1.2.1 that hung the page:

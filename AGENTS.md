@@ -1105,6 +1105,27 @@ disagree with the shipped SDK in several places (`InsertHTML` vs `InsertHtml`,
   have written `yes` for a category their own reject erases. Find the list the
   CMP's own code reads and read that one.
 
+### Read `docs/<family>.md` before changing that family's resource
+
+The wrong ketch change below was avoidable without fetching anything. The repo
+already held the answer, in `docs/ketch.md`, written when the family was built:
+
+> Their SDK shifts that `init` entry off, drains whatever the page queued behind
+> it, then **replaces `semaphore.push` with its own router and sets
+> `semaphore.ketch` and `semaphore.loaded`**. All of that happens here too
+
+That is the whole finding - their SDK replaces push, plainly, beside those two
+properties - sitting in a 169-line file next to the resource, while the change
+went ahead on a reading of `boot.js` alone and had to be reverted. The family
+docs are where the evidence from the last reading lives; a grep of `src/` is not
+a substitute for them, and neither is a fresh fetch, because the fetch can only
+tell you what is true today while the doc tells you what was already settled.
+
+`docs/securiti.md` is the counter-case and worth the contrast: it says their SDK
+"drains it, then watches it" and never says how, which is exactly the gap the
+Proxy reading below filled. When a reading turns up something the family doc does
+not have, it belongs in that doc, not only here.
+
 ### A loader is not the library: read what it fetches
 
 This cost two wrong "fixes" in one sitting. A page writes

@@ -27,7 +27,22 @@ their own key order, the way gtag pushes it.
 callback]` onto **`window.SecuritiDataLayer`** - vox.com, Tealium's own
 Securiti integration and others do - and their SDK creates that queue if the
 page has not, drains it, then watches it; `SecuritiSDK.registerEvent` is a push
-onto it too. 1.0.0 never read it, so none of those callbacks ran. Now the
+onto it too. **How they watch it** was read off
+`cookie-consent-sdk` in 1.73.x and is not what this reproduces: their first path
+wraps the array, leaving `push` alone, and catches entries through a `set` trap
+on numeric indices -
+
+```js
+window.SecuritiDataLayer = new Proxy(window.SecuritiDataLayer, {
+    set: function(e, t, n, o) { e = Reflect.set(e, t, n, o);
+        o = Number(t); return !isNaN(o) && 0 <= o && fr(o, n), e } })
+```
+
+- with a plain `push` replacement only where `Proxy` is missing, which is the
+shape here. So `layer[layer.length] = entry` and `unshift(entry)` reach theirs
+and not this one, and a `for..in` here reports `push` where theirs reports only
+indices. Matching them means wrapping the array as they do; no page is yet known
+to need it. 1.0.0 never read it, so none of those callbacks ran. Now the
 events a decided visit raises are answered, in the order theirs raises them -
 `beforeLoad`, `onConfigLoad`, `onLoad`, `onReady` - and `onConsentGiven`, as
 the decision is this load's, then `onGCMConsentGiven` with the denied Google

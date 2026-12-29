@@ -51,6 +51,23 @@ Both of their queues have to be drained and then kept working -
 loaded is a page still waiting, so each is replaced with a pushable that
 answers immediately.
 
+Their SDK was read for this in 1.73.x: it replaces `push` on neither queue. It
+iterates whatever the array holds and checks a `.stub` marker, so the push a page
+sees from them is the array's own - which is why the two here are installed with
+`Object.defineProperty` rather than assigned, and why their lengths are the one
+thing still unlike theirs (both report `1` and stay empty, where a native push
+appends and returns the new length). The same reading turned up a push taking
+more than one entry, which theirs does itself:
+
+```js
+window.didomiEventListeners.push(
+    { event: "preferences.shownpurposes", listener: ... },
+    { event: "preferences.shownvendors",  listener: ... })
+```
+
+Both queues took `arguments[0]` and dropped the rest without a sound until
+1.0.12.
+
 It also publishes `didomiState`, with their own twenty field names, and pushes
 it into the data layer the way their tag-manager integration does: under
 `didomi-consent` and then `didomi-ready` as it comes up, and under
