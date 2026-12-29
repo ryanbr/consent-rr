@@ -251,27 +251,68 @@ zoo-frankfurt.de:
 [consent-rr] chcookieconsent-reject-unblock 1.2.1 cookie=Cookie_Consent written=7 blocked=0 refused=kulturkurier,matomo allowed=podigee,youtube,open_street_map removed=1 told=1 ...
 ```
 
-## Re-checked across five tenants, 29 December 2026
+## Re-checked across eight tenants, 29 December 2026
 
-Five copies read, and the three that serve the bundle's own asset path are
-**byte-identical** (4,229 B, md5 `a602e66…`): teigundzeug.de, morges.ch,
-bodaeventos.es. expodom.hu's theme copy is a patched 4,493 B - their position
-block commented out, `serializeForm` hardened to skip nameless and
-submit-typed fields - and its template is customised further than any other
-sampled: `type="submit"` buttons with a real form `action`, a
-`cookie_consent[save]` button, and **no** `use_only_functional_cookies` at all.
-None of that reaches this resource, which writes their cookies rather than
-posting their form, and the shipped build was run against all four pages' real
-banner markup:
+Eight copies read, in **three** distinct builds:
+
+| build | bytes | tenants | difference |
+| --- | --- | --- | --- |
+| canonical | 4,229 | teigundzeug.de, morges.ch, bodaeventos.es, guichetdusavoir.org, commune-cransmontana.ch | md5 `a602e66…` |
+| lookandfin.com | 4,467 | static.lookandfin.com | cosmetic only: `overflow: auto`, and their `#cookie_consent_save` shown with the details |
+| expodom.hu | 4,493 | theme copy, deeper path | position block commented out, `serializeForm` hardened to skip nameless and submit-typed fields |
+
+Their templates diverge further than their script does. expodom.hu renders
+`type="submit"` buttons with a real form `action` and a `cookie_consent[save]`
+button; lookandfin.com also has `save` and no `use_only_functional_cookies`;
+**commune-cransmontana.ch renders no `cookie_consent[_token]` at all**, so CSRF
+protection is off on that deployment. None of it reaches this resource, which
+writes their cookies rather than posting their form. The shipped build was run
+against all seven pages' real banner markup:
 
 | tenant | categories in their form | what this writes |
 | --- | --- | --- |
 | teigundzeug.de | none, only the two buttons | `Cookie_Consent`, `Cookie_Consent_Key` |
 | morges.ch | `analytics` | + `analytics=false` |
-| bodaeventos.es | `analytics`, `marketing`, `social_media`, `tracking` | + all four `false` |
+| guichetdusavoir.org | `analytics` | + `analytics=false` |
+| commune-cransmontana.ch | `analytics` | + `analytics=false` |
 | expodom.hu | `analytics`, `tracking` | + both `false` |
+| bodaeventos.es | `analytics`, `marketing`, `social_media`, `tracking` | + all four `false` |
+| lookandfin.com | `analytics`, `functional`, `marketing`, `tracking` | + three `false`, `functional=true` |
 
-Their banner was out of the document in all four.
+Their banner was out of the document in all seven, and lookandfin.com is the
+`functional` case this already pins: its `false` radio is `disabled`, so their
+own refusal posts it `true` and so does this.
+
+## Most of their sites do not use their gate
+
+This is the measurement that matters most, and it cuts against the shape of the
+family. Their gating is **opt-in per template** - a tenant has to wrap its tags
+in `cookie_consent_is_category_allowed()` - and five of the eight do not:
+
+| tenant | no cookie | all refused | all granted |
+| --- | --- | --- | --- |
+| teigundzeug.de | 0 | 0 | 4 |
+| morges.ch | 0 | 0 | 4 |
+| commune-cransmontana.ch | 0 | 0 | 2 |
+| guichetdusavoir.org | 2 | **2** | 2 |
+| lookandfin.com | 5 | **5** | 5 |
+| bodaeventos.es | 6 | **6** | 6 |
+| expodom.hu | 4 | **5** | 5 |
+
+(counts are tracker references in the served HTML)
+
+What renders with every category refused: a self-hosted Matomo
+(`matomo.js`, `matomo.php`) on guichetdusavoir.org, `GTM-K57LS7` on
+lookandfin.com, and GA4 `G-9X5D4JDWJH` with `fbevents.js` on bodaeventos.es.
+expodom.hu serves one *more* with a refusal on record than with no cookie at
+all.
+
+So on the gating half, refusing withholds the tags server-side and a visitor
+who never answers is already clean - teigundzeug.de granted brings back GA4
+`G-9X5D4JDWJH`, `fbevents.js` and a Matomo at `matomo.grow-net.de`. On the
+other half **the refusal this writes is necessary but not sufficient**: it
+stops the banner and records the no, and their tags come down the wire anyway.
+Those are a filter-list matter, not something any resource can reach.
 
 **A category their form does not name is refused by being absent**, which was
 reasoned from their `=== 'true'` gate before and is now measured from the
@@ -324,9 +365,12 @@ tenant is not the evidence for one.
   uBlock Origin does not run in.
 - **Their stylesheet is left alone.** It styles a banner that is no longer
   there.
-- **A tenant that ignores its own gate is beyond this.** bodaeventos.es renders
-  the same six tracker references with every category refused, with them
-  granted, and with no cookie at all - so its tags are not inside their Twig
-  check and no consent record of any kind changes what it serves. This still
-  writes the refusal and still takes the banner out, which is all of it that is
-  theirs to answer; the tags themselves are a filter-list matter.
+- **A tenant that ignores its own gate is beyond this**, and five of the eight
+  sampled do - see above. This still writes the refusal and still takes the
+  banner out, which is all of it that is theirs to answer.
+- **Their theme's own `serializeForm` is not reproduced.** This reinstalls the
+  canonical one verbatim, which is what five of the eight serve; expodom.hu's
+  hardened copy skips nameless and submit-typed fields and sends the clicked
+  button's value rather than an empty one. The only caller is the click handler
+  this replaces, so matching a per-theme patch would buy nothing and there is no
+  end to it.
