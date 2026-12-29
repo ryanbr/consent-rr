@@ -374,6 +374,24 @@ pointed at it. The notes below are the things that have actually gone wrong.
   number is the vendor's own constant rather than the IAB's goes in
   `PINNED_TO_THEIRS` with where it was read; anything not named there is
   compared, so a new family drifts loudly instead of being skipped in silence.
+  `complianz` joined `osano` there in the 191 bump: Complianz Premium ships its
+  own `vendor-list.json` and their build fetches that one, so its 149 was
+  reported as behind on every single run, which is how a check earns being
+  ignored.
+
+  **Moving the number is not the whole job.** A family that grants every vendor
+  as one range has to reach the list's **highest id**, which is not its count -
+  ids left behind by departed vendors put the top well above it. List 191
+  carries 1250 vendors and runs to 1682, where 190 ran to 1679, so iubenda's
+  `VENDOR_MAX` moved with it; iubenda once used the count for the ceiling and
+  left every vendor above it unconsented, which is the bug this guards. The
+  check for it is in the tool now - a `VENDOR_MAX` below the list's highest id
+  is reported and exits 1, while the deliberate over-grants (2000, 4000) sit
+  above it and say nothing. Where a family also reproduces the CMP's own
+  published defaults, those move too: iubenda sets `_iub.GVL3` and
+  `_iub.vendorsCountGVL3` for an integration that reads them while it waits, and
+  leaving those behind would have the resource name one list while its string
+  named another.
 - `tools/mutate.mjs` + `tools/mutations/*.json` - mutation testing for the
   twelve in `extra/` that have a list. `npm run mutate` sweeps all of them, `npm run mutate --
   optimizely` one, and a second argument filters by mutation name. Each entry

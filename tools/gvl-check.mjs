@@ -53,6 +53,11 @@ const LIST_URL = 'https://vendor-list.consensu.org/v3/vendor-list.json';
 // loudly rather than being skipped in silence.
 const PINNED_TO_THEIRS = new Map([
     [ 'osano', 'their fallbackGvlVersion, which tracks their release' ],
+    // Not the IAB's list at all: Complianz Premium ships its own
+    // vendor-list.json and their build fetches that, so a string naming
+    // anything else would not be one of theirs. Reported as behind on
+    // every run until now, which is how a check earns being ignored.
+    [ 'complianz', 'the vendor list their own plugin ships and their build fetches' ],
 ]);
 
 const NUMBERS = [
@@ -66,7 +71,8 @@ const readFamilies = async ( ) => {
     for ( const entry of await fs.readdir(src, { withFileTypes: true }) ) {
         if ( entry.isDirectory() === false ) { continue; }
         if ( entry.name === 'shared' ) { continue; }
-        const found = { policy: null, spec: null, lastUpdated: null };
+        const found = { policy: null, spec: null, lastUpdated: null,
+            vendorMax: null };
         for ( const [ name ] of NUMBERS ) { found[name] = null; }
         const dirs = [ path.join(src, entry.name), path.join(src, entry.name, 'lib') ];
         for ( const dir of dirs ) {
@@ -86,6 +92,8 @@ const readFamilies = async ( ) => {
                 if ( spec !== null ) { found.spec = Number(spec[1]); }
                 const updated = text.match(/const GVL_LAST_UPDATED = '([^']+)';/);
                 if ( updated !== null ) { found.lastUpdated = updated[1]; }
+                const ceiling = text.match(/const VENDOR_MAX = (\d+);/);
+                if ( ceiling !== null ) { found.vendorMax = Number(ceiling[1]); }
             }
         }
         const named = NUMBERS.some(([ name ]) => found[name] !== null) ||
@@ -110,6 +118,12 @@ const published = async ( ) => {
         spec: list.gvlSpecificationVersion,
         lastUpdated: list.lastUpdated,
         vendors: Object.keys(list.vendors || {}).length,
+        // The highest id, not the count. A grant that runs to the count
+        // stops short, because ids left behind by departed vendors put the
+        // top well above it - iubenda's range was the count until 1.0.8 and
+        // left every vendor above it unconsented.
+        highest: Object.keys(list.vendors || {})
+            .reduce((top, id) => Math.max(top, Number(id)), 0),
     };
 };
 
@@ -171,18 +185,33 @@ const main = async ( ) => {
         console.log('');
     };
 
+    // A range that grants every vendor has to reach the list's highest
+    // id. The deliberate over-grants (2000, 4000) sit above it and say
+    // nothing; a family that pinned the exact top of an older list shows
+    // up here the week the list grows past it.
+    const short = [];
+    for ( const [ family, found ] of [ ...families ].sort() ) {
+        if ( found.vendorMax === null ) { continue; }
+        if ( found.vendorMax >= list.highest ) { continue; }
+        short.push({ family, verb: 'grants vendor ids only to',
+            value: found.vendorMax, want: list.highest });
+    }
+    
     const against = row => ', published is ' + row.want;
     say('AHEAD of the published list - names a list that does not exist:',
         ahead, against);
     say('BEHIND the published list:', behind, against);
+    say("A GRANT RANGE SHORT OF THE LIST'S HIGHEST ID - the vendors above it " +
+        'get nothing:', short,
+        row => ', the list now runs to ' + row.want);
     say('pinned to the vendor\'s own, not compared:', pinned,
         row => ' - ' + row.where);
     console.log('at the published list: ' + current.length + ' - ' +
         current.map(row => row.family).join(', '));
     console.log('');
     console.log(families.size + ' families carry a version, ' +
-        (behind.length + ahead.length) + ' to look at');
-    return behind.length + ahead.length === 0 ? 0 : 1;
+        (behind.length + ahead.length + short.length) + ' to look at');
+    return behind.length + ahead.length + short.length === 0 ? 0 : 1;
 };
 
 process.exitCode = await main();
