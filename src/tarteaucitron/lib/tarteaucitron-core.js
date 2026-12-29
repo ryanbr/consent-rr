@@ -893,11 +893,16 @@ function consentRRTarteaucitron(mode) {
         ? standing.job
         : [];
     const queued = job.slice();
-    job._push = Array.prototype.push;
+    // Theirs hangs nothing extra off the array - it is a plain
+    //   tarteaucitron.job.push = function (id) { ...
+    //       Array.prototype.push.call(this, id); ... }
+    // with no _push beside it - so the native push is held in a closure here
+    // rather than as a property the page would see on its own array.
+    const nativePush = Array.prototype.push;
     job.push = function() {
         for ( const name of arguments ) {
             if ( job.indexOf(name) !== -1 ) { continue; }
-            job._push(name);
+            nativePush.call(job, name);
             decide(name);
         }
         fetchRegistry();

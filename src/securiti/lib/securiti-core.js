@@ -357,12 +357,21 @@ function consentRRSecuriti() {
         layer = list;
         try {
             for ( const entry of list ) { take(entry); }
+            // Installed rather than assigned: their own loader and their
+            // sdk-stub.js replace this push nowhere at all, so what a page sees
+            // from them is the array's native one, which is not enumerable. A
+            // plain assignment puts an enumerable own property on a list the
+            // page itself made, and a for..in over it starts reporting "push"
+            // among the indices.
             const push = list.push;
-            list.push = function() {
-                const out = push.apply(this, arguments);
-                for ( const entry of arguments ) { take(entry); }
-                return out;
-            };
+            Object.defineProperty(list, 'push', {
+                configurable: true, enumerable: false, writable: true,
+                value: function() {
+                    const out = push.apply(this, arguments);
+                    for ( const entry of arguments ) { take(entry); }
+                    return out;
+                },
+            });
         } catch(ex) {
         }
     };

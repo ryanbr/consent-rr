@@ -70,6 +70,24 @@ const STORED_GCM = { 1: 0, 2: 0, 3: 0, 4: 0, 5: 0, 6: 0, 7: 1 };
 /******************************************************************************/
 
 describe('securiti-reject', ( ) => {
+    // Neither their loader nor their sdk-stub.js replaces this push, so the
+    // native one - not enumerable, like any array's - is what a page sees from
+    // them. Ours has to append and report a length the same way.
+    it('takes over the data layer push without making it enumerable', ( ) => {
+        const w = open().window;
+        const list = w.SecuritiDataLayer;
+        assert.ok(Array.isArray(list), 'no data layer');
+        const own = Object.getOwnPropertyDescriptor(list, 'push');
+        assert.equal(own.enumerable, false, 'push is enumerable');
+        const seen = [];
+        for ( const key in list ) { seen.push(key); }
+        assert.equal(seen.includes('push'), false, 'for..in yields push');
+        const before = list.length;
+        const out = list.push({ event: 'anything' });
+        assert.equal(list.length, before + 1, 'push did not append');
+        assert.equal(out, before + 1, 'push did not report the new length');
+    });
+
     it('ships as one resource, in the format uBO parses', async ( ) => {
         const names = Array.from((await loadResources()).keys())
             .filter(name => name.startsWith('securiti-'));

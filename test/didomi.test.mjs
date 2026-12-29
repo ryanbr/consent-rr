@@ -58,6 +58,23 @@ const token = w => {
 /******************************************************************************/
 
 describe('didomi-reject', ( ) => {
+    // A page writes didomiOnReady = didomiOnReady || [], and an array's own
+    // push is not enumerable. Both queues we stand in its place have to agree.
+    it('installs both queue pushes without making them enumerable', ( ) => {
+        const w = boot(reject);
+        for ( const name of [ 'didomiOnReady', 'didomiEventListeners' ] ) {
+            const queue = w[name];
+            assert.ok(Array.isArray(queue), name + ' is not an array');
+            const own = Object.getOwnPropertyDescriptor(queue, 'push');
+            assert.ok(own, name + ' has no own push');
+            assert.equal(own.enumerable, false, name + ' push is enumerable');
+            const seen = [];
+            for ( const key in queue ) { seen.push(key); }
+            assert.equal(seen.includes('push'), false,
+                name + ' for..in yields push');
+        }
+    });
+
     it('writes their record, in their own shape', ( ) => {
         const w = boot(reject);
         const record = token(w);

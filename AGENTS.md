@@ -1105,6 +1105,46 @@ disagree with the shipped SDK in several places (`InsertHTML` vs `InsertHtml`,
   have written `yes` for a category their own reject erases. Find the list the
   CMP's own code reads and read that one.
 
+### How a replaced queue push should be installed is the CMP's question
+
+A page writes `window.q = window.q || []`, and an array's own `push` is not
+enumerable, so replacing it with a plain assignment adds an enumerable own
+property and a `for..in` over the queue starts reporting `"push"` among what
+were indices alone. That is a real defect - but the fix is not "always use
+`defineProperty`", because what a page should see is whatever the CMP puts
+there. Seven families were read against their own libraries and they split
+three ways:
+
+| the CMP | what it does to the queue's push | so ours |
+| --- | --- | --- |
+| clickio | `Object.defineProperty(..., { enumerable: !1 })` | `defineProperty` |
+| ketch | never replaces it - `boot.js` only `unshift`s an init entry | `defineProperty` |
+| securiti | never replaces it, in loader or `sdk-stub.js` | `defineProperty` |
+| osano | `n.push = t, n.forEach(t), n.splice(0, n.length)` | plain assignment |
+| zdconsent | `_push = push`, plain assignment, `_processed = !0` | plain assignment |
+| pubtech | plain assignment beside `latestArgs` / `proxyEnabled` | plain assignment |
+| tarteaucitron | plain assignment, appends with `Array.prototype.push.call`, **no `_push`** | plain assignment, native push in a closure |
+
+So the enumerable assignment is correct in four of the seven and wrong in three,
+and the only way to know which is to fetch the CMP's own script. Two further
+things to check once there: whether the replacement still **appends** (ours
+must, wherever theirs does) and whether it **returns the new length** - and
+whether it hangs a helper such as `_push` off the array that theirs does not,
+which is the same pollution by another name.
+
+`fundingchoices` looks like one of these and is not: its queue is
+`googlefc.__fci`, a plain object whose `push(command, entry)` answers with a
+count. A grep for `.push =` cannot tell the two apart, and a regex guessing at
+"does this append" misjudged every case that was then read by hand.
+
+### A mutant that fails to build is not a surviving mutant
+
+The harness mutates a file in `src/`, runs `npm run build`, then the tests. A
+syntactically invalid mutation makes the build **fail**, which leaves the old
+`dist/` in place - so the tests run against unmutated code, pass, and the
+mutation is reported as having survived. One was, and the test it was meant to
+challenge was fine. Check the build's exit status before believing a survivor.
+
 ## A new family has to be registered in six places
 
 `src/`, `filters/`, `test/`, `docs/` and `package.json` are the obvious five.

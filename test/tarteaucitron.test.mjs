@@ -119,6 +119,24 @@ const lines = w => {
 /******************************************************************************/
 
 describe('tarteaucitron-reject', ( ) => {
+    // Theirs puts no _push on the job array, so neither do we: the native one
+    // is held in a closure. The replacement still appends and reports a length.
+    it('keeps no _push on their job array', ( ) => {
+        const w = boot(reject);
+        const job = w.tarteaucitron.job;
+        assert.ok(Array.isArray(job), 'no job array');
+        assert.equal(Object.prototype.hasOwnProperty.call(job, '_push'), false,
+            '_push is hung off the job array');
+        const seen = [];
+        for ( const key in job ) { seen.push(key); }
+        assert.equal(seen.includes('_push'), false, 'for..in yields _push');
+        const before = job.length;
+        const out = job.push('youtube');
+        assert.ok(job.length >= before, 'push dropped entries');
+        assert.equal(out, job.length, 'push did not report the new length');
+        assert.equal(job.indexOf('youtube') !== -1, true, 'youtube not queued');
+    });
+
     it('writes their refusal in their own cookie shape', ( ) => {
         const w = boot(reject);
         w.tarteaucitron.job.push('youtube');

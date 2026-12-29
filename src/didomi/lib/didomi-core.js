@@ -664,14 +664,21 @@ function consentRRDidomi(mode, tcfLayer) {
         } catch(ex) {
         }
         const ready = [];
-        ready.push = fn => {
-            if ( typeof fn !== 'function' ) { return 1; }
-            try {
-                fn(api);
-            } catch(ex) {
-            }
-            return 1;
-        };
+        // Installed rather than assigned, so this behaves like the array it
+        // replaces: a page writes didomiOnReady = didomiOnReady || [], whose
+        // own push is not enumerable, and an assignment here would make a
+        // for..in over it report "push" where it reported indices alone.
+        Object.defineProperty(ready, 'push', {
+            configurable: true, enumerable: false, writable: true,
+            value: fn => {
+                if ( typeof fn !== 'function' ) { return 1; }
+                try {
+                    fn(api);
+                } catch(ex) {
+                }
+                return 1;
+            },
+        });
         try {
             w.didomiOnReady = ready;
         } catch(ex) {
@@ -700,14 +707,18 @@ function consentRRDidomi(mode, tcfLayer) {
         }
         const kept = listeners;
         const live = [];
-        live.push = entry => {
-            if ( entry !== null && typeof entry === 'object' ) {
-                kept.push(entry);
-                if ( entry.event === 'ready' ) { callListener(entry, api); }
-                else { lateDecision(entry.event, entry.listener); }
-            }
-            return 1;
-        };
+        // Same reasoning as didomiOnReady above.
+        Object.defineProperty(live, 'push', {
+            configurable: true, enumerable: false, writable: true,
+            value: entry => {
+                if ( entry !== null && typeof entry === 'object' ) {
+                    kept.push(entry);
+                    if ( entry.event === 'ready' ) { callListener(entry, api); }
+                    else { lateDecision(entry.event, entry.listener); }
+                }
+                return 1;
+            },
+        });
         try {
             w.didomiEventListeners = live;
         } catch(ex) {
