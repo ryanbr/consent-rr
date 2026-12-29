@@ -1136,7 +1136,7 @@ So there is no blanket rule here, and `defineProperty` is not the tidier option:
 | --- | --- | --- |
 | clickio | their loader, `defineProperty(..., { enumerable: !1 })` | `defineProperty` |
 | ketch | `ketch-sdk.js`, plain assignment by `ketch` and `loaded` | plain assignment |
-| securiti | `cookie-consent-sdk`, Proxy, or a plain assignment as fallback | plain assignment |
+| securiti | `cookie-consent-sdk`: a **Proxy**, and a plain assignment only where Proxy is missing | plain assignment, and see below |
 | osano | `n.push = t, n.forEach(t), n.splice(0, n.length)` | plain assignment |
 | zdconsent | `_push = push`, plain assignment, `_processed = !0` | plain assignment |
 | pubtech | plain assignment by `latestArgs` / `proxyEnabled` | plain assignment |
@@ -1155,6 +1155,36 @@ listeners in one call,
 and a stub reading `arguments[0]` alone dropped the second without a sound. That
 was a real bug, found only because the SDK was finally read, and it is the kind
 that costs a page a listener rather than tidiness.
+
+Two gaps are known and left open deliberately, because both are fidelity rather
+than a page breaking, and unevidenced tidying of exactly this kind is what
+produced the two wrong fixes above.
+
+**securiti captures only `push`, theirs captures every write.** Their SDK's
+first path is not the assignment quoted above - that is the fallback for a
+browser without `Proxy`. What actually runs is
+
+```
+window.SecuritiDataLayer = new Proxy(window.SecuritiDataLayer, {
+    set: function(e, t, n, o) { e = Reflect.set(e, t, n, o);
+        o = Number(t); return !isNaN(o) && 0 <= o && fr(o, n), e } })
+```
+
+so on every browser uBO runs on, their `push` is never replaced at all - it
+stays native and non-enumerable, and entries are caught by a `set` trap on
+numeric indices. Against `dist/securiti-reject.js`, `layer[layer.length] = entry`
+and `unshift(entry)` both grow the array without our `take` ever seeing them,
+because `push` is the only hook there is; and a `for..in` yields `["push"]` where
+theirs yields nothing. Matching them means wrapping the array in a Proxy as they
+do, which also settles the descriptor question by leaving `push` alone. It is a
+design change to a resource that works, so it wants field evidence first.
+
+**didomi's queues report a length no array would.** Their SDK never replaces
+`push` on `didomiOnReady` or `didomiEventListeners`, so theirs is the native one:
+it appends and returns the new length. Ours runs the entry and returns `1`, and
+the array stays empty - so a second push returns `1` where theirs returns `2`,
+and `.length` reads `0` throughout. Appending would fix both and nothing in the
+resource iterates those arrays, but no page is known to read either.
 
 `fundingchoices` looks like one of these and is not: its queue is
 `googlefc.__fci`, a plain object whose `push(command, entry)` answers with a
