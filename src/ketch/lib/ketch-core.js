@@ -672,22 +672,20 @@ function consentRRKetch(unblockAll) {
     let installed = false;
     try {
         queue.length = 0;
-        // NOT A PLAIN ASSIGNMENT. w.semaphore is an array the page made with
-        // window.semaphore = window.semaphore || [], and an array's own push is
-        // non-enumerable, so assigning over it adds an enumerable own property
-        // and a for..in over semaphore starts yielding "push" where it yielded
-        // indices alone. Their boot.js never replaces push at all - it is
+        // A PLAIN ASSIGNMENT, deliberately, and not to be "fixed" into a
+        // defineProperty: this is what their own SDK does. boot.js only sets up
         //   window.semaphore = window.semaphore || [],
         //   window.ketch = function(){ window.semaphore.push(arguments) },
         //   window.semaphore.unshift(["init", e])
-        // - so the native one, non-enumerable, is what a page sees from them.
-        // clickio had the same defect and theirs settles it there too: their
-        // loader installs its own push with
-        // Object.defineProperty(..., { enumerable: !1 }).
-        Object.defineProperty(queue, 'push', {
-            configurable: true, enumerable: false, writable: true,
-            value: route,
-        });
+        // and leaves push alone, but the SDK it fetches,
+        // cdn.ketchjs.com/ketchtag/stable/v2.12/ketch-sdk.js, finishes the job:
+        //   window.semaphore.push = c.push.bind(c),
+        //   window.semaphore.ketch = a,
+        //   window.semaphore.loaded = !0;
+        // an enumerable own push beside an enumerable ketch and loaded, which is
+        // what the three lines here reproduce. Reading boot.js alone says the
+        // opposite; it is the SDK that installs the queue a page ends up with.
+        queue.push = route;
         queue.ketch = commands;
         queue.loaded = true;
         queue.consentRR = VERSION;

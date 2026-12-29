@@ -670,11 +670,15 @@ function consentRRDidomi(mode, tcfLayer) {
         // for..in over it report "push" where it reported indices alone.
         Object.defineProperty(ready, 'push', {
             configurable: true, enumerable: false, writable: true,
-            value: fn => {
-                if ( typeof fn !== 'function' ) { return 1; }
-                try {
-                    fn(api);
-                } catch(ex) {
+            // Every argument, not just the first: push takes as many as a
+            // caller cares to hand it, and their own SDK does pass several.
+            value: function() {
+                for ( const fn of arguments ) {
+                    if ( typeof fn !== 'function' ) { continue; }
+                    try {
+                        fn(api);
+                    } catch(ex) {
+                    }
                 }
                 return 1;
             },
@@ -710,8 +714,15 @@ function consentRRDidomi(mode, tcfLayer) {
         // Same reasoning as didomiOnReady above.
         Object.defineProperty(live, 'push', {
             configurable: true, enumerable: false, writable: true,
-            value: entry => {
-                if ( entry !== null && typeof entry === 'object' ) {
+            // Every argument again, and here it is not hypothetical: their
+            // own SDK registers two listeners in one call -
+            //   window.didomiEventListeners.push(
+            //       { event: "preferences.shownpurposes", listener: ... },
+            //       { event: "preferences.shownvendors",  listener: ... })
+            // - so taking only the first silently drops the rest.
+            value: function() {
+                for ( const entry of arguments ) {
+                    if ( entry === null || typeof entry !== 'object' ) { continue; }
                     kept.push(entry);
                     if ( entry.event === 'ready' ) { callListener(entry, api); }
                     else { lateDecision(entry.event, entry.listener); }

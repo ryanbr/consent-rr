@@ -357,21 +357,25 @@ function consentRRSecuriti() {
         layer = list;
         try {
             for ( const entry of list ) { take(entry); }
-            // Installed rather than assigned: their own loader and their
-            // sdk-stub.js replace this push nowhere at all, so what a page sees
-            // from them is the array's native one, which is not enumerable. A
-            // plain assignment puts an enumerable own property on a list the
-            // page itself made, and a for..in over it starts reporting "push"
-            // among the indices.
+            // A PLAIN ASSIGNMENT, deliberately, and not to be "fixed" into a
+            // defineProperty. Their loader and their sdk-stub.js leave push
+            // alone, but cookie-consent-sdk-latest.js is where their data layer
+            // is really taken over, and where Proxy is missing it does exactly
+            // this:
+            //   o = window.SecuritiDataLayer.push,
+            //   window.SecuritiDataLayer.push = function(){
+            //       for ( var e = window.SecuritiDataLayer.length,
+            //             t = o.apply(this, arguments), n = 0;
+            //             n < arguments.length; n++ ) { fr(e + n, arguments[n]); }
+            //       return t }
+            // - the original kept, applied, every argument taken in turn, the
+            // original's return passed back. That is the shape below.
             const push = list.push;
-            Object.defineProperty(list, 'push', {
-                configurable: true, enumerable: false, writable: true,
-                value: function() {
-                    const out = push.apply(this, arguments);
-                    for ( const entry of arguments ) { take(entry); }
-                    return out;
-                },
-            });
+            list.push = function() {
+                const out = push.apply(this, arguments);
+                for ( const entry of arguments ) { take(entry); }
+                return out;
+            };
         } catch(ex) {
         }
     };

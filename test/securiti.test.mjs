@@ -70,18 +70,17 @@ const STORED_GCM = { 1: 0, 2: 0, 3: 0, 4: 0, 5: 0, 6: 0, 7: 1 };
 /******************************************************************************/
 
 describe('securiti-reject', ( ) => {
-    // Neither their loader nor their sdk-stub.js replaces this push, so the
-    // native one - not enumerable, like any array's - is what a page sees from
-    // them. Ours has to append and report a length the same way.
-    it('takes over the data layer push without making it enumerable', ( ) => {
+    // Their cookie-consent-sdk takes the data layer over with a plain
+    //   o = push, push = function(){ ... o.apply(this, arguments) ... return t }
+    // where Proxy is unavailable: enumerable, wrapping the original, appending,
+    // and passing the original's return back. Ours has to do the same.
+    it('takes the data layer over the way their own SDK does', ( ) => {
         const w = open().window;
         const list = w.SecuritiDataLayer;
         assert.ok(Array.isArray(list), 'no data layer');
         const own = Object.getOwnPropertyDescriptor(list, 'push');
-        assert.equal(own.enumerable, false, 'push is enumerable');
-        const seen = [];
-        for ( const key in list ) { seen.push(key); }
-        assert.equal(seen.includes('push'), false, 'for..in yields push');
+        assert.equal(typeof own.value, 'function', 'push was not replaced');
+        assert.equal(own.enumerable, true, 'push is not enumerable as theirs is');
         const before = list.length;
         const out = list.push({ event: 'anything' });
         assert.equal(list.length, before + 1, 'push did not append');

@@ -1105,32 +1105,56 @@ disagree with the shipped SDK in several places (`InsertHTML` vs `InsertHtml`,
   have written `yes` for a category their own reject erases. Find the list the
   CMP's own code reads and read that one.
 
-### How a replaced queue push should be installed is the CMP's question
+### A loader is not the library: read what it fetches
 
-A page writes `window.q = window.q || []`, and an array's own `push` is not
-enumerable, so replacing it with a plain assignment adds an enumerable own
-property and a `for..in` over the queue starts reporting `"push"` among what
-were indices alone. That is a real defect - but the fix is not "always use
-`defineProperty`", because what a page should see is whatever the CMP puts
-there. Seven families were read against their own libraries and they split
-three ways:
+This cost two wrong "fixes" in one sitting. A page writes
+`window.q = window.q || []`, and an array's own `push` is not enumerable, so
+replacing it with a plain assignment adds an enumerable own property - which
+looked like a defect worth correcting across the resources. ketch's `boot.js`
+replaces `push` nowhere, and securiti's loader and `sdk-stub.js` replace it
+nowhere either, so both were changed to `Object.defineProperty`. Both changes
+were wrong, and the scripts those loaders fetch say so plainly:
 
-| the CMP | what it does to the queue's push | so ours |
+```
+ketch-sdk.js      window.semaphore.push = c.push.bind(c),
+                  window.semaphore.ketch = a,
+                  window.semaphore.loaded = !0;
+
+cookie-consent-   o = window.SecuritiDataLayer.push,
+sdk-latest.js     window.SecuritiDataLayer.push = function(){ ...
+                      o.apply(this, arguments) ... return t }
+```
+
+Both plain, enumerable assignments, and both already matched line for line by
+what the resources did before the "fix". A loader's job is to fetch the library
+and get out of the way; the queue a page actually ends up with is installed by
+the library. Checking only the loader tells you the opposite of the truth.
+
+So there is no blanket rule here, and `defineProperty` is not the tidier option:
+
+| the CMP | what installs the queue's push | so ours |
 | --- | --- | --- |
-| clickio | `Object.defineProperty(..., { enumerable: !1 })` | `defineProperty` |
-| ketch | never replaces it - `boot.js` only `unshift`s an init entry | `defineProperty` |
-| securiti | never replaces it, in loader or `sdk-stub.js` | `defineProperty` |
+| clickio | their loader, `defineProperty(..., { enumerable: !1 })` | `defineProperty` |
+| ketch | `ketch-sdk.js`, plain assignment by `ketch` and `loaded` | plain assignment |
+| securiti | `cookie-consent-sdk`, Proxy, or a plain assignment as fallback | plain assignment |
 | osano | `n.push = t, n.forEach(t), n.splice(0, n.length)` | plain assignment |
 | zdconsent | `_push = push`, plain assignment, `_processed = !0` | plain assignment |
-| pubtech | plain assignment beside `latestArgs` / `proxyEnabled` | plain assignment |
-| tarteaucitron | plain assignment, appends with `Array.prototype.push.call`, **no `_push`** | plain assignment, native push in a closure |
+| pubtech | plain assignment by `latestArgs` / `proxyEnabled` | plain assignment |
+| tarteaucitron | plain assignment, appends, **no `_push`** | plain, native push in a closure |
+| didomi | nothing - their SDK iterates the array and never replaces push | `defineProperty` |
 
-So the enumerable assignment is correct in four of the seven and wrong in three,
-and the only way to know which is to fetch the CMP's own script. Two further
-things to check once there: whether the replacement still **appends** (ours
-must, wherever theirs does) and whether it **returns the new length** - and
-whether it hangs a helper such as `_push` off the array that theirs does not,
-which is the same pollution by another name.
+Six of the eight want the plain assignment. Where a resource already matches the
+CMP, leave it alone, and write down which of their files you read, because the
+next person will otherwise read the loader and reach for `defineProperty` again.
+
+Three further things to check once you have the right file open. Whether the
+replacement still **appends**, wherever theirs does. Whether it **returns the new
+length**. And whether it takes **every argument**: didomi's own SDK registers two
+listeners in one call,
+`didomiEventListeners.push({ event: "preferences.shownpurposes", ... }, { event: "preferences.shownvendors", ... })`,
+and a stub reading `arguments[0]` alone dropped the second without a sound. That
+was a real bug, found only because the SDK was finally read, and it is the kind
+that costs a page a listener rather than tidiness.
 
 `fundingchoices` looks like one of these and is not: its queue is
 `googlefc.__fci`, a plain object whose `push(command, entry)` answers with a

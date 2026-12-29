@@ -70,20 +70,24 @@ const GRANTED = {
 /******************************************************************************/
 
 describe('ketch-reject', ( ) => {
-    // Their boot.js leaves window.semaphore with its native push, which is
-    // non-enumerable like any array's. A plain assignment over it would add an
-    // enumerable own property, so a page walking the queue with for..in would
-    // start seeing "push" among the indices.
-    it('replaces the semaphore push without making it enumerable', ( ) => {
+    // Their ketch-sdk.js takes the queue over with
+    //   window.semaphore.push = c.push.bind(c),
+    //   window.semaphore.ketch = a,
+    //   window.semaphore.loaded = !0;
+    // so an enumerable own push beside an enumerable ketch and loaded is what a
+    // page gets from them, and what this has to keep looking like. Installing
+    // it with defineProperty would be less faithful, not more.
+    it('takes the semaphore over the way their own SDK does', ( ) => {
         const { window: w } = boot();
         const queue = w.semaphore;
-        assert.equal(typeof queue.push, 'function', 'push was not replaced');
         const own = Object.getOwnPropertyDescriptor(queue, 'push');
-        assert.equal(own.enumerable, false, 'push is enumerable on the queue');
-        const seen = [];
-        for ( const key in queue ) { seen.push(key); }
-        assert.equal(seen.includes('push'), false,
-            'a for..in over the queue yields push: ' + seen.join(','));
+        assert.equal(typeof own.value, 'function', 'push was not replaced');
+        assert.equal(own.enumerable, true, 'push is not enumerable as theirs is');
+        for ( const name of [ 'ketch', 'loaded' ] ) {
+            const beside = Object.getOwnPropertyDescriptor(queue, name);
+            assert.ok(beside, 'no ' + name + ' beside push');
+            assert.equal(beside.enumerable, true, name + ' is not enumerable');
+        }
     });
 
     it('ships as two resources, in the format uBO parses', async ( ) => {

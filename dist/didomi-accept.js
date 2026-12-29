@@ -439,11 +439,13 @@ function consentRRDidomi(mode, tcfLayer) {
         const ready = [];
         Object.defineProperty(ready, 'push', {
             configurable: true, enumerable: false, writable: true,
-            value: fn => {
-                if ( typeof fn !== 'function' ) { return 1; }
-                try {
-                    fn(api);
-                } catch(ex) {
+            value: function() {
+                for ( const fn of arguments ) {
+                    if ( typeof fn !== 'function' ) { continue; }
+                    try {
+                        fn(api);
+                    } catch(ex) {
+                    }
                 }
                 return 1;
             },
@@ -477,8 +479,9 @@ function consentRRDidomi(mode, tcfLayer) {
         const live = [];
         Object.defineProperty(live, 'push', {
             configurable: true, enumerable: false, writable: true,
-            value: entry => {
-                if ( entry !== null && typeof entry === 'object' ) {
+            value: function() {
+                for ( const entry of arguments ) {
+                    if ( entry === null || typeof entry !== 'object' ) { continue; }
                     kept.push(entry);
                     if ( entry.event === 'ready' ) { callListener(entry, api); }
                     else { lateDecision(entry.event, entry.listener); }

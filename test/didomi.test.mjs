@@ -58,6 +58,33 @@ const token = w => {
 /******************************************************************************/
 
 describe('didomi-reject', ( ) => {
+    // Their own SDK registers two listeners in a single push, so a stub that
+    // reads arguments[0] alone loses the second without a sound.
+    it('takes every entry handed to one push, not just the first', ( ) => {
+        const w = boot(reject);
+        const seen = [];
+        // ready is the event theirs answers straight away, so all three
+        // listeners being run is the proof every entry was taken.
+        w.didomiEventListeners.push(
+            { event: 'ready', listener: ( ) => { seen.push('first'); } },
+            { event: 'ready', listener: ( ) => { seen.push('second'); } },
+            { event: 'ready', listener: ( ) => { seen.push('third'); } },
+        );
+        assert.deepEqual(seen, [ 'first', 'second', 'third' ],
+            'entries past the first were dropped: ' + seen.join(','));
+    });
+
+    it('runs every function handed to one didomiOnReady push', ( ) => {
+        const w = boot(reject);
+        const ran = [];
+        w.didomiOnReady.push(
+            ( ) => { ran.push('a'); },
+            ( ) => { ran.push('b'); },
+        );
+        assert.deepEqual(ran, [ 'a', 'b' ],
+            'functions past the first were dropped: ' + ran.join(','));
+    });
+
     // A page writes didomiOnReady = didomiOnReady || [], and an array's own
     // push is not enumerable. Both queues we stand in its place have to agree.
     it('installs both queue pushes without making them enumerable', ( ) => {
