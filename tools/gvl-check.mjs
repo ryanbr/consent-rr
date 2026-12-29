@@ -58,6 +58,9 @@ const PINNED_TO_THEIRS = new Map([
     // anything else would not be one of theirs. Reported as behind on
     // every run until now, which is how a check earns being ignored.
     [ 'complianz', 'the vendor list their own plugin ships and their build fetches' ],
+    // Their v6 - the CMP a page gets by default - bundles 189, while
+    // their v5 bundles the published list. Re-read 29 December 2026.
+    [ 'rcs', 'the list bundled in their v6, the CMP a page gets by default' ],
 ]);
 
 const NUMBERS = [

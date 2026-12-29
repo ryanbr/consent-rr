@@ -79,7 +79,12 @@ function consentRRRcs() {
     const CMP_ID = 218;
     const STRING_CMP_VERSION = 0;   // their TC model's, never set
     const PING_CMP_VERSION = '2';   // what their ping says instead
-    const VENDOR_LIST_VERSION = 191;
+    // Theirs, not the IAB's: the list bundled in their v6, which is the
+    // CMP a page gets without ?tcfVersion=v5. Still 189 on 29 December
+    // 2026 (lastUpdated 10 December), where their v5 bundles 191 - so
+    // v5 tracks the published list and v6 does not, and a string from
+    // the default CMP says 189. gvl-check has it pinned for that reason.
+    const VENDOR_LIST_VERSION = 189;
     const POLICY_VERSION = 5;
     const PUBLISHER_CC = 'IT';
     const YEAR = 365 * 864e5;

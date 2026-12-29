@@ -66,7 +66,7 @@ a refusal under their cmpId 90 and cmpVersion 3, as their module would:
 `ping`, `getTCData`, `addEventListener` and `removeEventListener`; a version
 of 5 or less and not 1, so `2`, `"2"` and `0`; the calls already queued; and
 a framed caller over `postMessage`, once - their stub's own relay passes it
-on and answers, so this one stays quiet. The string's vendor list (190) and
+on and answers, so this one stays quiet. The string's vendor list (191) and
 policy version (5) are fixed: theirs takes the banner's.
 
 Their module is not replaced. It still loads: where it finds a record it

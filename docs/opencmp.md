@@ -34,7 +34,7 @@ shapes are the IAB library's, with these read off `cmp-latest.js`:
 | apiVersion | `"2"` | `@iabtcf/cmpapi`'s CmpApiModel |
 | publisherCC | `DE` | their consent model sets it, not the tenant |
 | isServiceSpecific | true | the same |
-| vendor list | 190 | the published list; 189 came off serienjunkies.de's `vendor-list-de.json`, not reachable to re-read |
+| vendor list | 191 | the published list; 189 came off serienjunkies.de's `vendor-list-de.json`, not reachable to re-read |
 | policy version | 5 | the same list |
 | consentLanguage | the browser's | theirs guesses it from `navigator.language`, falling back to `EN` where the site does not offer it |
 
@@ -50,8 +50,8 @@ Their dispatcher keys on an enum of six - `ping`, `getTCData`,
 `getInAppTCData`, `getVendorList`, `addEventListener` and
 `removeEventListener` - and all six are answered, with their own `showUi` and
 `openPage` on top. `getVendorList` carries the published list's own header,
-spec version 3, list 190, policy 5 and `lastUpdated` 17 December 2026, and
-empty maps where theirs holds 1247 vendors and 11 purposes: that list is
+spec version 3, list 191, policy 5 and `lastUpdated` 24 December 2026, and
+empty maps where theirs holds 1250 vendors and 11 purposes: that list is
 957 KB, which a resource cannot carry, and an empty map reads as nothing being
 on the list, so a vendor that looks itself up finds it is not there.
 `standardTexts` is left out, as theirs leaves it out for a list without them.

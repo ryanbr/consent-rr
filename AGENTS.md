@@ -392,6 +392,29 @@ pointed at it. The notes below are the things that have actually gone wrong.
   `_iub.vendorsCountGVL3` for an integration that reads them while it waits, and
   leaving those behind would have the resource name one list while its string
   named another.
+
+  **Where the number came from decides whether it moves at all.** Read the
+  comment above the constant and `docs/<family>.md` before bumping it, because
+  there are three kinds and only one of them follows the IAB:
+
+  - *A snapshot of the published list* - appconsent, clickio, inmobi, onetrust,
+    usercentrics and opencmp say so in as many words, and a lag leaves a refusal
+    valid. These follow the published list.
+  - *The vendor's own shipped list* - re-read **theirs**, not the IAB's. In the
+    191 bump cookieyes' own `common/iab-gvl-v3.json` had moved to 191 and was
+    confirmed against, while RCS's v6 - the CMP a page gets without
+    `?tcfVersion=v5` - was still on 189 with their v5 at 191, so rcs went back to
+    189 and joined `PINNED_TO_THEIRS`. Its `dist/` came out byte-identical to
+    what had already shipped, which is the tell that the bump was never theirs
+    to make.
+  - *Not re-readable any more* - cookiescript's list "beside the SDK" is now a
+    2022 TCF 2.0 relic at list 154, and pubtech's bundle no longer carries a
+    list literal at all. The snapshot convention applies, and the doc should say
+    the number cannot be re-read instead of implying it was.
+
+  A family whose doc records a divergence from the published list - "the two
+  differ" - is telling you it is the second kind. Bumping it to the IAB's number
+  makes the resource answer for a CMP that would not.
 - `tools/mutate.mjs` + `tools/mutations/*.json` - mutation testing for the
   twelve in `extra/` that have a list. `npm run mutate` sweeps all of them, `npm run mutate --
   optimizely` one, and a second argument filters by mutation name. Each entry

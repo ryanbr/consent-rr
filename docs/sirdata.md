@@ -30,7 +30,7 @@ Their engine answers `__tcfapi` and `__sdcmpapi` with one handler, and so
 does this. Read off `cmp.js`:
 
 - **cmpId** 92, **cmpVersion** 23, **apiVersion** `"2.0"`.
-- **Vendor list** 190 and **policy version** 5: the list the loader for
+- **Vendor list** 191 and **policy version** 5: the list the loader for
   partner 24697 carried.
 - **publisherCC** `FR`. Theirs takes each tenant's own from the loader
   this replaces: of nine tenants seen, six `FR`, and `US` (Kotaku's), `ES`

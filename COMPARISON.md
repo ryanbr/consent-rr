@@ -401,7 +401,7 @@ uBlock Origin does the blocking.
 [consent-rr] sirdata-reject 1.0.7 tcf=refused cookie=written gcm=later
 [consent-rr] sirdata-reject-unblock 1.0.7 tcf=refused cookie=written gcm=later
 [consent-rr] trustcommander-reject 1.0.3 consent=refused tcf=none gcm=later
-[consent-rr] rcs-reject 1.0.4 cmpId=218 purposes=0 vendors=0 lang=EN replayed=0 stored=euconsent-v2 cmp=absent banner=none
+[consent-rr] rcs-reject 1.0.3 cmpId=218 purposes=0 vendors=0 lang=EN replayed=0 stored=euconsent-v2 cmp=absent banner=none
 [consent-rr] usercentrics-reject 1.10.3 settings=sROYKApBP lang=de revoked=none gcm=denied status=pushed gpc=off cmp=v3 answered=true iab=off gpp=off usp=off data=written clarity=denied
 [consent-rr] usercentrics-accept 1.10.3 settings=sROYKApBP lang=de granted=1 gcm=granted status=pushed gpc=off cmp=v3 answered=true iab=off gpp=off usp=off data=written
 [consent-rr] usercentrics-reject-unblock 1.10.3 settings=sROYKApBP lang=de revoked=none gcm=denied status=pushed gpc=off cmp=v3 answered=true iab=off gpp=off usp=off data=written clarity=denied

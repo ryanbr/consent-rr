@@ -35,7 +35,13 @@ every vendor finding no CMP. The resource now installs the API itself,
 answering their queued calls, the `__tcfapiLocator` frame and framed callers,
 with their own identity: cmpId 374, cmpVersion 2 (their SDK's), consent
 screen 1 and service-specific, as their reject-all builds it, on vendor list
-190, policy 5, from the list they ship beside the SDK. Nothing is granted:
+191, policy 5. The list they ship beside the SDK is where that number was first
+read, and it is **not re-readable now**: the one vendor list their CDN still
+answers for, `iabtcf/vendor-list.json`, is a TCF 2.0 relic - list 154,
+`lastUpdated` 28 July 2022 - which cannot be the file a policy-5 reading came
+from, and their `iabtcf/<id>/sdk_cmp.js` needs a tenant id to reach. So this
+follows the published list as a snapshot, which a lag leaves valid in a string
+that grants nothing. Nothing is granted:
 no purpose, special feature, vendor or publisher purpose. `getTCData` carries
 their two additions, `addtlConsent: "2~~dv."` - their Google string, nobody
 consented - and `enableAdvertiserConsentMode: false`, their SDK's default.

@@ -79,7 +79,7 @@ Values, read off their file and from their own refusal in Chrome:
 | cmpId | 218 |
 | cmpVersion | `0` in the string and `getTCData` (their TC model never sets it); `"2"` in `ping` |
 | apiVersion | `"2.3"` |
-| vendor list | 189, policy 5, the list bundled in `v6`, their default CMP, read 23 December 2026. Their `v5`, reached only with `?tcfVersion=v5`, bundles 190 - the two differ |
+| vendor list | 189, policy 5, the list bundled in `v6`, their default CMP. Re-read 29 December 2026: still 189, `lastUpdated` 10 December, while their `v5` - reached only with `?tcfVersion=v5` - has moved to 191 (`lastUpdated` 24 December), the published list. It bundled 190 on 23 December, so **v5 tracks the list and v6 does not**. The string follows v6, because that is the CMP a page gets without the parameter, and `gvl-check` pins it for that reason rather than reporting it behind |
 | publisherCC | IT |
 | consentLanguage | IT for an Italian browser, EN otherwise, as their `denyAll` sets it |
 | created, lastUpdated | the start of the UTC day |
