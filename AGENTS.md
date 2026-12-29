@@ -1225,6 +1225,26 @@ and `names the gate in every resource that is off the list`. Wrap the body in
 CMP itself defines. Do not reach for the `UNGATED` list to make the failure go
 away: it is for the ones still to do, not for new ones.
 
+## `npm run build` is not enough before a commit
+
+CI's build job does not only rebuild `dist/` - it diffs **`COMPARISON.md`** too:
+
+```
+- name: dist and COMPARISON.md match src
+  if ! git diff --exit-code --stat -- dist COMPARISON.md; then
+```
+
+and `COMPARISON.md` is written by `tools/comparison.mjs`, which `npm run build`
+does not run. Bumping a `resourceVersions` entry changes the version strings and
+the KB sizes in that file, so a commit that rebuilds `dist/` alone leaves it
+stale and the build goes red with every test passing locally. Four commits in a
+row went red this way, each one looking clean under `npm run build` and
+`node --test test/*.test.mjs`.
+
+`npm test` runs `build`, then `comparison`, then the suite, which is why it is
+the thing to run before committing. `npm run comparison` on its own is the fix
+once it has already happened.
+
 ## Testing
 
 `npm test` builds, then runs the suite **against `dist/`**, parsed with uBO's own
