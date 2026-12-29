@@ -672,7 +672,22 @@ function consentRRKetch(unblockAll) {
     let installed = false;
     try {
         queue.length = 0;
-        queue.push = route;
+        // NOT A PLAIN ASSIGNMENT. w.semaphore is an array the page made with
+        // window.semaphore = window.semaphore || [], and an array's own push is
+        // non-enumerable, so assigning over it adds an enumerable own property
+        // and a for..in over semaphore starts yielding "push" where it yielded
+        // indices alone. Their boot.js never replaces push at all - it is
+        //   window.semaphore = window.semaphore || [],
+        //   window.ketch = function(){ window.semaphore.push(arguments) },
+        //   window.semaphore.unshift(["init", e])
+        // - so the native one, non-enumerable, is what a page sees from them.
+        // clickio had the same defect and theirs settles it there too: their
+        // loader installs its own push with
+        // Object.defineProperty(..., { enumerable: !1 }).
+        Object.defineProperty(queue, 'push', {
+            configurable: true, enumerable: false, writable: true,
+            value: route,
+        });
         queue.ketch = commands;
         queue.loaded = true;
         queue.consentRR = VERSION;

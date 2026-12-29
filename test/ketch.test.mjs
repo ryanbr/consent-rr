@@ -70,6 +70,22 @@ const GRANTED = {
 /******************************************************************************/
 
 describe('ketch-reject', ( ) => {
+    // Their boot.js leaves window.semaphore with its native push, which is
+    // non-enumerable like any array's. A plain assignment over it would add an
+    // enumerable own property, so a page walking the queue with for..in would
+    // start seeing "push" among the indices.
+    it('replaces the semaphore push without making it enumerable', ( ) => {
+        const { window: w } = boot();
+        const queue = w.semaphore;
+        assert.equal(typeof queue.push, 'function', 'push was not replaced');
+        const own = Object.getOwnPropertyDescriptor(queue, 'push');
+        assert.equal(own.enumerable, false, 'push is enumerable on the queue');
+        const seen = [];
+        for ( const key in queue ) { seen.push(key); }
+        assert.equal(seen.includes('push'), false,
+            'a for..in over the queue yields push: ' + seen.join(','));
+    });
+
     it('ships as two resources, in the format uBO parses', async ( ) => {
         const names = Array.from((await loadResources()).keys())
             .filter(name => name.startsWith('ketch-'));
