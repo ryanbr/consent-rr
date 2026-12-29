@@ -20,6 +20,15 @@
 ! from deeper in - measured on expodom.hu:
 !
 !   /bundles/_themes/expodom/hu/chcookieconsent/js/cookie_consent.js?v=...
+!
+! IT NAMES THEIR FILENAME ON PURPOSE. A PrestaShop module of the same name -
+! /modules/chcookieconsent/views/js/chcookieconsent.js, seen on
+! cricket-hockey.com - is a different CMP with nothing in common but the word:
+! its record is one chcc_consent cookie, it builds its own banner, and it gates
+! parked script[type="text/plain"][data-cookieconsent] tags. Shortened to the
+! directory, this rule would hand it a resource writing Cookie_Category_
+! cookies it has never read, and take out the only script that works its
+! banner. See docs/chcookieconsent.md.
 ! -----------------------------------------------------------------------------
 /chcookieconsent/js/cookie_consent.js$script,redirect=chcookieconsent-reject.js
 

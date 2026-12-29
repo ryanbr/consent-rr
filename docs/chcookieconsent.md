@@ -251,6 +251,66 @@ zoo-frankfurt.de:
 [consent-rr] chcookieconsent-reject-unblock 1.2.1 cookie=Cookie_Consent written=7 blocked=0 refused=kulturkurier,matomo allowed=podigee,youtube,open_street_map removed=1 told=1 ...
 ```
 
+## Re-checked across five tenants, 29 December 2026
+
+Five copies read, and the three that serve the bundle's own asset path are
+**byte-identical** (4,229 B, md5 `a602e66…`): teigundzeug.de, morges.ch,
+bodaeventos.es. expodom.hu's theme copy is a patched 4,493 B - their position
+block commented out, `serializeForm` hardened to skip nameless and
+submit-typed fields - and its template is customised further than any other
+sampled: `type="submit"` buttons with a real form `action`, a
+`cookie_consent[save]` button, and **no** `use_only_functional_cookies` at all.
+None of that reaches this resource, which writes their cookies rather than
+posting their form, and the shipped build was run against all four pages' real
+banner markup:
+
+| tenant | categories in their form | what this writes |
+| --- | --- | --- |
+| teigundzeug.de | none, only the two buttons | `Cookie_Consent`, `Cookie_Consent_Key` |
+| morges.ch | `analytics` | + `analytics=false` |
+| bodaeventos.es | `analytics`, `marketing`, `social_media`, `tracking` | + all four `false` |
+| expodom.hu | `analytics`, `tracking` | + both `false` |
+
+Their banner was out of the document in all four.
+
+**A category their form does not name is refused by being absent**, which was
+reasoned from their `=== 'true'` gate before and is now measured from the
+server's side. teigundzeug.de is the two-button case, so this writes no
+`Cookie_Category_` at all, where their own refusal button makes their server
+write `analytics=false`. Both states were requested:
+
+```
+Cookie_Consent alone                      banner=0  trackers=0
+Cookie_Consent + Cookie_Category_analytics=false   banner=0  trackers=0
+```
+
+and granting it is what brings them back - GA4 `G-9X5D4JDWJH`, Facebook
+`fbevents.js` and a self-hosted Matomo at `matomo.grow-net.de`. So the shorter
+write is not a lesser refusal.
+
+## A different product shares the name
+
+`/modules/chcookieconsent/views/js/chcookieconsent.js` - seen on
+cricket-hockey.com - is **not this bundle**. It is a PrestaShop module of
+19,815 B with nothing in common but the word: its consent is a single
+`chcc_consent` cookie holding
+`{"necessary":true,"analytics":…,"marketing":…,"timestamp":…}`, it is
+configured from `window.chCookieConsentConfig`, it builds its banner in script
+rather than being handed one, and it gates the ordinary way - parked
+`script[type="text/plain"][data-cookieconsent="<category>"]` tags rewritten
+live on a grant. It also signals Google Consent Mode v2 (five flags off
+`analytics`/`marketing`) and Microsoft UET through `window.uetq`, exposes
+`window.chccOpenSettings`, and fires `chCookieConsentUpdated` **at `window`** -
+where this bundle's own event fires at `document`.
+
+**The rule here does not reach it, and that is not an accident**: it names
+`/chcookieconsent/js/cookie_consent.js`, and theirs is
+`/chcookieconsent/views/js/chcookieconsent.js`. Shortening the rule to the
+directory would apply a resource that writes `Cookie_Category_` cookies to a
+CMP that has never read one, while taking out the only script that works its
+banner. If that module ever earns a resource it is a family of its own; one
+tenant is not the evidence for one.
+
 ## Deliberate gaps
 
 - **No separate accept variant.** Their gating is server-side, so nothing in
@@ -264,3 +324,9 @@ zoo-frankfurt.de:
   uBlock Origin does not run in.
 - **Their stylesheet is left alone.** It styles a banner that is no longer
   there.
+- **A tenant that ignores its own gate is beyond this.** bodaeventos.es renders
+  the same six tracker references with every category refused, with them
+  granted, and with no cookie at all - so its tags are not inside their Twig
+  check and no consent record of any kind changes what it serves. This still
+  writes the refusal and still takes the banner out, which is all of it that is
+  theirs to answer; the tags themselves are a filter-list matter.

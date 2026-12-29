@@ -1291,10 +1291,27 @@ describe('chcookieconsent, the list', ( ) => {
             'https://commune-cransmontana.ch/bundles/chcookieconsent/js/cookie_consent.js',
             'https://www.expodom.hu/bundles/_themes/expodom/hu/chcookieconsent/js/cookie_consent.js?v=1795701499',
             'https://teigundzeug.de/bundles/chcookieconsent/js/cookie_consent.js',
+            'https://www.morges.ch/bundles/chcookieconsent/js/cookie_consent.js',
+            'https://bodaeventos.es/bundles/chcookieconsent/js/cookie_consent.js',
             'https://static.lookandfin.com/bundles/chcookieconsent/js/cookie_consent.js',
             'https://www.zoo-frankfurt.de/bundles/chcookieconsent/js/cookie_consent.js',
         ] ) {
             assert.ok(url.includes(path), url);
+        }
+    });
+
+    // A PrestaShop module of the same name is a different CMP: its consent is
+    // one chcc_consent cookie and it gates parked text/plain tags, so this
+    // family's cookies mean nothing to it. The rule names their filename for
+    // that reason, and shortening it to the directory would catch this.
+    it('does not reach the PrestaShop module that shares the name', ( ) => {
+        const notTheirs =
+            'https://www.cricket-hockey.com/modules/chcookieconsent/views/js/' +
+            'chcookieconsent.js?v=1784842478';
+        for ( const line of filtersText.split('\n') ) {
+            if ( line.startsWith('!') || line.trim() === '' ) { continue; }
+            const path = line.slice(0, line.indexOf('$'));
+            assert.equal(notTheirs.includes(path), false, line);
         }
     });
 
