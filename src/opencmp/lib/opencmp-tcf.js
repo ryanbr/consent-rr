@@ -75,11 +75,11 @@ function consentRROpenCmpTcf(language) {
 
     const CMP_ID = 21;
     const CMP_VERSION = 2;
-    const VENDOR_LIST_VERSION = 190;
+    const VENDOR_LIST_VERSION = 191;
     const POLICY_VERSION = 5;
     // The published list's own header, beside the version above.
     const GVL_SPEC_VERSION = 3;
-    const GVL_LAST_UPDATED = '2026-12-17T16:00:19Z';
+    const GVL_LAST_UPDATED = '2026-12-24T16:00:21Z';
     const PUBLISHER_CC = 'DE';
 
     const twoLetters = (value, fallback) => {

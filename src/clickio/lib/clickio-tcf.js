@@ -68,9 +68,9 @@ function consentRRClickioTcf(grantAll, language) {
     // Pinned rather than observed: the list version arrives with the
     // configuration a replaced bundle never fetches. A snapshot of the
     // published list, and a lag leaves it valid.
-    const VENDOR_LIST_VERSION = 190;
+    const VENDOR_LIST_VERSION = 191;
     const GVL_SPEC_VERSION = 3;
-    const GVL_LAST_UPDATED = '2026-12-17T16:00:19Z';
+    const GVL_LAST_UPDATED = '2026-12-24T16:00:21Z';
 
     const twoLetters = (value, fallback) => {
         const text = typeof value === 'string' ? value.toUpperCase() : '';

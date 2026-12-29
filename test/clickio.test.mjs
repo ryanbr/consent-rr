@@ -96,7 +96,7 @@ describe('clickio', ( ) => {
             apiVersion: '2',
             cmpVersion: 5,
             cmpId: 63,
-            gvlVersion: 190,
+            gvlVersion: 191,
             tcfPolicyVersion: 5,
         });
     });
@@ -109,7 +109,7 @@ describe('clickio', ( ) => {
         const model = TCString.decode(data.tcString);
         assert.equal(model.cmpId, 63);
         assert.equal(model.cmpVersion, 5);
-        assert.equal(model.vendorListVersion, 190);
+        assert.equal(model.vendorListVersion, 191);
         assert.equal(model.policyVersion, 5);
         assert.equal(model.isServiceSpecific, true);
         assert.equal(model.consentLanguage, 'IT');

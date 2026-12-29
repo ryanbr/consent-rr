@@ -1065,7 +1065,7 @@ describe('tcf', ( ) => {
     // reach without a network call.
     it('carries a returning visitor own vendor list version', ( ) => {
         const theirs = getTCData(run(reject)).tcString;
-        assert.equal(TCString.decode(theirs).vendorListVersion, 190,
+        assert.equal(TCString.decode(theirs).vendorListVersion, 191,
             'the list current when this was measured, on a first visit');
         const older = withVendorListVersion(theirs, 150);
         assert.equal(TCString.decode(older).vendorListVersion, 150);
@@ -1082,7 +1082,7 @@ describe('tcf', ( ) => {
             w.document.cookie = 'eupubconsent-v2=not-a-tc-string; path=/';
         });
         assert.equal(
-            TCString.decode(getTCData(win).tcString).vendorListVersion, 190
+            TCString.decode(getTCData(win).tcString).vendorListVersion, 191
         );
     });
 
@@ -2430,7 +2430,7 @@ describe('onetrust, as their SDK does it', ( ) => {
         const win = run(reject);
         let data;
         win.__tcfapi('ping', 2, value => { data = value; });
-        assert.equal(data.gvlVersion, 190);
+        assert.equal(data.gvlVersion, 191);
     });
 });
 

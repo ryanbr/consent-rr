@@ -48,7 +48,7 @@ function consentRRInMobiTcf(coreConfig, priorTcString, grantAll) {
     // of vendor-list.consensu.org, and a lag leaves it valid. A returning
     // visitor's own euconsent-v2 overrides it below, which is the only way
     // this can be the tenant's own number rather than a pin that drifts.
-    const VENDOR_LIST_VERSION_FALLBACK = 190;
+    const VENDOR_LIST_VERSION_FALLBACK = 191;
 
     // The core segment's leading fields are fixed width, so the version can be
     // lifted out of a string without a library: 6 version, 36 created, 36 last

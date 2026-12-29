@@ -97,7 +97,7 @@ describe('opencmp-reject', ( ) => {
             apiVersion: '2',
             cmpVersion: 2,
             cmpId: 21,
-            gvlVersion: 190,
+            gvlVersion: 191,
             tcfPolicyVersion: 5,
         });
     });
@@ -115,7 +115,7 @@ describe('opencmp-reject', ( ) => {
         const model = TCString.decode(data.tcString);
         assert.equal(model.cmpId, 21);
         assert.equal(model.cmpVersion, 2);
-        assert.equal(model.vendorListVersion, 190);
+        assert.equal(model.vendorListVersion, 191);
         assert.equal(model.policyVersion, 5);
         assert.equal(model.isServiceSpecific, true);
         assert.equal(model.publisherCountryCode, 'DE');
@@ -162,14 +162,14 @@ describe('opencmp-reject', ( ) => {
         const { window: w } = boot();
         // Their dispatcher defaults the parameter to the version its model
         // holds, so no parameter and that version are the same ask.
-        for ( const parameter of [ undefined, 190, '190' ] ) {
+        for ( const parameter of [ undefined, 191, '191' ] ) {
             const got = call(w, 'getVendorList', 2, parameter);
             assert.equal(got.success, true, String(parameter));
             assert.deepEqual(plain(got.value), {
                 gvlSpecificationVersion: 3,
-                vendorListVersion: 190,
+                vendorListVersion: 191,
                 tcfPolicyVersion: 5,
-                lastUpdated: '2026-12-17T16:00:19Z',
+                lastUpdated: '2026-12-24T16:00:21Z',
                 purposes: {},
                 specialPurposes: {},
                 features: {},

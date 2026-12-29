@@ -52,7 +52,7 @@ function consentRRSirdataTcf(language) {
 
     const CMP_ID = 92;
     const CMP_VERSION = 23;
-    const VENDOR_LIST_VERSION = 190;
+    const VENDOR_LIST_VERSION = 191;
     const POLICY_VERSION = 5;
     const PUBLISHER_CC = 'FR';
 

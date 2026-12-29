@@ -58,7 +58,7 @@ function consentRRPubTechTcf(language, previousString) {
 
     const CMP_ID = 352;
     const CMP_VERSION = 6;
-    const VENDOR_LIST_VERSION = 190;
+    const VENDOR_LIST_VERSION = 191;
     const POLICY_VERSION = 5;
 
     const twoLetters = (value, fallback) => {

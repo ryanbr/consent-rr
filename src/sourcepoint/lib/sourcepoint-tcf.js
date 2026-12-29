@@ -94,7 +94,7 @@ function consentRRSourcepointTcf(config, priorTcString, granted) {
     const CMP_ID = 6;
     const CMP_VERSION = 1;
     const POLICY_VERSION = 5;
-    const VENDOR_LIST_VERSION_FALLBACK = 190;
+    const VENDOR_LIST_VERSION_FALLBACK = 191;
     const PURPOSE_COUNT = 11;
     const SPECIAL_FEATURE_COUNT = 2;
     const VENDOR_MAX = 2000;

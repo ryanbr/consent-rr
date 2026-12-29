@@ -26,14 +26,20 @@
                         2026). Informational in
                         the string - but 1, which no iubenda page writes,
                         told the string apart from theirs.
-      vendor list 190   their own loader sets _iub.GVL3 = 190 (1.112.0,
-                        read 23 December 2026; 189 the week before).
+      vendor list 191   the IAB's published list, 191 since 24 December 2026.
+                        Not read off their loader this round - their core is
+                        fetched by their own script rather than named in a
+                        page's markup, and cdn.iubenda.com serves no path that
+                        gives it up - but their loader tracked the list weekly
+                        when it was last read: _iub.GVL3 = 190 on 23 December
+                        2026 (1.112.0), and 189 the week before that.
       policy version 5  their own TCF module sets B.tcfPolicyVersion = 5.
-      vendors 1-1679    the highest vendor id in list 190, which the grant
+      vendors 1-1682    the highest vendor id in list 191, which the grant
                         case consents to as one range. Their loader's
-                        _iub.vendorsCountGVL3 = 1247 is a COUNT, list 190
-                        carrying 1247 vendors - not the highest id, which ids
-                        left unused by departed vendors put well above it.
+                        _iub.vendorsCountGVL3 = 1250 is a COUNT, list 191
+                        carrying 1250 vendors - not the highest id, which ids
+                        left unused by departed vendors put well above it: the
+                        1250 of list 191 run to 1682.
                         Until iubenda 1.0.8 the count was taken for the
                         ceiling, and list 179's 1223 left every vendor from
                         1224 to its 1654 without consent.
@@ -77,10 +83,10 @@ function consentRRIubendaTcf(grant, tenantVersion, tenantCmpId, tenantPublisher)
         ? tenantVersion
         : 398;
     const POLICY_VERSION = 5;       // their own TCF module sets this
-    const VENDOR_LIST_VERSION = 190; // their loader: _iub.GVL3
-    // Vendor ids are granted as one range, up to the highest id in list 190
+    const VENDOR_LIST_VERSION = 191; // their loader: _iub.GVL3
+    // Vendor ids are granted as one range, up to the highest id in list 191
     // - not their vendorsCountGVL3, which is how many there are.
-    const VENDOR_MAX = 1679;
+    const VENDOR_MAX = 1682;
     // tcfPublisherCC is null by default and per tenant where it is set, so
     // nothing is claimed: AA is the user-assigned code, not a country.
     const PUBLISHER_CC = 'AA';

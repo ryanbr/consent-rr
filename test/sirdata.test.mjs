@@ -123,7 +123,7 @@ describe('sirdata-reject', ( ) => {
             apiVersion: '2.0',
             cmpVersion: 23,
             cmpId: 92,
-            gvlVersion: 190,
+            gvlVersion: 191,
             tcfPolicyVersion: 5,
         });
     });
@@ -140,7 +140,7 @@ describe('sirdata-reject', ( ) => {
         const model = TCString.decode(data.tcString);
         assert.equal(model.cmpId, 92);
         assert.equal(model.cmpVersion, 23);
-        assert.equal(model.vendorListVersion, 190);
+        assert.equal(model.vendorListVersion, 191);
         assert.equal(model.policyVersion, 5);
         assert.equal(model.isServiceSpecific, true);
         assert.equal(model.publisherCountryCode, 'FR');

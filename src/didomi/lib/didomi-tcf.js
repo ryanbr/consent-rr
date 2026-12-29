@@ -94,7 +94,7 @@ function consentRRDidomiTcf(grant, priorTcString) {
     const CMP_ID = configuredCmpId() || 7;
     const CMP_VERSION = 1;
     const CONSENT_SCREEN = 1;
-    const VENDOR_LIST_VERSION_FALLBACK = 190;
+    const VENDOR_LIST_VERSION_FALLBACK = 191;
     const POLICY_VERSION = 5;
     const PUBLISHER_CC = 'AA';
     // One range covers every id, so a generous ceiling costs nothing.

@@ -64,7 +64,7 @@ function consentRRCookieScriptTcf() {
 
     const CMP_ID = 374;
     const CMP_VERSION = 2;
-    const VENDOR_LIST_VERSION = 190;
+    const VENDOR_LIST_VERSION = 191;
     const POLICY_VERSION = 5;
     const CONSENT_SCREEN = 1;
     const PUBLISHER_CC = 'AA';

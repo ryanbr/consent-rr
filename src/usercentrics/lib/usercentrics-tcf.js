@@ -58,7 +58,7 @@ function consentRRUsercentricsTcf(language, previous) {
     // Pinned rather than observed: the list version comes back with the GVL,
     // which a replaced CMP never fetches. It says which list the decisions
     // were made against, and every decision here is no.
-    const VENDOR_LIST_VERSION_FALLBACK = 230;
+    const VENDOR_LIST_VERSION_FALLBACK = 191;
 
     const twoLetters = (value, fallback) => {
         const text = typeof value === 'string' ? value.toUpperCase() : '';

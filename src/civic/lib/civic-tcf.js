@@ -47,7 +47,7 @@ function consentRRCivicTcf(config) {
     const CMP_VERSION = 9;          // their iabMetadata.cookieVersion
     const STRING_POLICY_VERSION = 5;    // what their encoder writes
     const API_POLICY_VERSION = 5;       // what their own API answers with
-    const VENDOR_LIST_VERSION = 190;
+    const VENDOR_LIST_VERSION = 191;
 
     const iab = config.iabConfig !== null && typeof config.iabConfig === 'object'
         ? config.iabConfig

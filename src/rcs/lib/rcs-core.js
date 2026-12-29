@@ -79,7 +79,7 @@ function consentRRRcs() {
     const CMP_ID = 218;
     const STRING_CMP_VERSION = 0;   // their TC model's, never set
     const PING_CMP_VERSION = '2';   // what their ping says instead
-    const VENDOR_LIST_VERSION = 189;
+    const VENDOR_LIST_VERSION = 191;
     const POLICY_VERSION = 5;
     const PUBLISHER_CC = 'IT';
     const YEAR = 365 * 864e5;
