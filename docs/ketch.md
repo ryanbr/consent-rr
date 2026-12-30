@@ -150,7 +150,9 @@ is told no rather than being sent down an iterate path that throws.
   `usnat` opted out of everything, and the listeners their stub registered
   from the cache are told it. Elsewhere nothing is put on the window, not even
   an empty `__tcfapi` or `__gpp`; accuweather.com, whose properties turn TCF
-  and GPP on but load no stub, gets neither. No `__uspapi` is put back, but
+  and GPP on but load no stub, gets neither. No `__uspapi` is put back - a
+  page that calls `getUSPData` has to check for it first, as the one seen
+  does - but
   their `usprivacy` and `us_privacy` cookies, where they already say a notice
   was given (`1Y..`), are turned into the sale opt-out `1YY`, keeping the
   property's LSPA flag; `1---` and absent ones are left alone.

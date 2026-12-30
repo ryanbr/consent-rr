@@ -479,6 +479,20 @@ const DECIDED = new Map([
         'docs say' ],
     [ 'iubenda https://cdn.iubenda.com/cons/', 'their consent database for ' +
         'forms: it logs a submitted form, and never reads the banner\'s state' ],
+    [ 'ketch https://cdn.ketchjs.com/plugins/v1/', 'their tcf and gpp stubs, ' +
+        'left to run on purpose: this answers through their caches and tells ' +
+        'the listeners they register - docs/ketch.md' ],
+    [ 'ketch https://global.ketchcdn.com/web/v3/config/', 'the prefix of the ' +
+        'boot.js url a page builds round its org, which ketchcdn.com/web/*/config/' +
+        '*/boot.js redirects' ],
+    [ 'onetrust https://cdn.cookielaw.org/opt-out/otCCPAiab.js', 'their CCPA ' +
+        'tag, left to run: it reads OnetrustActiveGroups, which this sets, and ' +
+        'writes the opt-out - docs/onetrust.md' ],
+    [ 'onetrust data-document-language', 'on their stub tag, it only picks the ' +
+        'banner\'s language from the page\'s, and no banner is shown' ],
+    [ 'webtoffee data-cli-category', 'on a tag their blocker parked as ' +
+        'text/plain: their insertScript decides by data-cli-script-type, as ' +
+        'this does, and never reads it' ],
 ]);
 
 // An endpoint settled by url prefix, under its family; a * stands for one

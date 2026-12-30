@@ -56,7 +56,8 @@
 ! -----------------------------------------------------------------------------
 
 ! -----------------------------------------------------------------------------
-! cmp2.js is what asks for these, so with it replaced they are never requested.
+! cmp2.js is what asks for these, so with it replaced they are never requested -
+! all but the GVL-v3 list, which their inline tag asks for as well (below).
 ! They only matter where something unblocks cmp2.js itself: the banner's own
 ! bundle, its translations, the vendor list, and the location lookup that
 ! decides which privacy regime to apply.
@@ -68,3 +69,9 @@
 ||cmp.inmobi.com/GVL-v2/*$xhr,redirect=noopjson
 ||cmp.inmobi.com/GVL-v3/*$xhr,redirect=noopjson
 ||cmp.inmobi.com/geoip$xhr,redirect=noopjson
+
+! Not only cmp2.js: their inline install tag fetches the GVL-v3 vendor list
+! and the Google ATP list itself, once __tcfapi calls its addEventListener
+! back - which this does - to name vendors on the page. So these two are asked
+! for with cmp2.js replaced too (seen on techrepublic.com).
+||cmp.inmobi.com/tcfv2/google-atp-list.json$xhr,redirect=noopjson
