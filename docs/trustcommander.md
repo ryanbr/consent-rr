@@ -24,8 +24,7 @@ texts - and the interface. The number is the banner's id, not a version: edf's
 container picks one of 16 by hostname and language, and a republished banner
 overwrites its file in place. Read off `privacy_v2_38.js` (group.vig) and
 `privacy_v2_129.js` (edf, by December 2026 loaded only on its pre-production
-hosts; `privacy_v2_120.js`, its French IAB banner, is the one drift reads), and
-the containers that load them.
+hosts), and the containers that load them.
 
 ## What it does
 
