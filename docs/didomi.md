@@ -108,6 +108,11 @@ driven through their own refusal and acceptance. Three things came of it:
 - **No DOM event.** Earlier versions fired `didomi-ready` at the window as
   theirs; their SDK and loader dispatch none. `didomi-ready` is only a type
   their tag-manager integrations pass, and it goes to the data layer as above.
+- **No `__uspapi`.** Their SDK installs one, answering `getUSPData`, where a
+  tenant turns on a US regulation; this installs only `__tcfapi`. No tenant
+  here runs one, and none has been seen calling it - a US Didomi page that
+  does would be the evidence for answering `1---`, or `1-Y-` under Global
+  Privacy Control, as inmobi does.
 
 **An accept resource is possible here, which is not true of every CMP.**
 Didomi's purpose ids are a fixed vocabulary - `cookies`,

@@ -145,6 +145,7 @@ the old cookie before this takes over.
   `getUserLocationAndLanguage()` answers `null`; theirs come back from the
   lookup this never makes.
 - **No IAB layer.** Where a tenant's location has TCF on, their loader also
-  fetches `sdk-stub.js` and the SDK implements `__tcfapi`. None of that is put
+  fetches `sdk-stub.js` and the SDK implements `__tcfapi` and `__gpp`
+  (`hasSection`, `getSection`, `getField` among it). None of that is put
   back, for the same reason as Cookiebot: the identity is not in any file
   served here, and a TC string is not something to invent.
