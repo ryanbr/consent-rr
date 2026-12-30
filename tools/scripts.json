@@ -1,5 +1,24 @@
 {
-  "_comment": "Scripts a CMP loads that no tenant's html names, so tools/scan.mjs --drift cannot harvest them: a loader that builds its own next url at runtime. Each was read by hand once; the path is theirs and may move, which the scan reports as unreachable rather than quietly skipping. cookietractor is not listed here: its cdn.cookietractor.com and cdn-eu.cookietractor.com urls come off the tenants, and a hand-written cookietractor.com/cookietractor.js answered 404. Since the asset follower landed, a loader's own assets are found by reading the loader rather than by being listed here - this file is for a url nothing names at all, which is what opencmp's two are. An entry that is an object follows a version: drift fetches from, takes the first group of the pick pattern, and reads each to with it in place of $1, kept under the to with the version as a *, so a new release reads as that file changing. The site named in from is the one whose version is watched - OneTrust sites each pin their own; accor was on the newest when chosen.",
+  "_comment": "Scripts a CMP loads that no tenant's html names, so tools/scan.mjs --drift cannot harvest them: a loader that builds its own next url at runtime. Each was read by hand once; the path is theirs and may move, which the scan reports as unreachable rather than quietly skipping. Also listed: a family's master build - the vendor's own generic file, or for a self-hosted plugin jsDelivr's mirror of it (WordPress.org's own SVN answers 403) - so a family is still read when every tenant page fails, and a new release shows as that file changing. Where a vendor has no generic file (osano), a tenant's own build is pinned, chosen for carrying the parts the resource answers. Left to their tenants, with nothing generic to list: clickio, cookiescript, termly, transcend, sirdata, pubtech, trustcommander, cookieyes' CDN build and ketch's configs, which are per customer; trustarc, whose notice wants a Referer this does not fake; fundingchoices, whose url is built at runtime; cookielawinfo, whose file left the plugin after 1.6.5; and webtoffee's paid plugin, which is not on WordPress.org. An entry that is an object follows a version: drift fetches from, takes the first group of the pick pattern, and reads each to with it in place of $1, kept under the to with the version as a *, so a new release reads as that file changing. The site named in from is the one whose version is watched - OneTrust sites each pin their own; accor was on the newest when chosen.",
+  "ampconsent": [
+    "https://cdn.ampproject.org/v0/amp-consent-0.1.js"
+  ],
+  "appconsent": [
+    "https://cdn.appconsent.io/tcf2-clear/current/core.bundle.js",
+    "https://cdn.appconsent.io/tcf2/current/core.bundle.js"
+  ],
+  "chcookieconsent": [
+    "https://cdn.jsdelivr.net/gh/ConnectHolland/cookie-consent-bundle/Resources/public/js/cookie_consent.js"
+  ],
+  "civic": [
+    "https://cc.cdn.civiccomputing.com/9/cookieControl-9.x.min.js"
+  ],
+  "complianz": [
+    "https://cdn.jsdelivr.net/wp/plugins/complianz-gdpr/trunk/cookiebanner/js/complianz.min.js"
+  ],
+  "consently": [
+    "https://app.consently.net/consently.js"
+  ],
   "consentmanager": [
     "https://cdn.consentmanager.net/delivery/js/cmp_final.min.js"
   ],
@@ -8,6 +27,23 @@
   ],
   "cookieconsent": [
     "https://cdn.jsdelivr.net/npm/vanilla-cookieconsent/dist/cookieconsent.umd.js"
+  ],
+  "cookiefirst": [
+    "https://consent.cookiefirst.com/consentBanner.js",
+    "https://consent.cookiefirst.com/consentBanner.no-autoblock.js"
+  ],
+  "cookieinformation": [
+    "https://policy.app.cookieinformation.com/uc.js"
+  ],
+  "cookietractor": [
+    "https://cdn.cookietractor.com/cookietractor.js",
+    "https://cdn-eu.cookietractor.com/cookietractor.js"
+  ],
+  "cookieyes": [
+    "https://cdn.jsdelivr.net/wp/plugins/cookie-law-info/trunk/lite/frontend/js/script.min.js"
+  ],
+  "cookiez": [
+    "https://cdn.jsdelivr.net/wp/plugins/cookiez/trunk/assets/build/banner.js"
   ],
   "didomi": [
     {
@@ -20,6 +56,12 @@
   ],
   "inmobi": [
     "https://cmp.inmobi.com/tcfv2/cmp2.js"
+  ],
+  "iubenda": [
+    "https://cdn.iubenda.com/cs/stable/iubenda_cs.js"
+  ],
+  "ketch": [
+    "https://cdn.ketchjs.com/ketchtag/stable/v2.12/ketch-sdk.js"
   ],
   "onetrust": [
     {
@@ -47,6 +89,12 @@
   "securiti": [
     "https://cdn-prod.securiti.ai/consent/cookie-consent-sdk-latest.js"
   ],
+  "sourcepoint": [
+    "https://cdn.privacy-mgmt.com/unified/wrapperMessagingWithoutDetection.js"
+  ],
+  "tarteaucitron": [
+    "https://cdn.jsdelivr.net/npm/tarteaucitronjs/tarteaucitron.min.js"
+  ],
   "usercentrics": [
     {
       "from": "https://app.usercentrics.eu/browser-ui/latest/loader.js",
@@ -55,6 +103,12 @@
         "https://app.usercentrics.eu/browser-ui/$1/bundle.js"
       ]
     }
+  ],
+  "webtoffee": [
+    "https://cdn.jsdelivr.net/wp/plugins/cookie-law-info/trunk/legacy/public/js/cookie-law-info-public.js"
+  ],
+  "zdconsent": [
+    "https://cdn.ziffstatic.com/jst/zdconsent.js"
   ],
   "_extra": "Below this point are the extra/ families. They have no tenants in sites.json - they are not consent managers and this repo does not track who deploys them - so their vendor file is the only thing to watch, and until now nothing watched it: DataDome shipped 5.12.0 to 5.13.3 and it sat unnoticed for 24 days. Each url was fetched by hand on 2026-12-27 and answered 200. A rule in extra/ is often a path prefix or carries a wildcard, so it cannot be turned into a url; where the vendor serves only from a tenant's own host, one tenant's url stands for the file. Four families are deliberately absent: optimizely, because the project id in its doc is a placeholder and a real one is a tenant's; ensighten, because CHEQ ships inside the tenant's own Bootstrap.js and there is no vendor copy to read; liveramp-launchpad, because the uuid recorded in its doc now answers 403; and datadome2, because it is derived from the same js.datadome.co/tags.js that datadome names, and one alert for one file is enough.",
   "adobe-launch": [
