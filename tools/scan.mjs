@@ -502,8 +502,17 @@ const drift = async (vendorUrls, factsFor, snapshotPath) => {
             const page = await fetchPage(url);
             readCount += 1;
             if ( page.unreachable !== undefined ) {
-                console.log('  ' + family + ' ' + key + ': unreachable (' +
-                    page.unreachable + '), keeping what was recorded');
+                // A url a tenant names that has never once answered is not a
+                // file this watches - an api path, a placeholder - so it is
+                // said as that rather than as a fetch that failed. It is still
+                // asked each run, so one that starts serving is read.
+                // Only a 404 or 410 says that: a timeout, a 403 or a wall on
+                // a first reading is a fetch that failed, not a missing file.
+                const never = wasScripts[key] === undefined &&
+                    /^HTTP 4(04|10)$/.test(page.unreachable);
+                console.log('  ' + family + ' ' + key + (never
+                    ? ': never served (' + page.unreachable + '), nothing to watch'
+                    : ': unreachable (' + page.unreachable + '), keeping what was recorded'));
                 if ( wasScripts[key] !== undefined ) {
                     scripts[key] = wasScripts[key];
                 }
@@ -850,6 +859,21 @@ const around = (text, at, length) => text
     .slice(Math.max(0, at - 100), at + length + 100)
     .replace(/\s+/g, ' ').trim();
 
+// A redirect worth saying: not the www. or trailing slash every other site
+// adds, but another host or another page.
+const movedTo = (from, to) => {
+    if ( !to || to === from ) { return false; }
+    const bare = u => {
+        try {
+            const p = new URL(u);
+            return p.hostname.replace(/^www\./, '') + p.pathname.replace(/\/+$/, '');
+        } catch ( ex ) {
+            return u;
+        }
+    };
+    return bare(from) !== bare(to);
+};
+
 const scanSite = async (family, url, facts) => {
     const page = await fetchPage(url);
     if ( page.unreachable !== undefined ) {
@@ -862,7 +886,7 @@ const scanSite = async (family, url, facts) => {
     // curl follows redirects without a word.
     const titled = (html.match(/<title[^>]*>([^<]{0,120})/i) || [])[1];
     const pageSays = [
-        page.landed && page.landed !== url ? 'redirected to `' + page.landed + '`' : '',
+        movedTo(url, page.landed) ? 'redirected to `' + page.landed + '`' : '',
         // The site wrote it, so it goes in a code span, where an @name
         // notifies nobody; a | would still end the table cell, so it is
         // escaped, and a backtick would end the span.
