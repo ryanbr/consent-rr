@@ -28,7 +28,7 @@ test('tools/cookies.json matches what the resources write', async t => {
             for ( const file of entry.from ) {
                 const code = await fs.readFile(
                     path.join(root, 'dist', file), 'utf8');
-                const seen = await boot(code);
+                const seen = await boot(code, family);
                 for ( const name of seen.cookies ) { cookies.add(name); }
                 for ( const name of seen.storage ) { storage.add(name); }
             }

@@ -55,7 +55,15 @@ const nameOf = write => {
     return pos === -1 ? String(write).trim() : String(write).slice(0, pos).trim();
 };
 
-export const boot = async code => {
+// A resource that writes only once the page hands it a config gets the call a
+// page makes, so its names are derived rather than left out. cookieconsent's
+// cc_cookie lives in a config object no source pattern in scan.mjs reads, so
+// without this a renamed cc_cookie would never reach the --drift cookie check.
+const PAGE_CALLS = {
+    cookieconsent: 'CookieConsent.run({ categories: { necessary: { readOnly: true }, analytics: {} } });',
+};
+
+export const boot = async (code, family) => {
     const dom = new JSDOM(
         '<!doctype html><html><head></head><body></body></html>', {
             runScripts: 'outside-only',
@@ -96,6 +104,7 @@ export const boot = async code => {
     let threw = '';
     try {
         w.eval(code);
+        if ( PAGE_CALLS[family] !== undefined ) { w.eval(PAGE_CALLS[family]); }
     } catch ( ex ) {
         threw = String(ex && ex.message || ex).slice(0, 120);
     }
@@ -149,7 +158,7 @@ const main = async ( ) => {
             console.log('  ' + family + ' ' + file + ': no dist, run npm run build');
             continue;
         }
-        const seen = await boot(code);
+        const seen = await boot(code, family);
         const entry = out[family] || (out[family] = {
             cookies: [], storage: [], from: [],
         });

@@ -3,6 +3,9 @@
   "consentmanager": [
     "https://cdn.consentmanager.net/delivery/js/cmp_final.min.js"
   ],
+  "cookieconsent": [
+    "https://cdn.jsdelivr.net/npm/vanilla-cookieconsent/dist/cookieconsent.umd.js"
+  ],
   "didomi": [
     {
       "from": "https://sdk.privacy-center.org/c774e98d-961e-45ba-811a-db867a14f034/loader.js?target=www.bfmtv.com",

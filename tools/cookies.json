@@ -57,6 +57,15 @@
       "cookiebot-reject.js"
     ]
   },
+  "cookieconsent": {
+    "cookies": [
+      "cc_cookie"
+    ],
+    "storage": [],
+    "from": [
+      "cookieconsent-reject.js"
+    ]
+  },
   "cookiefirst": {
     "cookies": [
       "cookiefirst-consent"

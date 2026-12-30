@@ -21,7 +21,8 @@ refusal, a returning one and a stored acceptance refused, and the accept
 resource's same three, agree with theirs on events, callbacks, record and
 auto-clear - `onConsent` on every load, `onFirstConsent` and `onChange` only
 where theirs sends them. Their opt-in `respectGpc` refuses a first visit that
-sends GPC, which the reject resource does anyway. A closer pass then found six
+sends GPC, which the reject resource does anyway; the accept resource grants
+there all the same, as onetrust's does - accept is a per-site choice. A closer pass then found six
 things their 3.2.0 to 3.3.1 do that this did not - see below; 1.0.2 does them.
 
 **Older builds agree too.** Their 3.0.0-rc.17, 3.0.0 and 3.0.1 were run the
