@@ -178,6 +178,17 @@ a site loads it - mostly trackers, many of which uBO's lists stop. As
 theirs does, a script with no `data-cmp-src` is copied only while it is still
 `text/plain`, so one that already ran is not run again.
 
+**Their autoblocking install is the same two halves in one file.** Some
+tenants - gls-group.eu, bitrix24.com, punterforum.com, rzetelnafirma.pl -
+load only `cdn.consentmanager.net/delivery/autoblocking/<id>.js`, about 70kB,
+built per site: `cmp_id`, the block switches and the vendors to import come
+first, then the same blocker that parks tags with `data-cmp-src`, then a
+loader that inserts `//<host>/delivery/cmp.php?id=...`. That last request is
+the one `||consentmanager.net/delivery/cmp.php` replaces, on whichever
+delivery host the tag names, so the file is left to run: its parking is what
+`-unblock` frees, and under reject what it parks stays parked, as their own
+refusal leaves it.
+
 **Not done, deliberately:**
 
 - **no banner**, and their own markup is left as the page wrote it.

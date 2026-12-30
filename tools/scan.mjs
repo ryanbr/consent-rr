@@ -99,6 +99,10 @@ const SHARED_ASSET_DOMAINS = new Map([
     // The group's CDN: their images, ad tracking and anti-adblock script, as
     // well as the CMP under /rcs_iabtfc2/. Issues #7 to #14 were all this.
     [ 'rcsobjects.it', 'the same, for the group\'s other titles' ],
+    // AMP's whole runtime: every component a page uses comes off it, and
+    // amp-consent is one of them. Two tenants gave sixteen findings.
+    [ 'cdn.ampproject.org', 'the AMP runtime and all its components, of ' +
+        'which amp-consent is one' ],
 ]);
 
 const NOT_COMMANDS = new Set([
@@ -457,6 +461,16 @@ const DECIDED = new Map([
         'their blocker: it reads the choice from ucData in storage, which this ' +
         'writes, and blocks every provider not consented - ' +
         'docs/usercentrics.md' ],
+    [ 'appconsent https://cdn.appconsent.io/loader', 'loader.js and ' +
+        'loader-clear.js only append a core bundle, which the redirect ' +
+        'replaces - docs/appconsent.md' ],
+    [ 'consentmanager https://cdn.consentmanager.net/delivery/autoblocking/',
+        'their blocker and loader in one per-site file; it inserts ' +
+        'delivery/cmp.php, which the redirect replaces - ' +
+        'docs/consentmanager.md' ],
+    [ 'inmobi https://cmp.inmobi.com/choice/', 'choice.js, their per-site ' +
+        'loader, left alone on purpose: it hands the tenant\'s config to ' +
+        'cmp2.js, which is what the redirect replaces - docs/inmobi.md' ],
     [ 'iubenda https://cdn.iubenda.com/cookie_solution/empty.html', 'the ' +
         'blank page their blocker puts in a parked iframe until consent' ],
     [ 'iubenda https://cs.iubenda.com/sync/', 'settled in #3: the same ' +

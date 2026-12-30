@@ -13,7 +13,9 @@ Two builds of the core are served. `tcf2-clear/` is the one their
 documentation gives; `tcf2/` is the one their own loader,
 `cdn.appconsent.io/loader.js`, appends - the same version, built differently.
 Before 1.0.9 only the first was matched, so a site on their loader ran the
-real CMP.
+real CMP. Their other loader, `loader-clear.js` (basketsession.com), loads
+`tcf2-clear/current/core.bundle.js`. Both loaders are left to run: each
+only appends a core, and the core is what these rules replace.
 
 Their core bundle is the whole CMP - the TCF API with the IAB's own `cmpapi`
 embedded, their state, and the loader for the banner chunks it fetches

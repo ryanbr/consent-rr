@@ -1,7 +1,17 @@
 {
-  "_comment": "Tenants per family for tools/scan.mjs, each verified to load that CMP when it was added - by fetching it and finding the vendor's own host in the page, not by trusting the doc or the list it came from. A site that stops loading its CMP is reported, not removed automatically: a redesign and a blocked fetch look alike from here. Candidates come from each family's docs and from the domain= options on EasyList's cookie rules, which name tenants somebody already confirmed; note those lines name the registrable domain (||iubenda.com^) where our rules name the host (cdn.iubenda.com), so finding a candidate needs the loose domain and verifying one needs the strict host - matched strictly, iubenda's 49 named tenants looked like none. No entry for ampconsent, cookielawinfo, securiti. ampconsent runs on AMP pages, so a canonical url shows nothing and a candidate has to be the /amp/ one. securiti is the near miss twice over: vox.com is named in its doc and four hertz sites are named by EasyList, and all of them answer without securiti.ai anywhere in the page. complianz, cookielawinfo and cookiez are self-hosted WordPress plugins with no vendor domain to search on, so neither source can name a tenant and finding one means recognising the plugin's own script path. youtube.com and recaptcha.net are not tenants. complianz, cookielawinfo and cookiez were the three with no vendor domain to search on, and they were found by their first-party plugin path instead - EasyList names them, not by a domain= option but inside the rule itself: @@||leanlibrary.com/wp-content/plugins/complianz-gdpr/... and ||seamly.io/wp-content/plugins/cookiez/assets/build/banner.js. Every one was fetched and the path confirmed in its html. Two were rejected: vps2day.com carries no complianz reference at all any more, and theautopian.com's only mention is a generic consent-reading script that names complianz_policy_id beside cookielawinfo-checkbox-necessary, which is somebody reading the record and not complianz writing it. thebarn.de is kept deliberately though it is not WordPress: it serves complianz as a Shopify app from cdn.shopify.com/extensions/, which none of the 101 rules in filters/complianz.txt matches. cookielawinfo ships two generations, legacy/ and lite/, and the tenants here cover both. The ten found by the cookie-law-info path went to webtoffee, not to cookielawinfo, and that was a mistake of mine worth recording: not one of them serves /plugins/cookie-law-info/js/cookielawinfo.js, which is what filters/cookielawinfo.txt targets. They all run the modern plugin out of legacy/ or lite/, which webtoffee's /public/js/cookie-law-info-public.js covers - docs/cookielawinfo.md says so in as many words. The giveaway was the finding itself: data-cli-script-type, data-cli-block and data-cli-element-position read as unknown markers under cookielawinfo and are all three already named in src/webtoffee. So cookielawinfo is empty again, honestly this time: the plugin generation it stands in for is not something any site we could find still serves.",
+  "_comment": "Tenants per family for tools/scan.mjs, each verified to load that CMP when it was added - by fetching it and finding the vendor's own host in the page, not by trusting the doc or the list it came from. A site that stops loading its CMP is reported, not removed automatically: a redesign and a blocked fetch look alike from here. Candidates come from each family's docs and from the domain= options on EasyList's cookie rules, which name tenants somebody already confirmed; note those lines name the registrable domain (||iubenda.com^) where our rules name the host (cdn.iubenda.com), so finding a candidate needs the loose domain and verifying one needs the strict host - matched strictly, iubenda's 49 named tenants looked like none. ampconsent runs on AMP pages, so a canonical url mostly shows nothing: the 9to5 network, electrek and ringsidenews that EasyList names have all dropped AMP, and Atresmedia's amp. articles, which carry it, age. The tenants here are home pages that load amp-consent-0.1.js themselves, named by hand, so they stay put. securiti was the near miss twice over: vox.com is named in its doc and four hertz sites are named by EasyList, and all of them answer without securiti.ai anywhere in the page; its tenants here were named by hand, and each carries /consent/cookie-consent-sdk-loader.js in its html - off cdn-prod.securiti.ai for the two universities, and off cdn-app2.securiti.ai for bankmandiri.co.id, a host the rules match by path. complianz, cookielawinfo and cookiez are self-hosted WordPress plugins with no vendor domain to search on, so neither source can name a tenant and finding one means recognising the plugin's own script path. youtube.com and recaptcha.net are not tenants. complianz, cookielawinfo and cookiez were the three with no vendor domain to search on, and they were found by their first-party plugin path instead - EasyList names them, not by a domain= option but inside the rule itself: @@||leanlibrary.com/wp-content/plugins/complianz-gdpr/... and ||seamly.io/wp-content/plugins/cookiez/assets/build/banner.js. Every one was fetched and the path confirmed in its html. Two were rejected: vps2day.com carries no complianz reference at all any more, and theautopian.com's only mention is a generic consent-reading script that names complianz_policy_id beside cookielawinfo-checkbox-necessary, which is somebody reading the record and not complianz writing it. thebarn.de is kept deliberately though it is not WordPress: it serves complianz as a Shopify app from cdn.shopify.com/extensions/, which none of the 101 rules in filters/complianz.txt matches. cookielawinfo ships two generations, legacy/ and lite/, and the tenants here cover both. The ten found by the cookie-law-info path went to webtoffee, not to cookielawinfo, and that was a mistake of mine worth recording: not one of them serves /plugins/cookie-law-info/js/cookielawinfo.js, which is what filters/cookielawinfo.txt targets. They all run the modern plugin out of legacy/ or lite/, which webtoffee's /public/js/cookie-law-info-public.js covers - docs/cookielawinfo.md says so in as many words. The giveaway was the finding itself: data-cli-script-type, data-cli-block and data-cli-element-position read as unknown markers under cookielawinfo and are all three already named in src/webtoffee. So cookielawinfo was empty again, and wrongly so: the plugin generation it stands in for was not something any site we could find still served, until four that do were named by hand, each serving /plugins/cookie-law-info/js/cookielawinfo.js itself. Three are here - getrix.it, forexetrading.it and zenga-mambu.com; total-photoshop.com is not, because it resets the connection for the scanner's user agent, and choosing another to get past that is not something this does. Neither source names them because neither can: no vendor domain, and no EasyList rule written for the path.",
+  "ampconsent": [
+    "https://guiacondominio.com/",
+    "https://omniglot.com/",
+    "https://www.globes.co.il/",
+    "https://www.inntravel.co.uk/"
+  ],
   "appconsent": [
-    "https://lefigaro.fr/"
+    "https://lefigaro.fr/",
+    "https://madame.lefigaro.fr/",
+    "https://www.basketsession.com/",
+    "https://www.lameteoagricole.net/",
+    "https://www.maxifoot.fr/"
   ],
   "chcookieconsent": [
     "https://www.expodom.hu/",
@@ -11,7 +21,14 @@
     "https://www.zoo-frankfurt.de/"
   ],
   "civic": [
-    "https://www.gold.ac.uk/"
+    "https://healthunlocked.com/",
+    "https://www.edinburgh.gov.uk/",
+    "https://www.gold.ac.uk/",
+    "https://www.infoq.com/",
+    "https://www.pcisecuritystandards.org/",
+    "https://www.ram.ac.uk/",
+    "https://www.royalholloway.ac.uk/",
+    "https://www.yodel.co.uk/"
   ],
   "clickio": [
     "https://www.laleggepertutti.it/",
@@ -80,9 +97,18 @@
     "https://abendblatt.de/",
     "https://bauhaus.se/",
     "https://bluray-disc.de/",
+    "https://gls-group.eu/",
+    "https://punterforum.com/it/home",
+    "https://rzetelnafirma.pl/",
+    "https://shop.apotal.de/",
+    "https://www.bitrix24.com/",
+    "https://www.brt.it/",
+    "https://www.coupons.com/",
     "https://www.fasthosts.co.uk/",
     "https://www.fcn.de/",
-    "https://www.nn.de/"
+    "https://www.nn.de/",
+    "https://www.rp.pl/",
+    "https://www.thefader.com/"
   ],
   "cookiebot": [
     "https://doteasy.com/",
@@ -100,7 +126,8 @@
     "https://www.ul.ie/"
   ],
   "cookieconsent": [
-    "https://www.csc.edu/"
+    "https://www.csc.edu/",
+    "https://www.jegy.hu/"
   ],
   "cookiefirst": [
     "https://www.aboutgjirafa.com/",
@@ -113,8 +140,17 @@
     "https://energinet.dk/",
     "https://fdm-travel.dk/"
   ],
+  "cookielawinfo": [
+    "https://getrix.it/",
+    "https://www.forexetrading.it/",
+    "https://zenga-mambu.com/"
+  ],
   "cookiescript": [
-    "https://swiss-sport.tv/"
+    "https://bazar.bg/",
+    "https://clickmeeting.com/",
+    "https://swiss-sport.tv/",
+    "https://www.capsim.com/",
+    "https://www.donorschoose.org/"
   ],
   "cookietractor": [
     "https://jobnet.dk/",
@@ -132,24 +168,42 @@
     "https://www.zamzar.com/"
   ],
   "cookiez": [
-    "https://seamly.io/"
+    "https://drelseys.com/",
+    "https://go.churchteams.com/",
+    "https://seamly.io/",
+    "https://www.ave.it/",
+    "https://www.londontoolkit.com/",
+    "https://www.mpgg.de/"
   ],
   "didomi": [
     "https://20minutos.es/",
     "https://24sata.hr/",
     "https://allocine.fr/",
     "https://atresplayer.com/",
+    "https://www.bfmtv.com/",
+    "https://www.elmundo.es/",
     "https://www.kleber.pl/",
-    "https://www.marmiton.org/"
+    "https://www.marmiton.org/",
+    "https://www.subito.it/"
   ],
   "fundingchoices": [
+    "https://life.tw/",
     "https://ringsidenews.com/",
+    "https://www.azet.sk/",
+    "https://www.gazzetta.it/",
+    "https://www.haber7.com/",
     "https://www.hurriyet.com.tr/",
-    "https://www.sportskeeda.com/"
+    "https://www.merdeka.com/",
+    "https://www.sportskeeda.com/",
+    "https://www.techtarget.com/"
   ],
   "inmobi": [
+    "https://classicreload.com/",
     "https://flash.gr/",
-    "https://ilgiornale.it/"
+    "https://ilgiornale.it/",
+    "https://www.iefimerida.gr/",
+    "https://www.techrepublic.com/",
+    "https://www.wonderhowto.com/"
   ],
   "iubenda": [
     "https://ansa.it/",
@@ -164,7 +218,11 @@
     "https://www.accuweather.com/"
   ],
   "onetrust": [
+    "https://all.accor.com/",
     "https://www.ga.de/",
+    "https://www.kijk.nl/",
+    "https://www.natgeotv.com/",
+    "https://www.nbcsports.com/",
     "https://www.rp-online.de/",
     "https://www.saarbruecker-zeitung.de/",
     "https://www.wz.de/"
@@ -189,7 +247,12 @@
     "https://iltelegrafolivorno.it/",
     "https://lanazione.it/",
     "https://quotidiano.net/",
-    "https://www.gds.it/"
+    "https://www.autopareri.com/",
+    "https://www.everyeye.it/",
+    "https://www.gds.it/",
+    "https://www.hdblog.it/",
+    "https://www.html.it/",
+    "https://www.ubitennis.com/"
   ],
   "rcs": [
     "https://www.amica.it/",
@@ -198,9 +261,20 @@
     "https://www.iodonna.it/",
     "https://www.oggi.it/"
   ],
+  "securiti": [
+    "https://www.bankmandiri.co.id/",
+    "https://www.umsl.edu/",
+    "https://www.umsystem.edu/"
+  ],
   "sirdata": [
+    "https://forocoches.com/foro/",
+    "https://valeursactuelles.com/",
+    "https://www.forumactif.com/",
     "https://www.gizmodo.com/",
-    "https://www.kotaku.com/"
+    "https://www.kotaku.com/",
+    "https://www.tomsguide.fr/",
+    "https://www.universfreebox.com/",
+    "https://wwwhatsnew.com/"
   ],
   "sourcepoint": [
     "https://www.bbcgoodfood.com/",
@@ -233,8 +307,14 @@
     "https://www.bonfire.com/"
   ],
   "transcend": [
+    "https://later.com/",
     "https://www.airtable.com/",
-    "https://www.routledge.com/"
+    "https://www.grammarly.com/",
+    "https://www.informationweek.com/",
+    "https://www.patreon.com/",
+    "https://www.routledge.com/",
+    "https://www.teacherspayteachers.com/",
+    "https://www.vsp.com/"
   ],
   "trustarc": [
     "https://shots.net/",
@@ -245,8 +325,13 @@
     "https://www.xerox.it/it-it"
   ],
   "trustcommander": [
+    "https://corporate.virbac.com/",
+    "https://www.axa.de/",
+    "https://www.c10.fr/",
+    "https://www.habitatpresto.com/",
     "https://www.lecomparateurassurance.com/",
-    "https://www.promod.com/"
+    "https://www.promod.com/",
+    "https://www.richemont.com/"
   ],
   "usercentrics": [
     "https://www.falke.com/",

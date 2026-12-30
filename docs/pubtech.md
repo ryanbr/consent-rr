@@ -64,6 +64,11 @@ after it in the page's callback ran.
 ## Deliberate gaps
 
 - **No GPP.** Their bundle has no `__gpp` at all, so there is none to put back.
+- **No `openConsentManager`.** ubitennis.com's own "preferenze cookie" link
+  calls `__tcfapi('openConsentManager', 2, fn)`, and their bundle has no such
+  command in any build read - accounts 8, 272, 310, 312, 366, 444 and 452 -
+  so on their own page the call goes unanswered too. It is the page's code,
+  not a gap here.
 - **No publisher restrictions.** Their own string carries more here on a
   tenant with legitimate interest switched off, which is four of the five
   sampled: they unset the legitimate-interest vectors and then restrict
