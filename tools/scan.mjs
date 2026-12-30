@@ -109,12 +109,16 @@ const SHARED_ASSET_DOMAINS = new Map([
 // and amundi-ee.com name only cdn.tagcommander.com/<id>/tc_*.js, which then
 // tC.script.add()s the privacy_v2_N.js banner - so drift reads the container,
 // from a <script src> only, and the asset follow takes the banner urls out of
-// it. edf's container is also where their __tcfapi is: no banner file carries
-// ping. One counts as the CMP being on the page; the endpoint checks stay on
-// the CMP's own domains.
+// it. No banner a tenant page names carries __tcfapi's ping; edf's container
+// and the banners it adds do. One counts as the CMP being on the page, so a
+// container that names no banner is said by --drift: TagCommander is a tag
+// manager of its own, kept by a site that drops the banner. The endpoint
+// checks stay on the CMP's own domains.
 const CONTAINER_HOSTS = new Map([
     [ 'trustcommander', [ 'cdn.tagcommander.com' ] ],
 ]);
+// Tenant pages whose only sign of the CMP was a container, by page.
+const containerOnly = new Map();
 
 const NOT_COMMANDS = new Set([
     'string', 'number', 'boolean', 'object', 'function', 'undefined', 'symbol',
@@ -639,6 +643,10 @@ const drift = async (vendorUrls, factsFor, snapshotPath) => {
             .map(([ key, url ]) => ({ key, url, from: '' }));
         const queued = new Set(queue.map(item => item.url));
         let followed = 0;
+        // Containers read, and those naming a file under the CMP's domains,
+        // by host and path as add() keys them.
+        const naming = new Set();
+        const readOk = new Set();
         for ( let at = 0; at < queue.length; at += 1 ) {
             const { key, url, from } = queue[at];
             const page = await fetchPage(url);
@@ -661,6 +669,10 @@ const drift = async (vendorUrls, factsFor, snapshotPath) => {
                 continue;
             }
             whole += '\n' + page.html;
+            if ( [ ...facts.domains ].some(d => page.html.includes(d)) ) {
+                naming.add(key);
+            }
+            readOk.add(key);
             if ( from === '' ) {
                 for ( const href of assetsIn(page.html, facts.domains) ) {
                     if ( followed >= (FOLLOW_FOR.get(family) || FOLLOW_PER_FAMILY) ) { break; }
@@ -813,6 +825,17 @@ const drift = async (vendorUrls, factsFor, snapshotPath) => {
                 console.log('  ' + family + ' ' + key + ': CHANGED, ' +
                     old.bytes + ' -> ' + scripts[key].bytes + ' bytes');
             }
+        }
+        // A site with only a container to show for the CMP, none of whose
+        // containers names a file of theirs: said, as the tenant check cannot
+        // see past the container. Not when one went unread.
+        for ( const [ site, seenOn ] of containerOnly ) {
+            if ( seenOn.family !== family ) { continue; }
+            if ( seenOn.keys.every(k => readOk.has(k)) === false ) { continue; }
+            if ( seenOn.keys.some(k => naming.has(k)) ) { continue; }
+            console.log('  ' + family + ' ' + site + ': its containers name ' +
+                'nothing under ' + [ ...facts.domains ].join(', ') +
+                ' - it may have dropped the CMP and kept the tag manager');
         }
 
         // Absent from the scripts read is not the same as taken away, for
@@ -1219,13 +1242,19 @@ const scanSite = async (family, url, facts) => {
     // A container in a <script src> is the CMP here too: it adds the banner
     // itself, so nothing under the vendor's domain is no sign of its going.
     const containers = [];
+    const keys = [];
     for ( const src of scripted ) {
         const asUrl = src.startsWith('//') ? 'https:' + src : src;
         let host = '';
         try { host = new URL(asUrl).hostname; } catch ( ex ) { continue; }
         if ( (CONTAINER_HOSTS.get(family) || []).includes(host) ) {
             containers.push(asUrl);
+            keys.push(host + new URL(asUrl).pathname);
         }
+    }
+    if ( containers.length !== 0 && mentioned === 0 && named === false &&
+        ruleHit === false && firstParty === false ) {
+        containerOnly.set(url, { family, keys });
     }
     if ( facts.domains.size === 0 || ruleHit || firstParty ||
         containers.length !== 0 ) {
