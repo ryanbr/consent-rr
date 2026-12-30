@@ -105,6 +105,17 @@ const SHARED_ASSET_DOMAINS = new Map([
         'which amp-consent is one' ],
 ]);
 
+// A tag manager that adds the CMP's file from its own code. edf.fr, mgen.fr
+// and amundi-ee.com name only cdn.tagcommander.com/<id>/tc_*.js, which then
+// tC.script.add()s the privacy_v2_N.js banner - so drift reads the container,
+// from a <script src> only, and the asset follow takes the banner urls out of
+// it. edf's container is also where their __tcfapi is: no banner file carries
+// ping. One counts as the CMP being on the page; the endpoint checks stay on
+// the CMP's own domains.
+const CONTAINER_HOSTS = new Map([
+    [ 'trustcommander', [ 'cdn.tagcommander.com' ] ],
+]);
+
 const NOT_COMMANDS = new Set([
     'string', 'number', 'boolean', 'object', 'function', 'undefined', 'symbol',
     'type', 'name', 'value', 'id', 'true', 'false', 'null', 'src', 'href',
@@ -1201,10 +1212,23 @@ const scanSite = async (family, url, facts) => {
         }
     }
 
-    if ( facts.domains.size === 0 || ruleHit || firstParty ) {
+    // A container in a <script src> is the CMP here too: it adds the banner
+    // itself, so nothing under the vendor's domain is no sign of its going.
+    const containers = [];
+    for ( const src of scripted ) {
+        const asUrl = src.startsWith('//') ? 'https:' + src : src;
+        let host = '';
+        try { host = new URL(asUrl).hostname; } catch ( ex ) { continue; }
+        if ( (CONTAINER_HOSTS.get(family) || []).includes(host) ) {
+            containers.push(asUrl);
+        }
+    }
+    if ( facts.domains.size === 0 || ruleHit || firstParty ||
+        containers.length !== 0 ) {
         // Self-hosted, or a rule matched: either way the CMP is accounted for
         // and silence under the vendor's domain says nothing. Families with
         // no vendor domain at all are reported once in main, not per tenant.
+        // A container carries it as well.
     } else if ( mentioned === 0 && named === false ) {
         found.push({ kind: 'no longer loads it', family, url,
             detail: 'nothing under ' + [ ...facts.domains ].join(', ') });
@@ -1252,7 +1276,7 @@ const scanSite = async (family, url, facts) => {
     // keeping a list of script urls by hand means a vendor that moves a path
     // is followed on the next run, with no edit.
     for ( const row of unique.values() ) { row.page = pageSays; }
-    return { findings: [ ...unique.values() ], urls: [ ...seen ] };
+    return { findings: [ ...unique.values() ], urls: [ ...seen, ...containers ] };
 };
 
 /******************************************************************************/
