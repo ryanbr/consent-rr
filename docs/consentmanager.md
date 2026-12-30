@@ -176,7 +176,13 @@ included, so nothing there was freed. Their bundle skips only
 `data-cmp-done`. That also frees what their `cookieblock.min.js` parks, where
 a site loads it - mostly trackers, many of which uBO's lists stop. As
 theirs does, a script with no `data-cmp-src` is copied only while it is still
-`text/plain`, so one that already ran is not run again.
+`text/plain`, so one that already ran is not run again. What it frees is
+iframes, scripts and, since 1.2.8, a link their autoblocker parked with
+`data-cmp-href`. Their unblock also frees images, video, audio, embeds and
+objects (`data-cmp-src`, `data-cmp-srcset`, `data-cmp-data`) and a `<source>`'s
+player; this does not, because every autoblocking tenant read has their image
+list off (`cmp_block_img=false`), so their autoblocker parks none there. A
+site's own markup could still park one.
 
 **Their autoblocking install is the same two halves in one file.** Some
 tenants - gls-group.eu, bitrix24.com, punterforum.com, rzetelnafirma.pl -

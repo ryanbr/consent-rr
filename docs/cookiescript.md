@@ -219,6 +219,9 @@ print the told categories beside the stored action.
 
 ## Deliberate gaps
 
+- **No `__uspapi`.** One tenant's build read by `tools/scan.mjs --drift`
+  (`15624abd…`, December 2026) names `getUSPData`, by drift's reading; this
+  answers no US Privacy call, so a page asking `__uspapi` there gets nothing.
 - **Nothing is reported to their collector.** Their bundle reads
   `navigator.doNotTrack` for exactly one purpose, to put `&dnt=` on a request
   to `consent.cookie-script.com/collect` along with the consent text. No

@@ -268,6 +268,7 @@ function consentRRConsentManager(mode, installTcf) {
     //
     //   .cmplazyload                 the parked element
     //   data-cmp-src                 the source moved aside
+    //   data-cmp-href                a link's href moved aside
     //   data-cmp-type                the type to restore, text/javascript
     //                                where it is absent or text/plain
     //   data-cmp-hide-display        the display to put back
@@ -358,6 +359,23 @@ function consentRRConsentManager(mode, installTcf) {
                     node.setAttribute('data-cmp-ab', '1');
                     revived += 1;
                     freed += 1;
+                    continue;
+                }
+                // Their autoblocker parks a link's href aside as well - a
+                // link only, their blockElementsHref - and theirs puts it
+                // back where there is no data-cmp-src, to an address its
+                // check takes. Their image list (img, video, audio, embed,
+                // object, picture) is off on every autoblocking tenant read
+                // - cmp_block_img=false - so its data-cmp-src, -srcset and
+                // -data are not freed here.
+                const href = node.getAttribute('data-cmp-href');
+                if ( named === 'link' && src === null && href !== null ) {
+                    if ( safeUrl(href, named) ) {
+                        node.setAttribute('href', href);
+                        node.setAttribute('data-cmp-ab', '1');
+                        revived += 1;
+                        freed += 1;
+                    }
                     continue;
                 }
                 if ( named !== 'script' ) { continue; }

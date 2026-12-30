@@ -108,11 +108,18 @@ const OBJECTS = [
 ];
 
 const LIVE = {
-    A: 'href', AREA: 'href', IFRAME: 'src', FRAME: 'src', EMBED: 'src',
+    A: 'href', AREA: 'href', LINK: 'href', IFRAME: 'src', FRAME: 'src', EMBED: 'src',
     SCRIPT: 'src', OBJECT: 'data', FORM: 'action', BUTTON: 'formaction',
     INPUT: 'formaction',
 };
 const BAD = /^(?:javascript|vbscript|data):/i;
+
+// A url attribute a family frees onto one tag alone gets that tag, with that
+// attribute, instead of joining every tag's fan-out below - the matrix is at
+// the heap ceiling. consentmanager's data-cmp-href goes back onto a <link>.
+const TARGETED = {
+    'data-cmp-href': '<link rel="stylesheet" class="cmplazyload" data-cmp-href="$">',
+};
 
 let resources;
 let page;
@@ -128,11 +135,13 @@ before(async ( ) => {
         }
     }
     // Every other attribute a resource reads by name.
+    for ( const name of Object.keys(TARGETED) ) { names.delete(name); }
     const others = new Set();
     for ( const code of resources.values() ) {
         for ( const m of code.matchAll(/(?:getAttribute|getElemAttr)\((?:[\w.]+,\s*)?'([a-zA-Z][\w:-]*)'\)/g) ) {
             const name = m[1].toLowerCase();
             if ( names.has(name) || VENDOR[name] !== undefined ) { continue; }
+            if ( TARGETED[name] !== undefined ) { continue; }
             // What the check below looks for on any element, page's or not.
             if ( name === 'srcdoc' || name.startsWith('on') ) { continue; }
             others.add(name);
@@ -197,6 +206,13 @@ before(async ( ) => {
             'type="text/plain" data-cc-category="analytics" data-cc-src',
         ] ) {
             tags.push('<script ' + park + '="' + value + '"></' + 'script>');
+        }
+    }
+
+    for ( const value of values ) {
+        if ( /^https?:/i.test(value) ) { continue; }
+        for ( const tag of Object.values(TARGETED) ) {
+            tags.push(tag.replace('$', value));
         }
     }
 

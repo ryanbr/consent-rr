@@ -858,6 +858,21 @@ describe('consentmanager-reject-unblock', ( ) => {
         assert.equal(short.document.getElementById('keyed').getAttribute('onload'), null);
     });
 
+    it('puts a parked link back from their data-cmp-href, to a safe address only', ( ) => {
+        const w = boot(unblock, {
+            html: '<!doctype html><html><head>' +
+                '<link id="css" rel="stylesheet" class="cmplazyload"' +
+                ' data-cmp-href="https://fonts.example/a.css">' +
+                '<link id="bad" rel="stylesheet" class="cmplazyload"' +
+                ' data-cmp-href="javascript:parent.x=1">' +
+                '</head><body></body></html>',
+        });
+        const css = w.document.getElementById('css');
+        assert.equal(css.getAttribute('href'), 'https://fonts.example/a.css');
+        assert.equal(css.getAttribute('data-cmp-ab'), '1');
+        assert.equal(w.document.getElementById('bad').getAttribute('href'), null);
+    });
+
     it('honours their data-cmp-type', ( ) => {
         const w = boot(unblock);
         const freed = [ ...w.document.querySelectorAll(
