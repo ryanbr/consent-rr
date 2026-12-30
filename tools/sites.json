@@ -102,7 +102,10 @@
     "https://www.teachtci.com/"
   ],
   "cookiefirst": [
+    "https://file.org/",
+    "https://ibz.be/fr",
     "https://www.aboutgjirafa.com/",
+    "https://www.arturia.com/",
     "https://www.driversupport.com/",
     "https://www.stiftung-gesundheitswissen.de/",
     "https://www.vegascreativesoftware.com/"
@@ -117,6 +120,7 @@
   ],
   "cookielawinfo": [
     "https://getrix.it/",
+    "https://www.bitelevision.com/",
     "https://www.forexetrading.it/",
     "https://zenga-mambu.com/"
   ],
@@ -183,7 +187,9 @@
   "iubenda": [
     "https://ansa.it/",
     "https://askanews.it/",
-    "https://automoto.it/"
+    "https://automoto.it/",
+    "https://hackernoon.com/",
+    "https://www.websupport.sk/"
   ],
   "ketch": [
     "https://cbs.com/",
@@ -194,6 +200,8 @@
   ],
   "onetrust": [
     "https://all.accor.com/",
+    "https://asana.com/",
+    "https://ukrsibbank.com/",
     "https://www.ga.de/",
     "https://www.kijk.nl/",
     "https://www.natgeotv.com/",
@@ -214,7 +222,12 @@
   "osano": [
     "https://account.bhvr.com/",
     "https://alltrails.com/",
-    "https://guidepoint.com/"
+    "https://disqus.com/",
+    "https://guidepoint.com/",
+    "https://www.cheapoair.com/",
+    "https://www.nydailynews.com/",
+    "https://www.nyu.edu/",
+    "https://www.todoist.com/"
   ],
   "pubtech": [
     "https://ilgiorno.it/",
@@ -238,6 +251,7 @@
   ],
   "securiti": [
     "https://www.bankmandiri.co.id/",
+    "https://www.cimbclicks.com.my/",
     "https://www.umsl.edu/",
     "https://www.umsystem.edu/"
   ],

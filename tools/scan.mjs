@@ -506,9 +506,9 @@ const drift = async (vendorUrls, factsFor, snapshotPath) => {
     // One representative per host+path: a tenant id in the query makes every
     // tenant's url distinct while the file behind them is the same one.
     const byFamily = new Map();
-    const add = (family, url) => {
+    const add = (family, url, named) => {
         let parsed;
-        try { parsed = new URL(url); } catch ( ex ) { return; }
+        try { parsed = new URL(named || url); } catch ( ex ) { return; }
         if ( byFamily.has(family) === false ) { byFamily.set(family, new Map()); }
         const key = parsed.hostname + parsed.pathname;
         if ( byFamily.get(family).has(key) === false ) {
@@ -516,8 +516,60 @@ const drift = async (vendorUrls, factsFor, snapshotPath) => {
         }
     };
     for ( const { family, url } of vendorUrls ) { add(family, url); }
+    const lostVersions = [];
     for ( const family of factsFor.keys() ) {
-        for ( const url of extra[family] || [] ) { add(family, url); }
+        for ( const entry of extra[family] || [] ) {
+            if ( typeof entry === 'string' ) { add(family, entry); continue; }
+            // A VERSIONED FILE IS READ THROUGH WHAT NAMES ITS VERSION. A
+            // release goes to a new path and the old one stays served, so a
+            // pinned url is read every week and never moves again. OneTrust's
+            // stub takes the path from a site's config ("Version"), Didomi's
+            // loader from a hash it carries; neither writes the url out
+            // whole, which is why the asset follow below cannot find them.
+            // Said when the pick stops matching, or the watch would end
+            // without a word.
+            const page = await fetchPage(entry.from);
+            let m = null;
+            let why = page.unreachable;
+            if ( page.html !== undefined ) {
+                // A bad pattern is this entry's problem, not every family's.
+                try { m = new RegExp(entry.pick).exec(page.html); }
+                catch ( ex ) { why = 'bad pick: ' + ex.message; }
+                // No group, no version: the url would carry "undefined".
+                if ( m !== null && m[1] === undefined ) { m = null; why = 'bad pick: no group'; }
+                if ( m === null && why === undefined ) { why = 'no match for ' + entry.pick; }
+            }
+            if ( m === null ) {
+                // Read last week's version instead: old releases stay served,
+                // so the record carries on unchanged. Dropped, the files would
+                // come back as a first reading and the release between missed.
+                const was = (before[family] || {}).scripts || {};
+                let kept = 0;
+                for ( const to of entry.to ) {
+                    const named = to.replaceAll('$1', '*');
+                    const key = named.replace(/^https?:\/\//, '').split(/[?#]/)[0];
+                    if ( was[key] !== undefined ) { add(family, was[key].url, named); kept += 1; }
+                }
+                console.log('  ' + family + ' ' + entry.from + ': ' + why +
+                    ' - ' + (kept !== 0 ? 'reading the last version found instead'
+                        : 'the versioned files it names are not read this run'));
+                // Filed only when the source answered and no longer says, or
+                // is gone: a timeout or a 403 is a bad week, not a lost watch.
+                if ( /^(HTTP 4(04|10)$|no match|bad pick)/.test(why) ) {
+                    lostVersions.push({ family, what: 'version no longer found',
+                        name: entry.pick,
+                        key: entry.from.replace(/^https?:\/\//, '').split('?')[0],
+                        context: why });
+                }
+                continue;
+            }
+            // Kept under the template, the version a *, so a new release is
+            // this file changing - under its own path it would be a first
+            // reading, which is never filed.
+            for ( const to of entry.to ) {
+                add(family, to.replaceAll('$1', m[1]), to.replaceAll('$1', '*'));
+            }
+        }
     }
 
     const after = { _comment: 'Written by tools/scan.mjs --drift. The diff of ' +
@@ -683,7 +735,9 @@ const drift = async (vendorUrls, factsFor, snapshotPath) => {
                 rebuiltCount += 1;
                 console.log('  ' + family + ' ' + key + ': a build this file ' +
                     'already served (' + ago + '), not a release');
-            } else if ( old.url !== scripts[key].url ) {
+            } else if ( old.url !== scripts[key].url && key.includes('*') === false ) {
+                // A versioned file's key holds a * and its url the version,
+                // so there a new url is the release this exists to compare.
                 // Not comparable: a different tenant answered for this
                 // host+path than last time, so the two shas are two builds for
                 // two tenants. shots.net being unreachable moved trustarc's
@@ -834,6 +888,9 @@ const drift = async (vendorUrls, factsFor, snapshotPath) => {
         ' changed in what this reads, ' + rebuiltCount +
         ' rebuilt with nothing this reads moved; snapshot written - commit it, ' +
         'the diff is the record');
+    for ( const lost of lostVersions ) {
+        changes.push({ family: lost.family, moved: [ lost ], scripts: [] });
+    }
     return changes;
 };
 
@@ -1274,8 +1331,11 @@ const driftIssueText = change => {
     const id = 'scan-' + createHash('sha256')
         .update([ change.family, 'consent change', ...names ].join('\u0000'))
         .digest('hex').slice(0, 16);
-    let title = '[' + change.family + '] their script changed what is ours: ' +
-        names.join(', ');
+    const lostOnly = change.moved.every(m => m.what === 'version no longer found');
+    let title = '[' + change.family + '] ' +
+        (lostOnly
+            ? 'the version drift follows is no longer found: '
+            : 'their script changed what is ours: ') + names.join(', ');
     if ( title.length > 250 ) { title = title.slice(0, 247) + '...'; }
     const short = s => s === undefined ? '?' : s.slice(0, 8);
     // A name moved in two copies of one plugin is one change: listed once,
@@ -1302,7 +1362,10 @@ const driftIssueText = change => {
             short(s.was && s.was.sha256) + ' -> ' + short(s.now.sha256) +
             (s.was && s.was.history && s.was.history.length
                 ? ', last build seen ' + s.was.history[s.was.history.length - 1].seen +
-                    ', ' + s.was.history.length + ' on record' : '') + ' |'),
+                    ', ' + s.was.history.length + ' on record' : '') +
+            // A versioned file's key has a * where the version is: the urls say which.
+            (s.was && s.was.url !== s.now.url
+                ? '<br>`' + s.was.url + '` -> `' + s.now.url + '`' : '') + ' |'),
         ...(change.tenants.length === 0 ? [] : [ '| tenants | ' +
             change.tenants.map(t => '`' + t + '`').join(', ') + ' |' ]),
         '| ours | ' + (oursFor(change.family) || '-') + ' |',
@@ -1318,11 +1381,17 @@ const driftIssueText = change => {
         ]),
         ...(once.length > 30 ? [ '- and ' + (once.length - 30) + ' more' ] : []),
         '',
-        'Next: read their code around it, then answer it in the resource or',
-        'record the decision in the family\'s docs, which retires it. A name',
-        'that vanished may live in an asset this did not read - check before',
-        'calling it a removal. The artifact of this run and an earlier one',
-        'hold both builds, for a diff.',
+        ...(lostOnly ? [
+            'Next: open the file named above and fix the entry\'s from or pick in',
+            '`tools/scripts.json`. Until then drift reads the last version found,',
+            'so a release after it is not seen. The docs do not retire this one.',
+        ] : [
+            'Next: read their code around it, then answer it in the resource or',
+            'record the decision in the family\'s docs, which retires it. A name',
+            'that vanished may live in an asset this did not read - check before',
+            'calling it a removal. The artifact of this run and an earlier one',
+            'hold both builds, for a diff.',
+        ]),
         ...runLink(),
         '',
         '<!-- ' + id + ' -->',
