@@ -80,16 +80,34 @@ jobs:
       - run: npm ci
 
       # Exits 1 when a list version needs looking at, which is a finding and
-      # not a failure.
+      # not a failure - and 0 when the published list could not be read, so a
+      # network error files nothing. A finding on a filing run opens one
+      # "vendor list behind" issue, or comments on the one already open,
+      # since the summary alone is read by nobody.
       - name: vendor list versions
         continue-on-error: true
+        env:
+          GH_TOKEN: ${{ github.token }}
         run: |
+          status=0
+          node tools/gvl-check.mjs > gvl.txt 2>&1 || status=$?
           {
             echo '## vendor list versions'
             echo '```'
-            node tools/gvl-check.mjs || true
+            cat gvl.txt
             echo '```'
           } >> "$GITHUB_STEP_SUMMARY"
+          if [ "$status" = 1 ] && { [ "${{ github.event_name }}" = "schedule" ] || [ "${{ inputs.file_issues }}" = "true" ]; }; then
+            title='vendor list behind'
+            run="$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID"
+            body=$(printf 'tools/gvl-check.mjs, %s:\n\n```\n%s\n```\n\nBring the families named to the published list - 4a743a8 is a bump.\n' "$run" "$(cat gvl.txt)")
+            open=$(gh issue list --state open --search "\"$title\" in:title" --json number,title -q ".[] | select(.title == \"$title\") | .number" | head -1)
+            if [ -n "$open" ]; then
+              gh issue comment "$open" --body "$body"
+            else
+              gh issue create --title "$title" --body "$body"
+            fi
+          fi
 
       # Filing happens HERE, in the same run that reports, not in a step of
       # its own. The scan writes its baseline every run, so a second
