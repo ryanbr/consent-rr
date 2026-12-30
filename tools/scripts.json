@@ -3,6 +3,9 @@
   "consentmanager": [
     "https://cdn.consentmanager.net/delivery/js/cmp_final.min.js"
   ],
+  "cookiebot": [
+    "https://consent.cookiebot.com/uc.js"
+  ],
   "cookieconsent": [
     "https://cdn.jsdelivr.net/npm/vanilla-cookieconsent/dist/cookieconsent.umd.js"
   ],
@@ -31,6 +34,10 @@
   "opencmp": [
     "https://cdn.opencmp.net/tcf-v2/platforms/modern/cmp-latest.js",
     "https://cdn.opencmp.net/tcf-v2/platforms/legacy/cmp-latest.js"
+  ],
+  "osano": [
+    "https://cmp.osano.com/16A1AnRt2Fn8i1unj/f15ebf08-7008-40fe-9af3-db96dc3e8266/osano.js",
+    "https://cmp.osano.com/aARj0P2QdP/205aa10f-2b0a-4ac5-b7b6-843fa98b93a9/osano.js"
   ],
   "rcs": [
     "https://components2.corriereobjects.it/rcs_iabtfc2/v6/index.min.js",
