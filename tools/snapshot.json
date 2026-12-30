@@ -744,7 +744,7 @@
           {
             "sha256": "4cdfaee7bd724c70",
             "bytes": 1848494,
-            "seen": "2026-12-28"
+            "seen": "2026-12-30"
           }
         ],
         "commandsUnanswered": [],
@@ -758,7 +758,7 @@
           {
             "sha256": "2f2444ea8653995a",
             "bytes": 2865376,
-            "seen": "2026-12-28"
+            "seen": "2026-12-30"
           }
         ],
         "followedFrom": "assets.adobedtm.com/5d4962a43b79/96fada676f0e/launch-95431b44ee81.min.js",
@@ -773,7 +773,7 @@
           {
             "sha256": "4eea02715cc97e34",
             "bytes": 54056,
-            "seen": "2026-12-28"
+            "seen": "2026-12-30"
           }
         ],
         "followedFrom": "assets.adobedtm.com/5d4962a43b79/96fada676f0e/launch-95431b44ee81.min.js",
@@ -788,7 +788,7 @@
           {
             "sha256": "406261a3f5c33840",
             "bytes": 377,
-            "seen": "2026-12-28"
+            "seen": "2026-12-30"
           }
         ],
         "followedFrom": "assets.adobedtm.com/5d4962a43b79/96fada676f0e/launch-95431b44ee81.min.js",
@@ -803,7 +803,7 @@
           {
             "sha256": "d1cd3062d6fa7e36",
             "bytes": 1221,
-            "seen": "2026-12-28"
+            "seen": "2026-12-30"
           }
         ],
         "followedFrom": "assets.adobedtm.com/5d4962a43b79/96fada676f0e/launch-95431b44ee81.min.js",
@@ -818,7 +818,7 @@
           {
             "sha256": "05d4290168a9d004",
             "bytes": 526,
-            "seen": "2026-12-28"
+            "seen": "2026-12-30"
           }
         ],
         "followedFrom": "assets.adobedtm.com/5d4962a43b79/96fada676f0e/launch-95431b44ee81.min.js",
@@ -833,7 +833,7 @@
           {
             "sha256": "1c3b091dfcac2065",
             "bytes": 621,
-            "seen": "2026-12-28"
+            "seen": "2026-12-30"
           }
         ],
         "followedFrom": "assets.adobedtm.com/5d4962a43b79/96fada676f0e/launch-95431b44ee81.min.js",
@@ -856,7 +856,7 @@
           {
             "sha256": "c419960cc46a0360",
             "bytes": 321176,
-            "seen": "2026-12-28"
+            "seen": "2026-12-30"
           }
         ],
         "commandsUnanswered": [
@@ -882,7 +882,7 @@
           {
             "sha256": "bde9be4cbe799089",
             "bytes": 123063,
-            "seen": "2026-12-28"
+            "seen": "2026-12-30"
           }
         ],
         "commandsUnanswered": [],
@@ -904,7 +904,7 @@
           {
             "sha256": "c99b7618916322fc",
             "bytes": 4467,
-            "seen": "2026-12-28"
+            "seen": "2026-12-30"
           }
         ],
         "commandsUnanswered": [],
@@ -918,7 +918,7 @@
           {
             "sha256": "54dfe691afc6ee3b",
             "bytes": 4493,
-            "seen": "2026-12-28"
+            "seen": "2026-12-30"
           }
         ],
         "commandsUnanswered": [],
@@ -932,7 +932,7 @@
           {
             "sha256": "4022fffdd8237778",
             "bytes": 4229,
-            "seen": "2026-12-28"
+            "seen": "2026-12-30"
           }
         ],
         "commandsUnanswered": [],
@@ -946,7 +946,7 @@
           {
             "sha256": "4022fffdd8237778",
             "bytes": 4229,
-            "seen": "2026-12-28"
+            "seen": "2026-12-30"
           }
         ],
         "commandsUnanswered": [],
@@ -960,7 +960,7 @@
           {
             "sha256": "4022fffdd8237778",
             "bytes": 4229,
-            "seen": "2026-12-28"
+            "seen": "2026-12-30"
           }
         ],
         "commandsUnanswered": [],
@@ -989,7 +989,7 @@
           {
             "sha256": "32c0f25d7b288a83",
             "bytes": 443715,
-            "seen": "2026-12-28"
+            "seen": "2026-12-30"
           }
         ],
         "commandsUnanswered": [],
@@ -1011,26 +1011,17 @@
       "clickiocmp.com/t/consent_201911.js": {
         "url": "https://clickiocmp.com/t/consent_201911.js",
         "bytes": 78625,
-        "sha256": "8d94eddd7a057719",
+        "sha256": "18be7fbb1b6a9e9b",
         "history": [
           {
             "sha256": "8d94eddd7a057719",
             "bytes": 78625,
             "seen": "2026-12-28"
-          }
-        ],
-        "commandsUnanswered": [],
-        "markersUnknown": []
-      },
-      "clickiocmp.com/t/consent_202485.js": {
-        "url": "https://clickiocmp.com/t/consent_202485.js",
-        "bytes": 78625,
-        "sha256": "ef776ad496cbf026",
-        "history": [
+          },
           {
-            "sha256": "ef776ad496cbf026",
+            "sha256": "18be7fbb1b6a9e9b",
             "bytes": 78625,
-            "seen": "2026-12-28"
+            "seen": "2026-12-30"
           }
         ],
         "commandsUnanswered": [],
@@ -1053,12 +1044,17 @@
       "clickiocmp.com/t/consent_209735.js": {
         "url": "https://clickiocmp.com/t/consent_209735.js",
         "bytes": 16849,
-        "sha256": "c0f4fb7932a263ae",
+        "sha256": "185c44061112d09a",
         "history": [
           {
             "sha256": "c0f4fb7932a263ae",
             "bytes": 16849,
             "seen": "2026-12-28"
+          },
+          {
+            "sha256": "185c44061112d09a",
+            "bytes": 16849,
+            "seen": "2026-12-30"
           }
         ],
         "commandsUnanswered": [],
@@ -1067,12 +1063,17 @@
       "clickiocmp.com/t/consent_211040.js": {
         "url": "https://clickiocmp.com/t/consent_211040.js",
         "bytes": 16849,
-        "sha256": "9d6840fd74216734",
+        "sha256": "ee34cb56cfd46904",
         "history": [
           {
             "sha256": "9d6840fd74216734",
             "bytes": 16849,
             "seen": "2026-12-28"
+          },
+          {
+            "sha256": "ee34cb56cfd46904",
+            "bytes": 16849,
+            "seen": "2026-12-30"
           }
         ],
         "commandsUnanswered": [],
@@ -1086,7 +1087,7 @@
           {
             "sha256": "ba37471cc40072a2",
             "bytes": 16849,
-            "seen": "2026-12-28"
+            "seen": "2026-12-30"
           }
         ],
         "commandsUnanswered": [],
@@ -1095,12 +1096,17 @@
       "clickiocmp.com/t/consent_219700.js": {
         "url": "https://clickiocmp.com/t/consent_219700.js",
         "bytes": 16849,
-        "sha256": "51aad9b5c6cd644a",
+        "sha256": "1e77cfcb82c2e1dd",
         "history": [
           {
             "sha256": "51aad9b5c6cd644a",
             "bytes": 16849,
             "seen": "2026-12-28"
+          },
+          {
+            "sha256": "1e77cfcb82c2e1dd",
+            "bytes": 16849,
+            "seen": "2026-12-30"
           }
         ],
         "commandsUnanswered": [],
@@ -1114,7 +1120,7 @@
           {
             "sha256": "a8be490fd01604a2",
             "bytes": 291691,
-            "seen": "2026-12-28"
+            "seen": "2026-12-30"
           }
         ],
         "commandsUnanswered": [],
@@ -1128,7 +1134,7 @@
           {
             "sha256": "1aa333d238f861cf",
             "bytes": 16849,
-            "seen": "2026-12-28"
+            "seen": "2026-12-30"
           }
         ],
         "commandsUnanswered": [],
@@ -1142,7 +1148,7 @@
           {
             "sha256": "810c574bd70de1c8",
             "bytes": 16849,
-            "seen": "2026-12-28"
+            "seen": "2026-12-30"
           }
         ],
         "commandsUnanswered": [],
@@ -1156,7 +1162,7 @@
           {
             "sha256": "97220e7aed05abfa",
             "bytes": 78625,
-            "seen": "2026-12-28"
+            "seen": "2026-12-30"
           }
         ],
         "commandsUnanswered": [],
@@ -1165,12 +1171,17 @@
       "clickiocmp.com/t/consent_230588.js": {
         "url": "https://clickiocmp.com/t/consent_230588.js",
         "bytes": 16849,
-        "sha256": "e32cdb882602850d",
+        "sha256": "564d8b8b6acaba47",
         "history": [
           {
             "sha256": "e32cdb882602850d",
             "bytes": 16849,
             "seen": "2026-12-28"
+          },
+          {
+            "sha256": "564d8b8b6acaba47",
+            "bytes": 16849,
+            "seen": "2026-12-30"
           }
         ],
         "commandsUnanswered": [],
@@ -1184,7 +1195,7 @@
           {
             "sha256": "9505c7ba80586f8d",
             "bytes": 278785,
-            "seen": "2026-12-28"
+            "seen": "2026-12-30"
           }
         ],
         "commandsUnanswered": [],
@@ -1198,7 +1209,7 @@
           {
             "sha256": "975785e21c1e2e5b",
             "bytes": 272421,
-            "seen": "2026-12-28"
+            "seen": "2026-12-30"
           }
         ],
         "commandsUnanswered": [],
@@ -1212,7 +1223,7 @@
           {
             "sha256": "e9dccdf2e779ffe8",
             "bytes": 272467,
-            "seen": "2026-12-28"
+            "seen": "2026-12-30"
           }
         ],
         "commandsUnanswered": [],
@@ -1226,7 +1237,7 @@
           {
             "sha256": "f1fb9a18442d3435",
             "bytes": 272490,
-            "seen": "2026-12-28"
+            "seen": "2026-12-30"
           }
         ],
         "commandsUnanswered": [],
@@ -1235,26 +1246,17 @@
       "clickiocmp.com/t/consent_234733.js": {
         "url": "https://clickiocmp.com/t/consent_234733.js",
         "bytes": 78625,
-        "sha256": "edcf2a43d51cfb4e",
+        "sha256": "475786bcc6c7d992",
         "history": [
           {
             "sha256": "edcf2a43d51cfb4e",
             "bytes": 78625,
             "seen": "2026-12-28"
-          }
-        ],
-        "commandsUnanswered": [],
-        "markersUnknown": []
-      },
-      "clickiocmp.com/t/consent_235421.js": {
-        "url": "https://clickiocmp.com/t/consent_235421.js",
-        "bytes": 16849,
-        "sha256": "ea1ac333ddc4f5a3",
-        "history": [
+          },
           {
-            "sha256": "ea1ac333ddc4f5a3",
-            "bytes": 16849,
-            "seen": "2026-12-28"
+            "sha256": "475786bcc6c7d992",
+            "bytes": 78625,
+            "seen": "2026-12-30"
           }
         ],
         "commandsUnanswered": [],
@@ -1263,12 +1265,17 @@
       "clickiocmp.com/t/consent_236735.js": {
         "url": "https://clickiocmp.com/t/consent_236735.js",
         "bytes": 78625,
-        "sha256": "b5dd7f2ffa67530c",
+        "sha256": "f100222dfe1221f0",
         "history": [
           {
             "sha256": "b5dd7f2ffa67530c",
             "bytes": 78625,
             "seen": "2026-12-28"
+          },
+          {
+            "sha256": "f100222dfe1221f0",
+            "bytes": 78625,
+            "seen": "2026-12-30"
           }
         ],
         "commandsUnanswered": [],
@@ -1282,7 +1289,7 @@
           {
             "sha256": "b0f6885644d006bc",
             "bytes": 78625,
-            "seen": "2026-12-28"
+            "seen": "2026-12-30"
           }
         ],
         "commandsUnanswered": [],
@@ -1296,7 +1303,7 @@
           {
             "sha256": "e3b4be36e7afaad9",
             "bytes": 16849,
-            "seen": "2026-12-28"
+            "seen": "2026-12-30"
           }
         ],
         "commandsUnanswered": [],
@@ -1305,12 +1312,17 @@
       "clickiocmp.com/t/consent_242099.js": {
         "url": "https://clickiocmp.com/t/consent_242099.js",
         "bytes": 16849,
-        "sha256": "8cfd986aad2538d8",
+        "sha256": "642e31ff16bbb61f",
         "history": [
           {
             "sha256": "8cfd986aad2538d8",
             "bytes": 16849,
             "seen": "2026-12-28"
+          },
+          {
+            "sha256": "642e31ff16bbb61f",
+            "bytes": 16849,
+            "seen": "2026-12-30"
           }
         ],
         "commandsUnanswered": [],
@@ -1324,7 +1336,7 @@
           {
             "sha256": "78f5470595b021db",
             "bytes": 16849,
-            "seen": "2026-12-28"
+            "seen": "2026-12-30"
           }
         ],
         "commandsUnanswered": [],
@@ -1333,12 +1345,17 @@
       "clickiocmp.com/t/consent_243080.js": {
         "url": "https://clickiocmp.com/t/consent_243080.js",
         "bytes": 16849,
-        "sha256": "4d47b957a07f9b24",
+        "sha256": "bae4b8acff8ca126",
         "history": [
           {
             "sha256": "4d47b957a07f9b24",
             "bytes": 16849,
             "seen": "2026-12-28"
+          },
+          {
+            "sha256": "bae4b8acff8ca126",
+            "bytes": 16849,
+            "seen": "2026-12-30"
           }
         ],
         "commandsUnanswered": [],
@@ -1352,7 +1369,7 @@
           {
             "sha256": "f5461622ed9a2cdc",
             "bytes": 272430,
-            "seen": "2026-12-28"
+            "seen": "2026-12-30"
           }
         ],
         "commandsUnanswered": [],
@@ -1366,7 +1383,7 @@
           {
             "sha256": "8913da4ebeeeccf7",
             "bytes": 16849,
-            "seen": "2026-12-28"
+            "seen": "2026-12-30"
           }
         ],
         "commandsUnanswered": [],
@@ -1388,7 +1405,24 @@
           {
             "sha256": "bc2afc165dcafa33",
             "bytes": 46224,
-            "seen": "2026-12-28"
+            "seen": "2026-12-30"
+          }
+        ],
+        "commandsUnanswered": [],
+        "markersUnknown": [
+          "data-placeholder-image",
+          "data-cmplz-target"
+        ]
+      },
+      "radio.cmc.com.hr/wp-content/plugins/complianz-gdpr/cookiebanner/js/complianz.min.js": {
+        "url": "https://radio.cmc.com.hr/wp-content/plugins/complianz-gdpr/cookiebanner/js/complianz.min.js?ver=1798016905",
+        "bytes": 46935,
+        "sha256": "b0730e85af53e44d",
+        "history": [
+          {
+            "sha256": "b0730e85af53e44d",
+            "bytes": 46935,
+            "seen": "2026-12-30"
           }
         ],
         "commandsUnanswered": [],
@@ -1405,7 +1439,7 @@
           {
             "sha256": "230b3557e1953ab8",
             "bytes": 43043,
-            "seen": "2026-12-28"
+            "seen": "2026-12-30"
           }
         ],
         "commandsUnanswered": [],
@@ -1438,13 +1472,18 @@
     "scripts": {
       "app.consently.net/consently.js": {
         "url": "https://app.consently.net/consently.js",
-        "bytes": 241547,
-        "sha256": "86c315c0b849a5b4",
+        "bytes": 242613,
+        "sha256": "472528e341a19438",
         "history": [
           {
             "sha256": "86c315c0b849a5b4",
             "bytes": 241547,
             "seen": "2026-12-28"
+          },
+          {
+            "sha256": "472528e341a19438",
+            "bytes": 242613,
+            "seen": "2026-12-30"
           }
         ],
         "commandsUnanswered": [
@@ -1470,7 +1509,7 @@
           {
             "sha256": "a21ee5353b5789fb",
             "bytes": 18677,
-            "seen": "2026-12-28"
+            "seen": "2026-12-30"
           }
         ],
         "commandsUnanswered": [],
@@ -1515,12 +1554,17 @@
       "cdn.cnstrc.com/js/cust/sephora_L16704.js": {
         "url": "https://cdn.cnstrc.com/js/cust/sephora_L16704.js",
         "bytes": 297977,
-        "sha256": "7173ecde7ba0ce25",
+        "sha256": "91fcc323e8eddb12",
         "history": [
           {
             "sha256": "7173ecde7ba0ce25",
             "bytes": 297977,
             "seen": "2026-12-28"
+          },
+          {
+            "sha256": "91fcc323e8eddb12",
+            "bytes": 297977,
+            "seen": "2026-12-30"
           }
         ],
         "commandsUnanswered": [],
@@ -1544,7 +1588,7 @@
           {
             "sha256": "873c4509caee5ad1",
             "bytes": 126485,
-            "seen": "2026-12-28"
+            "seen": "2026-12-30"
           }
         ],
         "commandsUnanswered": [
@@ -1567,7 +1611,7 @@
           {
             "sha256": "e66943cd443c8c24",
             "bytes": 149560,
-            "seen": "2026-12-28"
+            "seen": "2026-12-30"
           }
         ],
         "followedFrom": "consent.cookiebot.com/uc.js",
@@ -1590,7 +1634,7 @@
           {
             "sha256": "c92a2bec056aa293",
             "bytes": 6370,
-            "seen": "2026-12-28"
+            "seen": "2026-12-30"
           }
         ],
         "commandsUnanswered": [],
@@ -1604,7 +1648,7 @@
           {
             "sha256": "dfc7c48f9def045a",
             "bytes": 5698,
-            "seen": "2026-12-28"
+            "seen": "2026-12-30"
           }
         ],
         "commandsUnanswered": [],
@@ -1618,7 +1662,7 @@
           {
             "sha256": "8461efc951032d35",
             "bytes": 15705,
-            "seen": "2026-12-28"
+            "seen": "2026-12-30"
           }
         ],
         "commandsUnanswered": [],
@@ -1632,7 +1676,7 @@
           {
             "sha256": "750da5c961d42a4f",
             "bytes": 8125,
-            "seen": "2026-12-28"
+            "seen": "2026-12-30"
           }
         ],
         "commandsUnanswered": [],
@@ -1646,7 +1690,7 @@
           {
             "sha256": "d094a924f799891a",
             "bytes": 51528,
-            "seen": "2026-12-28"
+            "seen": "2026-12-30"
           }
         ],
         "followedFrom": "consent.cookiefirst.com/sites/aboutgjirafa.com-dbdb6685-5e06-4327-bd47-54df46dc9428/consent.js",
@@ -1661,7 +1705,7 @@
           {
             "sha256": "a8e7b445b1d594d7",
             "bytes": 60952,
-            "seen": "2026-12-28"
+            "seen": "2026-12-30"
           }
         ],
         "followedFrom": "consent.cookiefirst.com/sites/aboutgjirafa.com-dbdb6685-5e06-4327-bd47-54df46dc9428/consent.js",
@@ -1676,7 +1720,7 @@
           {
             "sha256": "e1908605d2a5eada",
             "bytes": 147467,
-            "seen": "2026-12-28"
+            "seen": "2026-12-30"
           }
         ],
         "followedFrom": "consent.cookiefirst.com/sites/aboutgjirafa.com-dbdb6685-5e06-4327-bd47-54df46dc9428/consent.js",
@@ -1691,7 +1735,7 @@
           {
             "sha256": "89c45a73c8aa23c3",
             "bytes": 42624,
-            "seen": "2026-12-28"
+            "seen": "2026-12-30"
           }
         ],
         "followedFrom": "consent.cookiefirst.com/sites/aboutgjirafa.com-dbdb6685-5e06-4327-bd47-54df46dc9428/consent.js",
@@ -1706,7 +1750,7 @@
           {
             "sha256": "6f807fe46a2376f5",
             "bytes": 54064,
-            "seen": "2026-12-28"
+            "seen": "2026-12-30"
           }
         ],
         "followedFrom": "consent.cookiefirst.com/sites/stiftung-gesundheitswissen.de-148848d3-f698-42d4-a073-2588e6bf4b07/consent.js",
@@ -1721,7 +1765,7 @@
           {
             "sha256": "b6e54c1708cd3ceb",
             "bytes": 64125,
-            "seen": "2026-12-28"
+            "seen": "2026-12-30"
           }
         ],
         "followedFrom": "consent.cookiefirst.com/sites/stiftung-gesundheitswissen.de-148848d3-f698-42d4-a073-2588e6bf4b07/consent.js",
@@ -1746,7 +1790,7 @@
           {
             "sha256": "ef411c793c0e3de8",
             "bytes": 41794,
-            "seen": "2026-12-28"
+            "seen": "2026-12-30"
           }
         ],
         "commandsUnanswered": [
@@ -1783,7 +1827,7 @@
           {
             "sha256": "7987e2d84754e4f0",
             "bytes": 224411,
-            "seen": "2026-12-28"
+            "seen": "2026-12-30"
           }
         ],
         "commandsUnanswered": [
@@ -1853,7 +1897,7 @@
           {
             "sha256": "c0e3343eaa426331",
             "bytes": 29291,
-            "seen": "2026-12-28"
+            "seen": "2026-12-30"
           }
         ],
         "commandsUnanswered": [],
@@ -1867,7 +1911,7 @@
           {
             "sha256": "c0e3343eaa426331",
             "bytes": 29291,
-            "seen": "2026-12-28"
+            "seen": "2026-12-30"
           }
         ],
         "commandsUnanswered": [],
@@ -1889,7 +1933,7 @@
           {
             "sha256": "cad583b322cbeeb1",
             "bytes": 15088,
-            "seen": "2026-12-28"
+            "seen": "2026-12-30"
           }
         ],
         "commandsUnanswered": [],
@@ -1903,7 +1947,7 @@
           {
             "sha256": "905da40d7ca11941",
             "bytes": 30212,
-            "seen": "2026-12-28"
+            "seen": "2026-12-30"
           }
         ],
         "commandsUnanswered": [],
@@ -1917,7 +1961,7 @@
           {
             "sha256": "e4f1e9a654aae83d",
             "bytes": 31508,
-            "seen": "2026-12-28"
+            "seen": "2026-12-30"
           }
         ],
         "commandsUnanswered": [
@@ -1933,7 +1977,7 @@
           {
             "sha256": "770b8330e9e1da50",
             "bytes": 30350,
-            "seen": "2026-12-28"
+            "seen": "2026-12-30"
           }
         ],
         "commandsUnanswered": [
@@ -1954,7 +1998,7 @@
           {
             "sha256": "2dec76c41baa9cb1",
             "bytes": 26979,
-            "seen": "2026-12-28"
+            "seen": "2026-12-30"
           }
         ],
         "commandsUnanswered": [],
@@ -1968,7 +2012,7 @@
           {
             "sha256": "155b3dea4be3a1a8",
             "bytes": 25462,
-            "seen": "2026-12-28"
+            "seen": "2026-12-30"
           }
         ],
         "commandsUnanswered": [],
@@ -1982,7 +2026,7 @@
           {
             "sha256": "d57441b99ff5edb2",
             "bytes": 29989,
-            "seen": "2026-12-28"
+            "seen": "2026-12-30"
           }
         ],
         "followedFrom": "cdn-cookieyes.com/client_data/92f2bb3ffa94d73479e9aab0e8318942/script.js",
@@ -1997,7 +2041,7 @@
           {
             "sha256": "1c0b9b8ed7f4dbff",
             "bytes": 166198,
-            "seen": "2026-12-28"
+            "seen": "2026-12-30"
           }
         ],
         "followedFrom": "cdn-cookieyes.com/client_data/abc5538d5c96d86245102829/script.js",
@@ -2015,7 +2059,7 @@
           {
             "sha256": "36cb40f82ba9aae2",
             "bytes": 168759,
-            "seen": "2026-12-28"
+            "seen": "2026-12-30"
           }
         ],
         "followedFrom": "cdn-cookieyes.com/client_data/bd95b818579d7f1d6bf4ba71/script.js",
@@ -2038,7 +2082,7 @@
           {
             "sha256": "1cebe5d08c3f8755",
             "bytes": 29262,
-            "seen": "2026-12-28"
+            "seen": "2026-12-30"
           }
         ],
         "followedFrom": "cdn-cookieyes.com/client_data/f5d49d5552b3b72b233e297d6264756f/script.js",
@@ -2053,7 +2097,7 @@
           {
             "sha256": "8905085dd75ad71a",
             "bytes": 28870,
-            "seen": "2026-12-28"
+            "seen": "2026-12-30"
           }
         ],
         "followedFrom": "cdn-cookieyes.com/client_data/fd49381d73780402b69b38a8/script.js",
@@ -2069,14 +2113,14 @@
   "cookiez": {
     "scripts": {
       "seamly.io/wp-content/plugins/cookiez/assets/build/banner.js": {
-        "url": "https://seamly.io/wp-content/plugins/cookiez/assets/build/banner.js?ver=1798438956",
+        "url": "https://seamly.io/wp-content/plugins/cookiez/assets/build/banner.js?ver=1798600155",
         "bytes": 75574,
         "sha256": "375f3ba41be9005b",
         "history": [
           {
             "sha256": "375f3ba41be9005b",
             "bytes": 75574,
-            "seen": "2026-12-28"
+            "seen": "2026-12-30"
           }
         ],
         "commandsUnanswered": [],
@@ -2098,7 +2142,7 @@
           {
             "sha256": "816666ae0dc8e24f",
             "bytes": 26364,
-            "seen": "2026-12-28"
+            "seen": "2026-12-30"
           }
         ],
         "commandsUnanswered": [],
@@ -2112,7 +2156,7 @@
           {
             "sha256": "fad652e82dbd7efe",
             "bytes": 120295,
-            "seen": "2026-12-28"
+            "seen": "2026-12-30"
           }
         ],
         "commandsUnanswered": [
@@ -2137,7 +2181,7 @@
           {
             "sha256": "1f32f740fece304e",
             "bytes": 144195,
-            "seen": "2026-12-28"
+            "seen": "2026-12-30"
           }
         ],
         "commandsUnanswered": [],
@@ -2147,35 +2191,6 @@
     "stale": {
       "commands": [],
       "cookies": []
-    }
-  },
-  "fundingchoices": {
-    "scripts": {
-      "fundingchoicesmessages.google.com/i/pub-4133813641255581": {
-        "url": "https://fundingchoicesmessages.google.com/i/pub-4133813641255581?ers=1",
-        "bytes": 22879,
-        "sha256": "455b73d4870953d2",
-        "history": [
-          {
-            "sha256": "455b73d4870953d2",
-            "bytes": 22879,
-            "seen": "2026-12-28"
-          }
-        ],
-        "commandsUnanswered": [],
-        "markersUnknown": []
-      }
-    },
-    "stale": {
-      "commands": [
-        "ping",
-        "getTCData",
-        "addEventListener",
-        "removeEventListener"
-      ],
-      "cookies": [
-        "FCCDCF"
-      ]
     }
   },
   "iubenda": {
@@ -2188,7 +2203,7 @@
           {
             "sha256": "61c23a18593ab391",
             "bytes": 210,
-            "seen": "2026-12-28"
+            "seen": "2026-12-30"
           }
         ],
         "commandsUnanswered": [],
@@ -2202,7 +2217,7 @@
           {
             "sha256": "e09556d0c65b5bbd",
             "bytes": 126,
-            "seen": "2026-12-28"
+            "seen": "2026-12-30"
           }
         ],
         "commandsUnanswered": [],
@@ -2216,7 +2231,7 @@
           {
             "sha256": "cd03184fbfc0e63b",
             "bytes": 6397,
-            "seen": "2026-12-28"
+            "seen": "2026-12-30"
           }
         ],
         "commandsUnanswered": [
@@ -2230,7 +2245,7 @@
       "cdn.iubenda.com/cs/iubenda_cs.js": {
         "url": "https://cdn.iubenda.com/cs/iubenda_cs.js",
         "bytes": 4106,
-        "sha256": "12674251a06f79ae",
+        "sha256": "30d244e268041e59",
         "history": [
           {
             "sha256": "17b821344a96329a",
@@ -2241,6 +2256,11 @@
             "sha256": "12674251a06f79ae",
             "bytes": 4106,
             "seen": "2026-12-28"
+          },
+          {
+            "sha256": "30d244e268041e59",
+            "bytes": 4106,
+            "seen": "2026-12-30"
           }
         ],
         "commandsUnanswered": [],
@@ -2249,7 +2269,7 @@
       "cdn.iubenda.com/cs/stable/iubenda_cs.js": {
         "url": "https://cdn.iubenda.com/cs/stable/iubenda_cs.js",
         "bytes": 4101,
-        "sha256": "948c76bb9bd35773",
+        "sha256": "5fad33826017a8c2",
         "history": [
           {
             "sha256": "f1ece63bac8694e0",
@@ -2260,6 +2280,11 @@
             "sha256": "948c76bb9bd35773",
             "bytes": 4101,
             "seen": "2026-12-28"
+          },
+          {
+            "sha256": "5fad33826017a8c2",
+            "bytes": 4101,
+            "seen": "2026-12-30"
           }
         ],
         "commandsUnanswered": [],
@@ -2273,7 +2298,7 @@
           {
             "sha256": "56272994633f69a9",
             "bytes": 59248,
-            "seen": "2026-12-28"
+            "seen": "2026-12-30"
           }
         ],
         "commandsUnanswered": [
@@ -2289,7 +2314,7 @@
           {
             "sha256": "6d3d88c02b107d0e",
             "bytes": 1544,
-            "seen": "2026-12-28"
+            "seen": "2026-12-30"
           }
         ],
         "commandsUnanswered": [
@@ -2305,7 +2330,7 @@
           {
             "sha256": "6d3d88c02b107d0e",
             "bytes": 1544,
-            "seen": "2026-12-28"
+            "seen": "2026-12-30"
           }
         ],
         "commandsUnanswered": [
@@ -2321,7 +2346,7 @@
           {
             "sha256": "52b4936abd8b63cc",
             "bytes": 6293,
-            "seen": "2026-12-28"
+            "seen": "2026-12-30"
           }
         ],
         "commandsUnanswered": [],
@@ -2335,7 +2360,7 @@
           {
             "sha256": "52b4936abd8b63cc",
             "bytes": 6293,
-            "seen": "2026-12-28"
+            "seen": "2026-12-30"
           }
         ],
         "commandsUnanswered": [],
@@ -2349,7 +2374,7 @@
           {
             "sha256": "2f606163b42ad358",
             "bytes": 22858,
-            "seen": "2026-12-28"
+            "seen": "2026-12-30"
           }
         ],
         "followedFrom": "cdn.iubenda.com/cons/iubenda_cons.js",
@@ -2375,7 +2400,7 @@
           {
             "sha256": "605bc3fff5dc87ee",
             "bytes": 21994,
-            "seen": "2026-12-28"
+            "seen": "2026-12-30"
           }
         ],
         "commandsUnanswered": [],
@@ -2389,7 +2414,7 @@
           {
             "sha256": "04069a74a477ebf0",
             "bytes": 21859,
-            "seen": "2026-12-28"
+            "seen": "2026-12-30"
           }
         ],
         "commandsUnanswered": [],
@@ -2403,7 +2428,7 @@
           {
             "sha256": "c955357482a07123",
             "bytes": 12966,
-            "seen": "2026-12-28"
+            "seen": "2026-12-30"
           }
         ],
         "commandsUnanswered": [],
@@ -2417,7 +2442,7 @@
           {
             "sha256": "46fbf3d7a783fd17",
             "bytes": 21879,
-            "seen": "2026-12-28"
+            "seen": "2026-12-30"
           }
         ],
         "commandsUnanswered": [],
@@ -2431,7 +2456,7 @@
           {
             "sha256": "e09c09dc8433673e",
             "bytes": 1146836,
-            "seen": "2026-12-28"
+            "seen": "2026-12-30"
           }
         ],
         "followedFrom": "global.ketchcdn.com/web/v3/config/cbs/cbs/boot.js",
@@ -2458,7 +2483,7 @@
           {
             "sha256": "693231b65fdd8436",
             "bytes": 29331,
-            "seen": "2026-12-28"
+            "seen": "2026-12-30"
           }
         ],
         "commandsUnanswered": [],
@@ -2472,7 +2497,7 @@
           {
             "sha256": "f24c482c2a7eca02",
             "bytes": 794208,
-            "seen": "2026-12-28"
+            "seen": "2026-12-30"
           }
         ],
         "commandsUnanswered": [],
@@ -2489,7 +2514,7 @@
           {
             "sha256": "dc86b53b7353cffc",
             "bytes": 195681,
-            "seen": "2026-12-28"
+            "seen": "2026-12-30"
           }
         ],
         "commandsUnanswered": [],
@@ -2521,7 +2546,7 @@
           {
             "sha256": "dee82ca0c11d45a8",
             "bytes": 356253,
-            "seen": "2026-12-28"
+            "seen": "2026-12-30"
           }
         ],
         "commandsUnanswered": [],
@@ -2545,31 +2570,21 @@
           {
             "sha256": "b1626175cd013f5a",
             "bytes": 342424,
-            "seen": "2026-12-28"
+            "seen": "2026-12-30"
           }
         ],
         "commandsUnanswered": [],
         "markersUnknown": []
       },
-      "cmp.osano.com/AzytlmSPsghjt5BhB/7afcafa8-ed81-4db1-a70f-62239207e406/osano.js": {
-        "url": "https://cmp.osano.com/AzytlmSPsghjt5BhB/7afcafa8-ed81-4db1-a70f-62239207e406/osano.js",
-        "bytes": 368951,
-        "sha256": "22db2c7053652ce3",
+      "cmp.osano.com/AzytlmSPsghjt5BhB/0fccb4a2-f0a3-41ae-a6b4-62b50c54ce18/osano.js": {
+        "url": "https://cmp.osano.com/AzytlmSPsghjt5BhB/0fccb4a2-f0a3-41ae-a6b4-62b50c54ce18/osano.js",
+        "bytes": 649591,
+        "sha256": "ebfac9493b1669d3",
         "history": [
           {
-            "sha256": "289946a75d3586c1",
-            "bytes": 368952,
-            "seen": "2026-12-24"
-          },
-          {
-            "sha256": "9d9e88a981ce2fb6",
-            "bytes": 368954,
-            "seen": "2026-12-24"
-          },
-          {
-            "sha256": "22db2c7053652ce3",
-            "bytes": 368951,
-            "seen": "2026-12-28"
+            "sha256": "ebfac9493b1669d3",
+            "bytes": 649591,
+            "seen": "2026-12-30"
           }
         ],
         "commandsUnanswered": [],
@@ -2595,8 +2610,8 @@
     "scripts": {
       "ic.px-cloud.net/bd/auditor.js": {
         "url": "https://ic.px-cloud.net/bd/auditor.js",
-        "bytes": 350113,
-        "sha256": "6f7ec332bef56590",
+        "bytes": 422415,
+        "sha256": "0cb58386acdbc658",
         "history": [
           {
             "sha256": "30dfa3e3364b0250",
@@ -2607,6 +2622,11 @@
             "sha256": "6f7ec332bef56590",
             "bytes": 350113,
             "seen": "2026-12-28"
+          },
+          {
+            "sha256": "0cb58386acdbc658",
+            "bytes": 422415,
+            "seen": "2026-12-30"
           }
         ],
         "commandsUnanswered": [],
@@ -2623,7 +2643,7 @@
       "cmp.pubtech.ai/272/pubtech-cmp-v2.js": {
         "url": "https://cmp.pubtech.ai/272/pubtech-cmp-v2.js",
         "bytes": 394155,
-        "sha256": "b0ef7a3f4279cd7d",
+        "sha256": "5d752b811245b128",
         "history": [
           {
             "sha256": "9301904e4ee0e7b2",
@@ -2639,6 +2659,11 @@
             "sha256": "b0ef7a3f4279cd7d",
             "bytes": 394155,
             "seen": "2026-12-28"
+          },
+          {
+            "sha256": "5d752b811245b128",
+            "bytes": 394155,
+            "seen": "2026-12-30"
           }
         ],
         "commandsUnanswered": [],
@@ -2650,7 +2675,7 @@
       "cmp.pubtech.ai/312/pubtech-cmp-v2-esm.js": {
         "url": "https://cmp.pubtech.ai/312/pubtech-cmp-v2-esm.js",
         "bytes": 227299,
-        "sha256": "b32304217a130f52",
+        "sha256": "ca6d7e558e4bcb18",
         "history": [
           {
             "sha256": "2bb55883c5ed1bdb",
@@ -2666,6 +2691,11 @@
             "sha256": "b32304217a130f52",
             "bytes": 227299,
             "seen": "2026-12-28"
+          },
+          {
+            "sha256": "ca6d7e558e4bcb18",
+            "bytes": 227299,
+            "seen": "2026-12-30"
           }
         ],
         "commandsUnanswered": [],
@@ -2677,7 +2707,7 @@
       "cmp.pubtech.ai/312/pubtech-cmp-v2.js": {
         "url": "https://cmp.pubtech.ai/312/pubtech-cmp-v2.js",
         "bytes": 393844,
-        "sha256": "b3412087231f2567",
+        "sha256": "aaef64c01a9bb536",
         "history": [
           {
             "sha256": "e7c4018a868e2198",
@@ -2693,6 +2723,11 @@
             "sha256": "b3412087231f2567",
             "bytes": 393844,
             "seen": "2026-12-28"
+          },
+          {
+            "sha256": "aaef64c01a9bb536",
+            "bytes": 393844,
+            "seen": "2026-12-30"
           }
         ],
         "commandsUnanswered": [],
@@ -2709,7 +2744,7 @@
           {
             "sha256": "ac40b28f21c3f510",
             "bytes": 96233,
-            "seen": "2026-12-28"
+            "seen": "2026-12-30"
           }
         ],
         "followedFrom": "cmp.pubtech.ai/272/pubtech-cmp-v2.js",
@@ -2724,7 +2759,7 @@
           {
             "sha256": "a079e90082fbe4c7",
             "bytes": 31849,
-            "seen": "2026-12-28"
+            "seen": "2026-12-30"
           }
         ],
         "followedFrom": "cmp.pubtech.ai/272/pubtech-cmp-v2.js",
@@ -2743,6 +2778,1109 @@
         "pubtech-cmp-pcstring",
         "euconsent-v2",
         "ac_euconsent-v2"
+      ]
+    }
+  },
+  "sirdata": {
+    "scripts": {
+      "cache.consentframework.com/js/pa/41707/c/KGWlR/cmp": {
+        "url": "https://cache.consentframework.com/js/pa/41707/c/KGWlR/cmp",
+        "bytes": 119519,
+        "sha256": "66d6ffe838b74f99",
+        "history": [
+          {
+            "sha256": "a24668a604a32fbe",
+            "bytes": 70596,
+            "seen": "2026-12-24"
+          },
+          {
+            "sha256": "8c82441b8e2f26ad",
+            "bytes": 119541,
+            "seen": "2026-12-24"
+          },
+          {
+            "sha256": "eff35f9dc7b78874",
+            "bytes": 119519,
+            "seen": "2026-12-28"
+          },
+          {
+            "sha256": "66d6ffe838b74f99",
+            "bytes": 119519,
+            "seen": "2026-12-30"
+          }
+        ],
+        "commandsUnanswered": [],
+        "markersUnknown": []
+      },
+      "cache.consentframework.com/js/pa/41707/c/KGWlR/stub": {
+        "url": "https://cache.consentframework.com/js/pa/41707/c/KGWlR/stub",
+        "bytes": 18412,
+        "sha256": "078ce5b002048399",
+        "history": [
+          {
+            "sha256": "96c98e3e0687d573",
+            "bytes": 17430,
+            "seen": "2026-12-24"
+          },
+          {
+            "sha256": "86a8c17cc2fd68ae",
+            "bytes": 18412,
+            "seen": "2026-12-24"
+          },
+          {
+            "sha256": "078ce5b002048399",
+            "bytes": 18412,
+            "seen": "2026-12-30"
+          }
+        ],
+        "commandsUnanswered": [],
+        "markersUnknown": []
+      },
+      "cache.consentframework.com/js/pa/41707/c/V2Sw7/cmp": {
+        "url": "https://cache.consentframework.com/js/pa/41707/c/V2Sw7/cmp",
+        "bytes": 116762,
+        "sha256": "80f893327314aa28",
+        "history": [
+          {
+            "sha256": "436484d1c5457409",
+            "bytes": 67839,
+            "seen": "2026-12-24"
+          },
+          {
+            "sha256": "50b33e62398a1a72",
+            "bytes": 116784,
+            "seen": "2026-12-24"
+          },
+          {
+            "sha256": "20f4b23cebbe7dfd",
+            "bytes": 116762,
+            "seen": "2026-12-28"
+          },
+          {
+            "sha256": "80f893327314aa28",
+            "bytes": 116762,
+            "seen": "2026-12-30"
+          }
+        ],
+        "commandsUnanswered": [],
+        "markersUnknown": []
+      },
+      "cache.consentframework.com/js/pa/41707/c/V2Sw7/stub": {
+        "url": "https://cache.consentframework.com/js/pa/41707/c/V2Sw7/stub",
+        "bytes": 18412,
+        "sha256": "2dcab3706f3c9c65",
+        "history": [
+          {
+            "sha256": "a1f71a624b3a5544",
+            "bytes": 17430,
+            "seen": "2026-12-24"
+          },
+          {
+            "sha256": "dac34fe09cadea61",
+            "bytes": 18412,
+            "seen": "2026-12-24"
+          },
+          {
+            "sha256": "2dcab3706f3c9c65",
+            "bytes": 18412,
+            "seen": "2026-12-30"
+          }
+        ],
+        "commandsUnanswered": [],
+        "markersUnknown": []
+      },
+      "choices.consentframework.com/js/b/ccpa-v3/4df8c0388f2cdd2ad7a8eef770931e2a/cmp.js": {
+        "url": "https://choices.consentframework.com/js/b/ccpa-v3/4df8c0388f2cdd2ad7a8eef770931e2a/cmp.js",
+        "bytes": 157429,
+        "sha256": "d78fcbd2c98e07e7",
+        "history": [
+          {
+            "sha256": "d78fcbd2c98e07e7",
+            "bytes": 157429,
+            "seen": "2026-12-30"
+          }
+        ],
+        "followedFrom": "cache.consentframework.com/js/pa/41707/c/KGWlR/cmp",
+        "commandsUnanswered": [
+          "getUSPData",
+          "hasSection",
+          "getSection",
+          "getField"
+        ],
+        "markersUnknown": []
+      }
+    },
+    "stale": {
+      "commands": [],
+      "cookies": [
+        "euconsent-v2"
+      ]
+    }
+  },
+  "sourcepoint": {
+    "scripts": {
+      "baseendpoint.stern.de/unified/wrapperMessagingWithoutDetection.js": {
+        "url": "https://baseendpoint.stern.de/unified/wrapperMessagingWithoutDetection.js",
+        "bytes": 151402,
+        "sha256": "105b1d8cfcd7ec7c",
+        "history": [
+          {
+            "sha256": "105b1d8cfcd7ec7c",
+            "bytes": 151402,
+            "seen": "2026-12-30"
+          }
+        ],
+        "commandsUnanswered": [],
+        "markersUnknown": []
+      },
+      "cdn.privacy-mgmt.com/unified/wrapperMessagingWithoutDetection.js": {
+        "url": "https://cdn.privacy-mgmt.com/unified/wrapperMessagingWithoutDetection.js",
+        "bytes": 151402,
+        "sha256": "105b1d8cfcd7ec7c",
+        "history": [
+          {
+            "sha256": "105b1d8cfcd7ec7c",
+            "bytes": 151402,
+            "seen": "2026-12-30"
+          }
+        ],
+        "commandsUnanswered": [],
+        "markersUnknown": []
+      },
+      "cmp.focus.de/unified/wrapperMessagingWithoutDetection.js": {
+        "url": "https://cmp.focus.de/unified/wrapperMessagingWithoutDetection.js",
+        "bytes": 151402,
+        "sha256": "105b1d8cfcd7ec7c",
+        "history": [
+          {
+            "sha256": "105b1d8cfcd7ec7c",
+            "bytes": 151402,
+            "seen": "2026-12-30"
+          }
+        ],
+        "commandsUnanswered": [],
+        "markersUnknown": []
+      },
+      "cmp2.bild.de/unified/wrapperMessagingWithoutDetection.js": {
+        "url": "https://cmp2.bild.de/unified/wrapperMessagingWithoutDetection.js",
+        "bytes": 151402,
+        "sha256": "105b1d8cfcd7ec7c",
+        "history": [
+          {
+            "sha256": "105b1d8cfcd7ec7c",
+            "bytes": 151402,
+            "seen": "2026-12-30"
+          }
+        ],
+        "commandsUnanswered": [],
+        "markersUnknown": []
+      },
+      "cmpv2.standard.co.uk/unified/wrapperMessagingWithoutDetection.js": {
+        "url": "https://cmpv2.standard.co.uk/unified/wrapperMessagingWithoutDetection.js",
+        "bytes": 151402,
+        "sha256": "105b1d8cfcd7ec7c",
+        "history": [
+          {
+            "sha256": "105b1d8cfcd7ec7c",
+            "bytes": 151402,
+            "seen": "2026-12-30"
+          }
+        ],
+        "commandsUnanswered": [],
+        "markersUnknown": []
+      },
+      "cnsnt.goal.com/unified/wrapperMessagingWithoutDetection.js": {
+        "url": "https://cnsnt.goal.com/unified/wrapperMessagingWithoutDetection.js",
+        "bytes": 151402,
+        "sha256": "105b1d8cfcd7ec7c",
+        "history": [
+          {
+            "sha256": "105b1d8cfcd7ec7c",
+            "bytes": 151402,
+            "seen": "2026-12-30"
+          }
+        ],
+        "commandsUnanswered": [],
+        "markersUnknown": []
+      },
+      "consent.giga.de/unified/wrapperMessagingWithoutDetection.js": {
+        "url": "https://consent.giga.de/unified/wrapperMessagingWithoutDetection.js",
+        "bytes": 151402,
+        "sha256": "105b1d8cfcd7ec7c",
+        "history": [
+          {
+            "sha256": "105b1d8cfcd7ec7c",
+            "bytes": 151402,
+            "seen": "2026-12-30"
+          }
+        ],
+        "commandsUnanswered": [],
+        "markersUnknown": []
+      },
+      "gdpr-tcfv2.sp-prod.net/wrapperMessagingWithoutDetection.js": {
+        "url": "https://gdpr-tcfv2.sp-prod.net/wrapperMessagingWithoutDetection.js",
+        "bytes": 255080,
+        "sha256": "a0275f966bf0454d",
+        "history": [
+          {
+            "sha256": "a0275f966bf0454d",
+            "bytes": 255080,
+            "seen": "2026-12-30"
+          }
+        ],
+        "commandsUnanswered": [
+          "getVendorList"
+        ],
+        "markersUnknown": []
+      },
+      "www.bbcgoodfood.com/unified/wrapperMessagingWithoutDetection.js": {
+        "url": "https://www.bbcgoodfood.com/unified/wrapperMessagingWithoutDetection.js",
+        "bytes": 151402,
+        "sha256": "105b1d8cfcd7ec7c",
+        "history": [
+          {
+            "sha256": "105b1d8cfcd7ec7c",
+            "bytes": 151402,
+            "seen": "2026-12-30"
+          }
+        ],
+        "commandsUnanswered": [],
+        "markersUnknown": []
+      }
+    },
+    "stale": {
+      "commands": [
+        "getCustomVendorConsents",
+        "postCustomConsent",
+        "postRejectAll",
+        "getVendorPurposeMapping",
+        "hasSection",
+        "getSection",
+        "getField"
+      ],
+      "cookies": []
+    }
+  },
+  "tarteaucitron": {
+    "scripts": {
+      "cdntag.tarteaucitron.io/load.js": {
+        "url": "https://cdntag.tarteaucitron.io/load.js?domain=journeesdupatrimoine.culture.gouv.fr&uuid=cb6c31eaf0d65c6f8768c5734dd1a8df6bfd7780",
+        "bytes": 96308,
+        "sha256": "1902aac69126e83a",
+        "history": [
+          {
+            "sha256": "1902aac69126e83a",
+            "bytes": 96308,
+            "seen": "2026-12-30"
+          }
+        ],
+        "commandsUnanswered": [],
+        "markersUnknown": []
+      },
+      "tarteaucitron.io/load.js": {
+        "url": "https://tarteaucitron.io/load.js",
+        "bytes": 59,
+        "sha256": "9b140a037eea5900",
+        "history": [
+          {
+            "sha256": "6e7d96883d4eee1f",
+            "bytes": 117482,
+            "seen": "2026-12-24"
+          },
+          {
+            "sha256": "9b140a037eea5900",
+            "bytes": 59,
+            "seen": "2026-12-30"
+          }
+        ],
+        "followedFrom": "cdntag.tarteaucitron.io/load.js",
+        "commandsUnanswered": [],
+        "markersUnknown": []
+      }
+    },
+    "stale": {
+      "commands": [],
+      "cookies": []
+    }
+  },
+  "tealium": {
+    "scripts": {
+      "tags.stepstone.com/utag/de/prod/utag.js": {
+        "url": "https://tags.stepstone.com/utag/de/prod/utag.js",
+        "bytes": 460240,
+        "sha256": "8489e2f29d0d044e",
+        "history": [
+          {
+            "sha256": "8489e2f29d0d044e",
+            "bytes": 460240,
+            "seen": "2026-12-30"
+          }
+        ],
+        "commandsUnanswered": [],
+        "markersUnknown": []
+      }
+    },
+    "stale": {
+      "commands": [],
+      "cookies": []
+    }
+  },
+  "termly": {
+    "scripts": {
+      "app.termly.io/resource-blocker/36547b48-ffe6-4f11-969e-d3cef8df3060": {
+        "url": "https://app.termly.io/resource-blocker/36547b48-ffe6-4f11-969e-d3cef8df3060?autoBlock=on",
+        "bytes": 502668,
+        "sha256": "04b7a79817d46345",
+        "history": [
+          {
+            "sha256": "cc30a88843a1fa75",
+            "bytes": 501794,
+            "seen": "2026-12-24"
+          },
+          {
+            "sha256": "63a00bffd92d2898",
+            "bytes": 501781,
+            "seen": "2026-12-24"
+          },
+          {
+            "sha256": "18c2883853874745",
+            "bytes": 501867,
+            "seen": "2026-12-28"
+          },
+          {
+            "sha256": "04b7a79817d46345",
+            "bytes": 502668,
+            "seen": "2026-12-30"
+          }
+        ],
+        "commandsUnanswered": [
+          "ping"
+        ],
+        "markersUnknown": []
+      },
+      "app.termly.io/resource-blocker/5da45508-6c03-47ef-9784-81dc954f23cf": {
+        "url": "https://app.termly.io/resource-blocker/5da45508-6c03-47ef-9784-81dc954f23cf?autoBlock=on",
+        "bytes": 501603,
+        "sha256": "fd076b55f6bbf967",
+        "history": [
+          {
+            "sha256": "1333795c019de791",
+            "bytes": 500728,
+            "seen": "2026-12-24"
+          },
+          {
+            "sha256": "1cbb448dc6b31018",
+            "bytes": 500728,
+            "seen": "2026-12-24"
+          },
+          {
+            "sha256": "e43eed42f0aa258d",
+            "bytes": 500715,
+            "seen": "2026-12-24"
+          },
+          {
+            "sha256": "2edee23158a9234c",
+            "bytes": 500801,
+            "seen": "2026-12-28"
+          },
+          {
+            "sha256": "fd076b55f6bbf967",
+            "bytes": 501603,
+            "seen": "2026-12-30"
+          }
+        ],
+        "commandsUnanswered": [
+          "ping"
+        ],
+        "markersUnknown": []
+      },
+      "app.termly.io/resource-blocker/64bc9ee4-ef55-4cbe-b0ae-78a06a508235": {
+        "url": "https://app.termly.io/resource-blocker/64bc9ee4-ef55-4cbe-b0ae-78a06a508235?autoBlock=on",
+        "bytes": 501784,
+        "sha256": "4d7d3e59ee80d5c1",
+        "history": [
+          {
+            "sha256": "6fff7c93d86d777d",
+            "bytes": 500910,
+            "seen": "2026-12-24"
+          },
+          {
+            "sha256": "d003b321f5e9f3ed",
+            "bytes": 500910,
+            "seen": "2026-12-24"
+          },
+          {
+            "sha256": "8e836655ed044038",
+            "bytes": 500897,
+            "seen": "2026-12-24"
+          },
+          {
+            "sha256": "46d539e7530d2b3a",
+            "bytes": 500983,
+            "seen": "2026-12-28"
+          },
+          {
+            "sha256": "4d7d3e59ee80d5c1",
+            "bytes": 501784,
+            "seen": "2026-12-30"
+          }
+        ],
+        "commandsUnanswered": [
+          "ping"
+        ],
+        "markersUnknown": []
+      },
+      "app.termly.io/resource-blocker/951c4eb2-ccc3-47a0-b968-dc53a42f7196": {
+        "url": "https://app.termly.io/resource-blocker/951c4eb2-ccc3-47a0-b968-dc53a42f7196?autoBlock=on",
+        "bytes": 502077,
+        "sha256": "347268efe75edaf3",
+        "history": [
+          {
+            "sha256": "831d355a19b1560f",
+            "bytes": 501203,
+            "seen": "2026-12-24"
+          },
+          {
+            "sha256": "4d2cb76b75e77de2",
+            "bytes": 501203,
+            "seen": "2026-12-24"
+          },
+          {
+            "sha256": "77494dfeec333223",
+            "bytes": 501190,
+            "seen": "2026-12-24"
+          },
+          {
+            "sha256": "dc40a85be7e03aa6",
+            "bytes": 501276,
+            "seen": "2026-12-28"
+          },
+          {
+            "sha256": "347268efe75edaf3",
+            "bytes": 502077,
+            "seen": "2026-12-30"
+          }
+        ],
+        "commandsUnanswered": [
+          "ping"
+        ],
+        "markersUnknown": []
+      },
+      "app.termly.io/resource-blocker/e8725538-91e1-4613-818a-5ce2b8f4d586": {
+        "url": "https://app.termly.io/resource-blocker/e8725538-91e1-4613-818a-5ce2b8f4d586?autoBlock=on",
+        "bytes": 505914,
+        "sha256": "12bff13b6bbb5a36",
+        "history": [
+          {
+            "sha256": "5889889aa06dca1f",
+            "bytes": 505040,
+            "seen": "2026-12-24"
+          },
+          {
+            "sha256": "7bb58f327fd50de1",
+            "bytes": 505040,
+            "seen": "2026-12-24"
+          },
+          {
+            "sha256": "925a162a70e0293c",
+            "bytes": 505027,
+            "seen": "2026-12-24"
+          },
+          {
+            "sha256": "b93ed87fa9f85cac",
+            "bytes": 505113,
+            "seen": "2026-12-28"
+          },
+          {
+            "sha256": "12bff13b6bbb5a36",
+            "bytes": 505914,
+            "seen": "2026-12-30"
+          }
+        ],
+        "commandsUnanswered": [
+          "ping"
+        ],
+        "markersUnknown": []
+      },
+      "app.termly.io/resource-blocker/f5b5a310-2f89-43b4-8c56-499db3e98bab": {
+        "url": "https://app.termly.io/resource-blocker/f5b5a310-2f89-43b4-8c56-499db3e98bab",
+        "bytes": 504547,
+        "sha256": "d0a9dc7bd1c32a92",
+        "history": [
+          {
+            "sha256": "0c0bd8e689087849",
+            "bytes": 503673,
+            "seen": "2026-12-24"
+          },
+          {
+            "sha256": "21b69fd27117096b",
+            "bytes": 503673,
+            "seen": "2026-12-24"
+          },
+          {
+            "sha256": "f27b4f07b17620ec",
+            "bytes": 503660,
+            "seen": "2026-12-24"
+          },
+          {
+            "sha256": "ce950c81e8cccac8",
+            "bytes": 503746,
+            "seen": "2026-12-28"
+          },
+          {
+            "sha256": "d0a9dc7bd1c32a92",
+            "bytes": 504547,
+            "seen": "2026-12-30"
+          }
+        ],
+        "commandsUnanswered": [
+          "ping"
+        ],
+        "markersUnknown": []
+      }
+    },
+    "stale": {
+      "commands": [
+        "EMBED",
+        "OBJECT",
+        "LINK"
+      ],
+      "cookies": []
+    }
+  },
+  "transcend": {
+    "scripts": {
+      "transcend-cdn.com/cm/ef49a3f1-d8c1-47d6-88fc-50e41130631f/airgap.js": {
+        "url": "https://transcend-cdn.com/cm/ef49a3f1-d8c1-47d6-88fc-50e41130631f/airgap.js",
+        "bytes": 290629,
+        "sha256": "2fbd26623a4cdda2",
+        "history": [
+          {
+            "sha256": "510b07e8cc5f4296",
+            "bytes": 290630,
+            "seen": "2026-12-24"
+          },
+          {
+            "sha256": "ef7fa1027ecd1130",
+            "bytes": 290629,
+            "seen": "2026-12-24"
+          },
+          {
+            "sha256": "2fbd26623a4cdda2",
+            "bytes": 290629,
+            "seen": "2026-12-30"
+          }
+        ],
+        "commandsUnanswered": [],
+        "markersUnknown": []
+      }
+    },
+    "stale": {
+      "commands": [],
+      "cookies": []
+    }
+  },
+  "trustarc": {
+    "scripts": {
+      "consent.trustarc.com/v2/notice/fv2an1": {
+        "url": "https://consent.trustarc.com/v2/notice/fv2an1?js=nj",
+        "bytes": 50,
+        "sha256": "48dfe94e82d64fa7",
+        "history": [
+          {
+            "sha256": "48dfe94e82d64fa7",
+            "bytes": 50,
+            "seen": "2026-12-30"
+          }
+        ],
+        "commandsUnanswered": [],
+        "markersUnknown": []
+      },
+      "consent.truste.com/notice": {
+        "url": "https://consent.truste.com/notice?domain=bolero.be&c=teconsent&gtm=1&text=true&pcookie&language=nl",
+        "bytes": 26638,
+        "sha256": "56ddec8f23c9c341",
+        "history": [
+          {
+            "sha256": "625539c1f58ce62f",
+            "bytes": 60519,
+            "seen": "2026-12-24"
+          },
+          {
+            "sha256": "56ddec8f23c9c341",
+            "bytes": 26638,
+            "seen": "2026-12-30"
+          }
+        ],
+        "commandsUnanswered": [],
+        "markersUnknown": []
+      }
+    },
+    "stale": {
+      "commands": [
+        "getConsent",
+        "getConsentDecision",
+        "getGDPRConsentDecision",
+        "getConsentCategories",
+        "optout_domains_pc",
+        "getUSPData",
+        "registerDeletion",
+        "performDeletion",
+        "__uspapi"
+      ],
+      "cookies": [
+        "notice_preferences",
+        "cmapi_gtm_bl",
+        "cmapi_cookie_privacy",
+        "TAconsentID",
+        "optout_domains_pc",
+        "truste.eu.cookie.TAconsentID",
+        "truste.eu.cookie.cmapi_cookie_privacy",
+        "truste.eu.cookie.cmapi_gtm_bl",
+        "truste.eu.cookie.notice_gdpr_prefs",
+        "truste.eu.cookie.notice_preferences"
+      ]
+    }
+  },
+  "usercentrics": {
+    "scripts": {
+      "app.usercentrics.eu/browser-ui/latest/loader.js": {
+        "url": "https://app.usercentrics.eu/browser-ui/latest/loader.js",
+        "bytes": 46323,
+        "sha256": "ff361b17a30c2da2",
+        "history": [
+          {
+            "sha256": "ff361b17a30c2da2",
+            "bytes": 46323,
+            "seen": "2026-12-30"
+          }
+        ],
+        "commandsUnanswered": [],
+        "markersUnknown": []
+      },
+      "privacy-proxy.usercentrics.eu/latest/uc-block.bundle.js": {
+        "url": "https://privacy-proxy.usercentrics.eu/latest/uc-block.bundle.js",
+        "bytes": 107910,
+        "sha256": "61dfa3a0df10fe76",
+        "history": [
+          {
+            "sha256": "61dfa3a0df10fe76",
+            "bytes": 107910,
+            "seen": "2026-12-30"
+          }
+        ],
+        "commandsUnanswered": [],
+        "markersUnknown": []
+      },
+      "web.cmp.usercentrics.eu/ui/loader.js": {
+        "url": "https://web.cmp.usercentrics.eu/ui/loader.js",
+        "bytes": 77033,
+        "sha256": "145fb0d1bcd48518",
+        "history": [
+          {
+            "sha256": "145fb0d1bcd48518",
+            "bytes": 77033,
+            "seen": "2026-12-30"
+          }
+        ],
+        "commandsUnanswered": [
+          "setGdprApplies"
+        ],
+        "markersUnknown": []
+      }
+    },
+    "stale": {
+      "commands": [
+        "getUSPData",
+        "getTCData"
+      ],
+      "cookies": [
+        "uc_interaction_type"
+      ]
+    }
+  },
+  "vwo": {
+    "scripts": {
+      "dev.visualwebsiteoptimizer.com/tag/1039738.js": {
+        "url": "https://dev.visualwebsiteoptimizer.com/tag/1039738.js",
+        "bytes": 181096,
+        "sha256": "1a0e5916729abf07",
+        "history": [
+          {
+            "sha256": "1a0e5916729abf07",
+            "bytes": 181096,
+            "seen": "2026-12-30"
+          }
+        ],
+        "commandsUnanswered": [],
+        "markersUnknown": []
+      }
+    },
+    "stale": {
+      "commands": [],
+      "cookies": []
+    }
+  },
+  "webtoffee": {
+    "scripts": {
+      "78rpm.club/wp-content/plugins/cookie-law-info/legacy/public/js/cookie-law-info-public.js": {
+        "url": "https://78rpm.club/wp-content/plugins/cookie-law-info/legacy/public/js/cookie-law-info-public.js?ver=3.6.1",
+        "bytes": 33984,
+        "sha256": "fe9b134518c29c8d",
+        "history": [
+          {
+            "sha256": "fe9b134518c29c8d",
+            "bytes": 33984,
+            "seen": "2026-12-30"
+          }
+        ],
+        "commandsUnanswered": [],
+        "markersUnknown": [
+          "data-cli-type",
+          "data-cli-style",
+          "data-cli-consent"
+        ]
+      },
+      "copenhagenlightfestival.org/wp-content/plugins/cookie-law-info/legacy/public/js/cookie-law-info-public.js": {
+        "url": "https://copenhagenlightfestival.org/wp-content/plugins/cookie-law-info/legacy/public/js/cookie-law-info-public.js?ver=3.6.1",
+        "bytes": 33984,
+        "sha256": "fe9b134518c29c8d",
+        "history": [
+          {
+            "sha256": "fe9b134518c29c8d",
+            "bytes": 33984,
+            "seen": "2026-12-30"
+          }
+        ],
+        "commandsUnanswered": [],
+        "markersUnknown": [
+          "data-cli-type",
+          "data-cli-style",
+          "data-cli-consent"
+        ]
+      },
+      "crimsontech.jp/wp-content/plugins/cookie-law-info/legacy/public/js/cookie-law-info-public.js": {
+        "url": "https://crimsontech.jp/wp-content/plugins/cookie-law-info/legacy/public/js/cookie-law-info-public.js",
+        "bytes": 34179,
+        "sha256": "6c52384c7b0641dd",
+        "history": [
+          {
+            "sha256": "6c52384c7b0641dd",
+            "bytes": 34179,
+            "seen": "2026-12-30"
+          }
+        ],
+        "commandsUnanswered": [],
+        "markersUnknown": [
+          "data-cli-type",
+          "data-cli-style",
+          "data-cli-consent"
+        ]
+      },
+      "paykickstart.com/wp-content/plugins/webtoffee-gdpr-cookie-consent/public/js/cookie-law-info-public.js": {
+        "url": "https://paykickstart.com/wp-content/plugins/webtoffee-gdpr-cookie-consent/public/js/cookie-law-info-public.js?ver=2.3.8",
+        "bytes": 50923,
+        "sha256": "5fbce8a3467310e8",
+        "history": [
+          {
+            "sha256": "5fbce8a3467310e8",
+            "bytes": 50923,
+            "seen": "2026-12-30"
+          }
+        ],
+        "commandsUnanswered": [],
+        "markersUnknown": [
+          "data-cli-action",
+          "data-cli-type",
+          "data-cli-style",
+          "data-cli-consent"
+        ]
+      },
+      "www.aldrimer.no/wp-content/plugins/cookie-law-info/legacy/public/js/cookie-law-info-public.js": {
+        "url": "https://www.aldrimer.no/wp-content/plugins/cookie-law-info/legacy/public/js/cookie-law-info-public.js?ver=3.6.1",
+        "bytes": 33984,
+        "sha256": "fe9b134518c29c8d",
+        "history": [
+          {
+            "sha256": "fe9b134518c29c8d",
+            "bytes": 33984,
+            "seen": "2026-12-30"
+          }
+        ],
+        "commandsUnanswered": [],
+        "markersUnknown": [
+          "data-cli-type",
+          "data-cli-style",
+          "data-cli-consent"
+        ]
+      },
+      "www.arcasting.it/wp-content/plugins/cookie-law-info/legacy/public/js/cookie-law-info-public.js": {
+        "url": "https://www.arcasting.it/wp-content/plugins/cookie-law-info/legacy/public/js/cookie-law-info-public.js?ver=3.4.2",
+        "bytes": 34149,
+        "sha256": "ac1c6429a886d071",
+        "history": [
+          {
+            "sha256": "ac1c6429a886d071",
+            "bytes": 34149,
+            "seen": "2026-12-30"
+          }
+        ],
+        "commandsUnanswered": [],
+        "markersUnknown": [
+          "data-cli-type",
+          "data-cli-style",
+          "data-cli-consent"
+        ]
+      },
+      "www.materom.ro/wp-content/plugins/cookie-law-info/legacy/public/js/cookie-law-info-public.js": {
+        "url": "https://www.materom.ro/wp-content/plugins/cookie-law-info/legacy/public/js/cookie-law-info-public.js",
+        "bytes": 34121,
+        "sha256": "1cca76e2f306a984",
+        "history": [
+          {
+            "sha256": "1cca76e2f306a984",
+            "bytes": 34121,
+            "seen": "2026-12-30"
+          }
+        ],
+        "commandsUnanswered": [],
+        "markersUnknown": [
+          "data-cli-type",
+          "data-cli-style",
+          "data-cli-consent"
+        ]
+      }
+    },
+    "stale": {
+      "commands": [],
+      "cookies": []
+    }
+  },
+  "zdconsent": {
+    "scripts": {
+      "cdn.ziffstatic.com/jst/zdconsent.js": {
+        "url": "https://cdn.ziffstatic.com/jst/zdconsent.js",
+        "bytes": 154723,
+        "sha256": "858dbde35340f4be",
+        "history": [
+          {
+            "sha256": "858dbde35340f4be",
+            "bytes": 154723,
+            "seen": "2026-12-30"
+          }
+        ],
+        "commandsUnanswered": [
+          "ping",
+          "addEventListener",
+          "removeEventListener",
+          "hasSection",
+          "getSection",
+          "getField",
+          "getGPPData"
+        ],
+        "markersUnknown": []
+      },
+      "cdn.ziffstatic.com/pg/askmen.js": {
+        "url": "https://cdn.ziffstatic.com/pg/askmen.js",
+        "bytes": 323652,
+        "sha256": "3568b3896b099fea",
+        "history": [
+          {
+            "sha256": "3568b3896b099fea",
+            "bytes": 323652,
+            "seen": "2026-12-30"
+          }
+        ],
+        "commandsUnanswered": [
+          "getUSPData"
+        ],
+        "markersUnknown": []
+      },
+      "cdn.ziffstatic.com/pg/mashable.js": {
+        "url": "https://cdn.ziffstatic.com/pg/mashable.js",
+        "bytes": 329534,
+        "sha256": "87ca102221df1b0b",
+        "history": [
+          {
+            "sha256": "87ca102221df1b0b",
+            "bytes": 329534,
+            "seen": "2026-12-30"
+          }
+        ],
+        "commandsUnanswered": [
+          "getUSPData"
+        ],
+        "markersUnknown": []
+      },
+      "cdn.ziffstatic.com/pg/speedtest2.js": {
+        "url": "https://cdn.ziffstatic.com/pg/speedtest2.js",
+        "bytes": 123342,
+        "sha256": "e8191587a924e49a",
+        "history": [
+          {
+            "sha256": "e8191587a924e49a",
+            "bytes": 123342,
+            "seen": "2026-12-30"
+          }
+        ],
+        "commandsUnanswered": [
+          "getUSPData"
+        ],
+        "markersUnknown": []
+      },
+      "cdn.ziffstatic.com/jst/zdvtools.js": {
+        "url": "https://cdn.ziffstatic.com/jst/zdvtools.js",
+        "bytes": 77,
+        "sha256": "052f40bdf408e4c5",
+        "history": [
+          {
+            "sha256": "052f40bdf408e4c5",
+            "bytes": 77,
+            "seen": "2026-12-30"
+          }
+        ],
+        "followedFrom": "cdn.ziffstatic.com/jst/zdconsent.js",
+        "commandsUnanswered": [],
+        "markersUnknown": []
+      },
+      "cdn.ziffstatic.com/geo.js": {
+        "url": "https://cdn.ziffstatic.com/geo.js",
+        "bytes": 836,
+        "sha256": "6619b12754cf6c76",
+        "history": [
+          {
+            "sha256": "723c50f06bc27e7b",
+            "bytes": 732,
+            "seen": "2026-12-24"
+          },
+          {
+            "sha256": "3d75b2d347b0b194",
+            "bytes": 857,
+            "seen": "2026-12-24"
+          },
+          {
+            "sha256": "f994b9ccb3a1609b",
+            "bytes": 839,
+            "seen": "2026-12-28"
+          },
+          {
+            "sha256": "6619b12754cf6c76",
+            "bytes": 836,
+            "seen": "2026-12-30"
+          }
+        ],
+        "followedFrom": "cdn.ziffstatic.com/pg/askmen.js",
+        "commandsUnanswered": [],
+        "markersUnknown": []
+      },
+      "cdn.ziffstatic.com/pg/openads.js": {
+        "url": "https://cdn.ziffstatic.com/pg/openads.js",
+        "bytes": 300687,
+        "sha256": "c7ec0777a95d19ea",
+        "history": [
+          {
+            "sha256": "c7ec0777a95d19ea",
+            "bytes": 300687,
+            "seen": "2026-12-30"
+          }
+        ],
+        "followedFrom": "cdn.ziffstatic.com/pg/askmen.js",
+        "commandsUnanswered": [
+          "ping",
+          "addEventListener",
+          "getUSPData"
+        ],
+        "markersUnknown": []
+      },
+      "pg.ziffstatic.com/pgout.js": {
+        "url": "https://pg.ziffstatic.com/pgout.js",
+        "bytes": 38745,
+        "sha256": "6492db297aef8ce4",
+        "history": [
+          {
+            "sha256": "6492db297aef8ce4",
+            "bytes": 38745,
+            "seen": "2026-12-30"
+          }
+        ],
+        "followedFrom": "cdn.ziffstatic.com/pg/askmen.js",
+        "commandsUnanswered": [],
+        "markersUnknown": []
+      },
+      "cdn.ziffstatic.com/pg/askmen.prebid.js": {
+        "url": "https://cdn.ziffstatic.com/pg/askmen.prebid.js",
+        "bytes": 745862,
+        "sha256": "bb5141fd42874d26",
+        "history": [
+          {
+            "sha256": "bb5141fd42874d26",
+            "bytes": 745862,
+            "seen": "2026-12-30"
+          }
+        ],
+        "followedFrom": "cdn.ziffstatic.com/pg/askmen.js",
+        "commandsUnanswered": [
+          "ping",
+          "addEventListener",
+          "removeEventListener",
+          "getUSPData",
+          "getSection",
+          "getGPPData"
+        ],
+        "markersUnknown": []
+      },
+      "pg.ziffstatic.com/pogoadkit.js": {
+        "url": "https://pg.ziffstatic.com/pogoadkit.js",
+        "bytes": 212853,
+        "sha256": "009f103b0ac76385",
+        "history": [
+          {
+            "sha256": "009f103b0ac76385",
+            "bytes": 212853,
+            "seen": "2026-12-30"
+          }
+        ],
+        "followedFrom": "cdn.ziffstatic.com/pg/askmen.js",
+        "commandsUnanswered": [],
+        "markersUnknown": []
+      }
+    },
+    "stale": {
+      "commands": [
+        "EU"
+      ],
+      "cookies": [
+        "usprivacy",
+        "cookieChoiceMade"
+      ]
+    }
+  },
+  "fundingchoices": {
+    "scripts": {
+      "fundingchoicesmessages.google.com/i/pub-4133813641255581": {
+        "url": "https://fundingchoicesmessages.google.com/i/pub-4133813641255581?ers=1",
+        "bytes": 22879,
+        "sha256": "455b73d4870953d2",
+        "history": [
+          {
+            "sha256": "455b73d4870953d2",
+            "bytes": 22879,
+            "seen": "2026-12-28"
+          }
+        ],
+        "commandsUnanswered": [],
+        "markersUnknown": []
+      }
+    },
+    "stale": {
+      "commands": [
+        "ping",
+        "getTCData",
+        "addEventListener",
+        "removeEventListener"
+      ],
+      "cookies": [
+        "FCCDCF"
       ]
     }
   },
@@ -2827,1035 +3965,6 @@
         "removeEventListener"
       ],
       "cookies": []
-    }
-  },
-  "sirdata": {
-    "scripts": {
-      "cache.consentframework.com/js/pa/41707/c/KGWlR/cmp": {
-        "url": "https://cache.consentframework.com/js/pa/41707/c/KGWlR/cmp",
-        "bytes": 119519,
-        "sha256": "eff35f9dc7b78874",
-        "history": [
-          {
-            "sha256": "a24668a604a32fbe",
-            "bytes": 70596,
-            "seen": "2026-12-24"
-          },
-          {
-            "sha256": "8c82441b8e2f26ad",
-            "bytes": 119541,
-            "seen": "2026-12-24"
-          },
-          {
-            "sha256": "eff35f9dc7b78874",
-            "bytes": 119519,
-            "seen": "2026-12-28"
-          }
-        ],
-        "commandsUnanswered": [],
-        "markersUnknown": []
-      },
-      "cache.consentframework.com/js/pa/41707/c/KGWlR/stub": {
-        "url": "https://cache.consentframework.com/js/pa/41707/c/KGWlR/stub",
-        "bytes": 18412,
-        "sha256": "078ce5b002048399",
-        "history": [
-          {
-            "sha256": "96c98e3e0687d573",
-            "bytes": 17430,
-            "seen": "2026-12-24"
-          },
-          {
-            "sha256": "86a8c17cc2fd68ae",
-            "bytes": 18412,
-            "seen": "2026-12-24"
-          },
-          {
-            "sha256": "078ce5b002048399",
-            "bytes": 18412,
-            "seen": "2026-12-28"
-          }
-        ],
-        "commandsUnanswered": [],
-        "markersUnknown": []
-      },
-      "cache.consentframework.com/js/pa/41707/c/V2Sw7/cmp": {
-        "url": "https://cache.consentframework.com/js/pa/41707/c/V2Sw7/cmp",
-        "bytes": 116762,
-        "sha256": "20f4b23cebbe7dfd",
-        "history": [
-          {
-            "sha256": "436484d1c5457409",
-            "bytes": 67839,
-            "seen": "2026-12-24"
-          },
-          {
-            "sha256": "50b33e62398a1a72",
-            "bytes": 116784,
-            "seen": "2026-12-24"
-          },
-          {
-            "sha256": "20f4b23cebbe7dfd",
-            "bytes": 116762,
-            "seen": "2026-12-28"
-          }
-        ],
-        "commandsUnanswered": [],
-        "markersUnknown": []
-      },
-      "cache.consentframework.com/js/pa/41707/c/V2Sw7/stub": {
-        "url": "https://cache.consentframework.com/js/pa/41707/c/V2Sw7/stub",
-        "bytes": 18412,
-        "sha256": "2dcab3706f3c9c65",
-        "history": [
-          {
-            "sha256": "a1f71a624b3a5544",
-            "bytes": 17430,
-            "seen": "2026-12-24"
-          },
-          {
-            "sha256": "dac34fe09cadea61",
-            "bytes": 18412,
-            "seen": "2026-12-24"
-          },
-          {
-            "sha256": "2dcab3706f3c9c65",
-            "bytes": 18412,
-            "seen": "2026-12-28"
-          }
-        ],
-        "commandsUnanswered": [],
-        "markersUnknown": []
-      },
-      "choices.consentframework.com/js/b/ccpa-v3/4df8c0388f2cdd2ad7a8eef770931e2a/cmp.js": {
-        "url": "https://choices.consentframework.com/js/b/ccpa-v3/4df8c0388f2cdd2ad7a8eef770931e2a/cmp.js",
-        "bytes": 157429,
-        "sha256": "d78fcbd2c98e07e7",
-        "history": [
-          {
-            "sha256": "d78fcbd2c98e07e7",
-            "bytes": 157429,
-            "seen": "2026-12-28"
-          }
-        ],
-        "followedFrom": "cache.consentframework.com/js/pa/41707/c/KGWlR/cmp",
-        "commandsUnanswered": [
-          "getUSPData",
-          "hasSection",
-          "getSection",
-          "getField"
-        ],
-        "markersUnknown": []
-      }
-    },
-    "stale": {
-      "commands": [],
-      "cookies": [
-        "euconsent-v2"
-      ]
-    }
-  },
-  "sourcepoint": {
-    "scripts": {
-      "baseendpoint.stern.de/unified/wrapperMessagingWithoutDetection.js": {
-        "url": "https://baseendpoint.stern.de/unified/wrapperMessagingWithoutDetection.js",
-        "bytes": 151402,
-        "sha256": "105b1d8cfcd7ec7c",
-        "history": [
-          {
-            "sha256": "105b1d8cfcd7ec7c",
-            "bytes": 151402,
-            "seen": "2026-12-28"
-          }
-        ],
-        "commandsUnanswered": [],
-        "markersUnknown": []
-      },
-      "cdn.privacy-mgmt.com/unified/wrapperMessagingWithoutDetection.js": {
-        "url": "https://cdn.privacy-mgmt.com/unified/wrapperMessagingWithoutDetection.js",
-        "bytes": 151402,
-        "sha256": "105b1d8cfcd7ec7c",
-        "history": [
-          {
-            "sha256": "105b1d8cfcd7ec7c",
-            "bytes": 151402,
-            "seen": "2026-12-28"
-          }
-        ],
-        "commandsUnanswered": [],
-        "markersUnknown": []
-      },
-      "cmp.focus.de/unified/wrapperMessagingWithoutDetection.js": {
-        "url": "https://cmp.focus.de/unified/wrapperMessagingWithoutDetection.js",
-        "bytes": 151402,
-        "sha256": "105b1d8cfcd7ec7c",
-        "history": [
-          {
-            "sha256": "105b1d8cfcd7ec7c",
-            "bytes": 151402,
-            "seen": "2026-12-28"
-          }
-        ],
-        "commandsUnanswered": [],
-        "markersUnknown": []
-      },
-      "cmp2.bild.de/unified/wrapperMessagingWithoutDetection.js": {
-        "url": "https://cmp2.bild.de/unified/wrapperMessagingWithoutDetection.js",
-        "bytes": 151402,
-        "sha256": "105b1d8cfcd7ec7c",
-        "history": [
-          {
-            "sha256": "105b1d8cfcd7ec7c",
-            "bytes": 151402,
-            "seen": "2026-12-28"
-          }
-        ],
-        "commandsUnanswered": [],
-        "markersUnknown": []
-      },
-      "cmpv2.standard.co.uk/unified/wrapperMessagingWithoutDetection.js": {
-        "url": "https://cmpv2.standard.co.uk/unified/wrapperMessagingWithoutDetection.js",
-        "bytes": 151402,
-        "sha256": "105b1d8cfcd7ec7c",
-        "history": [
-          {
-            "sha256": "105b1d8cfcd7ec7c",
-            "bytes": 151402,
-            "seen": "2026-12-28"
-          }
-        ],
-        "commandsUnanswered": [],
-        "markersUnknown": []
-      },
-      "cnsnt.goal.com/unified/wrapperMessagingWithoutDetection.js": {
-        "url": "https://cnsnt.goal.com/unified/wrapperMessagingWithoutDetection.js",
-        "bytes": 151402,
-        "sha256": "105b1d8cfcd7ec7c",
-        "history": [
-          {
-            "sha256": "105b1d8cfcd7ec7c",
-            "bytes": 151402,
-            "seen": "2026-12-28"
-          }
-        ],
-        "commandsUnanswered": [],
-        "markersUnknown": []
-      },
-      "consent.giga.de/unified/wrapperMessagingWithoutDetection.js": {
-        "url": "https://consent.giga.de/unified/wrapperMessagingWithoutDetection.js",
-        "bytes": 151402,
-        "sha256": "105b1d8cfcd7ec7c",
-        "history": [
-          {
-            "sha256": "105b1d8cfcd7ec7c",
-            "bytes": 151402,
-            "seen": "2026-12-28"
-          }
-        ],
-        "commandsUnanswered": [],
-        "markersUnknown": []
-      },
-      "gdpr-tcfv2.sp-prod.net/wrapperMessagingWithoutDetection.js": {
-        "url": "https://gdpr-tcfv2.sp-prod.net/wrapperMessagingWithoutDetection.js",
-        "bytes": 255080,
-        "sha256": "a0275f966bf0454d",
-        "history": [
-          {
-            "sha256": "a0275f966bf0454d",
-            "bytes": 255080,
-            "seen": "2026-12-28"
-          }
-        ],
-        "commandsUnanswered": [
-          "getVendorList"
-        ],
-        "markersUnknown": []
-      },
-      "www.bbcgoodfood.com/unified/wrapperMessagingWithoutDetection.js": {
-        "url": "https://www.bbcgoodfood.com/unified/wrapperMessagingWithoutDetection.js",
-        "bytes": 151402,
-        "sha256": "105b1d8cfcd7ec7c",
-        "history": [
-          {
-            "sha256": "105b1d8cfcd7ec7c",
-            "bytes": 151402,
-            "seen": "2026-12-28"
-          }
-        ],
-        "commandsUnanswered": [],
-        "markersUnknown": []
-      }
-    },
-    "stale": {
-      "commands": [
-        "getCustomVendorConsents",
-        "postCustomConsent",
-        "postRejectAll",
-        "getVendorPurposeMapping",
-        "hasSection",
-        "getSection",
-        "getField"
-      ],
-      "cookies": []
-    }
-  },
-  "tarteaucitron": {
-    "scripts": {
-      "cdntag.tarteaucitron.io/load.js": {
-        "url": "https://cdntag.tarteaucitron.io/load.js?domain=journeesdupatrimoine.culture.gouv.fr&uuid=cb6c31eaf0d65c6f8768c5734dd1a8df6bfd7780",
-        "bytes": 96308,
-        "sha256": "1902aac69126e83a",
-        "history": [
-          {
-            "sha256": "1902aac69126e83a",
-            "bytes": 96308,
-            "seen": "2026-12-28"
-          }
-        ],
-        "commandsUnanswered": [],
-        "markersUnknown": []
-      },
-      "tarteaucitron.io/load.js": {
-        "url": "https://tarteaucitron.io/load.js",
-        "bytes": 59,
-        "sha256": "9b140a037eea5900",
-        "history": [
-          {
-            "sha256": "6e7d96883d4eee1f",
-            "bytes": 117482,
-            "seen": "2026-12-24"
-          },
-          {
-            "sha256": "9b140a037eea5900",
-            "bytes": 59,
-            "seen": "2026-12-28"
-          }
-        ],
-        "followedFrom": "cdntag.tarteaucitron.io/load.js",
-        "commandsUnanswered": [],
-        "markersUnknown": []
-      }
-    },
-    "stale": {
-      "commands": [],
-      "cookies": []
-    }
-  },
-  "tealium": {
-    "scripts": {
-      "tags.stepstone.com/utag/de/prod/utag.js": {
-        "url": "https://tags.stepstone.com/utag/de/prod/utag.js",
-        "bytes": 460240,
-        "sha256": "8489e2f29d0d044e",
-        "history": [
-          {
-            "sha256": "8489e2f29d0d044e",
-            "bytes": 460240,
-            "seen": "2026-12-28"
-          }
-        ],
-        "commandsUnanswered": [],
-        "markersUnknown": []
-      }
-    },
-    "stale": {
-      "commands": [],
-      "cookies": []
-    }
-  },
-  "termly": {
-    "scripts": {
-      "app.termly.io/resource-blocker/36547b48-ffe6-4f11-969e-d3cef8df3060": {
-        "url": "https://app.termly.io/resource-blocker/36547b48-ffe6-4f11-969e-d3cef8df3060?autoBlock=on",
-        "bytes": 501867,
-        "sha256": "18c2883853874745",
-        "history": [
-          {
-            "sha256": "cc30a88843a1fa75",
-            "bytes": 501794,
-            "seen": "2026-12-24"
-          },
-          {
-            "sha256": "63a00bffd92d2898",
-            "bytes": 501781,
-            "seen": "2026-12-24"
-          },
-          {
-            "sha256": "18c2883853874745",
-            "bytes": 501867,
-            "seen": "2026-12-28"
-          }
-        ],
-        "commandsUnanswered": [
-          "ping"
-        ],
-        "markersUnknown": []
-      },
-      "app.termly.io/resource-blocker/5da45508-6c03-47ef-9784-81dc954f23cf": {
-        "url": "https://app.termly.io/resource-blocker/5da45508-6c03-47ef-9784-81dc954f23cf?autoBlock=on",
-        "bytes": 500801,
-        "sha256": "2edee23158a9234c",
-        "history": [
-          {
-            "sha256": "1333795c019de791",
-            "bytes": 500728,
-            "seen": "2026-12-24"
-          },
-          {
-            "sha256": "1cbb448dc6b31018",
-            "bytes": 500728,
-            "seen": "2026-12-24"
-          },
-          {
-            "sha256": "e43eed42f0aa258d",
-            "bytes": 500715,
-            "seen": "2026-12-24"
-          },
-          {
-            "sha256": "2edee23158a9234c",
-            "bytes": 500801,
-            "seen": "2026-12-28"
-          }
-        ],
-        "commandsUnanswered": [
-          "ping"
-        ],
-        "markersUnknown": []
-      },
-      "app.termly.io/resource-blocker/64bc9ee4-ef55-4cbe-b0ae-78a06a508235": {
-        "url": "https://app.termly.io/resource-blocker/64bc9ee4-ef55-4cbe-b0ae-78a06a508235?autoBlock=on",
-        "bytes": 500983,
-        "sha256": "46d539e7530d2b3a",
-        "history": [
-          {
-            "sha256": "6fff7c93d86d777d",
-            "bytes": 500910,
-            "seen": "2026-12-24"
-          },
-          {
-            "sha256": "d003b321f5e9f3ed",
-            "bytes": 500910,
-            "seen": "2026-12-24"
-          },
-          {
-            "sha256": "8e836655ed044038",
-            "bytes": 500897,
-            "seen": "2026-12-24"
-          },
-          {
-            "sha256": "46d539e7530d2b3a",
-            "bytes": 500983,
-            "seen": "2026-12-28"
-          }
-        ],
-        "commandsUnanswered": [
-          "ping"
-        ],
-        "markersUnknown": []
-      },
-      "app.termly.io/resource-blocker/951c4eb2-ccc3-47a0-b968-dc53a42f7196": {
-        "url": "https://app.termly.io/resource-blocker/951c4eb2-ccc3-47a0-b968-dc53a42f7196?autoBlock=on",
-        "bytes": 501276,
-        "sha256": "dc40a85be7e03aa6",
-        "history": [
-          {
-            "sha256": "831d355a19b1560f",
-            "bytes": 501203,
-            "seen": "2026-12-24"
-          },
-          {
-            "sha256": "4d2cb76b75e77de2",
-            "bytes": 501203,
-            "seen": "2026-12-24"
-          },
-          {
-            "sha256": "77494dfeec333223",
-            "bytes": 501190,
-            "seen": "2026-12-24"
-          },
-          {
-            "sha256": "dc40a85be7e03aa6",
-            "bytes": 501276,
-            "seen": "2026-12-28"
-          }
-        ],
-        "commandsUnanswered": [
-          "ping"
-        ],
-        "markersUnknown": []
-      },
-      "app.termly.io/resource-blocker/e8725538-91e1-4613-818a-5ce2b8f4d586": {
-        "url": "https://app.termly.io/resource-blocker/e8725538-91e1-4613-818a-5ce2b8f4d586?autoBlock=on",
-        "bytes": 505113,
-        "sha256": "b93ed87fa9f85cac",
-        "history": [
-          {
-            "sha256": "5889889aa06dca1f",
-            "bytes": 505040,
-            "seen": "2026-12-24"
-          },
-          {
-            "sha256": "7bb58f327fd50de1",
-            "bytes": 505040,
-            "seen": "2026-12-24"
-          },
-          {
-            "sha256": "925a162a70e0293c",
-            "bytes": 505027,
-            "seen": "2026-12-24"
-          },
-          {
-            "sha256": "b93ed87fa9f85cac",
-            "bytes": 505113,
-            "seen": "2026-12-28"
-          }
-        ],
-        "commandsUnanswered": [
-          "ping"
-        ],
-        "markersUnknown": []
-      },
-      "app.termly.io/resource-blocker/f5b5a310-2f89-43b4-8c56-499db3e98bab": {
-        "url": "https://app.termly.io/resource-blocker/f5b5a310-2f89-43b4-8c56-499db3e98bab",
-        "bytes": 503746,
-        "sha256": "ce950c81e8cccac8",
-        "history": [
-          {
-            "sha256": "0c0bd8e689087849",
-            "bytes": 503673,
-            "seen": "2026-12-24"
-          },
-          {
-            "sha256": "21b69fd27117096b",
-            "bytes": 503673,
-            "seen": "2026-12-24"
-          },
-          {
-            "sha256": "f27b4f07b17620ec",
-            "bytes": 503660,
-            "seen": "2026-12-24"
-          },
-          {
-            "sha256": "ce950c81e8cccac8",
-            "bytes": 503746,
-            "seen": "2026-12-28"
-          }
-        ],
-        "commandsUnanswered": [
-          "ping"
-        ],
-        "markersUnknown": []
-      }
-    },
-    "stale": {
-      "commands": [
-        "EMBED",
-        "OBJECT",
-        "LINK"
-      ],
-      "cookies": []
-    }
-  },
-  "transcend": {
-    "scripts": {
-      "transcend-cdn.com/cm/ef49a3f1-d8c1-47d6-88fc-50e41130631f/airgap.js": {
-        "url": "https://transcend-cdn.com/cm/ef49a3f1-d8c1-47d6-88fc-50e41130631f/airgap.js",
-        "bytes": 290629,
-        "sha256": "2fbd26623a4cdda2",
-        "history": [
-          {
-            "sha256": "510b07e8cc5f4296",
-            "bytes": 290630,
-            "seen": "2026-12-24"
-          },
-          {
-            "sha256": "ef7fa1027ecd1130",
-            "bytes": 290629,
-            "seen": "2026-12-24"
-          },
-          {
-            "sha256": "2fbd26623a4cdda2",
-            "bytes": 290629,
-            "seen": "2026-12-28"
-          }
-        ],
-        "commandsUnanswered": [],
-        "markersUnknown": []
-      }
-    },
-    "stale": {
-      "commands": [],
-      "cookies": []
-    }
-  },
-  "trustarc": {
-    "scripts": {
-      "consent.trustarc.com/v2/notice/fv2an1": {
-        "url": "https://consent.trustarc.com/v2/notice/fv2an1?js=nj",
-        "bytes": 50,
-        "sha256": "48dfe94e82d64fa7",
-        "history": [
-          {
-            "sha256": "48dfe94e82d64fa7",
-            "bytes": 50,
-            "seen": "2026-12-28"
-          }
-        ],
-        "commandsUnanswered": [],
-        "markersUnknown": []
-      },
-      "consent.truste.com/notice": {
-        "url": "https://consent.truste.com/notice?domain=bolero.be&c=teconsent&gtm=1&text=true&pcookie&language=nl",
-        "bytes": 26638,
-        "sha256": "56ddec8f23c9c341",
-        "history": [
-          {
-            "sha256": "625539c1f58ce62f",
-            "bytes": 60519,
-            "seen": "2026-12-24"
-          },
-          {
-            "sha256": "56ddec8f23c9c341",
-            "bytes": 26638,
-            "seen": "2026-12-28"
-          }
-        ],
-        "commandsUnanswered": [],
-        "markersUnknown": []
-      }
-    },
-    "stale": {
-      "commands": [
-        "getConsent",
-        "getConsentDecision",
-        "getGDPRConsentDecision",
-        "getConsentCategories",
-        "optout_domains_pc",
-        "getUSPData",
-        "registerDeletion",
-        "performDeletion",
-        "__uspapi"
-      ],
-      "cookies": [
-        "notice_preferences",
-        "cmapi_gtm_bl",
-        "cmapi_cookie_privacy",
-        "TAconsentID",
-        "optout_domains_pc",
-        "truste.eu.cookie.TAconsentID",
-        "truste.eu.cookie.cmapi_cookie_privacy",
-        "truste.eu.cookie.cmapi_gtm_bl",
-        "truste.eu.cookie.notice_gdpr_prefs",
-        "truste.eu.cookie.notice_preferences"
-      ]
-    }
-  },
-  "usercentrics": {
-    "scripts": {
-      "app.usercentrics.eu/browser-ui/latest/loader.js": {
-        "url": "https://app.usercentrics.eu/browser-ui/latest/loader.js",
-        "bytes": 46323,
-        "sha256": "ff361b17a30c2da2",
-        "history": [
-          {
-            "sha256": "ff361b17a30c2da2",
-            "bytes": 46323,
-            "seen": "2026-12-28"
-          }
-        ],
-        "commandsUnanswered": [],
-        "markersUnknown": []
-      },
-      "privacy-proxy.usercentrics.eu/latest/uc-block.bundle.js": {
-        "url": "https://privacy-proxy.usercentrics.eu/latest/uc-block.bundle.js",
-        "bytes": 107910,
-        "sha256": "61dfa3a0df10fe76",
-        "history": [
-          {
-            "sha256": "61dfa3a0df10fe76",
-            "bytes": 107910,
-            "seen": "2026-12-28"
-          }
-        ],
-        "commandsUnanswered": [],
-        "markersUnknown": []
-      },
-      "web.cmp.usercentrics.eu/ui/loader.js": {
-        "url": "https://web.cmp.usercentrics.eu/ui/loader.js",
-        "bytes": 77033,
-        "sha256": "145fb0d1bcd48518",
-        "history": [
-          {
-            "sha256": "145fb0d1bcd48518",
-            "bytes": 77033,
-            "seen": "2026-12-28"
-          }
-        ],
-        "commandsUnanswered": [
-          "setGdprApplies"
-        ],
-        "markersUnknown": []
-      }
-    },
-    "stale": {
-      "commands": [
-        "getUSPData",
-        "getTCData"
-      ],
-      "cookies": [
-        "uc_interaction_type"
-      ]
-    }
-  },
-  "vwo": {
-    "scripts": {
-      "dev.visualwebsiteoptimizer.com/tag/1039738.js": {
-        "url": "https://dev.visualwebsiteoptimizer.com/tag/1039738.js",
-        "bytes": 181096,
-        "sha256": "1a0e5916729abf07",
-        "history": [
-          {
-            "sha256": "1a0e5916729abf07",
-            "bytes": 181096,
-            "seen": "2026-12-28"
-          }
-        ],
-        "commandsUnanswered": [],
-        "markersUnknown": []
-      }
-    },
-    "stale": {
-      "commands": [],
-      "cookies": []
-    }
-  },
-  "webtoffee": {
-    "scripts": {
-      "78rpm.club/wp-content/plugins/cookie-law-info/legacy/public/js/cookie-law-info-public.js": {
-        "url": "https://78rpm.club/wp-content/plugins/cookie-law-info/legacy/public/js/cookie-law-info-public.js?ver=3.6.1",
-        "bytes": 33984,
-        "sha256": "fe9b134518c29c8d",
-        "history": [
-          {
-            "sha256": "fe9b134518c29c8d",
-            "bytes": 33984,
-            "seen": "2026-12-28"
-          }
-        ],
-        "commandsUnanswered": [],
-        "markersUnknown": [
-          "data-cli-type",
-          "data-cli-style",
-          "data-cli-consent"
-        ]
-      },
-      "copenhagenlightfestival.org/wp-content/plugins/cookie-law-info/legacy/public/js/cookie-law-info-public.js": {
-        "url": "https://copenhagenlightfestival.org/wp-content/plugins/cookie-law-info/legacy/public/js/cookie-law-info-public.js?ver=3.6.1",
-        "bytes": 33984,
-        "sha256": "fe9b134518c29c8d",
-        "history": [
-          {
-            "sha256": "fe9b134518c29c8d",
-            "bytes": 33984,
-            "seen": "2026-12-28"
-          }
-        ],
-        "commandsUnanswered": [],
-        "markersUnknown": [
-          "data-cli-type",
-          "data-cli-style",
-          "data-cli-consent"
-        ]
-      },
-      "crimsontech.jp/wp-content/plugins/cookie-law-info/legacy/public/js/cookie-law-info-public.js": {
-        "url": "https://crimsontech.jp/wp-content/plugins/cookie-law-info/legacy/public/js/cookie-law-info-public.js",
-        "bytes": 34179,
-        "sha256": "6c52384c7b0641dd",
-        "history": [
-          {
-            "sha256": "6c52384c7b0641dd",
-            "bytes": 34179,
-            "seen": "2026-12-28"
-          }
-        ],
-        "commandsUnanswered": [],
-        "markersUnknown": [
-          "data-cli-type",
-          "data-cli-style",
-          "data-cli-consent"
-        ]
-      },
-      "paykickstart.com/wp-content/plugins/webtoffee-gdpr-cookie-consent/public/js/cookie-law-info-public.js": {
-        "url": "https://paykickstart.com/wp-content/plugins/webtoffee-gdpr-cookie-consent/public/js/cookie-law-info-public.js?ver=2.3.8",
-        "bytes": 50923,
-        "sha256": "5fbce8a3467310e8",
-        "history": [
-          {
-            "sha256": "5fbce8a3467310e8",
-            "bytes": 50923,
-            "seen": "2026-12-28"
-          }
-        ],
-        "commandsUnanswered": [],
-        "markersUnknown": [
-          "data-cli-action",
-          "data-cli-type",
-          "data-cli-style",
-          "data-cli-consent"
-        ]
-      },
-      "www.aldrimer.no/wp-content/plugins/cookie-law-info/legacy/public/js/cookie-law-info-public.js": {
-        "url": "https://www.aldrimer.no/wp-content/plugins/cookie-law-info/legacy/public/js/cookie-law-info-public.js?ver=3.6.1",
-        "bytes": 33984,
-        "sha256": "fe9b134518c29c8d",
-        "history": [
-          {
-            "sha256": "fe9b134518c29c8d",
-            "bytes": 33984,
-            "seen": "2026-12-28"
-          }
-        ],
-        "commandsUnanswered": [],
-        "markersUnknown": [
-          "data-cli-type",
-          "data-cli-style",
-          "data-cli-consent"
-        ]
-      },
-      "www.arcasting.it/wp-content/plugins/cookie-law-info/legacy/public/js/cookie-law-info-public.js": {
-        "url": "https://www.arcasting.it/wp-content/plugins/cookie-law-info/legacy/public/js/cookie-law-info-public.js?ver=3.4.2",
-        "bytes": 34149,
-        "sha256": "ac1c6429a886d071",
-        "history": [
-          {
-            "sha256": "ac1c6429a886d071",
-            "bytes": 34149,
-            "seen": "2026-12-28"
-          }
-        ],
-        "commandsUnanswered": [],
-        "markersUnknown": [
-          "data-cli-type",
-          "data-cli-style",
-          "data-cli-consent"
-        ]
-      },
-      "www.materom.ro/wp-content/plugins/cookie-law-info/legacy/public/js/cookie-law-info-public.js": {
-        "url": "https://www.materom.ro/wp-content/plugins/cookie-law-info/legacy/public/js/cookie-law-info-public.js",
-        "bytes": 34121,
-        "sha256": "1cca76e2f306a984",
-        "history": [
-          {
-            "sha256": "1cca76e2f306a984",
-            "bytes": 34121,
-            "seen": "2026-12-28"
-          }
-        ],
-        "commandsUnanswered": [],
-        "markersUnknown": [
-          "data-cli-type",
-          "data-cli-style",
-          "data-cli-consent"
-        ]
-      }
-    },
-    "stale": {
-      "commands": [],
-      "cookies": []
-    }
-  },
-  "zdconsent": {
-    "scripts": {
-      "cdn.ziffstatic.com/jst/zdconsent.js": {
-        "url": "https://cdn.ziffstatic.com/jst/zdconsent.js",
-        "bytes": 154723,
-        "sha256": "858dbde35340f4be",
-        "history": [
-          {
-            "sha256": "858dbde35340f4be",
-            "bytes": 154723,
-            "seen": "2026-12-28"
-          }
-        ],
-        "commandsUnanswered": [
-          "ping",
-          "addEventListener",
-          "removeEventListener",
-          "hasSection",
-          "getSection",
-          "getField",
-          "getGPPData"
-        ],
-        "markersUnknown": []
-      },
-      "cdn.ziffstatic.com/pg/askmen.js": {
-        "url": "https://cdn.ziffstatic.com/pg/askmen.js",
-        "bytes": 323652,
-        "sha256": "3568b3896b099fea",
-        "history": [
-          {
-            "sha256": "3568b3896b099fea",
-            "bytes": 323652,
-            "seen": "2026-12-28"
-          }
-        ],
-        "commandsUnanswered": [
-          "getUSPData"
-        ],
-        "markersUnknown": []
-      },
-      "cdn.ziffstatic.com/pg/mashable.js": {
-        "url": "https://cdn.ziffstatic.com/pg/mashable.js",
-        "bytes": 329534,
-        "sha256": "87ca102221df1b0b",
-        "history": [
-          {
-            "sha256": "87ca102221df1b0b",
-            "bytes": 329534,
-            "seen": "2026-12-28"
-          }
-        ],
-        "commandsUnanswered": [
-          "getUSPData"
-        ],
-        "markersUnknown": []
-      },
-      "cdn.ziffstatic.com/pg/speedtest2.js": {
-        "url": "https://cdn.ziffstatic.com/pg/speedtest2.js",
-        "bytes": 123342,
-        "sha256": "e8191587a924e49a",
-        "history": [
-          {
-            "sha256": "e8191587a924e49a",
-            "bytes": 123342,
-            "seen": "2026-12-28"
-          }
-        ],
-        "commandsUnanswered": [
-          "getUSPData"
-        ],
-        "markersUnknown": []
-      },
-      "cdn.ziffstatic.com/jst/zdvtools.js": {
-        "url": "https://cdn.ziffstatic.com/jst/zdvtools.js",
-        "bytes": 77,
-        "sha256": "052f40bdf408e4c5",
-        "history": [
-          {
-            "sha256": "052f40bdf408e4c5",
-            "bytes": 77,
-            "seen": "2026-12-28"
-          }
-        ],
-        "followedFrom": "cdn.ziffstatic.com/jst/zdconsent.js",
-        "commandsUnanswered": [],
-        "markersUnknown": []
-      },
-      "cdn.ziffstatic.com/geo.js": {
-        "url": "https://cdn.ziffstatic.com/geo.js",
-        "bytes": 839,
-        "sha256": "f994b9ccb3a1609b",
-        "history": [
-          {
-            "sha256": "723c50f06bc27e7b",
-            "bytes": 732,
-            "seen": "2026-12-24"
-          },
-          {
-            "sha256": "3d75b2d347b0b194",
-            "bytes": 857,
-            "seen": "2026-12-24"
-          },
-          {
-            "sha256": "f994b9ccb3a1609b",
-            "bytes": 839,
-            "seen": "2026-12-28"
-          }
-        ],
-        "followedFrom": "cdn.ziffstatic.com/pg/askmen.js",
-        "commandsUnanswered": [],
-        "markersUnknown": []
-      },
-      "cdn.ziffstatic.com/pg/openads.js": {
-        "url": "https://cdn.ziffstatic.com/pg/openads.js",
-        "bytes": 300687,
-        "sha256": "c7ec0777a95d19ea",
-        "history": [
-          {
-            "sha256": "c7ec0777a95d19ea",
-            "bytes": 300687,
-            "seen": "2026-12-28"
-          }
-        ],
-        "followedFrom": "cdn.ziffstatic.com/pg/askmen.js",
-        "commandsUnanswered": [
-          "ping",
-          "addEventListener",
-          "getUSPData"
-        ],
-        "markersUnknown": []
-      },
-      "pg.ziffstatic.com/pgout.js": {
-        "url": "https://pg.ziffstatic.com/pgout.js",
-        "bytes": 38745,
-        "sha256": "6492db297aef8ce4",
-        "history": [
-          {
-            "sha256": "6492db297aef8ce4",
-            "bytes": 38745,
-            "seen": "2026-12-28"
-          }
-        ],
-        "followedFrom": "cdn.ziffstatic.com/pg/askmen.js",
-        "commandsUnanswered": [],
-        "markersUnknown": []
-      },
-      "cdn.ziffstatic.com/pg/askmen.prebid.js": {
-        "url": "https://cdn.ziffstatic.com/pg/askmen.prebid.js",
-        "bytes": 745862,
-        "sha256": "bb5141fd42874d26",
-        "history": [
-          {
-            "sha256": "bb5141fd42874d26",
-            "bytes": 745862,
-            "seen": "2026-12-28"
-          }
-        ],
-        "followedFrom": "cdn.ziffstatic.com/pg/askmen.js",
-        "commandsUnanswered": [
-          "ping",
-          "addEventListener",
-          "removeEventListener",
-          "getUSPData",
-          "getSection",
-          "getGPPData"
-        ],
-        "markersUnknown": []
-      },
-      "pg.ziffstatic.com/pogoadkit.js": {
-        "url": "https://pg.ziffstatic.com/pogoadkit.js",
-        "bytes": 212853,
-        "sha256": "009f103b0ac76385",
-        "history": [
-          {
-            "sha256": "009f103b0ac76385",
-            "bytes": 212853,
-            "seen": "2026-12-28"
-          }
-        ],
-        "followedFrom": "cdn.ziffstatic.com/pg/askmen.js",
-        "commandsUnanswered": [],
-        "markersUnknown": []
-      }
-    },
-    "stale": {
-      "commands": [
-        "EU"
-      ],
-      "cookies": [
-        "usprivacy",
-        "cookieChoiceMade"
-      ]
     }
   }
 }
