@@ -1012,6 +1012,45 @@ const fingerprint = row => 'scan-' + createHash('sha256')
     .update([ row.family, row.kind, row.detail ].join('\u0000'))
     .digest('hex').slice(0, 16);
 
+// ONE ISSUE PER HOST, NOT PER URL. An uncovered endpoint is filed once for
+// its family and host, with the other urls on it listed: rcs's image CDN
+// filed eight issues at once, one per photo, and took eight of the run's ten.
+// Not by first path segment as well - that CDN's first segment is each
+// photo's own hash, so it grouped nothing. Only the filing is grouped - the baseline keeps one
+// row per url, so nothing in it reads as new because of this.
+const groupOf = row => {
+    if ( row.kind !== 'uncovered endpoint' ) { return null; }
+    try {
+        const u = new URL(row.detail.split(' ')[0]);
+        return u.hostname;
+    } catch ( ex ) {
+    }
+    return null;
+};
+const issueId = row => row.group === undefined ? fingerprint(row) :
+    fingerprint({ family: row.family, kind: row.kind, detail: row.group });
+const forFiling = rows => {
+    const out = [];
+    const leads = new Map();
+    for ( const row of rows ) {
+        const group = groupOf(row);
+        if ( group === null ) { out.push(row); continue; }
+        const key = row.family + '\u0000' + group;
+        const lead = leads.get(key);
+        if ( lead !== undefined ) {
+            lead.also.push(row.detail);
+            for ( const site of row.sites ) {
+                if ( lead.sites.includes(site) === false ) { lead.sites.push(site); }
+            }
+            continue;
+        }
+        const first = { ...row, group, also: [], sites: [ ...row.sites ] };
+        leads.set(key, first);
+        out.push(first);
+    }
+    return out;
+};
+
 const openIssues = ( ) => {
     try {
         const out = execFileSync('gh',
@@ -1026,8 +1065,20 @@ const openIssues = ( ) => {
 };
 
 const issueText = (row, sites) => {
-    const id = fingerprint(row);
-    const title = '[' + row.family + '] ' + row.kind + ': ' + row.detail;
+    const id = issueId(row);
+    const more = row.also === undefined || row.also.length === 0 ? '' :
+        ' (and ' + row.also.length + ' more under ' + row.group + ')';
+    // GitHub refuses a title past 256 characters, and a cache-busted url
+    // gets there; the other urls are in the body, so the title says only
+    // how many.
+    let title = '[' + row.family + '] ' + row.kind + ': ' + row.detail;
+    if ( title.length + more.length > 250 ) {
+        title = title.slice(0, 250 - more.length - 3) + '...';
+    }
+    title += more;
+    // And a body past 65,536: the first thirty urls, and a count.
+    const LISTED = 30;
+    const listed = more === '' ? [] : row.also.slice(0, LISTED);
     const body = [
         'Found by `node tools/scan.mjs`, which reads the html of the tenants',
         'in `tools/sites.json`.',
@@ -1038,6 +1089,14 @@ const issueText = (row, sites) => {
         '| finding | ' + row.kind + ' |',
         '| detail | `' + row.detail + '` |',
         '| seen on | ' + sites.map(s => '`' + s + '`').join(', ') + ' |',
+        ...(more === '' ? [] : [
+            '',
+            'The other urls under `' + row.group + '`:',
+            '',
+            ...listed.map(detail => '- `' + detail + '`'),
+            ...(row.also.length > LISTED
+                ? [ '- and ' + (row.also.length - LISTED) + ' more' ] : []),
+        ]),
         '',
         'What it means, and what it does not:',
         '',
@@ -1154,8 +1213,15 @@ const main = async ( ) => {
         }
         for ( let i = 0; i < urls.length; i += PARALLEL ) {
             const batch = urls.slice(i, i + PARALLEL);
+            // One tenant's page throwing must not take every family's report
+            // with it: it is reported as unreachable, which is never filed,
+            // with the error so it can be found.
             const results = await Promise.all(
-                batch.map(url => scanSite(family, url, facts)));
+                batch.map(url => scanSite(family, url, facts).catch(ex => ({
+                    findings: [ { kind: 'unreachable', family, url,
+                        detail: 'scan error: ' + String(ex && ex.message || ex) } ],
+                    urls: [],
+                }))));
             for ( const result of results ) {
                 findings.push(...result.findings);
                 for ( const found of result.urls ) {
@@ -1279,7 +1345,7 @@ const main = async ( ) => {
     // What --issue would put on GitHub, without putting it there. Filing is
     // the one thing here that cannot be taken back, so it can be read first.
     if ( preview ) {
-        for ( const row of fresh ) {
+        for ( const row of forFiling(fresh) ) {
             const { title, body } = issueText(row, row.sites);
             console.log('--- would file ' + '-'.repeat(52));
             console.log(title);
@@ -1343,6 +1409,7 @@ const main = async ( ) => {
     }
     const existing = openIssues();
     if ( existing === null ) { return 1; }
+    const toFile = forFiling(fresh);
     console.log('');
     // A CEILING, because this runs unattended on a schedule. A vendor shipping
     // one build can add several markers at once, and a maintainer adding a
@@ -1353,18 +1420,18 @@ const main = async ( ) => {
     // a decision about how much unattended filing is wanted, not a constant to
     // tune by feel.
     const CEILING = 10;
-    if ( fresh.length > CEILING ) {
-        console.log('holding back ' + (fresh.length - CEILING) + ' of ' +
-            fresh.length + ' new findings - filing the first ' + CEILING +
+    if ( toFile.length > CEILING ) {
+        console.log('holding back ' + (toFile.length - CEILING) + ' of ' +
+            toFile.length + ' new findings - filing the first ' + CEILING +
             ', the rest are in the report above and in the baseline:');
-        for ( const row of fresh.slice(CEILING) ) {
+        for ( const row of toFile.slice(CEILING) ) {
             console.log('  not filed: ' + row.family + ' ' + row.kind + ': ' +
                 row.detail);
         }
         console.log('');
     }
-    for ( const row of fresh.slice(0, CEILING) ) {
-        const id = fingerprint(row);
+    for ( const row of toFile.slice(0, CEILING) ) {
+        const id = issueId(row);
         const already = existing.find(issue =>
             (issue.body || '').includes(id));
         if ( already !== undefined ) {
@@ -1372,7 +1439,15 @@ const main = async ( ) => {
                 row.kind + ' ' + row.detail);
             continue;
         }
-        fileIssue(row, row.sites);
+        // One refusal must not stop the rest: the baseline is already
+        // written, so a finding not filed here is never filed at all.
+        try {
+            fileIssue(row, row.sites);
+        } catch ( ex ) {
+            console.log('could not file: ' + row.family + ' ' + row.kind +
+                ': ' + row.detail + ' - ' + String(ex && ex.message || ex)
+                .split('\n')[0]);
+        }
     }
     return 0;
 };
