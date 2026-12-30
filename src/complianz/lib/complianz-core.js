@@ -764,9 +764,27 @@ function consentRRComplianz(mode) {
                     continue;
                 }
                 if ( tag === 'IMG' || tag === 'IFRAME' ) {
-                    const src = attr('data-src-cmplz') || attr('data-src');
+                    let src = attr('data-src-cmplz') || attr('data-src');
                     if ( src !== null && isWebUrl(src) ) {
-                        node.setAttribute('src', src);
+                        // Theirs puts a frame's url in the attribute its
+                        // data-cmplz-target names - a lazy loader's - with
+                        // the autoplay=1 that attribute held, and makes
+                        // either lazy under data-deferlazy. Only src or a
+                        // data- name: never a handler.
+                        let target = 'src';
+                        if ( tag === 'IFRAME' ) {
+                            const named = attr('data-cmplz-target');
+                            if ( named && /^(src|data-[a-z0-9_-]+)$/i.test(named) ) {
+                                target = named;
+                            }
+                            if ( /[?&]autoplay=1(?:[&#]|$)/.test(attr(target) || '') ) {
+                                src += '&autoplay=1';
+                            }
+                        }
+                        if ( attr('data-deferlazy') ) {
+                            node.setAttribute('loading', 'lazy');
+                        }
+                        node.setAttribute(target, src);
                     }
                     noted(service);
                     count += 1;

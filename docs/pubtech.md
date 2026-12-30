@@ -83,7 +83,8 @@ after it in the page's callback ran.
   `filters/pubtech.txt` says so. The classic build has no such question.
 - **Their tag un-locker is not here.** Once the DOM is ready their bundle frees
   tags parked with the classes `_js_pt_activate` and `_js_pt_activate__inline`,
-  each gated by `data-js-pt-purposes` or `data-js-pt-categories`. Level 1 is
+  each gated by `data-js-pt-purposes` or `data-js-pt-categories` (their bundle
+  names `data-js-pt-label` and `data-js-pt-wait-for` with them). Level 1 is
   always granted, so a refusal still frees necessary tags, and a tag with
   neither attribute too. None of the six pages checked parks a tag that way,
   gds.it included, so it waits for one that does: it needs the document-start

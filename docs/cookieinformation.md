@@ -44,6 +44,13 @@ is the load where the choice was made. The cookie is scoped to the broadest
 domain the browser accepts, so one refusal covers every subdomain; theirs
 (library 1.2.0) writes it host-only.
 
+**No TCF or GPP answer.** Only where their tag says
+`data-tcf-v2-enabled="true"` does their `uc.js` put up a `__tcfapi` stub, with
+its `__tcfapiLocator` frame, and load `tcf-cmp.js`; only where it says
+`data-gpp-enabled="true"` a `__gpp` stub and `gpp-cmp.js`. Neither is
+answered here, so on such a tenant a page asking `__tcfapi` or `__gpp` gets no
+answer. No tenant seen so far has either on.
+
 ## For a site that withholds an embed: cookieinformation-reject-unblock.js
 
 Their loader parks embeds the way it parks trackers - a YouTube or Maps

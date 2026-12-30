@@ -1019,6 +1019,27 @@ describe('complianz-accept', ( ) => {
         );
     });
 
+    it('frees a frame into its data-cmplz-target, with autoplay and lazy, as theirs', ( ) => {
+        const w = boot(accept, { html: '<!doctype html><html><head></head><body>' +
+            '<iframe id="t" data-category="marketing" data-cmplz-target="data-lazy-src"' +
+            ' data-lazy-src="about:blank?autoplay=1" data-deferlazy="1"' +
+            ' data-src-cmplz="https://www.youtube.com/embed/x?rel=0"></iframe>' +
+            '<iframe id="h" data-category="marketing" data-cmplz-target="onload"' +
+            ' data-src-cmplz="https://www.youtube.com/embed/y"></iframe>' +
+            '<img id="i" data-category="marketing" data-deferlazy="1"' +
+            ' data-src-cmplz="https://i.example/a.png">' +
+            '</body></html>' });
+        const t = w.document.getElementById('t');
+        assert.equal(t.getAttribute('data-lazy-src'),
+            'https://www.youtube.com/embed/x?rel=0&autoplay=1');
+        assert.equal(t.getAttribute('src'), null);
+        assert.equal(t.getAttribute('loading'), 'lazy');
+        const h = w.document.getElementById('h');
+        assert.equal(h.getAttribute('onload'), null, 'never a handler');
+        assert.equal(h.getAttribute('src'), 'https://www.youtube.com/embed/y');
+        assert.equal(w.document.getElementById('i').getAttribute('loading'), 'lazy');
+    });
+
     it('releases a parked script the way theirs does', ( ) => {
         const w = boot(accept);
         const copies = w.document.querySelectorAll(

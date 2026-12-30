@@ -219,8 +219,10 @@ whatever it asks for.
   `us-06` - because it goes back into their cookie as written.
 - **Their consent-mode switches are not followed.** Theirs sends nothing to
   Google under `data-consentmode="disabled"`, nothing to UET under
-  `data-ms-consent-mode="disabled"`, and no `ads_data_redaction` unless
-  redaction is `dynamic`. Every signal this sends is a refusal, so it sends
+  `data-ms-consent-mode="disabled"`, no Clarity signal under
+  `data-ms-clarity-consent-mode="disabled"`, and no `ads_data_redaction` unless
+  redaction - `data-consentmode-dataredaction`, `true`, `false` or `dynamic` -
+  is `dynamic`. Every signal this sends is a refusal, so it sends
   them whatever the tag says rather than leave a site's default standing.
 - **No Amazon consent signal.** A site can switch theirs on with
   `data-amazon-consent-signal="enabled"` on the tag, or
@@ -273,9 +275,10 @@ whatever it asks for.
   resetForCookieTable(cookieIndex.cookieTableStatistics)`, and the same for
   preferences and advertising - on by default, `wipe` being
   `{preferences:!0, statistics:!0, marketing:!0}`, and turned off per category
-  with `data-wipe-statistics="0"` on the tag or `wipe_statistics=0` in the
-  url. This deletes nothing, so a visitor who accepted before keeps what they
-  were given, which is the permissive direction. It is also not something to
+  with `data-wipe-statistics="0"` (`data-wipe-preferences`,
+  `data-wipe-marketing`) on the tag or `wipe_statistics=0` in the url. This
+  deletes nothing, so a visitor who accepted before keeps what they were
+  given, which is the permissive direction. It is also not something to
   close: `cookieIndex.cookieTable…` is that tenant's own scan data, so which
   cookies belong to a category is per-tenant information fetched from their
   server, and nothing here fetches a configuration. Theirs wipes nothing
