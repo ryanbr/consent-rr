@@ -261,12 +261,31 @@ function consentRRFundingChoicesTcf(whenBody) {
         // another CMP: one already answering hands back no queue, and one
         // still loading - InMobi's - parks an init its own file comes back
         // for. Either is that page's CMP, and stays.
+        //
+        // And a queue is not proof of a stub: Sourcepoint's api, theirs and
+        // the one sourcepoint-reject.js installs, hands back [] with no
+        // arguments, and taking it left a later getCustomVendorConsents with
+        // nothing to answer it (azet.sk loads both). What tells them apart is
+        // the IAB's own ping: a CMP answers cmpLoaded true at once, a stub
+        // says false or only queues it.
         let queued = [];
         try {
             const stub = w.__tcfapi;
             if ( typeof stub === 'function' ) {
+                let loaded = false;
+                const probe = data => {
+                    if ( data && data.cmpLoaded === true ) { loaded = true; }
+                };
+                stub('ping', 2, probe);
+                if ( loaded ) { return false; }
                 const parked = stub();
                 if ( Array.isArray(parked) === false ) { return false; }
+                // A stub that only queued the ping keeps it: taken back out,
+                // so neither this nor the CMP the stub waits for replays a
+                // call the page never made.
+                for ( let i = parked.length - 1; i >= 0; i -= 1 ) {
+                    if ( parked[i] && parked[i][2] === probe ) { parked.splice(i, 1); }
+                }
                 if ( parked.some(call => Array.isArray(call) && call[0] === 'init') ) {
                     return false;
                 }

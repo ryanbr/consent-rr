@@ -87,6 +87,17 @@ back for - is one still loading; either stays, and the console line says
 `tcf=theirs`. Draining InMobi's stub took its init away, and cmp2.js threw on
 the queue it then found missing.
 
+**A queue is not proof of a stub** (1.1.20). Sourcepoint's `__tcfapi` - theirs,
+and the one `sourcepoint-reject.js` installs - hands back `[]` with no
+arguments, so this took it over and answered a later Sourcepoint-only call
+with `(null, false)`. azet.sk loads both, its wrapper first-party at
+`privacy.azet.sk/unified/wrapperMessagingWithoutDetection.js`, and its page
+reads `.grants` off Sourcepoint's `getCustomVendorConsents`; a call landing
+after the takeover threw. The IAB's own `ping` tells the two apart: a CMP
+answers `cmpLoaded: true` at once, a stub says `false` or only queues it - and
+a ping a stub queued is taken back out, so the CMP it waits for does not
+replay a call the page never made.
+
 Nothing is stored for it - no `euconsent-v2`, no `IABTCF_` key - because theirs
 keeps the string in the cookie below, which is the one being refused. The pair
 is deliberate: a vendor that asks the API is told no, and Google's own ad

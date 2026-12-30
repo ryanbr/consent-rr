@@ -50,4 +50,13 @@ with nothing consented to, `cmp2.js` deletes that cookie rather than writing one
 the world the visitor is is not something a page can tell - and `1-Y-` where the
 browser sends Global Privacy Control (since inmobi 1.2.0), in both modes, since
 that signal is an opt-out by itself wherever the visitor is. Brave sends it by
-default.
+default. The other three of their `__uspapi` commands, `uspPing`,
+`setUspDftData` and `displayUspUi`, are answered `(null, false)` here on
+purpose. Their inline install tag (techrepublic.com) pings first, and on a
+success with USP in the mode, where the page has a `#choice-footer-msg`, adds a
+"Do Not Sell My Data" link whose `displayUspUi` has no dialog to open here - a
+dead link the page does not have now - then calls `setUspDftData`, which writes
+their default `usprivacy` cookie - `1---` outside the US, but `1NN` (not opted
+out) inside it without Global Privacy Control - where `getUSPData` here answers
+`1---`, or `1-Y-` under GPC.
+classicreload.com's own link handler calls `displayUspUi` too, and gets nothing.

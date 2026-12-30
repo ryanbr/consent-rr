@@ -746,6 +746,21 @@ describe('fundingchoices-reject, the IAB layer', ( ) => {
         assert.equal(ask(strict, 'ping')[0].cmpId, 11);
     });
 
+    it('leaves a CMP that answers a ping as loaded, though it hands back a queue', ( ) => {
+        // Sourcepoint's shape, and sourcepoint-reject.js's: [] with no
+        // arguments, cmpLoaded at once to a ping. azet.sk loads both.
+        const w = boot({
+            before: ww => {
+                ww.eval('window.__tcfapi = function(c, v, cb) {' +
+                    ' if (c === undefined) { return []; }' +
+                    ' if (c === "ping") { cb({ cmpLoaded: true, cmpId: 6 }, true); return; }' +
+                    ' if (c === "getCustomVendorConsents") { cb({ grants: {} }, true); } };');
+            },
+        });
+        assert.equal(ask(w, 'ping')[0].cmpId, 6);
+        assert.equal(JSON.stringify(ask(w, 'getCustomVendorConsents')[0]), '{"grants":{}}');
+    });
+
     it('stores nothing: no cookie, no IABTCF key', ( ) => {
         const w = boot();
         assert.equal(String(w.document.cookie), '');
