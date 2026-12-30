@@ -49,6 +49,7 @@
 */
 
 import * as fs from 'node:fs/promises';
+import { existsSync } from 'node:fs';
 import * as path from 'node:path';
 import { execFile, execFileSync } from 'node:child_process';
 import { promisify } from 'node:util';
@@ -471,12 +472,17 @@ const drift = async (vendorUrls, factsFor, snapshotPath) => {
     const sameList = (x, y) =>
         JSON.stringify(x || []) === JSON.stringify(y || []);
     let readCount = 0;
+    const changes = [];
 
     for ( const [ family, urls ] of [ ...byFamily ].sort() ) {
         const facts = factsFor.get(family);
         const was = (before[family] || {});
         const wasScripts = was.scripts || {};
         const scripts = {};
+        // For an issue: each file's text, to quote what moved, and which
+        // files were a real change rather than a first reading or an edge.
+        const texts = new Map();
+        const changedKeys = new Set();
         // Their whole surface, for the questions that are about the family
         // and not about one file. Asking them per script said every command
         // and all four cookies of opencmp's were gone, because they live in
@@ -535,6 +541,18 @@ const drift = async (vendorUrls, factsFor, snapshotPath) => {
             // day it was last read: a file that cycles among a few edges
             // settles into a short list and stops being news, while a file
             // that moves to a hash never seen is the thing worth a look.
+            // Kept for the workflow's artifact, so a CHANGED can be diffed
+            // against last week's copy: the sha alone says only that it moved.
+            if ( process.env.SCAN_SAVE_DIR ) {
+                try {
+                    const file = path.join(process.env.SCAN_SAVE_DIR, family,
+                        key.replace(/[^a-z0-9._-]+/gi, '_').slice(0, 180));
+                    await fs.mkdir(path.dirname(file), { recursive: true });
+                    await fs.writeFile(file, page.html);
+                } catch ( ex ) {
+                }
+            }
+            texts.set(key, page.html);
             const priorHistory = (wasScripts[key] || {}).history || [];
             const sha = createHash('sha256').update(page.html)
                 .digest('hex').slice(0, 16);
@@ -616,6 +634,7 @@ const drift = async (vendorUrls, factsFor, snapshotPath) => {
                 // 5.12.0 to 5.13.3 unnoticed for 24 days. Where there are no
                 // facts to speak, the sha is the alert.
                 changedCount += 1;
+                changedKeys.add(key);
                 console.log('  ' + family + ' ' + key + ': CHANGED, ' +
                     old.bytes + ' -> ' + scripts[key].bytes + ' bytes' +
                     ' (nothing derivable here, so the sha is the alert)');
@@ -637,6 +656,7 @@ const drift = async (vendorUrls, factsFor, snapshotPath) => {
                     scripts[key].bytes + ' bytes)');
             } else {
                 changedCount += 1;
+                changedKeys.add(key);
                 console.log('  ' + family + ' ' + key + ': CHANGED, ' +
                     old.bytes + ' -> ' + scripts[key].bytes + ' bytes');
             }
@@ -663,6 +683,7 @@ const drift = async (vendorUrls, factsFor, snapshotPath) => {
 
         // The report: only what bears on this repo.
         const lines = [];
+        const moved = [];
         for ( const [ key, now ] of Object.entries(scripts) ) {
             const old = wasScripts[key] || {};
             const delta = (field, label) => {
@@ -672,6 +693,14 @@ const drift = async (vendorUrls, factsFor, snapshotPath) => {
                     lines.push('    ' + key + ': ' + label + ' ' +
                         added.join(', '));
                 }
+                if ( changedKeys.has(key) === false ) { return; }
+                const text = texts.get(key) || '';
+                for ( const name of added ) {
+                    const at = text.indexOf(name);
+                    moved.push({ key, what: field === 'commandsUnanswered'
+                        ? 'now answered by theirs' : 'now read by theirs',
+                    name, context: at === -1 ? '' : around(text, at, name.length) });
+                }
             };
             delta('commandsUnanswered', 'answers, and this does not:');
             delta('markersUnknown', 'names a marker this does not know:');
@@ -679,6 +708,13 @@ const drift = async (vendorUrls, factsFor, snapshotPath) => {
         const staleDelta = (field, label) => {
             const added = stale[field]
                 .filter(x => ((was.stale || {})[field] || []).includes(x) === false);
+            if ( added.length !== 0 && changedKeys.size !== 0 ) {
+                for ( const name of added ) {
+                    moved.push({ key: '', what: 'no longer named by theirs (' +
+                        label + ' ours ' + (field === 'cookies' ? 'writes' : 'answers') + ')',
+                    name, context: '' });
+                }
+            }
             if ( added.length !== 0 ) {
                 lines.push('    not in the scripts read: ' + label + ' ' +
                     added.join(', ') + ', which this still ' +
@@ -693,6 +729,12 @@ const drift = async (vendorUrls, factsFor, snapshotPath) => {
         if ( lines.length !== 0 ) {
             console.log('  what of it is ours:');
             for ( const line of lines ) { console.log(line); }
+        }
+        if ( moved.length !== 0 ) {
+            changes.push({ family, moved,
+                scripts: [ ...changedKeys ].map(key => ({ key,
+                    from: scripts[key].followedFrom || '',
+                    was: wasScripts[key], now: scripts[key] })) });
         }
     }
 
@@ -722,7 +764,7 @@ const drift = async (vendorUrls, factsFor, snapshotPath) => {
         ' changed in what this reads, ' + rebuiltCount +
         ' rebuilt with nothing this reads moved; snapshot written - commit it, ' +
         'the diff is the record');
-    return changedCount;
+    return changes;
 };
 
 /******************************************************************************/
@@ -735,6 +777,20 @@ const drift = async (vendorUrls, factsFor, snapshotPath) => {
 // compression and an address-family fallback for free.
 //
 // Twice, because one timeout is not a dead site.
+// Small, so a real page that merely mentions one is not taken for it, and a
+// document, because drift fetches scripts through here too and a vendor's
+// own loader names its captcha host.
+const challengeOf = html => {
+    if ( html.length > 60000 ) { return null; }
+    if ( /<html|<!doctype/i.test(html.slice(0, 2000)) === false ) { return null; }
+    if ( /<title>\s*(?:just a moment|attention required)/i.test(html) ||
+        /\/cdn-cgi\/challenge-platform\//.test(html) ) { return 'cloudflare'; }
+    if ( /captcha-delivery\.com|geo\.captcha-delivery/i.test(html) ) { return 'datadome'; }
+    if ( /px-captcha|_pxCaptcha/i.test(html) ) { return 'perimeterx'; }
+    if ( /<title>\s*access denied/i.test(html) ) { return 'access denied'; }
+    return null;
+};
+
 const fetchPage = async url => {
     let last = 'unknown';
     for ( let attempt = 0; attempt < 2; attempt += 1 ) {
@@ -747,16 +803,24 @@ const fetchPage = async url => {
                 '--max-time', String(Math.round(TIMEOUT / 1000)),
                 '-A', UA,
                 '-H', 'accept-language: en',
-                '-w', '\n%{http_code}',
+                '-w', '\n%{url_effective}\n%{http_code}',
                 url,
             ]);
             const cut = out.lastIndexOf('\n');
             const status = Number(out.slice(cut + 1).trim());
+            const cut2 = out.lastIndexOf('\n', cut - 1);
+            const landed = out.slice(cut2 + 1, cut).trim();
             if ( status < 200 || status > 299 ) {
                 // A status is the server talking: no point asking twice.
                 return { unreachable: 'HTTP ' + status };
             }
-            return { html: out.slice(0, cut) };
+            const html = out.slice(0, cut2);
+            // A bot wall answers 200 with a page of its own, and read as the
+            // tenant's it says the CMP is gone or cannot be checked. Said for
+            // what it is instead, which is never a finding.
+            const wall = challengeOf(html);
+            if ( wall !== null ) { return { unreachable: 'challenge (' + wall + ')' }; }
+            return { html, landed };
         } catch ( ex ) {
             last = String(ex.message || ex).trim().split('\n').pop();
         }
@@ -779,6 +843,13 @@ const parkedTags = (html, markers) => {
     return out;
 };
 
+// Where a finding came from, as the page has it: enough of the text around
+// the match to see whether it is a script tag, an image or a string in
+// someone's code, which is the first thing a reader of an issue asks.
+const around = (text, at, length) => text
+    .slice(Math.max(0, at - 100), at + length + 100)
+    .replace(/\s+/g, ' ').trim();
+
 const scanSite = async (family, url, facts) => {
     const page = await fetchPage(url);
     if ( page.unreachable !== undefined ) {
@@ -787,6 +858,20 @@ const scanSite = async (family, url, facts) => {
     }
     const html = page.html;
     const found = [];
+    // What came back, for a reader asking whether this was the page at all:
+    // curl follows redirects without a word.
+    const titled = (html.match(/<title[^>]*>([^<]{0,120})/i) || [])[1];
+    const pageSays = [
+        page.landed && page.landed !== url ? 'redirected to `' + page.landed + '`' : '',
+        // The site wrote it, so it goes in a code span, where an @name
+        // notifies nobody; a | would still end the table cell, so it is
+        // escaped, and a backtick would end the span.
+        titled ? 'titled `' + titled.replace(/\s+/g, ' ').trim()
+            .replace(/&amp;/g, '&').replace(/&#0*39;|&apos;/g, '\'')
+            .replace(/&quot;/g, '"').replace(/`/g, '\'')
+            .replace(/\|/g, '\\|') + '`' : '',
+        html.length + ' bytes',
+    ].filter(s => s !== '').join(', ');
 
     // 1. urls under the CMP's domains that no rule covers.
     //
@@ -905,7 +990,10 @@ const scanSite = async (family, url, facts) => {
         if ( seen.has(clean) ) { continue; }
         seen.add(clean);
         if ( facts.matchers.some(re => re.test(clean)) ) { continue; }
-        found.push({ kind: 'uncovered endpoint', family, url, detail: clean });
+        found.push({ kind: 'uncovered endpoint', family, url, detail: clean,
+            where: scripted.has(clean) || scripted.has(raw0) ? 'a script or iframe src' :
+                'the page text, not a tag of its own',
+            context: around(flat, m.index, m[0].length) });
     }
     // The CMP's own file, served off a host no rule names - the site's own,
     // or a proxy of it. The file is theirs; only the host has moved.
@@ -950,6 +1038,7 @@ const scanSite = async (family, url, facts) => {
         }
         if ( already === false ) {
             found.push({ kind: 'uncovered endpoint', family, url,
+                context: around(flat, m.index, m[0].length),
                 detail: asUrl + '  (their ' + hit + ', served off a host no ' +
                     'rule names)' });
         }
@@ -977,7 +1066,8 @@ const scanSite = async (family, url, facts) => {
             if ( built ) { continue; }
             const mine = [ ...facts.prefixes ].some(p => m[1].startsWith(p));
             if ( mine === false ) { continue; }
-            found.push({ kind: 'unknown marker', family, url, detail: m[1] });
+            found.push({ kind: 'unknown marker', family, url, detail: m[1],
+                where: 'a parked script tag', context: tag.slice(0, 300) });
         }
     }
 
@@ -990,7 +1080,7 @@ const scanSite = async (family, url, facts) => {
             if ( facts.commands.has(m[1]) ) { continue; }
             if ( facts.documented.has(m[1]) ) { continue; }
             found.push({ kind: 'unanswered command', family, url,
-                detail: m[1] });
+                detail: m[1], context: around(html, m.index, m[0].length) });
         }
     }
 
@@ -1003,6 +1093,7 @@ const scanSite = async (family, url, facts) => {
     // files, and --drift fetches them. Harvesting them here rather than
     // keeping a list of script urls by hand means a vendor that moves a path
     // is followed on the next run, with no edit.
+    for ( const row of unique.values() ) { row.page = pageSays; }
     return { findings: [ ...unique.values() ], urls: [ ...seen ] };
 };
 
@@ -1064,6 +1155,94 @@ const openIssues = ( ) => {
     }
 };
 
+// What a reader needs to go from an issue to the code, without a grep. The
+// commit the run is on, not the last to touch this file: CI clones one
+// commit deep, and there that question answers with whatever HEAD is.
+const SCANNER_AT = (() => {
+    try {
+        return execFileSync('git', [ 'log', '-1', '--format=%h %cs' ],
+            { cwd: root, encoding: 'utf8' }).trim();
+    } catch ( ex ) {
+        return '';
+    }
+})();
+const oursFor = family => [ 'src/' + family + '/', 'extra/' + family + '.js',
+    'docs/' + family + '.md', 'filters/' + family + '.txt' ]
+    .filter(p => existsSync(path.join(root, p)))
+    .map(p => '`' + p + '`').join(', ');
+const runLink = () => process.env.GITHUB_RUN_ID === undefined ? [] : [
+    '',
+    'Filed by [this run](' + process.env.GITHUB_SERVER_URL + '/' +
+        process.env.GITHUB_REPOSITORY + '/actions/runs/' +
+        process.env.GITHUB_RUN_ID + '), whose summary has the whole ' +
+        'report and whose artifact has the vendor scripts it read.',
+];
+const fence = text => [ '```js', text.replace(/```/g, '` ` `'), '```' ];
+
+// A vendor's script changed something a resource of ours answers, reads or
+// relies on. One issue per family per change, named by what moved, so the
+// same change is not filed twice and a different one is.
+const driftIssueText = change => {
+    const names = [ ...new Set(change.moved.map(m => m.name)) ].sort();
+    const id = 'scan-' + createHash('sha256')
+        .update([ change.family, 'consent change', ...names ].join('\u0000'))
+        .digest('hex').slice(0, 16);
+    let title = '[' + change.family + '] their script changed what is ours: ' +
+        names.join(', ');
+    if ( title.length > 250 ) { title = title.slice(0, 247) + '...'; }
+    const short = s => s === undefined ? '?' : s.slice(0, 8);
+    // A name moved in two copies of one plugin is one change: listed once,
+    // with every script it moved in and the first quote found.
+    const byName = new Map();
+    for ( const m of change.moved ) {
+        const k = m.what + '\u0000' + m.name;
+        if ( byName.has(k) === false ) { byName.set(k, { ...m, keys: [] }); }
+        const one = byName.get(k);
+        if ( m.key !== '' ) { one.keys.push(m.key); }
+        if ( one.context === '' ) { one.context = m.context; }
+    }
+    const once = [ ...byName.values() ];
+    const body = [
+        'Found by `node tools/scan.mjs --drift`, which reads the vendor\'s own',
+        'scripts and compares them with `tools/snapshot.json`.',
+        '',
+        '| | |',
+        '| --- | --- |',
+        '| family | `' + change.family + '` |',
+        ...change.scripts.map(s => '| script | `' + s.key + '`' +
+            (s.from !== '' ? ' (followed from `' + s.from + '`)' : '') + '<br>' +
+            (s.was ? s.was.bytes : '?') + ' -> ' + s.now.bytes + ' bytes, sha ' +
+            short(s.was && s.was.sha256) + ' -> ' + short(s.now.sha256) +
+            (s.was && s.was.history && s.was.history.length
+                ? ', last build seen ' + s.was.history[s.was.history.length - 1].seen +
+                    ', ' + s.was.history.length + ' on record' : '') + ' |'),
+        ...(change.tenants.length === 0 ? [] : [ '| tenants | ' +
+            change.tenants.map(t => '`' + t + '`').join(', ') + ' |' ]),
+        '| ours | ' + (oursFor(change.family) || '-') + ' |',
+        ...(SCANNER_AT === '' ? [] : [ '| repo at | ' + SCANNER_AT + ' |' ]),
+        '',
+        '## What moved',
+        '',
+        ...once.slice(0, 30).flatMap(m => [
+            '- **' + m.what + '**: `' + m.name + '`' + (m.keys.length !== 0
+                ? ' in ' + m.keys.map(k => '`' + k + '`').join(', ')
+                : ' - absent from every script read'),
+            ...(m.context === '' ? [] : [ '', ...fence(m.context), '' ]),
+        ]),
+        ...(once.length > 30 ? [ '- and ' + (once.length - 30) + ' more' ] : []),
+        '',
+        'Next: read their code around it, then answer it in the resource or',
+        'record the decision in the family\'s docs, which retires it. A name',
+        'that vanished may live in an asset this did not read - check before',
+        'calling it a removal. The artifact of this run and an earlier one',
+        'hold both builds, for a diff.',
+        ...runLink(),
+        '',
+        '<!-- ' + id + ' -->',
+    ].join('\n');
+    return { title, body, id };
+};
+
 const issueText = (row, sites) => {
     const id = issueId(row);
     const more = row.also === undefined || row.also.length === 0 ? '' :
@@ -1089,6 +1268,18 @@ const issueText = (row, sites) => {
         '| finding | ' + row.kind + ' |',
         '| detail | `' + row.detail + '` |',
         '| seen on | ' + sites.map(s => '`' + s + '`').join(', ') + ' |',
+        ...(row.where === undefined ? [] : [ '| found in | ' + row.where + ' |' ]),
+        ...(row.page === undefined ? [] : [ '| page | ' + row.page + ' |' ]),
+        '| ours | ' + (oursFor(row.family) || '-') + ' |',
+        ...(SCANNER_AT === '' ? [] : [ '| repo at | ' + SCANNER_AT + ' |' ]),
+        ...(row.context === undefined ? [] : [
+            '',
+            'Around it, on `' + sites[0] + '`:',
+            '',
+            '```html',
+            row.context.replace(/```/g, '` ` `'),
+            '```',
+        ]),
         ...(more === '' ? [] : [
             '',
             'The other urls under `' + row.group + '`:',
@@ -1106,6 +1297,7 @@ const issueText = (row, sites) => {
         'the next step, not this report. Confirm it before changing a',
         'resource, and remember a resource that does *less* than the script it',
         'replaces needs field evidence first.',
+        ...runLink(),
         '',
         '<!-- ' + id + ' -->',
     ].join('\n');
@@ -1287,6 +1479,13 @@ const main = async ( ) => {
                 row.family.padEnd(18) + row.detail +
                 '  (' + row.sites.length + ' site' +
                 (row.sites.length === 1 ? '' : 's') + ')');
+            if ( isNew(row) && row.context !== undefined ) {
+                console.log('        ' + row.context.slice(0, 200));
+            }
+            if ( isNew(row) && row.page !== undefined &&
+                (row.kind === 'no longer loads it' || row.kind === 'not checkable here') ) {
+                console.log('        page: ' + row.page.replace(/`/g, ''));
+            }
         }
         console.log('');
     }
@@ -1337,8 +1536,49 @@ const main = async ( ) => {
         }
         console.log('');
         console.log('# their own scripts, against tools/snapshot.json');
-        await drift(vendorUrls, factsFor,
+        const changes = await drift(vendorUrls, factsFor,
             path.join(root, 'tools', 'snapshot.json'));
+        if ( changes.length === 0 ) { return 0; }
+        for ( const change of changes ) {
+            change.tenants = Array.isArray(sites[change.family])
+                ? sites[change.family].slice(0, 10) : [];
+        }
+        if ( preview ) {
+            for ( const change of changes ) {
+                const { title, body } = driftIssueText(change);
+                console.log('--- would file ' + '-'.repeat(52));
+                console.log(title);
+                console.log('');
+                console.log(body);
+                console.log('');
+            }
+            return 0;
+        }
+        if ( post === false ) { return 0; }
+        // The snapshot is already written, so this is the only time these
+        // are seen: a refusal is logged, and the rest still go.
+        const existing = openIssues();
+        if ( existing === null ) { return 1; }
+        const DRIFT_CEILING = 5;
+        for ( const change of changes.slice(0, DRIFT_CEILING) ) {
+            const { title, body, id } = driftIssueText(change);
+            const already = existing.find(issue => (issue.body || '').includes(id));
+            if ( already !== undefined ) {
+                console.log('already open as #' + already.number + ': ' + title);
+                continue;
+            }
+            try {
+                execFileSync('gh', [ 'issue', 'create', '--title', title, '--body', body ],
+                    { encoding: 'utf8', timeout: 60000,
+                        stdio: [ 'ignore', 'inherit', 'inherit' ] });
+            } catch ( ex ) {
+                console.log('could not file: ' + title + ' - ' +
+                    String(ex && ex.message || ex).split('\n')[0]);
+            }
+        }
+        for ( const change of changes.slice(DRIFT_CEILING) ) {
+            console.log('not filed, over ' + DRIFT_CEILING + ': ' + change.family);
+        }
         return 0;
     }
 

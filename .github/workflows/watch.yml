@@ -123,8 +123,15 @@ jobs:
 
       # The diff of tools/snapshot.json is the record of what the CMPs did.
       - name: their own scripts
+        env:
+          SCAN_SAVE_DIR: vendor-scripts
+          GH_TOKEN: ${{ github.token }}
         run: |
-          node tools/scan.mjs --drift > drift.txt 2>&1 || true
+          if [ "${{ github.event_name }}" = "schedule" ] || [ "${{ inputs.file_issues }}" = "true" ]; then
+            node tools/scan.mjs --drift --issue > drift.txt 2>&1 || true
+          else
+            node tools/scan.mjs --drift > drift.txt 2>&1 || true
+          fi
           {
             echo '## their own scripts'
             echo '```'
@@ -132,6 +139,16 @@ jobs:
             echo '```'
           } >> "$GITHUB_STEP_SUMMARY"
           cat drift.txt
+
+      # The scripts that drift read, so a CHANGED can be diffed against the
+      # copy from an earlier run; the snapshot keeps only their sha.
+      - name: keep the vendor scripts
+        uses: actions/upload-artifact@v7
+        with:
+          name: vendor-scripts
+          path: vendor-scripts
+          retention-days: 90
+          if-no-files-found: ignore
 
       - name: commit the snapshot
         run: |
