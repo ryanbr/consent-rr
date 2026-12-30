@@ -93,9 +93,10 @@ so a lag is harmless. Until rcs 1.0.2 it said 187.
 `getTCData` carries their fields only, with no `publisher` and no
 `outOfBand`, and their maps carry only what is set, so a refusal's are
 empty. `getVendorList` and `getInAppTCData` get no answer, as with theirs,
-and the version argument isn't checked. Nor does `setGdprApplies`, which their
-CMP takes from a page to override the regulation: this already answers with a
-refusal, which an override could only undo, as with opencmp's. Listener ids count from 1, and
+and the version argument isn't checked. `setGdprApplies` gets no answer
+either: their CMP takes it from a page to override the regulation, and this
+already answers with a refusal, which an override could only undo, as with
+opencmp's. Listener ids count from 1, and
 `removeEventListener` compares loosely, as theirs does.
 
 Their own refusal discloses all 1039 vendors in their list and adds six

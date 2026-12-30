@@ -108,8 +108,9 @@ driven through their own refusal and acceptance. Three things came of it:
 - **No DOM event.** Earlier versions fired `didomi-ready` at the window as
   theirs; their SDK and loader dispatch none. `didomi-ready` is only a type
   their tag-manager integrations pass, and it goes to the data layer as above.
-- **No `__uspapi`.** Their SDK installs one, answering `getUSPData`, where a
-  tenant turns on a US regulation; this installs only `__tcfapi`. No tenant
+- **No `__uspapi`.** Their SDK carries one, answering `getUSPData` - for a
+  tenant that runs a US regulation, by its shape; this installs only
+  `__tcfapi`. No tenant
   here runs one, and none has been seen calling it - a US Didomi page that
   does would be the evidence for answering `1---`, or `1-Y-` under Global
   Privacy Control, as inmobi does.

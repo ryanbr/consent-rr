@@ -262,9 +262,8 @@ function consentRRFundingChoicesTcf(whenBody) {
         // still loading - InMobi's - parks an init its own file comes back
         // for. Either is that page's CMP, and stays.
         //
-        // And a queue is not proof of a stub: Sourcepoint's api, theirs and
-        // the one sourcepoint-reject.js installs, hands back [] with no
-        // arguments, and taking it left a later getCustomVendorConsents with
+        // And a queue is not proof of a stub: the api sourcepoint-reject.js
+        // installs hands back [] with no arguments, and taking it left a later getCustomVendorConsents with
         // nothing to answer it (azet.sk loads both). What tells them apart is
         // the IAB's own ping: a CMP answers cmpLoaded true at once, a stub
         // says false or only queues it.

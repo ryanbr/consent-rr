@@ -87,9 +87,8 @@ back for - is one still loading; either stays, and the console line says
 `tcf=theirs`. Draining InMobi's stub took its init away, and cmp2.js threw on
 the queue it then found missing.
 
-**A queue is not proof of a stub** (1.1.20). Sourcepoint's `__tcfapi` - theirs,
-and the one `sourcepoint-reject.js` installs - hands back `[]` with no
-arguments, so this took it over and answered a later Sourcepoint-only call
+**A queue is not proof of a stub** (1.1.20). The `__tcfapi` that
+`sourcepoint-reject.js` installs hands back `[]` with no arguments, so this took it over and answered a later Sourcepoint-only call
 with `(null, false)`. azet.sk loads both, its wrapper first-party at
 `privacy.azet.sk/unified/wrapperMessagingWithoutDetection.js`, and its page
 reads `.grants` off Sourcepoint's `getCustomVendorConsents`; a call landing
