@@ -36,6 +36,7 @@ import { strict as assert } from 'node:assert';
 import * as fs from 'node:fs/promises';
 import * as path from 'node:path';
 import * as vm from 'node:vm';
+import { execFileSync } from 'node:child_process';
 
 const root = path.join(import.meta.dirname, '..');
 const srcDir = path.join(root, 'src');
@@ -230,6 +231,49 @@ for ( const file of served ) {
     });
 }
 
+// A built resource that changed since the last release has to carry a new
+// version. Nothing else catches it: zdconsent bundles the onetrust core, and
+// a vendor list change there moved zdconsent's bytes while its version stayed
+// the one the release had shipped. Compared with the last tag reachable from
+// here, so it needs the tags - CI checks out with them. Without git or a tag,
+// it says so rather than pass in silence.
+const git = (...args) => execFileSync('git', args, {
+    cwd: root, encoding: 'utf8', stdio: [ 'ignore', 'pipe', 'ignore' ],
+});
+let versionNote = '';
+let lastTag = '';
+try {
+    lastTag = git('describe', '--tags', '--abbrev=0', '--match', 'v*').trim();
+} catch ( ex ) {
+}
+if ( lastTag === '' ) {
+    versionNote = ', versions not checked (no release tag here)';
+} else {
+    const versionOf = text => {
+        const match = /\bVERSION = '([^']+)'/.exec(text);
+        return match !== null ? match[1] : null;
+    };
+    for ( const file of served ) {
+        if ( path.dirname(file) !== path.join(root, 'dist') ) { continue; }
+        let before;
+        try {
+            // A path in git's own spelling: on Windows, named() has backslashes.
+            before = git('show', lastTag + ':' + named(file).split(path.sep).join('/'));
+        } catch ( ex ) {
+            continue; // new since the tag
+        }
+        const now = await fs.readFile(file, 'utf8');
+        if ( now === before ) { continue; }
+        const version = versionOf(now);
+        if ( version !== null && version === versionOf(before) ) {
+            complain(file, 0, 'changed since ' + lastTag + ' but still says ' +
+                version + ', the version ' + lastTag + ' shipped - bump its ' +
+                'family with npm pkg set resourceVersions.<family>=...');
+        }
+    }
+    versionNote = ', versions checked against ' + lastTag;
+}
+
 /******************************************************************************/
 
 if ( problems.length !== 0 ) {
@@ -239,4 +283,5 @@ if ( problems.length !== 0 ) {
     process.exit(1);
 }
 console.log('  ' + files.length + ' files, ' + entries.length + ' resources, ' +
-    libs.length + ' libs, ' + extras.length + ' in extra/, nothing to say');
+    libs.length + ' libs, ' + extras.length + ' in extra/' + versionNote +
+    ', nothing to say');
