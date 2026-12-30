@@ -95,6 +95,9 @@ const PARALLEL = 4;
 const SHARED_ASSET_DOMAINS = new Map([
     [ 'corriereobjects.it', 'RCS serves the CMP and corriere.it\'s own assets' ],
     [ 'gazzettaobjects.it', 'the same, for gazzetta.it' ],
+    // The group's CDN: their images, ad tracking and anti-adblock script, as
+    // well as the CMP under /rcs_iabtfc2/. Issues #7 to #14 were all this.
+    [ 'rcsobjects.it', 'the same, for the group\'s other titles' ],
 ]);
 
 const NOT_COMMANDS = new Set([
@@ -166,6 +169,11 @@ const familyFacts = async family => {
     const stems = new Set();
     const commands = new Set();
     const cookies = new Set();
+    // Every quoted name in src/: a marker built from a stem and a suffix -
+    // clickio's 'clickio-cmp-' + 'purpose-consent', read through dataset -
+    // never appears whole, and #5 was one.
+    const quoted = new Set();
+    const documented = new Set();
     const read = async (dir, only) => {
         let files = [];
         try { files = await fs.readdir(dir); } catch ( ex ) { return; }
@@ -176,6 +184,9 @@ const familyFacts = async family => {
             // markers.
             if ( only !== undefined && file !== only ) { continue; }
             const text = await fs.readFile(path.join(dir, file), 'utf8');
+            for ( const m of text.matchAll(/'([a-z0-9]+(?:-[a-z0-9]+)+)'/g) ) {
+                quoted.add(m[1]);
+            }
             for ( const m of text.matchAll(/data-[a-z0-9-]*/g) ) {
                 // A bare "data-" is prose - docs say "its data- attributes" -
                 // and a name ending in a hyphen is a stem, like trustarc's
@@ -253,6 +264,13 @@ const familyFacts = async family => {
             if ( m[0].endsWith('-') ) { stems.add(m[0]); continue; }
             markers.add(m[0]);
         }
+        // And a command: one the docs name in backticks has been looked at,
+        // and declining it is recorded there - clickio's displayConsentUi,
+        // #6, which theirs does not answer either.
+        for ( const m of text.matchAll(/`([a-zA-Z][a-zA-Z._]+)`/g) ) {
+            if ( NOT_COMMANDS.has(m[1]) ) { continue; }
+            documented.add(m[1]);
+        }
     } catch ( ex ) {
     }
     // The path part of each rule, for spotting the same file served
@@ -304,6 +322,9 @@ const familyFacts = async family => {
                 : name;
         }) ].filter(prefix => prefix !== 'data-')),
         commands,
+        documented,
+        quoted,
+        stems,
         cookies,
     };
 };
@@ -783,8 +804,15 @@ const scanSite = async (family, url, facts) => {
     //
     //    So: every url under the family's domains, less the ones sitting in a
     //    link or a <link>, and less a bare host with no path of its own.
+    // Numeric ones as well: oggi.it writes = as &#x3D;, and its # then
+    // read as the start of a fragment, which cut a .jpg off its path (#9).
+    // One past the last code point throws, and a throw here takes the whole
+    // run down with it, so an entity out of range is left as it was.
+    const point = (all, n) => n <= 0x10ffff ? String.fromCodePoint(n) : all;
     const decode = text => text
-        .replace(/&amp;/g, '&').replace(/&#38;/g, '&').replace(/&quot;/g, '"');
+        .replace(/&#x([0-9a-f]{1,6});/gi, (all, hex) => point(all, parseInt(hex, 16)))
+        .replace(/&#([0-9]{1,7});/g, (all, dec) => point(all, parseInt(dec, 10)))
+        .replace(/&amp;/g, '&').replace(/&quot;/g, '"');
     const linked = new Set();
     for ( const m of html.matchAll(/<(?:a|link)\b[^>]*>/gi) ) {
         for ( const attr of m[0].matchAll(/\b(?:href|src)\s*=\s*["']([^"']+)["']/gi) ) {
@@ -861,10 +889,16 @@ const scanSite = async (family, url, facts) => {
         if ( parsed.pathname === '' || parsed.pathname === '/' ) {
             if ( parsed.search === '' ) { continue; }
         }
+        const clean = raw.replace(/[),;'"]+$/, '');
+        // On a host shared with the site's own assets, only the CMP's own
+        // files count: one a rule covers is still recorded, for --drift and
+        // for "is this checkable", and anything else is the site's.
         const shared = [ ...SHARED_ASSET_DOMAINS.keys() ].find(d =>
             host === d || host.endsWith('.' + d));
-        if ( shared !== undefined ) { continue; }
-        const clean = raw.replace(/[),;'"]+$/, '');
+        if ( shared !== undefined ) {
+            if ( facts.matchers.some(re => re.test(clean)) ) { seen.add(clean); }
+            continue;
+        }
         const onlyLinked = (linked.has(clean) || linked.has(raw0)) &&
             scripted.has(clean) === false && scripted.has(raw0) === false;
         if ( onlyLinked ) { continue; }
@@ -938,6 +972,9 @@ const scanSite = async (family, url, facts) => {
     for ( const tag of parkedTags(html, facts.markers) ) {
         for ( const m of tag.matchAll(/\b(data-[a-z0-9-]+)/g) ) {
             if ( facts.markers.has(m[1]) ) { continue; }
+            const built = [ ...facts.stems ].some(p => m[1].startsWith(p) &&
+                facts.quoted.has(m[1].slice(p.length)));
+            if ( built ) { continue; }
             const mine = [ ...facts.prefixes ].some(p => m[1].startsWith(p));
             if ( mine === false ) { continue; }
             found.push({ kind: 'unknown marker', family, url, detail: m[1] });
@@ -951,6 +988,7 @@ const scanSite = async (family, url, facts) => {
         const calls = /(?:__tcfapi|__gpp|__uspapi|callApi)\s*\(\s*["']([a-zA-Z._]+)["']/g;
         for ( const m of html.matchAll(calls) ) {
             if ( facts.commands.has(m[1]) ) { continue; }
+            if ( facts.documented.has(m[1]) ) { continue; }
             found.push({ kind: 'unanswered command', family, url,
                 detail: m[1] });
         }

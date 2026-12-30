@@ -85,6 +85,18 @@ describe('didomi-reject', ( ) => {
             'functions past the first were dropped: ' + ran.join(','));
     });
 
+    // An array's own push returns the length it has after appending, and
+    // [].push(a, b) is 2: both queues answer the same, not a constant 1.
+    it('returns from both queue pushes what an array\'s own push would', ( ) => {
+        const w = boot(reject);
+        assert.equal(w.didomiOnReady.push(( ) => { }, ( ) => { }),
+            [].push(0, 0));
+        assert.equal(w.didomiEventListeners.push(
+            { event: 'x', listener: ( ) => { } },
+            { event: 'y', listener: ( ) => { } },
+            { event: 'z', listener: ( ) => { } }), [].push(0, 0, 0));
+    });
+
     // A page writes didomiOnReady = didomiOnReady || [], and an array's own
     // push is not enumerable. Both queues we stand in its place have to agree.
     it('installs both queue pushes without making them enumerable', ( ) => {

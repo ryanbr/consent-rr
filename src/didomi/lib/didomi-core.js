@@ -680,7 +680,9 @@ function consentRRDidomi(mode, tcfLayer) {
                     } catch(ex) {
                     }
                 }
-                return 1;
+                // What an array's own push returns: the length it would
+                // have, every argument appended.
+                return ready.length + arguments.length;
             },
         });
         try {
@@ -727,7 +729,7 @@ function consentRRDidomi(mode, tcfLayer) {
                     if ( entry.event === 'ready' ) { callListener(entry, api); }
                     else { lateDecision(entry.event, entry.listener); }
                 }
-                return 1;
+                return live.length + arguments.length;
             },
         });
         try {
