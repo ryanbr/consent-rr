@@ -374,6 +374,10 @@ const HISTORY_KEPT = 12;
 // names four, most families name none because their script IS the bundle -
 // osano ships 342427 bytes of it.
 const FOLLOW_PER_FAMILY = 6;
+// Except where a tenant's container names a banner per site: edf's lists 16,
+// and the seven containers read in December named 30 between them - six were
+// spent on one customer's near-identical banners before edf's were reached.
+const FOLLOW_FOR = new Map([ [ 'trustcommander', 40 ] ]);
 
 // Only within the family's own vendor domains. Following every .js a CMP
 // mentions walks straight into googletagmanager, jsdelivr and the tenant's own
@@ -659,7 +663,7 @@ const drift = async (vendorUrls, factsFor, snapshotPath) => {
             whole += '\n' + page.html;
             if ( from === '' ) {
                 for ( const href of assetsIn(page.html, facts.domains) ) {
-                    if ( followed >= FOLLOW_PER_FAMILY ) { break; }
+                    if ( followed >= (FOLLOW_FOR.get(family) || FOLLOW_PER_FAMILY) ) { break; }
                     if ( queued.has(href) ) { continue; }
                     let parsed;
                     try { parsed = new URL(href); } catch ( ex ) { continue; }
