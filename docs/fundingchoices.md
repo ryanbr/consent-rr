@@ -132,6 +132,11 @@ purpose - theirs answers `UNKNOWN` - because a refusal is what happened, and a
 page that polls until the status settles would spin on `UNKNOWN`. The two
 Consent Mode differences are below.
 
+`__tcfapi`'s `displayConsentUi` is not answered. The one page seen calling it,
+ringsidenews.com's privacy-settings link, tries `googlefc.showRevocationMessage`
+first and the `__tcfapi` command only as a fallback; with this resource the
+first is there, so the fallback is never reached.
+
 The queue runs once the body exists rather than at document_start, so a
 callback doing DOM work has a document to do it in.
 
