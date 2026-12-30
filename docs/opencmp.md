@@ -138,6 +138,10 @@ carries the version, and a second copy stops on it.
   `gcm=later`. It does mean the consent-mode pushes above have no gtag of the
   tenant's to read them on exactly the tenant that chose consent mode; a page
   that loads gtag by another route still finds them on the layer.
+  "By vendor" is `data-cmp-vendor`, an IAB id, or `data-cmp-custom-vendor`, one
+  of their custom vendors: their core frees the tag when that vendor is
+  consented, and frees every parked tag when `gdprApplies` is false. A refusal
+  consents to no vendor, so neither is read here.
 - **One tenant's settings.** No tenant's settings are fetched, and they were
   read off serienjunkies.de alone; the stub's tag, the parked-tag markers and
   the commands pages call were since read off seven - serienjunkies.de,

@@ -51,6 +51,15 @@ cookie zd_core_lialready=true added by their opt-out path
 cookie usprivacy=1YYY         outside GDPR only, where theirs writes it
 ```
 
+**Their ad stack is a client of this.** Each Ziff site loads its own Pogo
+config, `cdn.ziffstatic.com/pg/<site>.js` (askmen, mashable, speedtest2),
+which sets up the same queues itself and then reads `inited`,
+`gdprApplies`, `geoCC`, `geoRC`, `optins.core`, `optinApplies` and
+`userActionDone` to set Prebid's consent management. It builds a US string
+from `optins.core` - `1YYY`, opted out, when that is false - and takes the
+`__uspapi` answer over it where there is one. Every member it reads is
+answered here, so it needs no rule of ours; it is the ad stack, not the CMP.
+
 **GPC is honoured, but only outside GDPR, and their own cookie overrides it:**
 
 ```js

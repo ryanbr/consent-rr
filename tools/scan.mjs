@@ -427,7 +427,54 @@ const DECIDED = new Map([
         'styling and structure on their own widget, read by the banner bundle ' +
             'this follows down to; nothing parks a tenant script with it',
     ]),
+    // ON TENANT PAGES TOO, from 2026-12-30: a marker by family and name, an
+    // endpoint by family and url prefix. These were in the baseline from the
+    // day it was seeded and so were never filed or read, until they were.
+    ...[ 'cdid', 'host', 'cdn', 'codesrc', 'preview' ].map(name => [
+        'consentmanager data-cmp-' + name,
+        'a setting on their loader tag, which semiautomatic.min.js reads ' +
+            'through cmp_setParam into cmp_host, cmp_cdn and the rest; the ' +
+            'loader is what this replaces, so there is nothing left to set',
+    ]),
+    [ 'consentmanager data-cmp-vendor', 'their core\'s per-vendor gate on a ' +
+        'parked tag; reject frees nothing and unblock frees by data-cmp-done ' +
+        'alone, as their bundle does, so neither needs the id' ],
+    ...[ 'vendor', 'custom-vendor' ].map(name => [
+        'opencmp data-cmp-' + name,
+        'their core frees a parked tag when this vendor is consented; on a ' +
+            'refusal theirs keeps it parked and so does this - docs/opencmp.md, ' +
+            'Parked tags stay parked',
+    ]),
+    [ 'zdconsent https://cdn.ziffstatic.com/pg/', 'Ziff\'s Pogo ad config, ' +
+        'one per site: a client of zdconsent - it reads optins, gdprApplies ' +
+        'and the rest, all of which this answers - not a file of the CMP' ],
+    [ 'sourcepoint https://wrapper-api.sp-prod.net/tcfv2', 'the wrapper\'s own ' +
+        'api; the wrapper is what the redirect replaces, so nothing calls it' ],
+    [ 'transcend https://transcend-cdn.com/cm/*/airgap.js', 'airgap.js, their engine: ' +
+        'this stands in for ui.js and records the refusal through airgap\'s ' +
+        'own api, leaving the engine to enforce it - docs/transcend.md' ],
+    [ 'usercentrics https://privacy-proxy.usercentrics.eu/*/uc-block.bundle.js', 'uc-block, ' +
+        'their blocker: it reads the choice from ucData in storage, which this ' +
+        'writes, and blocks every provider not consented - ' +
+        'docs/usercentrics.md' ],
+    [ 'iubenda https://cdn.iubenda.com/cookie_solution/empty.html', 'the ' +
+        'blank page their blocker puts in a parked iframe until consent' ],
+    [ 'iubenda https://cs.iubenda.com/sync/', 'settled in #3: the same ' +
+        'bytes for every tenant, it makes no request and writes consent mode ' +
+        'from the stored record, which this refuses - left alone, as the ' +
+        'docs say' ],
+    [ 'iubenda https://cdn.iubenda.com/cons/', 'their consent database for ' +
+        'forms: it logs a submitted form, and never reads the banner\'s state' ],
 ]);
+
+// An endpoint settled by url prefix, under its family; a * stands for one
+// path segment, for a tenant id in the middle of a path.
+const decidedUrl = (family, u) => [ ...DECIDED.keys() ].some(key => {
+    if ( key.startsWith(family + ' http') === false ) { return false; }
+    const prefix = key.slice(family.length + 1);
+    return new RegExp('^' + prefix.split('*').map(part =>
+        part.replace(/[.+?^${}()|[\]\\]/g, '\\$&')).join('[^/?#]+')).test(u);
+});
 
 const drift = async (vendorUrls, factsFor, snapshotPath) => {
     let before = {};
@@ -1014,6 +1061,7 @@ const scanSite = async (family, url, facts) => {
         if ( seen.has(clean) ) { continue; }
         seen.add(clean);
         if ( facts.matchers.some(re => re.test(clean)) ) { continue; }
+        if ( decidedUrl(family, clean) ) { continue; }
         found.push({ kind: 'uncovered endpoint', family, url, detail: clean,
             where: scripted.has(clean) || scripted.has(raw0) ? 'a script or iframe src' :
                 'the page text, not a tag of its own',
@@ -1090,6 +1138,7 @@ const scanSite = async (family, url, facts) => {
             if ( built ) { continue; }
             const mine = [ ...facts.prefixes ].some(p => m[1].startsWith(p));
             if ( mine === false ) { continue; }
+            if ( DECIDED.has(family + ' ' + m[1]) ) { continue; }
             found.push({ kind: 'unknown marker', family, url, detail: m[1],
                 where: 'a parked script tag', context: tag.slice(0, 300) });
         }

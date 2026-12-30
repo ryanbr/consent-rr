@@ -253,6 +253,13 @@ twice and the consent-mode signals went out twice.
 - **Global Privacy Control.** Their own `getPreferences` applies a GPC signal to
   the US purposes `s`, `sh` and `adv`. A refusal here is already stronger than
   that, and accept is an explicit choice that overrides it.
+- **Their consent database.** `cdn.iubenda.com/cons/iubenda_cons.js` loads
+  a core that, with the page's api key, catches a form's submit, posts the
+  subject, preferences and legal notices to consent.iubenda.com, and then
+  lets the form go. It never reads the banner's state, so it logs no cookie
+  refusal, this one included; blocking it is a privacy list's call, not this
+  resource's. `cookie_solution/empty.html` is the blank page their blocker
+  puts in a parked iframe until consent.
 - **A granting additional-consent string.** It would need the tenant's own
   Google vendor list, which is not on the page. The refusal carries `2~~dv`, the
   shape their `gacVersion` 2 gives for consenting to nothing.
