@@ -20,8 +20,12 @@ privacy module: the record, the gating of its tags by category, the
 `tC.script.add('https://cdn.trustcommander.net/privacy/1922/privacy_v2_129.js')`,
 or the page adds it with a tag of its own after the container, as Knight
 Frank's does. The banner holds that site's settings - categories, vendors,
-texts - and the interface. Read off `privacy_v2_38.js` (group.vig) and `privacy_v2_129.js`
-(edf.fr), and the containers that load them.
+texts - and the interface. The number is the banner's id, not a version: edf's
+container picks one of 16 by hostname and language, and a republished banner
+overwrites its file in place. Read off `privacy_v2_38.js` (group.vig) and
+`privacy_v2_129.js` (edf, by December 2026 loaded only on its pre-production
+hosts; `privacy_v2_120.js`, its French IAB banner, is the one drift reads), and
+the containers that load them.
 
 ## What it does
 
