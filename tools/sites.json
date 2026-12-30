@@ -126,8 +126,13 @@
     "https://www.ul.ie/"
   ],
   "cookieconsent": [
+    "https://bookboon.com/",
+    "https://www.bme.com/",
     "https://www.csc.edu/",
-    "https://www.jegy.hu/"
+    "https://www.jegy.hu/",
+    "https://www.podbean.com/",
+    "https://www.provincia.tn.it/",
+    "https://www.teachtci.com/"
   ],
   "cookiefirst": [
     "https://www.aboutgjirafa.com/",
@@ -336,7 +341,10 @@
   "usercentrics": [
     "https://www.falke.com/",
     "https://www.festool.de/",
-    "https://www.oeamtc.at/"
+    "https://www.mercedes-benz.com/en/",
+    "https://www.myunidays.com/US/en-US",
+    "https://www.oeamtc.at/",
+    "https://www.upc.edu/ca"
   ],
   "webtoffee": [
     "https://mahidol.ac.th/",
