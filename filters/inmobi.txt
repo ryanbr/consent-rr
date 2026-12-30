@@ -18,10 +18,14 @@
 ! language and legitimate-interest purposes into the TC string this writes.
 !
 ! Both file names: choice.js asks for the polyfilled build on a browser without
-! script[nomodule].
+! script[nomodule]. And both paths: an account that pins a build gets a
+! choice.js naming tcfv2/<n>/ - classicreload.com's asks for tcfv2/56/cmp2.js,
+! which the unversioned rule does not match, so its own CMP would run.
 ! -----------------------------------------------------------------------------
 ||cmp.inmobi.com/tcfv2/cmp2.js$script,redirect=inmobi-reject.js
 ||cmp.inmobi.com/tcfv2/cmp2-polyfilled.js$script,redirect=inmobi-reject.js
+||cmp.inmobi.com/tcfv2/*/cmp2.js$script,redirect=inmobi-reject.js
+||cmp.inmobi.com/tcfv2/*/cmp2-polyfilled.js$script,redirect=inmobi-reject.js
 
 ! Granting instead, per site, for a wall that keeps the page shut until the
 ! answer is yes. It consents to the purposes, special features and vendors the
@@ -30,6 +34,8 @@
 !
 ! ||cmp.inmobi.com/tcfv2/cmp2.js$script,redirect=inmobi-accept.js:10,domain=example.com
 ! ||cmp.inmobi.com/tcfv2/cmp2-polyfilled.js$script,redirect=inmobi-accept.js:10,domain=example.com
+! ||cmp.inmobi.com/tcfv2/*/cmp2.js$script,redirect=inmobi-accept.js:10,domain=example.com
+! ||cmp.inmobi.com/tcfv2/*/cmp2-polyfilled.js$script,redirect=inmobi-accept.js:10,domain=example.com
 
 ! -----------------------------------------------------------------------------
 ! Where a redirect cannot land.

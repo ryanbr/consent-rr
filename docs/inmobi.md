@@ -6,7 +6,12 @@ Two files make up this CMP, and **the replacement goes on the second one**:
 
 ```
 ||cmp.inmobi.com/tcfv2/cmp2.js$script,redirect=inmobi-reject.js
+||cmp.inmobi.com/tcfv2/*/cmp2.js$script,redirect=inmobi-reject.js
 ```
+
+The second is for an account that pins a build: its `choice.js` names
+`tcfv2/<n>/cmp2.js` (classicreload.com's asks for `tcfv2/56/`), which the first
+does not match. The list has the same pair for `cmp2-polyfilled.js`.
 
 `choice.js` is a per-site loader. It inserts `cmp2.js`, injects the banner's CSS,
 and calls `__tcfapi('init', 2, fn, config)` with the tenant's entire

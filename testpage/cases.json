@@ -194,6 +194,16 @@
       "url": "https://cmp.inmobi.com/tcfv2/cmp2-polyfilled.js"
     },
     {
+      "family": "inmobi",
+      "rule": "||cmp.inmobi.com/tcfv2/*/cmp2.js$script,redirect=inmobi-reject.js",
+      "url": "https://cmp.inmobi.com/tcfv2/56/cmp2.js"
+    },
+    {
+      "family": "inmobi",
+      "rule": "||cmp.inmobi.com/tcfv2/*/cmp2-polyfilled.js$script,redirect=inmobi-reject.js",
+      "url": "https://cmp.inmobi.com/tcfv2/56/cmp2-polyfilled.js"
+    },
+    {
       "family": "iubenda",
       "rule": "||cdn.iubenda.com/cs/iubenda_cs.js$script,redirect=iubenda-reject.js",
       "url": "https://cdn.iubenda.com/cs/iubenda_cs.js",
