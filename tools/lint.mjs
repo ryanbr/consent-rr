@@ -262,7 +262,8 @@ if ( lastTag === '' ) {
         } catch ( ex ) {
             continue; // new since the tag
         }
-        const now = await fs.readFile(file, 'utf8');
+        // Git for Windows checks out with CRLF; what git stores is LF.
+        const now = (await fs.readFile(file, 'utf8')).replace(/\r\n/g, '\n');
         if ( now === before ) { continue; }
         const version = versionOf(now);
         if ( version !== null && version === versionOf(before) ) {
