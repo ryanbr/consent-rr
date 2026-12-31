@@ -614,6 +614,12 @@ The IAB has retired US Privacy in favour of GPP, but some vendors still ask it.
   open. Since 1.9.28 the settings read closes it wherever that request gets
   through. Until 1.9.12 the lookup key threw instead -
   `getSettingsCore()` answered `undefined` on a v2 page.
+  The same visit under **`-reject`** lists only the essentials, each given: a
+  v3 page that takes every listed service given as all accepted - PD Privacy
+  Service's v3 gateway does - reads that refusal as consent, while the record's
+  own `status` says `ALL_DENIED` and v2's `areAllConsentsAccepted()` false.
+  1.10.5 listed one more service, refused, for it; 1.10.6 took that out, since
+  neither PD site takes that path and no other page has been seen reading it so.
 - **No `ucString`.** That is their cross-domain record, lz-string-compressed,
   and it is what carries a decision to a sibling domain. It is not written:
   nothing on the page reads it once the CMP is replaced, and the sibling domain
