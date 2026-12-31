@@ -68,8 +68,8 @@ function consentRRSecuriti() {
 
     const CONSENTS = '__privaci_cookie_consents';
     const UUID = '__privaci_cookie_consent_uuid';
-    // Their PRIVACI_COOKIES_LIST, minus the two above: the no-action marker is
-    // what tells their SDK nobody has answered yet, so it is not written.
+    // The third of their PRIVACI_COOKIES_LIST: the no-action marker, which
+    // tells their SDK nobody has answered yet - so it is cleared, not written.
     const NO_ACTION = '__privaci_cookie_no_action';
     // Their consentTypeIdMap, in their order.
     const GCM_KEYS = [
@@ -225,9 +225,13 @@ function consentRRSecuriti() {
 
     const stored = writeCookie(CONSENTS, JSON.stringify(record)) &&
         writeCookie(UUID, visitor);
-    // Whatever said nobody had answered is no longer true.
+    // Whatever said nobody had answered is no longer true: host-only, and on
+    // the domain the record went to, where their SDK may have scoped it too.
     try {
         doc.cookie = NO_ACTION + '=; path=/; max-age=0';
+        if ( cookieDomain !== '' ) {
+            doc.cookie = NO_ACTION + '=; path=/; max-age=0; domain=' + cookieDomain;
+        }
     } catch(ex) {
     }
 

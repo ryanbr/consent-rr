@@ -100,7 +100,8 @@ the `dataLayer` update carry the names, as theirs do.
 
 That goes in `__privaci_cookie_consents` with `__privaci_cookie_consent_uuid`
 beside it, and `__privaci_cookie_no_action` - the marker that says nobody has
-answered - is cleared. A visitor id and timestamp already stored are kept.
+answered - is cleared, host-only and on the domain the record goes to (1.0.4).
+A visitor id and timestamp already stored are kept.
 
 ## Their auto-blocking script
 

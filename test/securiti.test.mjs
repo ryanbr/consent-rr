@@ -139,6 +139,16 @@ describe('securiti-reject', ( ) => {
         assert.equal(cookies(w).has('__privaci_cookie_no_action'), false);
     });
 
+    it('clears that marker on the registered domain too', ( ) => {
+        const dom = open({
+            before: w_ => {
+                w_.document.cookie =
+                    '__privaci_cookie_no_action=1; path=/; domain=example.com';
+            },
+        });
+        assert.equal(cookiesInJar(dom, URL, '__privaci_cookie_no_action').length, 0);
+    });
+
     it('scopes the record to the registered domain', ( ) => {
         const dom = open();
         const found = cookiesInJar(dom, URL, '__privaci_cookie_consents');
