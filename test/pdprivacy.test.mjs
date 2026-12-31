@@ -1,0 +1,165 @@
+/*******************************************************************************
+
+    consent-rr - cookie-consent resource replacements for uBlock Origin
+    Copyright (C) 2026-present ryanbr
+    SPDX-License-Identifier: GPL-3.0-or-later
+
+*/
+
+import { strict as assert } from 'node:assert';
+import { before, describe, it } from 'node:test';
+import { JSDOM, VirtualConsole } from 'jsdom';
+import { filtersText, loadResources, runDom, versions } from './helpers.mjs';
+
+const URL = 'https://www.augsburger-allgemeine.de/panorama/x';
+
+// The page's own setup, as augsburger-allgemeine.de and mainpost.de carry it:
+// PD_PS with its config and delegates, then the InitLayer callbacks, then
+// their loader's tag.
+const SETUP =
+    'window.COPLA = { enabled: [], heard: [], reloaded: 0 };' +
+    'window.PD_PS = { botMode: false, config: { purGatewayLayer: {' +
+    '  suppressGatewayLayer: false,' +
+    '  delegates: { getPurGrantStatus: function() { return document.cookie.indexOf("cpl-pur=1") !== -1; } }' +
+    '} } };' +
+    'window.PD_PS_InitLayer = window.PD_PS_InitLayer || [];' +
+    'window.PD_PS_InitLayer.push(function() {' +
+    '  PD_PS.EventDispatcher.addEventListener(function(event) {' +
+    '    COPLA.heard.push(event);' +
+    '    if ( event.source === "CMP" && event.type === "ON_DENY_ALL_SERVICES" ) { COPLA.reloaded += 1; }' +
+    '  });' +
+    '  PD_PS.CMP.addObserver(function(event) {' +
+    '    if ( !event.cmpWorkflowCompleted ) { return; }' +
+    '    document.querySelectorAll("template[data-script-consent-required]:not([data-consent-initialised])")' +
+    '      .forEach(function(t) {' +
+    '        if ( PD_PS.CMP.hasConsent(t.dataset.scriptConsentRequired) ) {' +
+    '          t.setAttribute("data-consent-initialised", ""); COPLA.enabled.push(t.dataset.scriptConsentRequired);' +
+    '        }' +
+    '      });' +
+    '    COPLA.observed = event;' +
+    '  });' +
+    '});';
+
+const TAG = '<script id="PrivacyServiceLoader" config="Z997N9" gatewayLayerContainer="pur_layer"' +
+    ' src="https://privacy-service.mgpd.de/live/PrivacyService_Loader.bundle.js"></' + 'script>';
+const PAGE = '<html><head>' + TAG + '</head><body>' +
+    '<template data-script-consent-required="uc_S1pcEj_jZX"><p>ad</p></template>' +
+    '<div id="pur_layer"></div></body></html>';
+
+let reject;
+
+before(async ( ) => {
+    reject = (await loadResources()).get('pdprivacy-reject.js');
+});
+
+const open = (options = {}) => runDom(reject, URL, options.html || PAGE, w => {
+    w.eval(SETUP);
+    if ( typeof options.before === 'function' ) { options.before(w); }
+});
+
+const tick = w => new Promise(resolve => { w.setTimeout(resolve, 20); });
+
+describe('pdprivacy-reject', ( ) => {
+    it('is in the filter list and has a version', ( ) => {
+        assert.match(filtersText, /redirect=pdprivacy-reject\.js/);
+        assert.equal(versions.pdprivacy, '1.0.0');
+    });
+
+    it('runs the parked callbacks with the workflow completed, refusing every vendor', async ( ) => {
+        const w = open().window;
+        await tick(w);
+        assert.equal(w.COPLA.observed.cmpWorkflowCompleted, true);
+        assert.equal(w.COPLA.observed.areAllConsentsAccepted, false);
+        assert.deepEqual([ ...w.COPLA.enabled ], []);
+        assert.equal(w.PD_PS.CMP.hasConsent('uc_S1pcEj_jZX'), false);
+        assert.equal(w.document.querySelector('template').hasAttribute('data-consent-initialised'), false);
+    });
+
+    // Their pages reload on a deny event, so none is sent.
+    it('dispatches nothing to the listener the page registers', async ( ) => {
+        const w = open().window;
+        await tick(w);
+        assert.equal(w.COPLA.heard.length, 0);
+        assert.equal(w.COPLA.reloaded, 0);
+    });
+
+    // Their loader drains the queue once its bundle is in, after the page's
+    // head: so a callback pushed late still runs.
+    it('runs a callback pushed after the queue is drained', async ( ) => {
+        const w = open().window;
+        await tick(w);
+        let ran = false;
+        w.PD_PS_InitLayer.push(( ) => { ran = true; });
+        assert.equal(ran, true);
+    });
+
+    it('waits for the document before draining, as their bundle load does', ( ) => {
+        const dom = new JSDOM('<html><head></head><body></body></html>', {
+            runScripts: 'outside-only', url: URL, virtualConsole: new VirtualConsole(),
+        });
+        const w = dom.window;
+        Object.defineProperty(w.document, 'readyState', { configurable: true, get: ( ) => 'loading' });
+        w.eval(SETUP);
+        w.eval(reject);
+        assert.equal(w.COPLA.observed, undefined);
+        delete w.document.readyState;
+        w.document.dispatchEvent(new w.Event('DOMContentLoaded'));
+        assert.equal(w.COPLA.observed.cmpWorkflowCompleted, true);
+    });
+
+    it('keeps the page config and answers the footer settings link', async ( ) => {
+        const w = open().window;
+        assert.equal(typeof w.PD_PS.config.purGatewayLayer.delegates.getPurGrantStatus, 'function');
+        assert.equal(w.PD_PS.configId, 'Z997N9');
+        await w.PD_PS.CMP.showSecondLayer();
+        assert.equal(w.PD_PS.CMP.isConsentRequired(), false);
+        assert.equal(w.PD_PS.CMP.areAllConsentsAccepted(), false);
+        assert.equal(typeof w.PD_PS.PrivacyGuard.browse, 'function');
+        w.PD_PS.PrivacyGuard.browse();
+    });
+
+    it('puts up no wall and loads nothing', async ( ) => {
+        const w = open().window;
+        await tick(w);
+        assert.equal(w.document.getElementById('pur_layer').childNodes.length, 0);
+        assert.equal(w.document.querySelectorAll('script').length, 1);
+        assert.equal(w.PD_PS.GatewayLayer.getPurStatus().status.showGatewayLayer, false);
+    });
+
+    it('tells a PUR subscriber so, from the page delegate', ( ) => {
+        const w = open({ before: w_ => { w_.document.cookie = 'cpl-pur=1'; } }).window;
+        assert.equal(w.PD_PS.GatewayLayer.hasPurGrantSync(), true);
+        const w2 = open().window;
+        assert.equal(w2.PD_PS.GatewayLayer.hasPurGrantSync(), false);
+    });
+
+    // Injected as a scriptlet it runs before the page's head, which then
+    // assigns its own window.PD_PS.
+    it('keeps its API through the page setting PD_PS after it', async ( ) => {
+        const dom = new JSDOM('<html><head></head><body></body></html>', {
+            runScripts: 'outside-only', url: URL, virtualConsole: new VirtualConsole(),
+        });
+        const w = dom.window;
+        w.eval(reject);
+        w.document.cookie = 'cpl-pur=1';
+        w.eval(SETUP);
+        await tick(w);
+        assert.equal(w.PD_PS.CMP.hasConsent('uc_S1pcEj_jZX'), false);
+        assert.equal(w.COPLA.observed.cmpWorkflowCompleted, true);
+        assert.equal(w.PD_PS.GatewayLayer.hasPurGrantSync(), true);
+    });
+
+    // A tag with id="PD_PS" makes window.PD_PS that element.
+    it('answers where an element holds the name PD_PS', ( ) => {
+        const dom = runDom(reject, URL, '<html><head></head><body><div id="PD_PS"></div></body></html>');
+        assert.equal(typeof dom.window.PD_PS.CMP.hasConsent, 'function');
+        assert.equal(dom.window.PD_PS.nodeType, undefined);
+    });
+
+    it('runs once', ( ) => {
+        const w = open().window;
+        const first = w.PD_PS;
+        w.eval(reject);
+        assert.equal(w.PD_PS, first);
+    });
+});

@@ -89,6 +89,7 @@ describe('resources file', ( ) => {
                 'onetrust-reject.js',
                 'opencmp-reject.js',
                 'osano-reject.js',
+                'pdprivacy-reject.js',
                 'pubtech-reject.js',
                 'rcs-reject.js',
                 'securiti-reject.js',

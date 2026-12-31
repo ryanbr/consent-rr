@@ -863,19 +863,6 @@ function consentRRUsercentrics(grant) {
             };
             if ( entry.name !== undefined ) { services[entry.id].name = entry.name; }
         }
-        // A refusal whose list holds only what is given - the essentials, on
-        // a visit whose settings read failed - reads as everything accepted
-        // to a page that checks every listed service, as PD Privacy Service's
-        // pay-or-accept wall does. One refused entry with no name says
-        // otherwise; the data-layer entries key by name, so they leave it out.
-        const ids = Object.keys(services);
-        if ( GRANT === false && ids.every(id => services[id].consent.given === true) ) {
-            services['consent-rr'] = {
-                consent: { given: false, type: 'EXPLICIT' },
-                essential: false,
-                subservices: {},
-            };
-        }
         return {
             consent: consentRecord(),
             services,

@@ -604,32 +604,6 @@ describe('usercentrics-reject', ( ) => {
         assert.equal(details.services.HkocEodjb7.version, undefined);
     });
 
-    // PD Privacy Service's wall takes the visit as all accepted when every
-    // service in UC_CONSENT's detail is given - which a first visit with no
-    // settings read, listing only the captcha, was.
-    it('lists a refused service where every one listed is given', async ( ) => {
-        const w = asLoader().window;
-        await settle(20);
-        const services = plain(await w.__ucCmp.getConsentDetails()).services;
-        assert.equal(Object.keys(services).every(id => services[id].consent.given), false);
-        assert.deepEqual(services['consent-rr'], {
-            consent: { given: false, type: 'EXPLICIT' },
-            essential: false,
-            subservices: {},
-        });
-        // Nameless, so the data layer's consent_status leaves it out.
-        for ( const entry of plain(w.dataLayer || []) ) {
-            assert.equal(JSON.stringify(entry).includes('consent-rr'), false);
-        }
-    });
-
-    it('adds none where a listed service is already refused', async ( ) => {
-        const w = asLoader({ before: withCategories({ marketing: true, essential: true }) }).window;
-        const services = plain(await w.__ucCmp.getConsentDetails()).services;
-        assert.equal(services['consent-rr'], undefined);
-        assert.equal(services.HkocEodjb7.consent.given, false);
-    });
-
     it('lists the services the record names, not an empty list', async ( ) => {
         const w = asLoader({ before: accepted({
             HkIVcNiuoZX: { name: 'Cloudflare', consent: true },
@@ -2110,13 +2084,6 @@ describe('usercentrics-accept', ( ) => {
         await settle(20);
         assert.equal(w.UC_UI.areAllConsentsAccepted(), true);
         assert.equal(w.UC_UI.areAllRequiredConsentsAccepted(), true);
-    });
-
-    it('lists no refused service of its own', async ( ) => {
-        const w = asAccept().window;
-        await settle(20);
-        const services = plain(await w.__ucCmp.getConsentDetails()).services;
-        assert.equal(services['consent-rr'], undefined);
     });
 
     // Not on their __ucCmp, but where a page asks here it hears what UC_UI says.

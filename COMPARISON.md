@@ -109,7 +109,7 @@ Sizes: `reject` 59.5 KB, `reject-unblock` 59.5 KB, `accept` 59.5 KB.
 
 # Every resource, side by side
 
-40 consent managers, 73 resources. Each one was booted on a page its own
+41 consent managers, 74 resources. Each one was booted on a page its own
 consent manager would recognise, and the rows below are what it did there - the
 globals it defined, the cookies it wrote, the signals it sent. 17 of them share a
 page with a sibling of the same consent manager, and were measured on its
@@ -132,6 +132,7 @@ fixture: `onetrust-accept`, `onetrust-reject-unblock`, `inmobi-accept`, `sourcep
 | `cookiebot-reject-unblock` | 23.0 KB | `CookieConsent`, `Cookiebot`, `__uspapi`, `uetq`, `CB_OnTagsExecuted_Processed` |
 | `cookiebot-reject` | 23.0 KB | `CookieConsent`, `Cookiebot`, `__uspapi`, `uetq`, `CB_OnTagsExecuted_Processed` |
 | `securiti-reject` | 11.8 KB | `SecuritiDataLayer`, `SecuritiSDK`, `__ScrtSdkApiOps`, `initCmp`, `setConsentBannerParams`, `showConsentPreferencesPopup` +5 more |
+| `pdprivacy-reject` | 5.8 KB | `PD_PS`, `PD_PS_InitLayer` |
 | `trustarc-reject` | 22.7 KB | `truste`, `PrivacyManagerAPI`, `__uspapi` |
 | `transcend-reject` | 15.5 KB | - |
 | `complianz-reject-unblock` | 40.4 KB | `cmplz_get_cookie`, `cmplz_set_cookie`, `cmplz_has_consent`, `cmplz_in_array`, `cmplz_get_banner_status`, `cmplz_set_banner_status` +13 more |
@@ -186,9 +187,9 @@ fixture: `onetrust-accept`, `onetrust-reject-unblock`, `inmobi-accept`, `sourcep
 | `sirdata-reject-unblock` | 26.9 KB | `Sddan`, `__tcfapi`, `__sdcmpapi` |
 | `trustcommander-reject` | 18.0 KB | - |
 | `rcs-reject` | 10.5 KB | `__tcfapi` |
-| `usercentrics-reject` | 79.8 KB | `__ucCmp`, `UC_UI` |
-| `usercentrics-accept` | 79.8 KB | `__ucCmp`, `UC_UI` |
-| `usercentrics-reject-unblock` | 79.8 KB | `__ucCmp`, `UC_UI` |
+| `usercentrics-reject` | 79.5 KB | `__ucCmp`, `UC_UI` |
+| `usercentrics-accept` | 79.5 KB | `__ucCmp`, `UC_UI` |
+| `usercentrics-reject-unblock` | 79.5 KB | `__ucCmp`, `UC_UI` |
 | `sourcepoint-reject` | 55.2 KB | `__tcfapi`, `_sp_ccpa`, `_sp_queue` |
 
 ## What each one stores and sends
@@ -210,6 +211,7 @@ fixture: `onetrust-accept`, `onetrust-reject-unblock`, `inmobi-accept`, `sourcep
 | `cookiebot-reject-unblock` | `CookieConsent` | - | update: granted security_storage | same | `__uspapi` | no |
 | `cookiebot-reject` | `CookieConsent` | - | update: granted security_storage | same | `__uspapi` | no |
 | `securiti-reject` | `__privaci_cookie_consents`, `__privaci_cookie_consent_uuid` | - | update: granted security_storage | same | - | no |
+| `pdprivacy-reject` | - | - | - | - | - | no |
 | `trustarc-reject` | `notice_preferences`, `notice_gdpr_prefs`, `cmapi_gtm_bl`, `cmapi_cookie_privacy`, `TAconsentID`, `optout_domains_pc` | `truste.eu.cookie.TAconsentID`, `truste.eu.cookie.cmapi_cookie_privacy`, `truste.eu.cookie.cmapi_gtm_bl`, `truste.eu.cookie.notice_gdpr_prefs` +1 more | - | - | `__uspapi` | no |
 | `transcend-reject` | - | - | - | - | - | no |
 | `complianz-reject-unblock` | `cmplz_functional`, `cmplz_preferences`, `cmplz_statistics`, `cmplz_marketing`, `cmplz_policy_id`, `cmplz_banner-status`, `cmplz_saved_categories`, `cmplz_consented_services`, `cmplz_saved_services` | - | - | - | - | no |
@@ -269,7 +271,7 @@ fixture: `onetrust-accept`, `onetrust-reject-unblock`, `inmobi-accept`, `sourcep
 | `usercentrics-reject-unblock` | - | `ucData`, `uc_interaction_type`, `uc_user_interaction` | update: granted nothing | same | - | no |
 | `sourcepoint-reject` | `euconsent-v2` ×2 | - | - | - | `__tcfapi` | no |
 
-11 of them grant - the `-accept` ones - and the other 62 refuse; what
+11 of them grant - the `-accept` ones - and the other 63 refuse; what
 differs is what each consent manager gives a page to read, and therefore what
 an answer has to cover. A cookie marked ×2 is one name written twice -
 once for the host alone and once for the site's domain - so a page on either
@@ -297,7 +299,7 @@ The last column is measured by booting each one twice, with the clock and the
 randomness pinned so the two runs differ in nothing but the signal, and then
 comparing what the visitor is left carrying. The 13 it changes carry a
 field for it to change - OneTrust's own `browserGpcFlag`, InMobi's
-legitimate interest, Osano's opt-out. The 60 it does not have nowhere to
+legitimate interest, Osano's opt-out. The 61 it does not have nowhere to
 put it: the answer is the same with or without the signal.
 
 ## What each one does to a parked tag
@@ -350,6 +352,7 @@ uBlock Origin does the blocking.
 [consent-rr] cookiebot-reject-unblock 1.0.13 necessary=true denied=preferences,statistics,marketing iab=off blocking=manual cookie=written
 [consent-rr] cookiebot-reject 1.0.13 necessary=true denied=preferences,statistics,marketing iab=off blocking=manual cookie=written
 [consent-rr] securiti-reject 1.0.4 consents=none tenant=read gcm=denied cookie=written
+[consent-rr] pdprivacy-reject 1.0.0 consent=refused wall=none config=read
 [consent-rr] trustarc-reject 1.0.6 domain=mindbodyonline-business.com store=top id=new consent=required usp=1YYN blocker=none banner=none
 [consent-rr] transcend-reject 1.5.7 refused=Advertising,Analytics,Functional,SaleOfInfo via=setConsent
 [consent-rr] complianz-reject-unblock 1.3.8 categories=functional embeds=youtube cookies=4 services=2 revived=1 told=8 prefix=cmplz_ policy=kept consenttype=optin tcf=off
@@ -402,8 +405,8 @@ uBlock Origin does the blocking.
 [consent-rr] sirdata-reject-unblock 1.0.7 tcf=refused cookie=written gcm=later
 [consent-rr] trustcommander-reject 1.0.3 consent=refused tcf=none gcm=later
 [consent-rr] rcs-reject 1.0.4 cmpId=218 purposes=0 vendors=0 lang=EN replayed=0 stored=euconsent-v2 cmp=absent banner=none
-[consent-rr] usercentrics-reject 1.10.5 settings=sROYKApBP lang=de revoked=none gcm=denied status=pushed gpc=off cmp=v3 answered=true iab=off gpp=off usp=off data=written clarity=denied
-[consent-rr] usercentrics-accept 1.10.5 settings=sROYKApBP lang=de granted=1 gcm=granted status=pushed gpc=off cmp=v3 answered=true iab=off gpp=off usp=off data=written
-[consent-rr] usercentrics-reject-unblock 1.10.5 settings=sROYKApBP lang=de revoked=none gcm=denied status=pushed gpc=off cmp=v3 answered=true iab=off gpp=off usp=off data=written clarity=denied
+[consent-rr] usercentrics-reject 1.10.6 settings=sROYKApBP lang=de revoked=none gcm=denied status=pushed gpc=off cmp=v3 answered=true iab=off gpp=off usp=off data=written clarity=denied
+[consent-rr] usercentrics-accept 1.10.6 settings=sROYKApBP lang=de granted=1 gcm=granted status=pushed gpc=off cmp=v3 answered=true iab=off gpp=off usp=off data=written
+[consent-rr] usercentrics-reject-unblock 1.10.6 settings=sROYKApBP lang=de revoked=none gcm=denied status=pushed gpc=off cmp=v3 answered=true iab=off gpp=off usp=off data=written clarity=denied
 [consent-rr] sourcepoint-reject 1.2.12 campaigns=gdpr tcf=refused us=off written=1 cleared=0 events=0 queued=0 banner=none
 ```

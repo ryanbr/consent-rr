@@ -61,6 +61,7 @@ const UNGATED = new Set([
     'ketch-reject-unblock.js', 'ketch-reject.js',
     'onetrust-accept.js', 'onetrust-reject-unblock.js', 'onetrust-reject.js',
     'osano-reject.js',
+    'pdprivacy-reject.js',
     'pubtech-reject.js',
     'rcs-reject.js',
     'securiti-reject.js',

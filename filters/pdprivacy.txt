@@ -1,0 +1,21 @@
+! Title: consent-rr - PD Privacy Service
+! Description: Replaces PD Privacy Service's loader with a stub that reports a
+!              refusal, instead of putting up their consent wall.
+! Expires: 7 days
+! Homepage: https://github.com/ryanbr/consent-rr
+!
+! These filters do nothing on their own: the resources they name have to be
+! installed through uBlock Origin's userResourcesLocation setting first. See the
+! README.
+
+! -----------------------------------------------------------------------------
+! PD Privacy Service, Mediengruppe Pressedruck's consent wall -
+! augsburger-allgemeine.de, mainpost.de and their other titles. Their loader
+! reads the tag's config id, fetches the tenant's config and loads the bundle
+! that puts up Usercentrics and a wall: subscribe, or accept all. Replacing the
+! loader means none of that is fetched; the pages' own PD_PS calls are answered
+! with a refusal of every vendor. See docs/pdprivacy.md.
+!
+! The path both with and without their build directory, which their own tag
+! leaves out.
+||privacy-service.mgpd.de/*PrivacyService_Loader.bundle.js$script,redirect=pdprivacy-reject.js

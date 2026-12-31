@@ -105,17 +105,15 @@ list that redirects that to usercentrics-reject.js can have reject run first,
 see the tag, and leave reject-unblock nothing to do. One variant for both
 scripts avoids it.
 
-**PD Privacy Service, since usercentrics 1.10.5.** Mediengruppe Pressedruck's
-pay-or-accept wall (privacy-service.mgpd.de, on augsburger-allgemeine.de) inserts
-`web.cmp.usercentrics.eu/tcf/stub.js` and `ui/loader.js` itself, and the default
-`||usercentrics.eu^` rule redirects both, so the resource runs twice and the
-second run yields to the first, as on GLS - and the gateway takes the visit as all accepted when every service in `UC_CONSENT`'s
-detail has `consent.given`. A first visit whose settings read failed lists only
-the essentials, all given, so under reject the wall came down while every vendor
-still read refused. A refusal whose list is all given now carries one more
-entry, `consent-rr`, refused, non-essential and with no name, so the data-layer
-entries, which key by name, leave it out. Under reject the wall now stays up, as
-it does for theirs; the accept swap opens it.
+**PD Privacy Service.** Mediengruppe Pressedruck's consent wall
+(privacy-service.mgpd.de, on augsburger-allgemeine.de and mainpost.de) loads
+Usercentrics itself and keeps its wall up for as long as not everything is
+accepted - so a refusal, theirs or this one, is what keeps it up.
+[pdprivacy-reject](pdprivacy.md) replaces their loader instead, and neither the
+wall nor Usercentrics behind it is requested. usercentrics 1.10.5 listed an
+extra refused service to keep the wall up on their v3 path; both sites use v2,
+which reads `UC_UI.areAllConsentsAccepted()` and already refused, so 1.10.6 takes
+it out.
 
 **A settings view, since usercentrics 1.9.29.** A page sends the visitor to
 their banner with `showSecondLayer` - a footer's "cookie settings" link on

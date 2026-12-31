@@ -144,8 +144,9 @@
 ! ||web.cmp.usercentrics.eu/ui/loader.js$script,redirect=usercentrics-accept.js:10,domain=example.com
 !
 ! PD Privacy Service (privacy-service.mgpd.de, augsburger-allgemeine.de and
-! other Mediengruppe Pressedruck titles) is a pay-or-accept wall around this
-! CMP: its gateway inserts web.cmp.usercentrics.eu/tcf/stub.js and ui/loader.js,
-! which the default ||usercentrics.eu^ rule redirects to usercentrics-reject.js,
-! and under reject its wall stays up. No rule of its own; the accept swap above
-! opens it.
+! other Mediengruppe Pressedruck titles) is a consent wall around this CMP: its
+! gateway inserts app.usercentrics.eu/browser-ui/latest/loader.js, or
+! web.cmp.usercentrics.eu's v3 loader and TCF stub, which the default
+! ||usercentrics.eu^ rule redirects to usercentrics-reject.js - and under reject
+! its wall stays up. filters/pdprivacy.txt replaces their loader, so none of
+! that is requested and no wall goes up.

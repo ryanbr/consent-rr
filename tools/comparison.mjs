@@ -301,6 +301,13 @@ const FIXTURES = [
             '</head><body><p>x</p></body></html>',
     },
     {
+        resource: 'pdprivacy-reject.js',
+        cmp: 'PD Privacy Service',
+        page: '<html lang="de"><head>' +
+            '<script id="PrivacyServiceLoader" config="Z997N9"></' + 'script>' +
+            '</head><body><div id="pur_layer"></div><p>x</p></body></html>',
+    },
+    {
         resource: 'trustarc-reject.js',
         cmp: 'TrustArc',
         page: '<html lang="en"><head>' +

@@ -295,6 +295,11 @@
       "url": "https://cmp.pubtech.ai/188/pubtech-cmp-v2.js"
     },
     {
+      "family": "pdprivacy",
+      "rule": "||privacy-service.mgpd.de/*PrivacyService_Loader.bundle.js$script,redirect=pdprivacy-reject.js",
+      "url": "https://privacy-service.mgpd.de/live/PrivacyService_Loader.bundle.js"
+    },
+    {
       "family": "securiti",
       "rule": "||securiti.ai/consent/cookie-consent-sdk-loader.js$script,redirect=securiti-reject.js:5",
       "url": "https://cdn-prod.securiti.ai/consent/cookie-consent-sdk-loader.js"
