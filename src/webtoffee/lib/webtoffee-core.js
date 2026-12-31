@@ -515,15 +515,25 @@ function consentRRWebToffeeInstall(mode) {
     let record = {};
     const writeRecord = ( ) => {
         record = consentRecord();
+        let value = '';
         try {
-            if ( setCookie(
-                PREFERENCE_COOKIE,
-                w.btoa(JSON.stringify(record)),
-                EXPIRE_DAYS
-            ) ) {
-                written += 1;
-            }
+            value = w.btoa(JSON.stringify(record));
         } catch ( ex ) {
+            // A field carried from a url-encoded record of theirs that
+            // btoa cannot take: the refusal goes in without what was kept,
+            // or the old record - an acceptance, maybe - stays.
+            const fresh = { ver: record.ver };
+            if ( ccpaOn ) { fresh.ccpaOptout = true; }
+            for ( const entry of known ) { fresh[entry.slug] = record[entry.slug]; }
+            record = fresh;
+            try {
+                value = w.btoa(JSON.stringify(record));
+            } catch ( ex2 ) {
+                return;
+            }
+        }
+        if ( setCookie(PREFERENCE_COOKIE, value, EXPIRE_DAYS) ) {
+            written += 1;
         }
     };
     writeRecord();

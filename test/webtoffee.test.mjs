@@ -316,6 +316,22 @@ describe('webtoffee-reject', ( ) => {
         assert.equal(record.wt_future, 'keep');
     });
 
+    it('writes the refusal over one carrying what btoa cannot take', ( ) => {
+        // Their older url-encoded record, carried over field by field: a
+        // character btoa refused stopped the write, and its yes stayed.
+        const w = win(reject, {
+            before: ww => {
+                ww.document.cookie = 'CookieLawInfoConsent=' +
+                    ww.encodeURIComponent(JSON.stringify({
+                        ver: '1', analytics: 'true', wt_future: '\u4e2d',
+                    })) + '; path=/';
+            },
+        });
+        const record = decode(w);
+        assert.equal(record.analytics, 'false');
+        assert.equal(record.wt_future, undefined);
+    });
+
     it('takes their whole banner out', ( ) => {
         const w = win(reject);
         for ( const id of [
@@ -641,7 +657,7 @@ describe('webtoffee, the console line and the lists', ( ) => {
     });
 
     it('is pinned at the version the package names', ( ) => {
-        assert.equal(versions.webtoffee, '1.1.21');
+        assert.equal(versions.webtoffee, '1.1.22');
     });
 
     // One rule by path: the file name is the same under both plugin slugs,

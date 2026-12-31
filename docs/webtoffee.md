@@ -31,7 +31,9 @@ CLI_COOKIEBAR_AS_POPUP   = false
   their language, then the accept cookie's value, then every category.
 - `CookieLawInfoConsent` = `btoa(JSON.stringify({ver, necessary:'true', ...}))`,
   with the version from their `Cli_Data.consentVersion` because their own gate
-  compares it.
+  compares it. Fields of an existing record are kept, unless one holds a
+  character `btoa` cannot take - possible in their older url-encoded form -
+  where the refusal is written without them (1.1.22).
 
 All of them with their attributes: `path=/`, 365 days, `secure` and `domain`
 from `Cli_Data.secure_cookies` and `Cli_Data.cookieDomain`.
