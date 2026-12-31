@@ -18,10 +18,12 @@
 
     Home: https://github.com/ryanbr/consent-rr
 
-    United Internet's portals - web.de - put a consent wall in front of a
+    United Internet's portals - web.de, gmx.net, gmx.at, gmx.ch, mail.com,
+    gmx.com, gmx.es, gmx.fr, gmx.co.uk - put a consent wall in front of a
     visit that carries none of their consent cookies: an inline script, first
-    in the page's head, builds a POST form to /consent-management/ (the
-    magazine's own under /magazine/consent-management/), gives the document a
+    in the page's head, builds a POST form to /consent-management/ (web.de's
+    magazine under /magazine/consent-management/, mail.com and the
+    international gmx under /consentpage), gives the document a
     body to hold it, and calls form.submit(). The article's copy skips that
     when their euconsent-bypass cookie is set; the homepage's has no such
     check, and the server writes it whenever no consent cookie came - so a
@@ -30,7 +32,7 @@
     The page underneath is served whole either way, in their PRIVACY_BY_DEFAULT
     mode: their TCF API (dl.web.de/tcf/live/v1/js/tcf-api.js) finds no
     euconsent-v2 and answers no consent. So this refuses that one submit - a
-    POST, to this origin, to a path ending in /consent-management/ - and takes
+    POST to a path ending in /consent-management/ or /consentpage - and takes
     away the form and the empty body made for it, so the parser builds the
     page's own. A submit from a button the visitor presses does not go through
     form.submit() and is left alone, as is every other form.
@@ -46,6 +48,39 @@ function consentRRUimConsent() {
     const VERSION = '@@VERSION@@';
     const NAME = 'uimconsent-reject';
 
+    // As the redirect for their permission-client.js - which draws the
+    // consent layer where a page calls PermissionClient.init() itself, as
+    // united-internet-media.de does - the client is a stand-in: init() and
+    // the handlers answer, and no iframe, ad-server request or layer follows.
+    // Only then: as a scriptlet this defines nothing.
+    try {
+        const tag = doc.currentScript;
+        // Their client never loaded, so whatever is in that name - an
+        // element with that id, say - is not it.
+        if ( tag && /\/permission-client\.js(?:[?#]|$)/.test(tag.src) ) {
+            const noopfn = function() {};
+            w.PermissionClient = {
+                version: VERSION,
+                init: function() { return Promise.resolve(); },
+                layerDisplayed: noopfn,
+                DEFAULT_HANDLER: {
+                    onShowLayer: noopfn,
+                    onResizeLayer: noopfn,
+                    onChange: noopfn,
+                    onComplete: noopfn,
+                    getModel: function() {
+                        return { identity: null, tcfVersion: null, tcStatus: null, tcString: null, data: [] };
+                    },
+                },
+                consentRR: { mode: 'reject', version: VERSION },
+            };
+            if ( typeof console === 'object' && typeof console.info === 'function' ) {
+                console.info('[consent-rr] ' + NAME + ' ' + VERSION + ' layer=none consent=none');
+            }
+        }
+    } catch(ex) {
+    }
+
     const proto = w.HTMLFormElement && w.HTMLFormElement.prototype;
     if ( !proto || typeof proto.submit !== 'function' ) { return; }
     if ( proto.submit.consentRR !== undefined ) { return; }
@@ -58,13 +93,16 @@ function consentRRUimConsent() {
     };
     const actionOf = getter('action');
     const methodOf = getter('method');
-    const WALL = /\/consent-management\/?$/;
+    // web.de and gmx.net: /consent-management/; mail.com and gmx.com, .es,
+    // .fr and .co.uk: /consentpage. gmx.at and gmx.ch post to gmx.net's, so
+    // the host is not asked: where this runs is the filter's to say, and a
+    // refused submit only keeps the page where it is.
+    const WALL = /\/(?:consent-management\/?|consentpage)$/;
 
     const isWall = form => {
         try {
             if ( String(methodOf.call(form)).toLowerCase() !== 'post' ) { return false; }
-            const url = new URL(actionOf.call(form), doc.baseURI);
-            return url.origin === w.location.origin && WALL.test(url.pathname);
+            return WALL.test(new URL(actionOf.call(form), doc.baseURI).pathname);
         } catch(ex) {
         }
         return false;

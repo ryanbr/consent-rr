@@ -18,11 +18,12 @@
 
     Home: https://github.com/ryanbr/consent-rr
 
-    For United Internet's portals - web.de. A visit without their consent
-    cookies is sent to a full-page consent wall, /consent-management/, by an
-    inline script at the top of the page's head: there is no file of theirs to
-    replace, so this runs as a scriptlet before it, and the wall's form is not
-    sent. The page stays, in their own default with no consent.
+    For United Internet's portals - web.de, gmx and mail.com. A visit without
+    their consent cookies is sent to a full-page consent wall,
+    /consent-management/ or /consentpage, by an inline script at the top of
+    the page's head: there is no file of theirs to replace, so this runs as a
+    scriptlet before it, and the wall's form is not sent. The page stays, in
+    their own default with no consent.
 
 */
 

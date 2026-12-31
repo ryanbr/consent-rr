@@ -9,7 +9,7 @@
 import { strict as assert } from 'node:assert';
 import { before, describe, it } from 'node:test';
 import { JSDOM, VirtualConsole } from 'jsdom';
-import { filtersText, loadResources, versions } from './helpers.mjs';
+import { filtersText, loadResources, runDom, versions } from './helpers.mjs';
 
 // The browser's own submit, which jsdom does not implement: recorded instead.
 const NATIVE =
@@ -58,8 +58,8 @@ const open = (url, headScript, extra = '') => {
 
 describe('uimconsent-reject', ( ) => {
     it('is in the filter list and has a version', ( ) => {
-        assert.match(filtersText, /^web\.de##\+js\(uimconsent-reject\)$/m);
-        assert.equal(versions.uimconsent, '1.0.0');
+        assert.match(filtersText, /^web\.de,gmx\.net,gmx\.at,gmx\.ch,mail\.com,gmx\.com,gmx\.es,gmx\.fr,gmx\.co\.uk##\+js\(uimconsent-reject\)$/m);
+        assert.equal(versions.uimconsent, '1.0.1');
     });
 
     it('keeps the homepage off the wall, with the page its own body', ( ) => {
@@ -79,6 +79,25 @@ describe('uimconsent-reject', ( ) => {
         assert.equal(w.document.querySelectorAll('html > body').length, 1);
     });
 
+    // gmx.at and gmx.ch keep the record on www.gmx.net, and post there.
+    it('keeps gmx.at off the wall it shares with gmx.net', ( ) => {
+        const { w } = open('https://www.gmx.at/', wall('https://www.gmx.net/consent-management/', 'origin'));
+        assert.deepEqual([ ...w.SENT ], []);
+        assert.equal(w.document.querySelectorAll('html > body').length, 1);
+    });
+
+    it('keeps mail.com off its /consentpage', ( ) => {
+        const { w } = open('https://www.mail.com/', wall('https://www.mail.com/consentpage', 'redirectUrl'));
+        assert.deepEqual([ ...w.SENT ], []);
+    });
+
+    // The host is the filter's to choose, not this.
+    it('refuses the wall on any host', ( ) => {
+        const { w } = open(HOME, '', '<form id="c" method="post" action="https://example.test/consentpage"></form>');
+        w.document.getElementById('c').submit();
+        assert.deepEqual([ ...w.SENT ], []);
+    });
+
     // A control named action would stand in for form.action.
     it('reads the action through the prototype, past a control named action', ( ) => {
         const { w } = open(HOME, wall('https://web.de/consent-management/', 'action', true));
@@ -88,14 +107,14 @@ describe('uimconsent-reject', ( ) => {
     it('lets every other form go', ( ) => {
         const { w, logs } = open(HOME, '', '<form id="a" method="post" action="/suche/"></form>' +
             '<form id="b" method="get" action="/consent-management/"></form>' +
-            '<form id="c" method="post" action="https://example.test/consent-management/"></form>' +
-            '<form id="d" method="post" action="/consent-management/x"></form>');
-        for ( const id of [ 'a', 'b', 'c', 'd' ] ) { w.document.getElementById(id).submit(); }
+            '<form id="d" method="post" action="/consent-management/x"></form>' +
+            '<form id="f" method="post" action="/consentpages"></form>');
+        for ( const id of [ 'a', 'b', 'd', 'f' ] ) { w.document.getElementById(id).submit(); }
         assert.deepEqual([ ...w.SENT ], [
             'post https://web.de/suche/',
             'get https://web.de/consent-management/',
-            'post https://example.test/consent-management/',
             'post https://web.de/consent-management/x',
+            'post https://web.de/consentpages',
         ]);
         assert.deepEqual(logs, []);
     });
@@ -105,5 +124,64 @@ describe('uimconsent-reject', ( ) => {
         const first = w.HTMLFormElement.prototype.submit;
         w.eval(reject);
         assert.equal(w.HTMLFormElement.prototype.submit, first);
+    });
+
+    // As the redirect for their permission client: the script that is
+    // running is the page's own tag for it.
+    const asClient = (src, page = '') => {
+        const logs = [];
+        const dom = runDom(reject, 'https://www.united-internet-media.de/de/x/',
+            '<html><head><script src="' + src + '"></' + 'script></head><body><p>x</p></body></html>',
+            w => {
+                const tag = w.document.querySelector('script');
+                Object.defineProperty(w.document, 'currentScript', { configurable: true, get: ( ) => tag });
+                w.console.info = line => { logs.push(line); };
+            });
+        if ( page !== '' ) { dom.window.eval(page); }
+        return { w: dom.window, logs };
+    };
+
+    it('is in the filter list as the permission client\'s redirect', ( ) => {
+        assert.match(filtersText, /\/ppp\/js\/permission-client\.js\$script,redirect=uimconsent-reject\.js$/m);
+    });
+
+    it('stands in for their permission client: init answers and no layer follows', async ( ) => {
+        const { w, logs } = asClient('https://dl.united-internet-media.de/permission/live/v1/ppp/js/permission-client.js',
+            'window.INIT = window.PermissionClient.init({ portal: "uim", category: "permission" });');
+        assert.equal(typeof w.INIT.then, 'function');
+        assert.equal(await w.INIT, undefined);
+        assert.equal(w.PermissionClient.consentRR.mode, 'reject');
+        assert.equal(w.document.querySelector('iframe'), null);
+        assert.match(logs.join('\n'), /layer=none/);
+    });
+
+    // Their footer reopens it with forcePermissionLayer; nothing opens.
+    it('answers a second init, the footer\'s, the same way', async ( ) => {
+        const { w } = asClient('https://dl.united-internet-media.de/permission/live/v1/ppp/js/permission-client.js',
+            'PermissionClient.init({ portal: "uim" }); window.AGAIN = PermissionClient.init({ forcePermissionLayer: "onetrust" });');
+        assert.equal(await w.AGAIN, undefined);
+        assert.equal(w.document.querySelector('iframe'), null);
+    });
+
+    // An element's id is a window property, and their client is not there.
+    it('stands in past an element named PermissionClient', ( ) => {
+        const { w } = asClient('https://dl.united-internet-media.de/permission/live/v1/ppp/js/permission-client.js');
+        assert.equal(w.PermissionClient.consentRR.mode, 'reject');
+        const named = runDom(reject, 'https://www.united-internet-media.de/de/x/',
+            '<html><head><script src="https://dl.united-internet-media.de/permission/live/v1/ppp/js/permission-client.js"></' +
+            'script></head><body><div id="PermissionClient"></div></body></html>',
+            win => {
+                const tag = win.document.querySelector('script');
+                Object.defineProperty(win.document, 'currentScript', { configurable: true, get: ( ) => tag });
+            }).window;
+        assert.equal(named.PermissionClient.consentRR.mode, 'reject');
+        assert.equal(typeof named.PermissionClient.init, 'function');
+    });
+
+    it('defines no client as a scriptlet, or for another script', ( ) => {
+        const { w } = open(HOME, '');
+        assert.equal(w.PermissionClient, undefined);
+        const other = asClient('https://dl.united-internet-media.de/permission/live/v1/ppp/js/permission-client-compat.js');
+        assert.equal(other.w.PermissionClient, undefined);
     });
 });

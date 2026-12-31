@@ -1,6 +1,7 @@
 ! Title: consent-rr - United Internet consent wall
-! Description: Keeps web.de's pages off their full-page consent wall, leaving
-!              them in their own default with no consent.
+! Description: Keeps web.de's, gmx's and mail.com's pages off their full-page
+!              consent wall, leaving them in their own default with no
+!              consent.
 ! Expires: 7 days
 ! Homepage: https://github.com/ryanbr/consent-rr
 !
@@ -9,12 +10,23 @@
 ! README.
 
 ! -----------------------------------------------------------------------------
-! United Internet's portals - web.de. A visit without their consent cookies is
-! sent to /consent-management/, a full-page consent wall, by an inline script
+! United Internet's portals - web.de, gmx and mail.com. A visit without their
+! consent cookies is sent to a full-page consent wall - /consent-management/,
+! or /consentpage on mail.com and the international gmx - by an inline script
 ! at the top of the page: there is no file to redirect, so this is a scriptlet,
 ! run before it, that keeps the wall's form from being sent. The page is served
 ! whole either way, in their no-consent default. See docs/uimconsent.md.
 !
-! The same code names gmx.net, gmx.at, gmx.ch, gmx.com, mail.com and 1und1.de;
-! only web.de has been checked.
-web.de##+js(uimconsent-reject)
+! The same code names 1und1.de, which answered a bot challenge and is unchecked.
+web.de,gmx.net,gmx.at,gmx.ch,mail.com,gmx.com,gmx.es,gmx.fr,gmx.co.uk##+js(uimconsent-reject)
+!
+! united-internet-media.de draws the same consent as a layer over the page,
+! calling their permission client itself; that is a file, so it is redirected,
+! and the stand-in answers its calls with no layer. Only there: on web.de and
+! gmx the same client draws the wall page's own layer, which the footer's
+! privacy settings link opens.
+||dl.united-internet-media.de/permission/*/ppp/js/permission-client.js$script,redirect=uimconsent-reject.js
+! Chromium cannot $redirect= to a user resource (ERR_UNSAFE_REDIRECT), and as a
+! scriptlet this defines no client; a plain block there keeps the layer off too,
+! and the page's init call throws in its own script block:
+! ||dl.united-internet-media.de/permission/*/ppp/js/permission-client.js$script

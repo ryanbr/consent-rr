@@ -41,7 +41,7 @@
     "sirdata": "1.0.7",
     "trustcommander": "1.0.3",
     "pdprivacy": "1.0.5",
-    "uimconsent": "1.0.0"
+    "uimconsent": "1.0.1"
   },
   "description": "Cookie-consent resource replacements for uBlock Origin and Brave",
   "files": [

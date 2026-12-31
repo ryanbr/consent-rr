@@ -309,7 +309,7 @@ const FIXTURES = [
     },
     {
         resource: 'uimconsent-reject.js',
-        cmp: 'United Internet (web.de)',
+        cmp: 'United Internet (web.de, gmx, mail.com)',
         page: '<html lang="de"><head></head><body><p>x</p></body></html>',
     },
     {
