@@ -352,7 +352,7 @@ uBlock Origin does the blocking.
 [consent-rr] cookiebot-reject-unblock 1.0.13 necessary=true denied=preferences,statistics,marketing iab=off blocking=manual cookie=written
 [consent-rr] cookiebot-reject 1.0.13 necessary=true denied=preferences,statistics,marketing iab=off blocking=manual cookie=written
 [consent-rr] securiti-reject 1.0.4 consents=none tenant=read gcm=denied cookie=written
-[consent-rr] pdprivacy-reject 1.0.4 consent=refused wall=none config=read
+[consent-rr] pdprivacy-reject 1.0.5 consent=refused wall=none config=read
 [consent-rr] trustarc-reject 1.0.6 domain=mindbodyonline-business.com store=top id=new consent=required usp=1YYN blocker=none banner=none
 [consent-rr] transcend-reject 1.5.7 refused=Advertising,Analytics,Functional,SaleOfInfo via=setConsent
 [consent-rr] complianz-reject-unblock 1.3.8 categories=functional embeds=youtube cookies=4 services=2 revived=1 told=8 prefix=cmplz_ policy=kept consenttype=optin tcf=off

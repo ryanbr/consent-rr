@@ -62,7 +62,7 @@ const tick = w => new Promise(resolve => { w.setTimeout(resolve, 20); });
 describe('pdprivacy-reject', ( ) => {
     it('is in the filter list and has a version', ( ) => {
         assert.match(filtersText, /redirect=pdprivacy-reject\.js/);
-        assert.equal(versions.pdprivacy, '1.0.4');
+        assert.equal(versions.pdprivacy, '1.0.5');
     });
 
     it('runs the parked callbacks with the workflow completed, refusing every vendor', async ( ) => {
@@ -303,6 +303,15 @@ describe('pdprivacy-reject', ( ) => {
         assert.equal(late.querySelectorAll('button').length, 0);
         w.PD_PS.PrivacyGuard.browse();
         assert.equal(late.querySelectorAll('button').length, 1);
+    });
+
+    it('frees a box once for a button clicked twice', async ( ) => {
+        const w = open({ html: GUARDED }).window;
+        await tick(w);
+        const button = box(w).querySelector('button');
+        button.click();
+        button.click();
+        assert.equal(box(w).querySelectorAll('.ppg_content_container').length, 1);
     });
 
     // Their ad code adds a box later and calls browse() for it.

@@ -298,7 +298,7 @@ function consentRRPdPrivacy() {
                     button.remove();
                     grant(element);
                     release(element);
-                });
+                }, { once: true });
                 element.appendChild(button);
                 element.setAttribute(DONE, '');
             } catch(ex) {
