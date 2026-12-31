@@ -330,7 +330,9 @@ path is `/`. A multisite visitor who refused on the main site has a record at
 `wcc_consent_update` and the `wcc_cookie_consent_update` push - until 1.1.6
 this fired neither there. Nothing else is taken from such a record either: its
 `consentid` - another site's consent-log id on the same domain - is not
-carried into this site's record (1.1.9).
+carried into this site's record (1.1.9). Nor is a stored one that would break the
+record - with a `;`, `,` or control character in it (1.1.21): it goes back
+into the cookie as read, and a `;` ended the value before the refusal.
 
 **Shared consent clears the folder's record** (1.1.9). With
 `_enableConsentSharing` on, theirs and this write `wt_consent` at `/`. An

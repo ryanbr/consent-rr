@@ -142,6 +142,20 @@ describe('cookieyes-reject', ( ) => {
             'c3pOWHhYcHNXT3Byb2ljcTFtazJSeUFNZlZVcGV3Y2c');
     });
 
+    it('keeps a stored consentid only in their form', ( ) => {
+        // Decoded on the way in and written back as read: the ; ended the
+        // value at consentid:abc, and the refusal with it.
+        const w = boot(reject, {
+            before: ww => {
+                ww.document.cookie = 'cookieyes-consent=consentid:abc%3Bx,' +
+                    'consent:yes,action:yes,necessary:yes,functional:yes; path=/';
+            },
+        });
+        assert.equal(pairs(w).consentid, '');
+        assert.equal(pairs(w).consent, 'no');
+        assert.equal(pairs(w).functional, 'no');
+    });
+
     it('overwrites a stored yes, which is what a refusal is for', ( ) => {
         const w = boot(reject, {
             before: ww => {
@@ -655,6 +669,19 @@ describe('cookieyes-reject-unblock', ( ) => {
         });
         assert.equal(w.document.getElementById('p').getAttribute('nonce'), 'n0nce');
         assert.equal(w.document.getElementById('p').type, 'text/javascript');
+    });
+
+    it('leaves a script parked whose src is a data: url, and frees a web one', ( ) => {
+        const w = boot(unblock, {
+            html: '<!doctype html><html><head></head><body>' +
+                '<script id="d" type="text/plain" data-cookieyes="cookieyes-analytics"' +
+                ' src="data:text/javascript,window.pwned=1"></script>' +
+                '<script id="h" type="text/plain" data-cookieyes="cookieyes-analytics"' +
+                ' src="https://a.example/a.js"></script></body></html>',
+        });
+        assert.equal(w.document.getElementById('d').getAttribute('type'), 'text/plain');
+        assert.equal(w.pwned, undefined);
+        assert.equal(w.document.getElementById('h').type, 'text/javascript');
     });
 
     it('frees what their runtime blocker parked', ( ) => {

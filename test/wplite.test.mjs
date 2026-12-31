@@ -181,6 +181,23 @@ describe('cookieyes-wp: their WordPress plugin', ( ) => {
         assert.equal(w.getCkyConsent().consentID, 'abc123');
     });
 
+    it('keeps no stored consentid that would break the record', ( ) => {
+        // Decoded on the way in and written back as read: a ; ended the
+        // value at consentid:abc, and a control character lost the write.
+        for ( const id of [ 'abc%3Bx', 'abc%01x' ] ) {
+            const w = boot('cookieyes-wp-reject.js', {
+                config: CFG,
+                before: w => {
+                    w.document.cookie = 'cookieyes-consent=consentid:' + id +
+                        ',consent:yes,action:yes,necessary:yes,analytics:yes; path=/';
+                },
+            }).window;
+            const record = Object.fromEntries(pairs(cookies(w).get('cookieyes-consent')));
+            assert.equal(record.consentid, '', id);
+            assert.equal(record.analytics, 'no', id);
+        }
+    });
+
     it('writes consent yes for a CCPA site, their token for an opt-out', ( ) => {
         const w = boot('cookieyes-wp-reject.js', {
             config: config('_ckyConfig', CKY, c => {

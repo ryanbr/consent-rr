@@ -80,7 +80,11 @@ yes and the other five no, `consent:no`, `action:yes`, so nothing re-prompts.
 **The `consentid` is not minted.** Theirs is 32 random characters from
 `_ckyRandomString`; an id invented here would be an id this repo created and
 then handed to a page's analytics. One already in the cookie is kept, and
-otherwise it stays empty - which `getCkyConsent()` reports as `""`.
+otherwise it stays empty - which `getCkyConsent()` reports as `""`. A stored
+one is kept only in their form, base64 (1.3.15): it goes back into the cookie
+as read, and a `;` in it ended the value before the refusal. The WordPress
+builds keep any stored id that leaves the record whole - no `;`, `,` or
+control character - because theirs is read the same way.
 
 **Their events go to the document**, through a single dispatcher:
 
@@ -259,6 +263,10 @@ with no `type` ran when the parser met it - nothing of theirs was there to take
 it out - so `reject-unblock` frees only the `text/plain` and
 `javascript/blocked` ones. Until 1.3.8 it copied an untyped one in again, which
 ran it twice.
+
+**A `data:` or `javascript:` source stays parked** (1.3.15). `reject-unblock`
+leaves a parked script whose `src` is one of those: on a script a `data:` url
+is code the page's own origin runs.
 
 **Behind a `script.js` of theirs that got through** (1.3.8). This also answers
 for their `banner.js`, so it can run after their own `script.js` - another

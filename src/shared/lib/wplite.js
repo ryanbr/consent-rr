@@ -317,8 +317,13 @@ function consentRRWpLite(product, mode) {
         // Theirs mints one on a first choice. One made here would be an id
         // of this repo's making in a site's consent log, so one already
         // stored is kept and nothing new is made - from a record theirs
-        // would read, not another site's on the same domain.
-        const consentId = pathRight && typeof stored.consentid === 'string'
+        // would read, not another site's on the same domain. And only one
+        // that leaves the record whole: it goes back into the cookie as
+        // read, decoded, so a ; there ended the value before the refusal, a
+        // , added pairs ahead of it, and a control character had the
+        // browser drop the write.
+        const consentId = pathRight && typeof stored.consentid === 'string' &&
+            /[;,\u0000-\u001f\u007f]/.test(stored.consentid) === false
             ? stored.consentid
             : '';
         // CookieYes's plugin fires its update at load only from

@@ -227,6 +227,7 @@
 */
 
 // @include ../../shared/lib/deferred.js
+// @include ../../shared/lib/scheme.js
 
 // For this family's own IAB libs, which answer framed vendors: an include
 // is taken once per resource, so it comes in here for all of them.
@@ -322,8 +323,11 @@ function consentRRCookieYes(mode, installTcf) {
 
     // Theirs mints 32 random characters here. An id invented by this repo
     // would be an id of its own making, so one already stored is kept and
-    // nothing new is made.
-    const consentId = typeof store.consentid === 'string'
+    // nothing new is made - in their form only, base64: it goes back into
+    // the cookie as read, decoded, and a ; there ended the value before the
+    // refusal, a , put pairs of its own ahead of it.
+    const consentId = typeof store.consentid === 'string' &&
+        /^[A-Za-z0-9+/=_-]*$/.test(store.consentid)
         ? store.consentid
         : '';
 
@@ -506,6 +510,13 @@ function consentRRCookieYes(mode, installTcf) {
                 // Untyped, it ran when the parser met it - nothing of theirs
                 // took it out - and a copy would run it a second time.
                 if ( DEAD.includes(type) === false ) { continue; }
+                // The src the copy takes: a data: one is code this origin
+                // runs, and a javascript: one never a real tag. Left parked.
+                if ( node.hasAttribute('src') &&
+                    consentRRFreeable(node.getAttribute('src'), node) === false )
+                {
+                    continue;
+                }
                 const copy = doc.createElement('script');
                 for ( const attribute of Array.from(node.attributes) ) {
                     if ( attribute.name === 'type' ) { continue; }

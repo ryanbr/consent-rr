@@ -157,13 +157,13 @@ fixture: `onetrust-accept`, `onetrust-reject-unblock`, `inmobi-accept`, `sourcep
 | `cookielawinfo-reject` | 8.4 KB | `cli_show_cookiebar`, `l1hs` |
 | `webtoffee-reject` | 31.8 KB | `CLI_ACCEPT_COOKIE_NAME`, `CLI_PREFERNCE_COOKIE`, `CLI_ACCEPT_COOKIE_EXPIRE`, `CLI_COOKIEBAR_AS_POPUP`, `CLI`, `CLI_Cookie` +1 more |
 | `webtoffee-reject-unblock` | 31.8 KB | `CLI_ACCEPT_COOKIE_NAME`, `CLI_PREFERNCE_COOKIE`, `CLI_ACCEPT_COOKIE_EXPIRE`, `CLI_COOKIEBAR_AS_POPUP`, `CLI`, `CLI_Cookie` +1 more |
-| `webtoffee-wcc-reject` | 22.7 KB | `webtoffee`, `getWccConsent`, `revisitWccConsent` |
+| `webtoffee-wcc-reject` | 22.8 KB | `webtoffee`, `getWccConsent`, `revisitWccConsent` |
 | `webtoffee-wcc-reject-unblock` | 22.8 KB | `webtoffee`, `getWccConsent`, `revisitWccConsent` |
 | `cookiez-reject` | 12.5 KB | - |
 | `cookiez-reject-unblock` | 12.5 KB | - |
-| `cookieyes-reject` | 29.6 KB | `_ckyStore`, `_ckyGetFromStore`, `_ckySetInStore`, `_ckyGetCookieMap`, `_ckySetCookie`, `_ckyIsCategoryToBeBlocked` +19 more |
-| `cookieyes-reject-unblock` | 29.7 KB | `wp_set_consent`, `wp_fallback_consent_type`, `_ckyStore`, `_ckyGetFromStore`, `_ckySetInStore`, `_ckyGetCookieMap` +21 more |
-| `cookieyes-wp-reject` | 22.7 KB | `cookieyes`, `getCkyConsent`, `revisitCkyConsent` |
+| `cookieyes-reject` | 30.7 KB | `_ckyStore`, `_ckyGetFromStore`, `_ckySetInStore`, `_ckyGetCookieMap`, `_ckySetCookie`, `_ckyIsCategoryToBeBlocked` +19 more |
+| `cookieyes-reject-unblock` | 30.7 KB | `wp_set_consent`, `wp_fallback_consent_type`, `_ckyStore`, `_ckyGetFromStore`, `_ckySetInStore`, `_ckyGetCookieMap` +21 more |
+| `cookieyes-wp-reject` | 22.8 KB | `cookieyes`, `getCkyConsent`, `revisitCkyConsent` |
 | `cookieyes-wp-reject-unblock` | 22.8 KB | `wp_set_consent`, `wp_fallback_consent_type`, `cookieyes`, `getCkyConsent`, `revisitCkyConsent` |
 | `tarteaucitron-reject` | 28.8 KB | `pdl`, `uetq` |
 | `tarteaucitron-reject-unblock` | 28.8 KB | `pdl`, `uetq` |
@@ -371,16 +371,16 @@ uBlock Origin does the blocking.
 [consent-rr] cookieconsent-reject-unblock 1.0.7 store=cookie name=cc_cookie accepted=necessary type=necessary surface=all parked=1 freed=1 cleared=0 told=2 banner=none
 [consent-rr] cookieconsent-accept 1.0.7 store=cookie name=cc_cookie accepted=necessary,analytics type=all surface=all parked=1 freed=1 cleared=0 told=2 banner=none
 [consent-rr] cookielawinfo-reject 1.0.5 cookie=viewed_cookie_policy=no stored=yes was=absent removed=2 banner=none blocked=none sent=none
-[consent-rr] webtoffee-reject 1.1.20 cookie=viewed_cookie_policy=no written=4 erased=0 categories=necessary,analytics surface=necessary removed=3 parked=1 freed=0 told=1 banner=none logged=none
-[consent-rr] webtoffee-reject-unblock 1.1.20 cookie=viewed_cookie_policy=no written=4 erased=0 categories=necessary,analytics surface=all removed=3 parked=1 freed=0 told=1 banner=none logged=none
-[consent-rr] webtoffee-wcc-reject 1.1.20 law=gdpr categories=necessary config=page cookie=written path=/ consentid=none erased=0 events=2 gpc=unset banner=none log=none
-[consent-rr] webtoffee-wcc-reject-unblock 1.1.20 law=gdpr categories=necessary+analytics+advertisement config=page cookie=written path=/ consentid=none erased=0 events=2 gpc=unset banner=none log=none
+[consent-rr] webtoffee-reject 1.1.21 cookie=viewed_cookie_policy=no written=4 erased=0 categories=necessary,analytics surface=necessary removed=3 parked=1 freed=0 told=1 banner=none logged=none
+[consent-rr] webtoffee-reject-unblock 1.1.21 cookie=viewed_cookie_policy=no written=4 erased=0 categories=necessary,analytics surface=all removed=3 parked=1 freed=0 told=1 banner=none logged=none
+[consent-rr] webtoffee-wcc-reject 1.1.21 law=gdpr categories=necessary config=page cookie=written path=/ consentid=none erased=0 events=2 gpc=unset banner=none log=none
+[consent-rr] webtoffee-wcc-reject-unblock 1.1.21 law=gdpr categories=necessary+analytics+advertisement config=page cookie=written path=/ consentid=none erased=0 events=2 gpc=unset banner=none log=none
 [consent-rr] cookiez-reject 1.1.6 categories=necessary cookie=written hash=theirs consentid=none told=1 freed=0 gpc=unset banner=none log=none
 [consent-rr] cookiez-reject-unblock 1.1.6 categories=necessary cookie=written hash=theirs consentid=none told=1 freed=1 gpc=unset banner=none log=none
-[consent-rr] cookieyes-reject 1.3.14 categories=necessary cookie=written consentid=none freed=0 events=2 tags=2 tcf=refused euconsent=none gpc=unset banner=none log=none
-[consent-rr] cookieyes-reject-unblock 1.3.14 categories=necessary+functional+analytics+performance+advertisement+other cookie=written consentid=none freed=1 events=2 tags=2 tcf=refused euconsent=none gpc=unset banner=none log=none
-[consent-rr] cookieyes-wp-reject 1.3.14 law=gdpr categories=necessary config=page cookie=written path=/ consentid=none erased=0 events=1 gpc=unset banner=none log=none
-[consent-rr] cookieyes-wp-reject-unblock 1.3.14 law=gdpr categories=necessary+functional+analytics+advertisement config=page cookie=written path=/ consentid=none erased=0 events=1 gpc=unset banner=none log=none
+[consent-rr] cookieyes-reject 1.3.15 categories=necessary cookie=written consentid=none freed=0 events=2 tags=2 tcf=refused euconsent=none gpc=unset banner=none log=none
+[consent-rr] cookieyes-reject-unblock 1.3.15 categories=necessary+functional+analytics+performance+advertisement+other cookie=written consentid=none freed=1 events=2 tags=2 tcf=refused euconsent=none gpc=unset banner=none log=none
+[consent-rr] cookieyes-wp-reject 1.3.15 law=gdpr categories=necessary config=page cookie=written path=/ consentid=none erased=0 events=1 gpc=unset banner=none log=none
+[consent-rr] cookieyes-wp-reject-unblock 1.3.15 law=gdpr categories=necessary+functional+analytics+advertisement config=page cookie=written path=/ consentid=none erased=0 events=1 gpc=unset banner=none log=none
 [consent-rr] tarteaucitron-reject 1.2.9 refused=2 allowed=0 launched=0 cookie=tarteaucitron entries=2 events=2 banner=none reload=no beacon=none
 [consent-rr] tarteaucitron-reject-unblock 1.2.9 refused=1 allowed=1 launched=0 types=video+social cookie=tarteaucitron entries=2 events=2 banner=none reload=no beacon=none
 [consent-rr] fundingchoices-reject 1.1.20 frames=2 answered=0 replied=0 cleared=0 tcf=refused usp=1--- queued=0
