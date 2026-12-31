@@ -62,7 +62,7 @@ const tick = w => new Promise(resolve => { w.setTimeout(resolve, 20); });
 describe('pdprivacy-reject', ( ) => {
     it('is in the filter list and has a version', ( ) => {
         assert.match(filtersText, /redirect=pdprivacy-reject\.js/);
-        assert.equal(versions.pdprivacy, '1.0.0');
+        assert.equal(versions.pdprivacy, '1.0.1');
     });
 
     it('runs the parked callbacks with the workflow completed, refusing every vendor', async ( ) => {
@@ -161,5 +161,105 @@ describe('pdprivacy-reject', ( ) => {
         const first = w.PD_PS;
         w.eval(reject);
         assert.equal(w.PD_PS, first);
+    });
+
+    // Their privacy guard's box, as the article carries it for the glomex
+    // player.
+    const GUARDED = '<html><head>' + TAG + '</head><body>' +
+        '<div class="externalContentBox" privacy-guard="true" privacy-guard-guard-id="glomex01">' +
+        '<template><div class="embedContentBox"><glomex-integration integration-id="x"></glomex-integration>' +
+        '<script type="module" src="https://player.glomex.com/integration/1/glomex-integration.js"></' + 'script>' +
+        '<script>window.ran = (window.ran || 0) + 1;</' + 'script>' +
+        '</div></template></div></body></html>';
+    const box = w => w.document.querySelector('[privacy-guard="true"]');
+    const stored = w => JSON.parse(w.localStorage.getItem('pdPrivacyGuardData'));
+
+    it('puts a load button in a guarded box and frees nothing until it is clicked', async ( ) => {
+        const w = open({ html: GUARDED }).window;
+        await tick(w);
+        assert.equal(box(w).querySelector('.ppg_content_container'), null);
+        assert.equal(box(w).querySelectorAll('button.ppg_consent_rr').length, 1);
+        assert.equal(w.localStorage.getItem('pdPrivacyGuardData'), null);
+    });
+
+    it('frees the box on a click, its scripts made again, and keeps the choice', async ( ) => {
+        const w = open({ html: GUARDED }).window;
+        await tick(w);
+        box(w).querySelector('button.ppg_consent_rr').click();
+        const container = box(w).querySelector('.ppg_content_container');
+        assert.notEqual(container.querySelector('glomex-integration'), null);
+        const scripts = container.querySelectorAll('script');
+        assert.equal(scripts.length, 2);
+        assert.equal(scripts[0].getAttribute('src'), 'https://player.glomex.com/integration/1/glomex-integration.js');
+        assert.equal(scripts[0].getAttribute('type'), 'module');
+        assert.equal(box(w).querySelector('button'), null);
+        const entry = stored(w).glomex01;
+        assert.equal(entry.consentState, 'GRANTED');
+        assert.equal(entry.guardId, 'glomex01');
+        assert.ok(entry.expires > Date.now() / 1000 + 99 * 86400);
+    });
+
+    it('runs an inline script of the box once', async ( ) => {
+        const dom = new JSDOM(GUARDED, { runScripts: 'dangerously', url: URL, virtualConsole: new VirtualConsole() });
+        const w = dom.window;
+        w.eval(SETUP);
+        w.eval(reject);
+        await tick(w);
+        box(w).querySelector('button.ppg_consent_rr').click();
+        assert.equal(w.ran, 1);
+    });
+
+    it('frees a box already granted, and asks again once that has expired', async ( ) => {
+        const later = Math.floor(Date.now() / 1000) + 3600;
+        const w = open({ html: GUARDED, before: w_ => {
+            w_.localStorage.setItem('pdPrivacyGuardData', JSON.stringify({
+                glomex01: { consentState: 'GRANTED', expires: later, guardId: 'glomex01' },
+            }));
+        } }).window;
+        await tick(w);
+        assert.notEqual(box(w).querySelector('.ppg_content_container'), null);
+        assert.equal(box(w).querySelector('button'), null);
+        const w2 = open({ html: GUARDED, before: w_ => {
+            w_.localStorage.setItem('pdPrivacyGuardData', JSON.stringify({
+                glomex01: { consentState: 'GRANTED', expires: 1, guardId: 'glomex01' },
+            }));
+        } }).window;
+        await tick(w2);
+        assert.equal(box(w2).querySelector('.ppg_content_container'), null);
+        assert.notEqual(box(w2).querySelector('button'), null);
+    });
+
+    it('writes a grant over a record that is not an object', async ( ) => {
+        const w = open({ html: GUARDED, before: w_ => {
+            w_.localStorage.setItem('pdPrivacyGuardData', '[]');
+        } }).window;
+        await tick(w);
+        box(w).querySelector('button').click();
+        assert.equal(stored(w).glomex01.consentState, 'GRANTED');
+    });
+
+    it('leaves out a script whose src is a data: url', async ( ) => {
+        const html = GUARDED.replace('https://player.glomex.com/integration/1/glomex-integration.js',
+            'data:text/javascript,window.pwned=1');
+        const w = open({ html }).window;
+        await tick(w);
+        box(w).querySelector('button').click();
+        const scripts = box(w).querySelectorAll('.ppg_content_container script');
+        assert.equal(scripts.length, 1);
+        assert.equal(scripts[0].hasAttribute('src'), false);
+    });
+
+    // Their ad code adds a box later and calls browse() for it.
+    it('takes a box added later on browse(), once', async ( ) => {
+        const w = open().window;
+        await tick(w);
+        const late = w.document.createElement('div');
+        late.setAttribute('privacy-guard', 'true');
+        late.setAttribute('privacy-guard-guard-id', 'twitter');
+        late.innerHTML = '<template><p>x</p></template>';
+        w.document.body.appendChild(late);
+        w.PD_PS.PrivacyGuard.browse();
+        w.PD_PS.PrivacyGuard.browse();
+        assert.equal(late.querySelectorAll('button').length, 1);
     });
 });

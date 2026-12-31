@@ -57,6 +57,8 @@
 
 */
 
+// @include ../../shared/lib/scheme.js
+
 function consentRRPdPrivacy() {
     const w = window;
     const doc = w.document;
@@ -173,6 +175,114 @@ function consentRRPdPrivacy() {
         showPrivacySettings: noopfn,
     };
 
+    // Their privacy guard, over each [privacy-guard="true"] embed - the glomex
+    // player in an article, the social and video boxes their ad code adds and
+    // then calls browse() for. Its <template> stays inert until the visitor
+    // asks: theirs draws a toggle, this a button, and a click frees that box as
+    // theirs does - the content cloned into a ppg_content_container, each
+    // script made again so it runs - and is kept per guard id in their own
+    // pdPrivacyGuardData, for their 100 days. Nothing goes in without a click.
+    const GUARD_DATA = 'pdPrivacyGuardData';
+    const GUARD_DAYS = 100;
+    const now = ( ) => Math.floor(Date.now() / 1000);
+    // Theirs keeps a box marked privacy-guard-international-data-transfers
+    // for the session only; this keeps every one in localStorage, as a
+    // visitor's click on any other box is kept.
+    const guardStore = ( ) => {
+        try {
+            return w.localStorage;
+        } catch(ex) {
+        }
+        return null;
+    };
+    const guardRead = store => {
+        try {
+            const data = JSON.parse(store.getItem(GUARD_DATA));
+            if ( data !== null && typeof data === 'object' && Array.isArray(data) === false ) {
+                return data;
+            }
+        } catch(ex) {
+        }
+        return {};
+    };
+    const granted = element => {
+        const id = element.getAttribute('privacy-guard-guard-id') || '';
+        const store = guardStore();
+        if ( id === '' || store === null ) { return false; }
+        const entry = guardRead(store)[id];
+        if ( entry === null || typeof entry !== 'object' ) { return false; }
+        if ( entry.consentState !== 'GRANTED' ) { return false; }
+        return typeof entry.expires !== 'number' || entry.expires > now();
+    };
+    const grant = element => {
+        const id = element.getAttribute('privacy-guard-guard-id') || '';
+        const store = guardStore();
+        if ( id === '' || store === null ) { return; }
+        const data = guardRead(store);
+        data[id] = {
+            consentState: 'GRANTED',
+            expires: now() + GUARD_DAYS * 86400,
+            guardId: id,
+        };
+        try {
+            store.setItem(GUARD_DATA, JSON.stringify(data));
+        } catch(ex) {
+        }
+    };
+    const release = element => {
+        const template = element.querySelector('template');
+        if ( template === null ) { return; }
+        const box = doc.createElement('div');
+        box.className = 'ppg_content_container';
+        const content = template.content.cloneNode(true);
+        const scripts = Array.from(content.querySelectorAll('script'));
+        for ( const script of scripts ) { script.remove(); }
+        box.appendChild(content);
+        for ( const script of scripts ) {
+            if ( script.hasAttribute('src') &&
+                consentRRFreeable(script.getAttribute('src'), script) === false )
+            {
+                continue;
+            }
+            const fresh = doc.createElement('script');
+            for ( const attr of Array.from(script.attributes) ) {
+                fresh.setAttribute(attr.name, attr.value);
+            }
+            fresh.textContent = script.textContent;
+            box.appendChild(fresh);
+        }
+        element.appendChild(box);
+    };
+    const DONE = 'data-consent-rr';
+    const browse = ( ) => {
+        let elements = [];
+        try {
+            elements = Array.from(doc.querySelectorAll('[privacy-guard="true"]'));
+        } catch(ex) {
+        }
+        for ( const element of elements ) {
+            if ( element.hasAttribute(DONE) ) { continue; }
+            element.setAttribute(DONE, '');
+            try {
+                if ( granted(element) ) {
+                    release(element);
+                    continue;
+                }
+                const button = doc.createElement('button');
+                button.type = 'button';
+                button.className = 'ppg_consent_rr';
+                button.textContent = 'Externen Inhalt laden';
+                button.addEventListener('click', ( ) => {
+                    button.remove();
+                    grant(element);
+                    release(element);
+                });
+                element.appendChild(button);
+            } catch(ex) {
+            }
+        }
+    };
+
     let configId = '';
     try {
         const tag = doc.getElementById('PrivacyServiceLoader');
@@ -184,7 +294,7 @@ function consentRRPdPrivacy() {
         LoggerList: [],
         EventDispatcher: dispatcher,
         CMP: cmp,
-        PrivacyGuard: { init: noopfn, browse: noopfn },
+        PrivacyGuard: { init: browse, browse },
         GatewayLayer: gateway,
         botMode: false,
         essentialMode: false,
@@ -245,6 +355,7 @@ function consentRRPdPrivacy() {
         } catch(ex) {
         }
         for ( const callback of queued ) { run(callback); }
+        browse();
     };
     try {
         if ( doc.readyState === 'loading' ) {

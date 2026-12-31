@@ -52,9 +52,27 @@ config go onto this object - rather than replacing it.
   `ON_DENY_ALL_SERVICES` the pages reload.
 - `PD_PS.CMP.showSecondLayer`, the footer's *Privatsphaere* link, which opens
   nothing - there is no CMP behind it.
-- `PD_PS.PrivacyGuard.browse`, which their ad code calls after adding a box.
+- `PD_PS.PrivacyGuard.browse`, which their ad code calls after adding a box -
+  see the guard below.
 - `PD_PS.GatewayLayer`, answering that no wall is shown; `hasPurGrantSync`
   still passes on the page's own delegate, so a PUR subscriber reads as one.
+
+**Their privacy guard, since pdprivacy 1.0.1.** An embed behind it - the
+glomex player in an article, the social and video boxes their ad code adds - is
+a `<div privacy-guard="true" privacy-guard-guard-id="<id>">` holding a
+`<template>`. Theirs draws a toggle there, and under a refusal a click still
+turns that one embed on. 1.0.0 drew nothing, so the embed never came; now each
+box gets an *Externen Inhalt laden* button, on the document's arrival and on
+each `browse()`. A click frees it as theirs does - the content cloned into a
+`ppg_content_container`, each script made again so it runs, a script whose
+`src` is a `data:` or `javascript:` url left out - and keeps the choice in
+their own `pdPrivacyGuardData`, `{ <id>: { consentState: "GRANTED", expires,
+guardId } }`, in localStorage for their 100 days. Theirs keeps a box marked
+`privacy-guard-international-data-transfers` for the session only; this keeps
+that one in localStorage too - reading one more attribute name takes the
+attacker-markup matrix past its heap tripwire. A box granted
+before is freed on load. Nothing goes in without a click, and the ad templates
+behind `data-script-consent-required` stay parked.
 
 **Deliberate gaps.**
 
@@ -64,7 +82,7 @@ config go onto this object - rather than replacing it.
   no to every id.
 - **No `__tcfapi`.** Without Usercentrics there is no TCF API on the page. The
   pages do not call it themselves.
+- **No companion elements.** Their guard also frees a
+  `<template privacy-guard-companion-for="<guardId>">` elsewhere on the page
+  once that guard is granted; this does not, and none was seen on either site.
 - **No settings view.** `showSecondLayer` resolves and shows nothing.
-- **Embeds behind their privacy guard stay closed.** The guard's
-  click-to-load box over a `privacy-guard="true"` embed is theirs, and is not
-  drawn.
