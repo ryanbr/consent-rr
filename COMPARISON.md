@@ -141,8 +141,8 @@ fixture: `onetrust-accept`, `onetrust-reject-unblock`, `inmobi-accept`, `sourcep
 | `zdconsent-accept` | 71.8 KB | `Optanon`, `OneTrust`, `OnetrustActiveGroups`, `OptanonActiveGroups`, `__tcfapi`, `__gpp` +2 more |
 | `consently-reject` | 18.4 KB | `Consently`, `__consentlyLibraryLoaded`, `__gpp`, `showConsentPreferences`, `showConsentUI`, `hideConsentUI` +2 more |
 | `consently-reject-unblock` | 18.4 KB | `Consently`, `__consentlyLibraryLoaded`, `__gpp`, `showConsentPreferences`, `showConsentUI`, `hideConsentUI` +2 more |
-| `cookiefirst-reject` | 20.3 KB | `CookieFirst`, `CF_visiblity`, `cookiefirst_show_settings`, `addCFGTMConsentListener`, `initCookieFirstBannerInstance`, `CF_CUSTOM_INIT_BANNER` +1 more |
-| `cookiefirst-reject-unblock` | 20.3 KB | `CookieFirst`, `CF_visiblity`, `cookiefirst_show_settings`, `addCFGTMConsentListener`, `initCookieFirstBannerInstance`, `CF_CUSTOM_INIT_BANNER` +1 more |
+| `cookiefirst-reject` | 20.2 KB | `CookieFirst`, `CF_visiblity`, `cookiefirst_show_settings`, `addCFGTMConsentListener`, `initCookieFirstBannerInstance`, `CF_CUSTOM_INIT_BANNER` +1 more |
+| `cookiefirst-reject-unblock` | 20.2 KB | `CookieFirst`, `CF_visiblity`, `cookiefirst_show_settings`, `addCFGTMConsentListener`, `initCookieFirstBannerInstance`, `CF_CUSTOM_INIT_BANNER` +1 more |
 | `cookietractor-reject` | 15.9 KB | `uetq`, `cookieTractor` |
 | `consentmanager-reject` | 41.0 KB | `cmpmngr`, `__cmp`, `__cmapi`, `__uspapi`, `__tcfapi`, `cmp_dataLayer` +5 more |
 | `consentmanager-reject-unblock` | 41.0 KB | `cmpmngr`, `__cmp`, `__cmapi`, `__uspapi`, `__tcfapi`, `cmp_dataLayer` +5 more |
@@ -359,8 +359,8 @@ uBlock Origin does the blocking.
 [consent-rr] zdconsent-accept/onetrust 1.0.36 groups=,C0001,C0002,C0003,C0004,C0005,V2STACK42, tcf=granted gpp=granted
 [consent-rr] consently-reject 1.0.7 store=cookie id=new categories=none gcm=denied gpp=refused freed=0 queued=0 parked=1 banner=none
 [consent-rr] consently-reject-unblock 1.0.7 store=cookie id=new categories=advertising,analytics,essential,performance,social,unclassified gcm=denied gpp=refused freed=1 queued=0 parked=0 banner=none
-[consent-rr] cookiefirst-reject 1.0.7 settings=none store=cookie+local categories=necessary gcm=denied/update freed=0 parked=1 banner=none
-[consent-rr] cookiefirst-reject-unblock 1.0.7 settings=none store=cookie+local categories=necessary,performance,functional,advertising gcm=denied/update freed=1 parked=0 banner=none
+[consent-rr] cookiefirst-reject 1.0.8 settings=none store=cookie+local categories=necessary gcm=denied/update freed=0 parked=1 banner=none
+[consent-rr] cookiefirst-reject-unblock 1.0.8 settings=none store=cookie+local categories=necessary,performance,functional,advertising gcm=denied/update freed=1 parked=0 banner=none
 [consent-rr] cookietractor-reject 1.0.4 store=cookie consents=necessary,undefined gcm=advanced/default+update clarity=none embeds=0 freed=0 parked=1 banner=none
 [consent-rr] consentmanager-reject 1.2.8 purposes=none vendors=none api=__cmp+__uspapi tcf=refused gpp=absent gcm=denied signals=uet+hubspot+etracker freed=0 events=1 told=waiting banner=none crossdomain=none
 [consent-rr] consentmanager-reject-unblock 1.2.8 purposes=none vendors=none api=__cmp+__uspapi tcf=refused gpp=absent gcm=denied signals=uet+hubspot+etracker freed=1 events=1 told=waiting banner=none crossdomain=none

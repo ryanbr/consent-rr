@@ -466,6 +466,24 @@ describe('the page\'s parked tags', ( ) => {
         assert.equal(w.document.getElementById('ok').type, 'application/javascript');
     });
 
+    it('are not released where either url is code, whichever comes last', async ( ) => {
+        // release() copies the attributes in order, so the last of data-src
+        // and src is the one that ends up live: both are asked.
+        const w = page(reject,
+            '<script type="text/plain" data-cookiefirst-category="necessary"' +
+            ' data-src="https://d.example/d.js"' +
+            ' src="data:text/javascript,window.pwned=1" id="last"></' + 'script>' +
+            '<script type="text/plain" data-cookiefirst-category="necessary"' +
+            ' src="data:text/javascript,window.pwned=1"' +
+            ' data-src="https://d.example/d.js" id="first"></' + 'script>');
+        await settle();
+        for ( const id of [ 'last', 'first' ] ) {
+            assert.equal(w.document.getElementById(id).getAttribute('type'),
+                'text/plain', id);
+        }
+        assert.equal(w.pwned, undefined);
+    });
+
     it('carry the nonce a browser hides off the attribute', async ( ) => {
         const w = page(reject, '');
         await settle();

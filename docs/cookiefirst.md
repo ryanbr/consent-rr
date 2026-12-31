@@ -163,9 +163,11 @@ expired first, so nothing that takes the first match reads the older one.
     refused a `javascript:` one and both script passes didn't, so the same
     markup was parked on one tag and freed onto the other. A `data:` src on a
     script is code this origin runs, and their blocker parks network tags, so it
-    is never the real url; the iframe pass keeps the looser test. The `src` a
-    tag parked by its type already carries is checked too, since every other
-    attribute rides along;
+    is never the real url. The iframe pass refuses a `data:` one too, through
+    the shared check. The `src` a tag parked by its type already carries is
+    checked too, since every other attribute rides along - and where a tag
+    has both, both are, since the one written last is the one that ends up
+    live (1.0.8; before, a `src` after a web-address `data-src` was not);
   - a type that isn't JavaScript's becomes `application/javascript`;
   - everything else rides along;
   - all are freed at once, as theirs are.

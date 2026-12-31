@@ -339,8 +339,8 @@ function consentRRCookieFirst(mode) {
     // A url safe to put on a script that is about to run: a web address, or
     // one relative to the page. Their blocker parks third-party network tags,
     // so a data: or blob: src is never the real one - and on a script it is
-    // code this origin executes. The iframe pass keeps the looser test, since
-    // data: on an image or a frame is not that.
+    // code this origin executes. The iframe pass asks the shared check, which
+    // refuses data: on a frame too.
     const web = value => {
         const plain = String(value).replace(/[\t\n\r]/g, '')
             .replace(/^[\u0000-\u0020]+/, '');
@@ -360,15 +360,11 @@ function consentRRCookieFirst(mode) {
         return true;
     };
 
-    // The url release() would put on the live copy: their data-src, or the
-    // src a tag parked by its type already carries, since every other
-    // attribute is copied over as it stands.
-    const liveUrl = node => {
-        const parked = node.getAttribute('data-src');
-        return parked !== null && parked !== ''
-            ? parked
-            : node.getAttribute('src') || '';
-    };
+    // Every url release() could put on the live copy: their data-src, and
+    // the src a tag parked by its type already carries. Both, since it copies
+    // the attributes in the order they are written, and the last one wins.
+    const webUrls = node => [ 'data-src', 'src' ].every(name =>
+        web(node.getAttribute(name) || ''));
 
     // Their dn(): a new script with every attribute, data-src as src, the
     // tag's code, and application/javascript for a type that is not one.
@@ -410,11 +406,11 @@ function consentRRCookieFirst(mode) {
                 'script[data-cookiefirst-category]') ) {
                 if ( node.type !== 'text/plain' ) { continue; }
                 if ( allowed(node) === false ) { continue; }
-                // As the iframe pass below refuses one: a data-src that runs
-                // as code is left parked. release() copies data-src onto a
-                // live script, so without this the same javascript: url that
+                // As the iframe pass below refuses one: a data-src or src
+                // that runs as code is left parked. release() copies both onto
+                // a live script, so without this the same javascript: url that
                 // is refused on an iframe was freed onto a script.
-                if ( web(liveUrl(node)) === false ) { continue; }
+                if ( webUrls(node) === false ) { continue; }
                 try {
                     release(node);
                 } catch ( ex ) {
@@ -442,7 +438,7 @@ function consentRRCookieFirst(mode) {
                     const type = String(node.getAttribute('type') || '')
                         .trim().toLowerCase();
                     if ( type === '' || JS_TYPES.indexOf(type) !== -1 ) { continue; }
-                    if ( web(liveUrl(node)) === false ) { continue; }
+                    if ( webUrls(node) === false ) { continue; }
                     try {
                         release(node);
                     } catch ( ex ) {
