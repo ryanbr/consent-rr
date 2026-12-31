@@ -8,8 +8,9 @@
 
     Stands in for Didomi's per-tenant loader. The page sees a visitor who has
     already agreed to every purpose: no banner, no re-prompt, and content the
-    site gates on its own purpose read is shown. IAB TCF vendors are NOT
-    answered - there is no __tcfapi here yet.
+    site gates on its own purpose read is shown. IAB TCF vendors are
+    answered with a grant through didomi-tcf.js, wherever their stub is up
+    or there is no __tcfapi at all.
 
 */
 
