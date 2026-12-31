@@ -109,7 +109,7 @@ Sizes: `reject` 59.5 KB, `reject-unblock` 59.5 KB, `accept` 59.5 KB.
 
 # Every resource, side by side
 
-41 consent managers, 74 resources. Each one was booted on a page its own
+42 consent managers, 75 resources. Each one was booted on a page its own
 consent manager would recognise, and the rows below are what it did there - the
 globals it defined, the cookies it wrote, the signals it sent. 17 of them share a
 page with a sibling of the same consent manager, and were measured on its
@@ -133,6 +133,7 @@ fixture: `onetrust-accept`, `onetrust-reject-unblock`, `inmobi-accept`, `sourcep
 | `cookiebot-reject` | 23.0 KB | `CookieConsent`, `Cookiebot`, `__uspapi`, `uetq`, `CB_OnTagsExecuted_Processed` |
 | `securiti-reject` | 11.8 KB | `SecuritiDataLayer`, `SecuritiSDK`, `__ScrtSdkApiOps`, `initCmp`, `setConsentBannerParams`, `showConsentPreferencesPopup` +5 more |
 | `pdprivacy-reject` | 10.9 KB | `PD_PS`, `PD_PS_InitLayer` |
+| `uimconsent-reject` | 2.1 KB | - |
 | `trustarc-reject` | 22.7 KB | `truste`, `PrivacyManagerAPI`, `__uspapi` |
 | `transcend-reject` | 15.5 KB | - |
 | `complianz-reject-unblock` | 40.4 KB | `cmplz_get_cookie`, `cmplz_set_cookie`, `cmplz_has_consent`, `cmplz_in_array`, `cmplz_get_banner_status`, `cmplz_set_banner_status` +13 more |
@@ -212,6 +213,7 @@ fixture: `onetrust-accept`, `onetrust-reject-unblock`, `inmobi-accept`, `sourcep
 | `cookiebot-reject` | `CookieConsent` | - | update: granted security_storage | same | `__uspapi` | no |
 | `securiti-reject` | `__privaci_cookie_consents`, `__privaci_cookie_consent_uuid` | - | update: granted security_storage | same | - | no |
 | `pdprivacy-reject` | - | - | - | - | - | no |
+| `uimconsent-reject` | - | - | - | - | - | no |
 | `trustarc-reject` | `notice_preferences`, `notice_gdpr_prefs`, `cmapi_gtm_bl`, `cmapi_cookie_privacy`, `TAconsentID`, `optout_domains_pc` | `truste.eu.cookie.TAconsentID`, `truste.eu.cookie.cmapi_cookie_privacy`, `truste.eu.cookie.cmapi_gtm_bl`, `truste.eu.cookie.notice_gdpr_prefs` +1 more | - | - | `__uspapi` | no |
 | `transcend-reject` | - | - | - | - | - | no |
 | `complianz-reject-unblock` | `cmplz_functional`, `cmplz_preferences`, `cmplz_statistics`, `cmplz_marketing`, `cmplz_policy_id`, `cmplz_banner-status`, `cmplz_saved_categories`, `cmplz_consented_services`, `cmplz_saved_services` | - | - | - | - | no |
@@ -271,7 +273,7 @@ fixture: `onetrust-accept`, `onetrust-reject-unblock`, `inmobi-accept`, `sourcep
 | `usercentrics-reject-unblock` | - | `ucData`, `uc_interaction_type`, `uc_user_interaction` | update: granted nothing | same | - | no |
 | `sourcepoint-reject` | `euconsent-v2` ×2 | - | - | - | `__tcfapi` | no |
 
-11 of them grant - the `-accept` ones - and the other 63 refuse; what
+11 of them grant - the `-accept` ones - and the other 64 refuse; what
 differs is what each consent manager gives a page to read, and therefore what
 an answer has to cover. A cookie marked ×2 is one name written twice -
 once for the host alone and once for the site's domain - so a page on either
@@ -299,7 +301,7 @@ The last column is measured by booting each one twice, with the clock and the
 randomness pinned so the two runs differ in nothing but the signal, and then
 comparing what the visitor is left carrying. The 13 it changes carry a
 field for it to change - OneTrust's own `browserGpcFlag`, InMobi's
-legitimate interest, Osano's opt-out. The 61 it does not have nowhere to
+legitimate interest, Osano's opt-out. The 62 it does not have nowhere to
 put it: the answer is the same with or without the signal.
 
 ## What each one does to a parked tag

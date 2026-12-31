@@ -178,6 +178,9 @@ describe('every resource, injected on a page that has no CMP', ( ) => {
         for ( const [ name, code ] of resources ) {
             if ( UNGATED.has(name) ) { continue; }
             if ( name.startsWith('ampconsent') ) { continue; }
+            // No CMP global to wait for: it changes nothing until a page
+            // submits the wall's form, which the inert check above holds it to.
+            if ( name === 'uimconsent-reject.js' ) { continue; }
             assert.ok(
                 code.includes('consentRRWhenPresent'),
                 name + ' is off the list without the gate'

@@ -1,0 +1,20 @@
+! Title: consent-rr - United Internet consent wall
+! Description: Keeps web.de's pages off their full-page consent wall, leaving
+!              them in their own default with no consent.
+! Expires: 7 days
+! Homepage: https://github.com/ryanbr/consent-rr
+!
+! These filters do nothing on their own: the resources they name have to be
+! installed through uBlock Origin's userResourcesLocation setting first. See the
+! README.
+
+! -----------------------------------------------------------------------------
+! United Internet's portals - web.de. A visit without their consent cookies is
+! sent to /consent-management/, a full-page consent wall, by an inline script
+! at the top of the page: there is no file to redirect, so this is a scriptlet,
+! run before it, that keeps the wall's form from being sent. The page is served
+! whole either way, in their no-consent default. See docs/uimconsent.md.
+!
+! The same code names gmx.net, gmx.at, gmx.ch, gmx.com, mail.com and 1und1.de;
+! only web.de has been checked.
+web.de##+js(uimconsent-reject)

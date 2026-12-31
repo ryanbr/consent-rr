@@ -308,6 +308,11 @@ const FIXTURES = [
             '</head><body><div id="pur_layer"></div><p>x</p></body></html>',
     },
     {
+        resource: 'uimconsent-reject.js',
+        cmp: 'United Internet (web.de)',
+        page: '<html lang="de"><head></head><body><p>x</p></body></html>',
+    },
+    {
         resource: 'trustarc-reject.js',
         cmp: 'TrustArc',
         page: '<html lang="en"><head>' +
