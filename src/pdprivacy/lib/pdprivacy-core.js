@@ -229,6 +229,9 @@ function consentRRPdPrivacy() {
         } catch(ex) {
         }
     };
+    // A frame, embed, object or link freed keeps its url only where
+    // shared/lib/scheme.js would free it: javascript: never, data: on no frame.
+    const FRAMED = 'iframe,frame,embed,object,a';
     const release = element => {
         const template = element.querySelector('template');
         if ( template === null ) { return; }
@@ -237,6 +240,15 @@ function consentRRPdPrivacy() {
         const content = template.content.cloneNode(true);
         const scripts = Array.from(content.querySelectorAll('script'));
         for ( const script of scripts ) { script.remove(); }
+        for ( const node of Array.from(content.querySelectorAll(FRAMED)) ) {
+            for ( const name of [ 'src', 'data', 'href' ] ) {
+                if ( node.hasAttribute(name) &&
+                    consentRRFreeable(node.getAttribute(name), node) === false )
+                {
+                    node.removeAttribute(name);
+                }
+            }
+        }
         box.appendChild(content);
         for ( const script of scripts ) {
             if ( script.hasAttribute('src') &&

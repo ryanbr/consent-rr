@@ -62,7 +62,7 @@ const tick = w => new Promise(resolve => { w.setTimeout(resolve, 20); });
 describe('pdprivacy-reject', ( ) => {
     it('is in the filter list and has a version', ( ) => {
         assert.match(filtersText, /redirect=pdprivacy-reject\.js/);
-        assert.equal(versions.pdprivacy, '1.0.2');
+        assert.equal(versions.pdprivacy, '1.0.3');
     });
 
     it('runs the parked callbacks with the workflow completed, refusing every vendor', async ( ) => {
@@ -252,6 +252,32 @@ describe('pdprivacy-reject', ( ) => {
         const scripts = box(w).querySelectorAll('.ppg_content_container script');
         assert.equal(scripts.length, 1);
         assert.equal(scripts[0].hasAttribute('src'), false);
+    });
+
+    it('drops a javascript: or data: url from a frame, embed or link it frees', async ( ) => {
+        const w = open().window;
+        await tick(w);
+        const late = w.document.createElement('div');
+        late.setAttribute('privacy-guard', 'true');
+        late.setAttribute('privacy-guard-guard-id', 'x');
+        late.innerHTML = '<template><iframe src="javascript:parent.pwned=1"></iframe>' +
+            '<embed src="data:text/html,x"><object data=" JAVASCRIPT:x"></object>' +
+            '<a href="javascript:x">a</a><a href="https://example.com/">b</a>' +
+            '<iframe src="https://player.glomex.com/x"></iframe><img src="data:image/gif,x"></template>';
+        w.document.body.appendChild(late);
+        w.PD_PS.PrivacyGuard.browse();
+        late.querySelector('button').click();
+        const freed = late.querySelector('.ppg_content_container');
+        const frames = freed.querySelectorAll('iframe');
+        assert.equal(frames[0].hasAttribute('src'), false);
+        assert.equal(freed.querySelector('embed').hasAttribute('src'), false);
+        assert.equal(freed.querySelector('object').hasAttribute('data'), false);
+        const links = freed.querySelectorAll('a');
+        assert.equal(links[0].hasAttribute('href'), false);
+        assert.equal(links[0].textContent, 'a');
+        assert.equal(links[1].getAttribute('href'), 'https://example.com/');
+        assert.equal(frames[1].getAttribute('src'), 'https://player.glomex.com/x');
+        assert.equal(freed.querySelector('img').getAttribute('src'), 'data:image/gif,x');
     });
 
     // Their ad code adds a box later and calls browse() for it.

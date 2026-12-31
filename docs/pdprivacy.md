@@ -66,7 +66,9 @@ box gets an *Externen Inhalt laden* button - styled inline since 1.0.2, because
 unstyled it read on their page as a line of text - on the document's arrival and on
 each `browse()`. A click frees it as theirs does - the content cloned into a
 `ppg_content_container`, each script made again so it runs, a script whose
-`src` is a `data:` or `javascript:` url left out - and keeps the choice in
+`src` is a `data:` or `javascript:` url left out, and since 1.0.3 a
+`javascript:` url dropped from a frame, embed, object or link and a `data:` one
+from a frame, embed or object, as `shared/lib/scheme.js` rules - and keeps the choice in
 their own `pdPrivacyGuardData`, `{ <id>: { consentState: "GRANTED", expires,
 guardId } }`, in localStorage for their 100 days. Theirs keeps a box marked
 `privacy-guard-international-data-transfers` for the session only; this keeps
