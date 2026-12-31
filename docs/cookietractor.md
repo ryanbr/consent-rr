@@ -180,6 +180,14 @@ way: their covered embed loads `youtube-nocookie.com` too.
   through the page's `gtag` where there is one, as the other families here
   do. A page with a `gtag` for `dataLayer` and their tag naming another layer
   would get the consent commands in `dataLayer`. No site seen names one.
+- **Run as a `+js()` scriptlet, their tag is not there yet at boot.** The
+  scriptlet runs at document_start, ahead of it, so `data-gcm-mode`,
+  `data-gcm-disabled`, `data-gcm-defaults` and `data-gtm-data-layer-name`
+  can't be read, and consent mode goes to `dataLayer` with the defaults, all
+  denied. Served as the redirect, it runs from their tag and reads them all.
+  The two embed settings, `data-disable-youtube-wrapper` and
+  `data-disable-vimeo-wrapper`, are read once the document is parsed, so
+  they are followed either way (1.0.4).
 - **A language switch and debug mode (`?ct-debug=true`)** are banner
   features, and there is no banner.
 - **Their crawl mode is not followed, and it is not a banner feature.**

@@ -361,7 +361,7 @@ uBlock Origin does the blocking.
 [consent-rr] consently-reject-unblock 1.0.7 store=cookie id=new categories=advertising,analytics,essential,performance,social,unclassified gcm=denied gpp=refused freed=1 queued=0 parked=0 banner=none
 [consent-rr] cookiefirst-reject 1.0.7 settings=none store=cookie+local categories=necessary gcm=denied/update freed=0 parked=1 banner=none
 [consent-rr] cookiefirst-reject-unblock 1.0.7 settings=none store=cookie+local categories=necessary,performance,functional,advertising gcm=denied/update freed=1 parked=0 banner=none
-[consent-rr] cookietractor-reject 1.0.3 store=cookie consents=necessary,undefined gcm=advanced/default+update clarity=none embeds=0 freed=0 parked=1 banner=none
+[consent-rr] cookietractor-reject 1.0.4 store=cookie consents=necessary,undefined gcm=advanced/default+update clarity=none embeds=0 freed=0 parked=1 banner=none
 [consent-rr] consentmanager-reject 1.2.8 purposes=none vendors=none api=__cmp+__uspapi tcf=refused gpp=absent gcm=denied signals=uet+hubspot+etracker freed=0 events=1 told=waiting banner=none crossdomain=none
 [consent-rr] consentmanager-reject-unblock 1.2.8 purposes=none vendors=none api=__cmp+__uspapi tcf=refused gpp=absent gcm=denied signals=uet+hubspot+etracker freed=1 events=1 told=waiting banner=none crossdomain=none
 [consent-rr] iubenda-reject 1.0.28 cookie=_iub_cs-7654321 stored=cookie mode=per-purpose accepted=necessary surface=denied tcf=refused told=2 banner=none sent=none

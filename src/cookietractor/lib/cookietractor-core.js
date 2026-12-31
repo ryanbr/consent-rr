@@ -57,8 +57,8 @@ function consentRRCookieTractor(mode) {
     const VERSION = '@@VERSION@@';
 
     try {
-        const found = w.cookieTractor;
-        if ( found && found.consentRR !== undefined ) { return; }
+        const existing = w.cookieTractor;
+        if ( existing && existing.consentRR !== undefined ) { return; }
     } catch ( ex ) {
     }
 
@@ -72,16 +72,15 @@ function consentRRCookieTractor(mode) {
     const GRANTED = [ 'necessary', 'undefined' ];
     const YEAR = 365 * 864e5;
 
-    // Their tag, as theirs finds it, for its data- settings.
-    const tag = (( ) => {
-        try {
-            return doc.querySelector('script[src*="/cookietractor.js"]');
-        } catch ( ex ) {
-        }
-        return null;
-    })();
+    // Their tag, as theirs finds it, for its data- settings. Run as a
+    // scriptlet, this is ahead of it, so it is looked for again until found:
+    // the embed settings, read once the document is parsed, find it.
+    let tag = null;
     const attr = name => {
         try {
+            if ( tag === null ) {
+                tag = doc.querySelector('script[src*="/cookietractor.js"]');
+            }
             return tag === null ? null : tag.getAttribute(name);
         } catch ( ex ) {
         }

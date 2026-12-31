@@ -43,7 +43,8 @@ const tagOf = (attributes = '') =>
     ' data-id="' + KEY + '" ' + attributes + '></' + 'script>';
 
 // The page as uBO serves it: the resource where their tag is, run as the
-// document is parsed, with whatever the page has below it.
+// document is parsed, with whatever the page has below it. With
+// options.scriptlet, ahead of their tag, as a +js() injection runs.
 const page = (code, body = '', options = {}) => {
     const said = [];
     const virtualConsole = new VirtualConsole();
@@ -52,8 +53,9 @@ const page = (code, body = '', options = {}) => {
     const dom = new JSDOM(
         '<!DOCTYPE html><html lang="en"><head>' +
         (options.head || '') +
-        tagOf(options.attributes) +
-        '<script>' + code + '</' + 'script>' +
+        (options.scriptlet
+            ? '<script>' + code + '</' + 'script>' + tagOf(options.attributes)
+            : tagOf(options.attributes) + '<script>' + code + '</' + 'script>') +
         '</head><body>' + body + '</body></html>',
         {
             url: options.url || URL_PAGE, runScripts: 'dangerously',
@@ -421,6 +423,17 @@ describe('youtube and vimeo', ( ) => {
         await settle();
         assert.equal(src(w, 'yt'), 'https://www.youtube.com/embed/x?autoplay=1');
         assert.equal(src(w, 'vm'), 'https://player.vimeo.com/video/1?h=2');
+    });
+
+    it('leave each alone where their tag says so, run as a scriptlet ahead of it', async ( ) => {
+        const w = page(reject, frames, {
+            scriptlet: true,
+            attributes: 'data-disable-youtube-wrapper="true" data-disable-vimeo-wrapper="true"',
+        });
+        await settle();
+        assert.equal(src(w, 'yt'), 'https://www.youtube.com/embed/x?autoplay=1');
+        assert.equal(src(w, 'vm'), 'https://player.vimeo.com/video/1?h=2');
+        assert.match(w.said.find(l => / banner=none/.test(l)), / embeds=0 /);
     });
 });
 
