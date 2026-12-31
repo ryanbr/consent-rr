@@ -280,6 +280,17 @@ describe('complianz-reject', ( ) => {
         assert.ok(a.document.body.classList.contains('cmplz-optin'), 'ran to the end');
     });
 
+    it('keeps a service name with a ; out of the services record', ( ) => {
+        // Written raw into a cookie, the ; ended the value at {"a, and
+        // nothing after it - youtube - read as denied any more.
+        const r = boot(reject, { html: PAGE.replace('<body>',
+            '<body><div data-category="marketing" data-service="a;b">x</div>') });
+        const map = JSON.parse(r.cmplz_get_cookie('consented_services'));
+        assert.equal(map.youtube, false);
+        assert.equal(Object.prototype.hasOwnProperty.call(map, 'a;b'), false);
+        assert.equal(r.cmplz_is_service_denied('youtube'), true);
+    });
+
     it('sets the body classes once there is a body, run from the head', async ( ) => {
         const { JSDOM, VirtualConsole } = await import('jsdom');
         const dom = new JSDOM('<!doctype html><html><head><script>' + CONFIG +

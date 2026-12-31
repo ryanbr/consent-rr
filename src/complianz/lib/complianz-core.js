@@ -669,6 +669,12 @@ function consentRRComplianz(mode) {
         }
     };
 
+    // Only a name a cookie can carry: this map goes into one as raw JSON,
+    // and a ; in a page's data-service ends the value there, leaving a
+    // record their reader - and listed() below - cannot parse, so every
+    // service read as never denied. JSON escapes the control characters.
+    const cookieSafe = service => service.indexOf(';') === -1;
+
     // What their cmplz_get_all_service_consents answers: every service the
     // page parked, against whether this resource consented to it. A service
     // freed by the unblock says yes while the categories still say no - their
@@ -678,9 +684,11 @@ function consentRRComplianz(mode) {
     const consentedMap = known => {
         const map = {};
         for ( const service of (Array.isArray(known) ? known : services()) ) {
-            map[service] = accept;
+            if ( cookieSafe(service) ) { map[service] = accept; }
         }
-        for ( const service of unblocked ) { map[service] = true; }
+        for ( const service of unblocked ) {
+            if ( cookieSafe(service) ) { map[service] = true; }
+        }
         return map;
     };
 

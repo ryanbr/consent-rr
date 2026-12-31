@@ -93,7 +93,10 @@ agreeing call as a change. `cmplz_is_service_denied` and
 `cmplz_has_service_consent` read their `consented_services` record: a service
 it does not name is not denied and answers for its category, so a service
 filed as functional is consented, as in theirs. One it names answers the
-mode - a yes the page writes there does not overturn the refusal. And three
+mode - a yes the page writes there does not overturn the refusal. A
+service whose name carries a `;` is left out of
+that record (1.3.8): it goes into the cookie as raw JSON, and a `;` ended
+the value there, so no service in it read as denied. And three
 page-level functions their own integrations call from inline scripts are put
 up: `cmplz_set_blocked_content_container` (Beaver Builder PowerPack, every two
 seconds), `cmplz_get_services_on_page` and `cmplz_remove_placeholder`
