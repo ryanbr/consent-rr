@@ -782,6 +782,12 @@ function consentRROneTrust(mode, installTcf, installGpp, named, deferred) {
                 }
             }
         }
+        // Whichever way the copy got its src - its own, data-src or the
+        // obfuscated one - a data: or javascript: url leaves the tag parked:
+        // a blocker parks network tags, so neither is ever the real url of
+        // one. The shared check the data-src tags above are freed with.
+        const src = clone.getAttribute('src');
+        if ( src !== null && consentRRFreeable(src, clone) === false ) { return; }
         parent.appendChild(clone);
         parent.removeChild(node);
     };
@@ -887,8 +893,23 @@ function consentRROneTrust(mode, installTcf, installGpp, named, deferred) {
     const learnTenantGroups = ( ) => {
         if ( mode !== 'reject-unblock' ) { return; }
         // Where their stub looks: beside its own scripttemplates/, so on
-        // CookiePro's CDN, onetrust.com or a site's own host as well.
+        // CookiePro's CDN, onetrust.com or a site's own host as well. Run as
+        // a scriptlet this is ahead of their tag, so it is looked for again
+        // once the document is parsed.
         const tag = doc.querySelector('script[data-domain-script]');
+        if ( tag === null ) {
+            if ( doc.readyState === 'loading' ) {
+                doc.addEventListener('DOMContentLoaded', ( ) => {
+                    try {
+                        if ( doc.querySelector('script[data-domain-script]') !== null ) {
+                            learnTenantGroups();
+                        }
+                    } catch(ex) {
+                    }
+                }, { once: true });
+            }
+            return;
+        }
         const id = tag.getAttribute('data-domain-script');
         const base = tag.getAttribute('src').split('/scripttemplates/')[0] +
             '/consent/' + id + '/';

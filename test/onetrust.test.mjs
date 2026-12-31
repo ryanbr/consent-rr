@@ -1824,6 +1824,31 @@ describe('reject-unblock', ( ) => {
         ]);
     });
 
+    // Run as a scriptlet, ahead of their tag: the list is read once the
+    // document is parsed, as +js() is the only way Chrome can run it.
+    it('reports the tenant groups when it runs ahead of their tag', async ( ) => {
+        const id = '0194a27f-57a3-7617-afa7-86ca2a2123a3';
+        const base = `https://cdn.cookielaw.org/consent/${id}/`;
+        const files = {
+            [`${base}${id}.json`]: { RuleSet: [ { Id: 'global', Default: true } ] },
+            [`${base}global/en.json`]: { DomainData: { Groups: [
+                { OptanonGroupId: 'C0001' }, { OptanonGroupId: 'SEU21' },
+            ] } },
+        };
+        const win = new JSDOM('<!DOCTYPE html><html><head><script>' +
+            'window.fetch = async url => { const body = window.__files[url];' +
+            ' return { ok: body !== undefined, json: async ( ) => body }; };' +
+            '</' + 'script><script>' + unblock.replace(/<\/script/g, '<\\/script') +
+            '</' + 'script><script src="https://cdn.cookielaw.org/scripttemplates/otSDKStub.js" ' +
+            `data-domain-script="${id}"></` + 'script></head><body></body></html>', {
+            url: 'https://blog.it.playstation.com/', runScripts: 'dangerously',
+            virtualConsole: new VirtualConsole(),
+            beforeParse: w => { w.__files = files; },
+        }).window;
+        await settle(20);
+        assert.ok(win.OnetrustActiveGroups.split(',').includes('SEU21'));
+    });
+
     // GTM adds their CCPA tag after the page is ready, and the tag reads
     // OnetrustActiveGroups as soon as it runs - which can be inside the
     // batched scan's 100ms. The observer is told first, so it goes in there.
@@ -1908,6 +1933,26 @@ describe('tags a site parked itself', ( ) => {
         // Every category named has to be consented: C0001 alone does not carry
         // a tag that also names C0004, however loose a site's own loader is.
         assert.equal(state(win, 'mixed'), 'parked');
+    });
+
+    // A src that runs as code, whichever way the copy gets it, leaves the tag
+    // parked - under reject too, through C0001, which is always consented.
+    it('leaves one parked whose source is a data: url, however it is carried', ( ) => {
+        const code = 'data:text/javascript,window.pwned=1';
+        const tag = (id, attrs) => '<script id="' + id + '" type="text/plain" ' +
+            'class="my-optanon-managed" data-optanon-category="C0001" ' + attrs +
+            '></' + 'script>';
+        const html = '<html><head>' +
+            tag('own', 'src="' + code + '"') +
+            tag('moved', 'data-src="' + code + '"') +
+            tag('hidden', 'data-obfuscated-src="' + Buffer.from(code).toString('base64') + '"') +
+            tag('web', 'data-src="https://n.example/n.js"') +
+            '</head><body></body></html>';
+        const win = run(reject, html);
+        for ( const id of [ 'own', 'moved', 'hidden' ] ) {
+            assert.equal(state(win, id), 'parked', id);
+        }
+        assert.equal(state(win, 'web'), 'https://n.example/n.js');
     });
 
     it('reads the categories out of the attribute', ( ) => {

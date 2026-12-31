@@ -179,6 +179,11 @@ reproduced.
   `canInsertForGroup()` requires - a site's own loader may only ask whether *any*
   of them is, but being that loose would load an advertising tag off the back of a
   consented necessary one.
+- A parked script whose source comes out a `data:` or `javascript:` url - its
+  own `src`, `data-src` or `data-obfuscated-src` - stays parked (1.6.25), through
+  the shared check the other tags are freed with: a blocker parks network tags,
+  so neither is ever the real url of one. Under reject this mattered most, since
+  `C0001` is always consented.
 - Tags `OtAutoBlock.js` parked. The list leaves that script to run: a site
   loads it itself, ahead of the stub, and it parks the trackers on the site's
   own list until every category a tag names is in `OptanonActiveGroups`. It
@@ -347,7 +352,10 @@ reproduced.
   the browser sends the site's origin with any cross-origin fetch. The
   browser caches both files for a day. Reject
   and accept fetch nothing. Where a list blocks those files, or the tag has no
-  `data-domain-script`, it reports what the page shows, as before.
+  `data-domain-script`, it reports what the page shows, as before. Run as a
+  scriptlet, ahead of their tag, it looks for the tag again once the document
+  is parsed (1.6.25); before that, `+js()` - the only way Chrome can run it -
+  never read the list.
 - **reject-unblock tells the page every group is on, GPC or not.** Without a
   decision, their SDK leaves a group the tenant set to honour GPC
   (`IsGpcEnabled`) out of `OptanonActiveGroups` on a GPC browser
