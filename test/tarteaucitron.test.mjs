@@ -876,6 +876,34 @@ describe('tarteaucitron-reject-unblock, against a real record', ( ) => {
         assert.equal(w.__events.includes('youtube_consentModeOk'), false);
     });
 
+    it('keeps a page\'s own no through their respondAll, as a Refuse all link calls it', ( ) => {
+        const w = withRegistry(unblock);
+        w.tarteaucitron.job.push('youtube');
+        w.tarteaucitron.setConsent('youtube', false);
+        // Consented on the push, before the page said no: that one Ok stands.
+        const oks = ( ) => w.__events.filter(n => n === 'youtube_consentModeOk').length;
+        assert.equal(oks(), 1);
+        w.tarteaucitron.userInterface.respondAll(false);
+        assert.equal(record(w), '!youtube=false');
+        assert.equal(w.tarteaucitron.state.youtube, false);
+        assert.equal(oks(), 1);
+    });
+
+    it('takes a page\'s own yes after its no, answered by type', ( ) => {
+        for ( const yes of [
+            w => w.tarteaucitron.setConsent('youtube', true),
+            w => w.tarteaucitron.userInterface.respondAll(true),
+        ] ) {
+            const w = withRegistry(unblock);
+            w.tarteaucitron.job.push('youtube', 'googleads');
+            w.tarteaucitron.setConsent('youtube', false);
+            w.tarteaucitron.setConsent('googleads', false);
+            yes(w);
+            assert.equal(w.tarteaucitron.state.youtube, true);
+            assert.equal(w.tarteaucitron.state.googleads, false);
+        }
+    });
+
     it('keeps holding where a page says yes to a held service', ( ) => {
         const w = boot(unblock);
         w.tarteaucitron.job.push('youtube');

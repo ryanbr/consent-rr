@@ -72,7 +72,8 @@
 !
 ! A refusal is that already. The unblock resource consents to video and social,
 ! and on a page that set handleBrowserDNTRequest theirs would not - so with
-! that switch on and the header sent, it consents to nothing either.
+! that switch on and the header sent, it consents to nothing but a captcha,
+! which is kept in both variants so a form guarded by one can still be sent.
 !
 ! The switch is also exposed the way theirs is, a boolean off their parameters
 ! assigned inside init. A page reading it used to find a function here, which

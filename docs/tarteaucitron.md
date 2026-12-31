@@ -237,7 +237,11 @@ their own undecided status, `!youtube=wait`, with no event, and decided once
 when the bundle answers. Refusing it first told a page
 `youtube_consentModeKo` and then `youtube_consentModeOk` a moment later - for
 every service a hosted page pushes itself, since there the bundle is never in
-place first. A page's own `setConsent(key, false)` is final, held or not. Nothing starts while it is held, consent mode is already
+place first. A page's own `setConsent(key, false)` is final, held or not,
+against anything but a yes from the page: since 1.2.9 their `respondAll`,
+which a site's own Refuse all link calls, no longer turns it back into a yes,
+while `setConsent(key, true)` and `respondAll(true)` still can, answered by
+type. Nothing starts while it is held, consent mode is already
 denied, and a bundle that fails leaves everything refused rather than
 everything open. A name refused whatever its type - `acast` and the `gcm*`
 consent-mode services - is refused at once, and nothing is held once the
@@ -279,7 +283,8 @@ Their own code reads the header four ways - `navigator.doNotTrack === "1"`,
 acts on it only where the page set `handleBrowserDNTRequest`, writing
 `<service>=false` per service. A refusal is that already, so nothing changes
 there; `tarteaucitron-reject-unblock.js` consents to video and social, and with
-that switch on and the header sent it now consents to **nothing**, because
-theirs would not either. The flag is also exposed the way theirs is - a boolean
-off their parameters, assigned inside `init` - where it used to be a function
-here, which is always truthy.
+that switch on and the header sent it consents to **nothing but a captcha**.
+Theirs would refuse the captcha too; it is kept, as in both variants, because a
+form a site guards with one could not be sent otherwise. The flag is also
+exposed the way theirs is - a boolean off their parameters, assigned inside
+`init` - where it used to be a function here, which is always truthy.

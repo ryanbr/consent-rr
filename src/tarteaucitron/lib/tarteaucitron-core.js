@@ -121,8 +121,8 @@
     fetches it from their CDN, with addInternalScript(pathToServices) - the
     unblock variant fetches that one file, which is the request the replaced
     file would have made anyway, and nothing else. A service whose type is not
-    yet known is refused in the meantime, so a bundle that never arrives
-    leaves everything refused rather than everything open.
+    yet known is held at their wait in the meantime, and a bundle that never
+    arrives leaves everything refused rather than everything open.
 
 */
 
@@ -148,7 +148,7 @@ function consentRRTarteaucitron(mode) {
     // a refusal per service. A refusal here is that already, but the unblock
     // resource consents to video and social - and on a page that asked them to
     // honour DNT, theirs would not. So where the page set that flag and the
-    // browser sends the header, nothing is consented to at all.
+    // browser sends the header, nothing but a captcha is consented to.
     const dntRequested = ( ) => {
         try {
             const nav = w.navigator;
@@ -295,14 +295,13 @@ function consentRRTarteaucitron(mode) {
     };
 
     // Their writer, entry by entry, including the rewrite of one that is
-    // already there. Their expiry is parameters.expireindays where a tenant
-    // sets one - the hosted loader said 365, which is also their own ceiling.
-    // Their expiry, which is two page-settable globals rather than a
-    // parameter: tarteaucitronForceExpire counted in days when
+    // already there. Their expiry is two page-settable globals:
+    // tarteaucitronForceExpire counted in days when
     // tarteaucitronExpireInDay is true and in hours when it is false, and
     // only honoured below their own ceilings of 365 days and 8760 hours.
     // The hosted loader sets both inside the file being replaced, so there
-    // they are gone and the ceiling is what is left.
+    // they are gone, and parameters.expireindays, where a tenant sets one,
+    // or the ceiling is what is left.
     const lifetime = ( ) => {
         const DAY = 86400000;
         let inDays = true;
@@ -796,10 +795,23 @@ function consentRRTarteaucitron(mode) {
         (isCaptcha(key) || allowedTypes().indexOf(type) !== -1) &&
         REFUSED_ANYWAY.indexOf(key) === -1;
 
+    // A page's own setConsent(key, false), which no refusal after it reverses:
+    // their respondAll, which a site's own Refuse all link calls, comes back
+    // through decide. A yes from the page - setConsent(key, true) or
+    // respondAll(true) - takes it off, and is then answered by type.
+    const final = [];
+    const unfinal = key => {
+        const at = final.indexOf(key);
+        if ( at !== -1 ) { final.splice(at, 1); }
+    };
     const decide = name => {
         const key = named(name);
         if ( key === '' ) { return; }
         noteAdded(key);
+        if ( final.indexOf(key) !== -1 ) {
+            refuse(key);
+            return;
+        }
         const allowed = allowedTypes();
         if ( allowed.length === 0 && isCaptcha(key) === false ) {
             refuse(key);
@@ -928,9 +940,6 @@ function consentRRTarteaucitron(mode) {
     };
 
     const userInterface = {
-        // Their own respondAll, which is what their Deny All button calls.
-        // Granting is not on offer here: there is no service launcher to call,
-        // so a yes could not be acted on.
         // Their own respondAll, which is what their buttons call, and which
         // takes a type to act on only - so a page asking for one gets that
         // one. What a type is answered with is this resource's decision, not
@@ -942,6 +951,7 @@ function consentRRTarteaucitron(mode) {
                     service.type !== type ) {
                     continue;
                 }
+                if ( status === true ) { unfinal(named(name)); }
                 decide(name);
             }
         },
@@ -996,14 +1006,17 @@ function consentRRTarteaucitron(mode) {
         },
         userInterface: userInterface,
         sendEvent: sendEvent,
-        // A no from the page is final: off the waiting list too, or their
-        // registry landing afterwards would answer it with a yes.
+        // A no from the page stands until the page says yes: off the waiting
+        // list too, or their registry landing afterwards would answer it with
+        // a yes.
         setConsent: (id, status) => {
             if ( status !== false ) {
+                if ( status === true ) { unfinal(named(id)); }
                 decide(id);
                 return;
             }
             const key = named(id);
+            if ( key !== '' && final.indexOf(key) === -1 ) { final.push(key); }
             unhold(key);
             const at = pending.indexOf(key);
             if ( at !== -1 ) { pending.splice(at, 1); }

@@ -22,8 +22,8 @@
 
     Where the page did not load their services bundle itself, this fetches
     that one file, which is the request the replaced file makes anyway. A
-    service whose type is not known yet is refused in the meantime, so a
-    bundle that never arrives leaves everything refused.
+    service whose type is not known yet is held at their wait in the
+    meantime, and a bundle that never arrives leaves everything refused.
 
 */
 
