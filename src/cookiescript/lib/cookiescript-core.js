@@ -736,8 +736,6 @@ function consentRRCookieScript(mode, installTcf) {
     // makes those pages work.
     const PARKED = '[data-cookiescript="accepted"]';
 
-    // What the watch below frees, which the console line reports.
-
     const sweep = ( ) => {
         let freed = 0;
         let reload = false;
@@ -774,10 +772,10 @@ function consentRRCookieScript(mode, installTcf) {
     //
     // Once per sweep, as theirs is: their s flag is set by however many
     // scripts the sweep frees, and Vt() - jn() in a December 2026 build -
-    // runs once after it, if(s){jn()}. Several flagged
-    // scripts freed while the document parses would otherwise each queue a
-    // dispatch, and each queued one is a listener the one before it sets off -
-    // the page's own setup run once more for every one of them.
+    // runs once after it, if(s){jn()}. Several flagged scripts freed while
+    // the document parses would otherwise each queue a dispatch, and each
+    // queued one is a listener the one before it sets off - the page's own
+    // setup run once more for every one of them.
     let readyPending = false;
     const announceReady = ( ) => {
         if ( readyPending ) { return; }
