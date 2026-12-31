@@ -158,6 +158,22 @@ describe('termly-reject', ( ) => {
         );
     });
 
+    it('leaves a script parked whose own src is a data: url, and frees a web one', ( ) => {
+        // One parked by hand, with only its type changed: the clone keeps
+        // that src, and is retyped text/javascript, so it would run.
+        const ess = 'data-categories="essential"';
+        const w = boot({ html: '<!doctype html><html><head></head><body>' +
+            '<script id="data" type="text/plain" ' + ess +
+            ' src="data:text/javascript,window.pwned = 1"></script>' +
+            '<script id="web" type="text/plain" ' + ess +
+            ' src="https://t.test/t.js"></script>' +
+            '</body></html>' }).window;
+        assert.equal(node(w, 'data').getAttribute('type'), 'text/plain');
+        assert.equal(w.pwned, undefined);
+        assert.equal(node(w, 'web').getAttribute('type'), 'text/javascript');
+        assert.equal(node(w, 'web').getAttribute('src'), 'https://t.test/t.js');
+    });
+
     it('releases only a tag they park, still parked, as their gate does', ( ) => {
         const ess = 'data-categories="essential"';
         const w = boot({ html: '<!doctype html><html><head></head><body>' +

@@ -279,6 +279,14 @@ function consentRRTermly() {
                 if ( webAddress(href) ) { clone.setAttribute('href', href); }
                 clone.removeAttribute('data-href');
             }
+            // And the src a script parked by hand already carries, which the
+            // clone keeps: the same test its data-src is put to, or it stays
+            // parked.
+            if ( clone.tagName === 'SCRIPT' && clone.hasAttribute('src') &&
+                webAddress(clone.getAttribute('src')) === false )
+            {
+                return false;
+            }
             clone.removeAttribute('data-autoblocked');
             element.replaceWith(clone);
             seen.add(clone);
@@ -468,9 +476,9 @@ function consentRRTermly() {
             // One registered before the event is answered with everyone else
             // when it happens. One for an event that has already happened is
             // answered rather than left waiting for one that will not come
-            // again - but not from inside this call. Theirs never calls a listener while
-            // it is being registered, so a page may register one and only
-            // then set up what it reads,
+            // again - but not from inside this call. Theirs never calls a
+            // listener while it is being registered, so a page may register
+            // one and only then set up what it reads,
             //
             //     Termly.on('consent', handler); const config = ...;
             //

@@ -61,7 +61,9 @@ one is dropped. **A released script's `src` is held to the same rule** (1.3.6):
 their clone is retyped `text/javascript`, so whatever lands in its `src` runs,
 and a `data:` one there is code the page's own origin executes. An `img`, an
 `iframe` and the rest keep the looser test, because a `data:` image is a real
-inline image.
+inline image. So is the `src` a script parked by hand
+already carries, which their clone keeps (1.3.9): one that is not a web
+address stays parked.
 
 **A captcha is released whatever it was parked under** (1.3.1). A site files a
 tag by hand, and an hCaptcha or a Turnstile filed as `advertising` or
