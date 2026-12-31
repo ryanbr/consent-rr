@@ -24,10 +24,10 @@
 
     so the campaign modules - ccpa, ccpa-gpp, custom, gdpr, gdpr-tcf,
     globalcmp, hbbtv, preferences, usnat, usnat-gpp (since 4.42.0),
-    usnat-uspapi - are only ever asked
-    for by the wrapper. Replace the wrapper and no chunk is ever requested,
-    which is also why nothing is left to put up a banner: their message is an
-    iframe one of those chunks appends.
+    usnat-uspapi - are only ever asked for by the wrapper. Replace the
+    wrapper and no chunk is ever requested, which is also why nothing is left
+    to put up a banner: their message is an iframe one of those chunks
+    appends.
 
     WHAT THEY DO ON A PROPERTY WITH NOTHING TO SHOW is the specification for
     this, the same way Funding Choices' inactive script was for theirs. Their
@@ -406,9 +406,9 @@ function consentRRSourcepoint(installTcf, installUs, mode) {
         // id and no grants, under accept too, as those ids are minted by
         // their service. newUser is false because a decision does exist -
         // theirs reads a stored consentStatus to say the same thing.
-        // consentedAll follows the resource, false or true; both
-        // their builds add it ("!(!c || true !== c.consentedAll)"), and
-        // contentpass reads it to decide whether everything was accepted.
+        // consentedAll follows the resource, false or true; both their
+        // builds add it ("!(!c || true !== c.consentedAll)"), and contentpass
+        // reads it to decide whether everything was accepted.
         const consents = ( ) => ({
             consentedPurposes: [],
             consentedVendors: [],
@@ -858,15 +858,15 @@ function consentRRSourcepoint(installTcf, installUs, mode) {
             if ( typeof console !== 'object' ) { return; }
             if ( typeof console.info !== 'function' ) { return; }
             console.info(
-            '[consent-rr] ' + NAME + ' ' + VERSION +
-            ' campaigns=' + (legacy ? 'legacy' : present.join(',')) +
-            ' tcf=' + tcfState +
-            ' us=' + usState +
-            ' written=' + cookiesWritten +
-            ' cleared=' + cleared +
-            ' events=' + fired +
-            ' queued=' + drained +
-            ' banner=none'
+                '[consent-rr] ' + NAME + ' ' + VERSION +
+                ' campaigns=' + (legacy ? 'legacy' : present.join(',')) +
+                ' tcf=' + tcfState +
+                ' us=' + usState +
+                ' written=' + cookiesWritten +
+                ' cleared=' + cleared +
+                ' events=' + fired +
+                ' queued=' + drained +
+                ' banner=none'
             );
         };
 

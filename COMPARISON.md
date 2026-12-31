@@ -189,7 +189,7 @@ fixture: `onetrust-accept`, `onetrust-reject-unblock`, `inmobi-accept`, `sourcep
 | `usercentrics-reject` | 79.5 KB | `__ucCmp`, `UC_UI` |
 | `usercentrics-accept` | 79.5 KB | `__ucCmp`, `UC_UI` |
 | `usercentrics-reject-unblock` | 79.5 KB | `__ucCmp`, `UC_UI` |
-| `sourcepoint-reject` | 55.1 KB | `__tcfapi`, `_sp_ccpa`, `_sp_queue` |
+| `sourcepoint-reject` | 55.2 KB | `__tcfapi`, `_sp_ccpa`, `_sp_queue` |
 
 ## What each one stores and sends
 

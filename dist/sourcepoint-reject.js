@@ -1363,15 +1363,15 @@ function consentRRSourcepoint(installTcf, installUs, mode) {
             if ( typeof console !== 'object' ) { return; }
             if ( typeof console.info !== 'function' ) { return; }
             console.info(
-            '[consent-rr] ' + NAME + ' ' + VERSION +
-            ' campaigns=' + (legacy ? 'legacy' : present.join(',')) +
-            ' tcf=' + tcfState +
-            ' us=' + usState +
-            ' written=' + cookiesWritten +
-            ' cleared=' + cleared +
-            ' events=' + fired +
-            ' queued=' + drained +
-            ' banner=none'
+                '[consent-rr] ' + NAME + ' ' + VERSION +
+                ' campaigns=' + (legacy ? 'legacy' : present.join(',')) +
+                ' tcf=' + tcfState +
+                ' us=' + usState +
+                ' written=' + cookiesWritten +
+                ' cleared=' + cleared +
+                ' events=' + fired +
+                ' queued=' + drained +
+                ' banner=none'
             );
         };
         if ( spa ) {
