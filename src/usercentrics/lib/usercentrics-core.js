@@ -81,9 +81,9 @@
 
     The service ids are the part no page can supply. They come back from their
     settings API, keyed per tenant, so a first visit whose settings read fails
-    can only write a services map naming reCAPTCHA alone, on - which is enough, because the blocker's
-    disabledProviders is every provider NOT in its whitelist, so an id it was
-    never told about stays blocked.
+    can only write a services map naming reCAPTCHA alone, on - which is
+    enough, because the blocker's disabledProviders is every provider NOT in
+    its whitelist, so an id it was never told about stays blocked.
 
     That map is not enough for a visitor who had accepted, though, and that
     is the one case worth getting right. The blocker builds its whitelist at
@@ -101,6 +101,7 @@
 // For this family's own IAB libs, which answer framed vendors: an include
 // is taken once per resource, so it comes in here for all of them.
 // @include ../../shared/lib/relay.js
+// @include ../../shared/lib/scheme.js
 
 function consentRRUsercentrics(grant) {
     const w = window;
@@ -294,9 +295,6 @@ function consentRRUsercentrics(grant) {
         return null;
     };
 
-    // Every service id already on record, named so the refusal revokes it.
-    // Their own deny-all keeps each service's name beside its consent, so a
-    // name already there is kept.
     // What their own deny-all leaves consented. Their essential services stay
     // true through it - a captured deny on a v3 tenant kept six, among them a
     // payment CDN, Cloudflare, Google Fonts and the CMP itself - so refusing
@@ -374,6 +372,9 @@ function consentRRUsercentrics(grant) {
 
     let previousRecord = null;
 
+    // Every service id already on record, named so the refusal revokes it.
+    // Their own deny-all keeps each service's name beside its consent, so a
+    // name already there is kept.
     const refuse = ( ) => {
         const services = {};
         const previous = read(DATA);
@@ -633,13 +634,6 @@ function consentRRUsercentrics(grant) {
         return false;
     };
 
-    // Their consent_status, the payload their V2BridgeCustomEvents builds out
-    // of the consent details: action and type off the decision, each category
-    // true, false or null for partly, and each service by name. Their
-    // DataLayerService pushes it into every data layer the tenant configured,
-    // on every load that carries a decision - which is what Usercentrics' own
-    // GTM setup has its triggers wait on. The configured names are in the
-    // settings this does not read, so it goes into the record's, dataLayer.
     // The tenant's own window events, named in its settings
     // (dataExchangeOnPage, type 4) and dispatched by theirs with the
     // consent_status object. A page can wait on one: gls-pakete.de's store
@@ -701,6 +695,13 @@ function consentRRUsercentrics(grant) {
         return out;
     };
 
+    // Their consent_status, the payload their V2BridgeCustomEvents builds out
+    // of the consent details: action and type off the decision, each category
+    // true, false or null for partly, and each service by name. Their
+    // DataLayerService pushes it into every data layer the tenant configured,
+    // on every load that carries a decision - which is what Usercentrics' own
+    // GTM setup has its triggers wait on. The configured names are in the
+    // settings this does not read, so it goes into the record's, dataLayer.
     const pushConsentStatus = ( ) => {
         const pushed = [];
         try {
@@ -1005,6 +1006,14 @@ function consentRRUsercentrics(grant) {
                     : ids.some(id => id !== '') &&
                         idsOn(ids.filter(id => id !== ''));
                 if ( on === false || tag.parentNode === null ) { continue; }
+                // A data: or javascript: src is left parked: a blocker parks
+                // network tags, so neither is ever the real url of one. The
+                // shared check, as the other families free theirs.
+                if ( tag.hasAttribute('src') &&
+                    consentRRFreeable(tag.getAttribute('src'), tag) === false )
+                {
+                    continue;
+                }
                 const live = doc.createElement('script');
                 for ( const attr of Array.from(tag.attributes) ) {
                     if ( attr.name.toLowerCase() === 'nonce' ) { continue; }
@@ -1026,11 +1035,6 @@ function consentRRUsercentrics(grant) {
         }
     };
 
-    // Their privacy-proxy blocker's placeholder over a blocked embed: its
-    // Accept button calls UC_UI.acceptService(id) - and on v3 then
-    // __ucCmp.saveConsents() - and lets the embed go once the record says so.
-    // The same click, honoured the same way - updateServicesConsents takes it
-    // only while the click is live.
     // Their settings view, which a page opens with showSecondLayer: a footer's
     // "cookie settings" link (festool.de, falke.com, oeamtc.at), or
     // gls-pakete.de's map placeholder, whose build names no service. Here it
@@ -1138,6 +1142,11 @@ function consentRRUsercentrics(grant) {
         'label{display:flex;gap:8px;align-items:center;padding:4px 0}' +
         '.btns{display:flex;gap:8px;justify-content:flex-end;margin-top:12px}' +
         'button{font:inherit;padding:6px 12px;cursor:pointer}';
+    // Their privacy-proxy blocker's placeholder over a blocked embed: its
+    // Accept button calls UC_UI.acceptService(id) - and on v3 then
+    // __ucCmp.saveConsents() - and lets the embed go once the record says so.
+    // The same click, honoured the same way - updateServicesConsents takes it
+    // only while the click is live.
     const acceptServices = ids => {
         if ( Array.isArray(ids) === false ) { return Promise.resolve(); }
         updateServicesConsents(ids.map(id => ({ id, consent: true })));
@@ -2012,8 +2021,9 @@ function consentRRUsercentrics(grant) {
     // api.usercentrics.eu/settings/<id>/latest/<lang>.json, which v2 and their
     // browser SDK fetch and the filters leave alone; v3's loader reads the same
     // configuration from api.service.cmp.usercentrics.eu. It is read here, and
-    // what this announces waits for it, as theirs waits for its settings. A failed or blocked read leaves
-    // the refusal as it was; a slow one is not waited on past the cap.
+    // what this announces waits for it, as theirs waits for its settings. A
+    // failed or blocked read leaves the refusal as it was; a slow one is not
+    // waited on past the cap.
     const SETTINGS_WAIT = 3000;
     const essentials = ( ) => {
         // Under accept too: the tenant's events name each service, and

@@ -208,7 +208,9 @@ The copy keeps the tag's attributes and runs as `text/javascript`. It takes
 the page's CSP nonce where theirs finds it - their loader tag, then
 `ucCmpConfig.nonce`, in their form - and the tag's own only failing that: a
 parked tag is inert text and usually carries none, so under a nonce CSP the
-copy would otherwise be blocked.
+copy would otherwise be blocked. A tag whose `src` is a `data:` url stays
+parked (1.10.4), through the shared check the other families free theirs
+with: a blocker parks network tags, so that is never the real url of one.
 A tag parked after that is freed when the page calls
 `UC_UI.enableScriptsForServicesWithConsent()` or, since 1.9.25, v3's
 `__ucCmp.refreshScripts()`, or on the next save, as theirs.

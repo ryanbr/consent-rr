@@ -3372,6 +3372,19 @@ describe('usercentrics, the tags a page parks for it', ( ) => {
         assert.deepEqual(ran(w), [ 'rc' ]);
     });
 
+    it('leaves a tag parked whose src is a data: url, and frees a web one', async ( ) => {
+        const tagWith = src => '<script type="text/plain" data-usercentrics="reCAPTCHA"' +
+            ' src="' + src + '"></scr' + 'ipt>';
+        const w = open(reject, tagWith('data:text/javascript,window.pwned=1') +
+            tagWith('https://www.google.com/recaptcha/api.js'));
+        await settle(20);
+        const left = Array.from(w.document.querySelectorAll('script[data-usercentrics]'))
+            .map(tag => tag.getAttribute('src'));
+        assert.deepEqual(left, [ 'data:text/javascript,window.pwned=1' ]);
+        assert.equal(w.document.querySelectorAll(
+            'script[src="https://www.google.com/recaptcha/api.js"]:not([data-usercentrics])').length, 1);
+    });
+
     it('frees every captcha a form is parked behind, under reject', async ( ) => {
         const w = open(reject, parked('Google reCAPTCHA', 'g') + parked('hCaptcha', 'h') +
             parked('Cloudflare Turnstile', 't') + parked('Friendly Captcha', 'f') +
