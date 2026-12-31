@@ -68,7 +68,9 @@ each `browse()`. A click frees it as theirs does - the content cloned into a
 `ppg_content_container`, each script made again so it runs, a script whose
 `src` is a `data:` or `javascript:` url left out, and since 1.0.3 a
 `javascript:` url dropped from a frame, embed, object or link and a `data:` one
-from a frame, embed or object, as `shared/lib/scheme.js` rules - and keeps the choice in
+from a frame, embed or object, as `shared/lib/scheme.js` rules; since 1.0.4 an
+`area`, an SVG link's `xlink:href` and a form's `action` or `formaction` too -
+and keeps the choice in
 their own `pdPrivacyGuardData`, `{ <id>: { consentState: "GRANTED", expires,
 guardId } }`, in localStorage for their 100 days. Theirs keeps a box marked
 `privacy-guard-international-data-transfers` for the session only; this keeps
@@ -76,6 +78,19 @@ that one in localStorage too - reading one more attribute name takes the
 attacker-markup matrix past its heap tripwire. A box granted
 before is freed on load. Nothing goes in without a click, and the ad templates
 behind `data-script-consent-required` stay parked.
+
+That url check is the repo's rule for what a resource frees, not a sanitiser: a
+box's inline scripts and `on...` handlers run as written, as under theirs, and the
+glomex embed needs them. The stored record matches theirs - `expires` in seconds,
+granted until it has passed - so a choice carries across either way. A box their
+ad code adds later gets its button on the `browse()` it calls, as theirs; one
+that threw is tried again then.
+
+A box tied to a CMP vendor (`privacy-guard-implicit-consent` with
+`privacy-guard-cmp-vendor-id`, their CUSTOM mode) gets a link to the privacy
+settings from theirs under a refusal, where the vendor would be allowed; this
+gives it the same button as any other, and the click is the visitor's consent to
+that one embed.
 
 **Deliberate gaps.**
 

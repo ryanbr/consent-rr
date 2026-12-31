@@ -62,7 +62,7 @@ const tick = w => new Promise(resolve => { w.setTimeout(resolve, 20); });
 describe('pdprivacy-reject', ( ) => {
     it('is in the filter list and has a version', ( ) => {
         assert.match(filtersText, /redirect=pdprivacy-reject\.js/);
-        assert.equal(versions.pdprivacy, '1.0.3');
+        assert.equal(versions.pdprivacy, '1.0.4');
     });
 
     it('runs the parked callbacks with the workflow completed, refusing every vendor', async ( ) => {
@@ -263,7 +263,9 @@ describe('pdprivacy-reject', ( ) => {
         late.innerHTML = '<template><iframe src="javascript:parent.pwned=1"></iframe>' +
             '<embed src="data:text/html,x"><object data=" JAVASCRIPT:x"></object>' +
             '<a href="javascript:x">a</a><a href="https://example.com/">b</a>' +
-            '<iframe src="https://player.glomex.com/x"></iframe><img src="data:image/gif,x"></template>';
+            '<iframe src="https://player.glomex.com/x"></iframe><img src="data:image/gif,x">' +
+            '<map><area href="javascript:x"></map><svg><a xlink:href="javascript:x"><text>s</text></a></svg>' +
+            '<form action="javascript:x"><button formaction="javascript:x">f</button></form></template>';
         w.document.body.appendChild(late);
         w.PD_PS.PrivacyGuard.browse();
         late.querySelector('button').click();
@@ -278,6 +280,29 @@ describe('pdprivacy-reject', ( ) => {
         assert.equal(links[1].getAttribute('href'), 'https://example.com/');
         assert.equal(frames[1].getAttribute('src'), 'https://player.glomex.com/x');
         assert.equal(freed.querySelector('img').getAttribute('src'), 'data:image/gif,x');
+        assert.equal(freed.querySelector('area').hasAttribute('href'), false);
+        assert.equal(freed.querySelector('svg a').hasAttribute('xlink:href'), false);
+        assert.equal(freed.querySelector('form').hasAttribute('action'), false);
+        assert.equal(freed.querySelector('button').hasAttribute('formaction'), false);
+    });
+
+    it('tries a box that threw again on the next browse()', async ( ) => {
+        const w = open().window;
+        await tick(w);
+        const late = w.document.createElement('div');
+        late.setAttribute('privacy-guard', 'true');
+        late.setAttribute('privacy-guard-guard-id', 'y');
+        let fail = true;
+        const append = late.appendChild.bind(late);
+        late.appendChild = node => {
+            if ( fail ) { fail = false; throw new Error('x'); }
+            return append(node);
+        };
+        w.document.body.appendChild(late);
+        w.PD_PS.PrivacyGuard.browse();
+        assert.equal(late.querySelectorAll('button').length, 0);
+        w.PD_PS.PrivacyGuard.browse();
+        assert.equal(late.querySelectorAll('button').length, 1);
     });
 
     // Their ad code adds a box later and calls browse() for it.

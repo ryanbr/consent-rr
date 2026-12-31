@@ -229,9 +229,11 @@ function consentRRPdPrivacy() {
         } catch(ex) {
         }
     };
-    // A frame, embed, object or link freed keeps its url only where
+    // A frame, embed, object, link or form freed keeps its url only where
     // shared/lib/scheme.js would free it: javascript: never, data: on no frame.
-    const FRAMED = 'iframe,frame,embed,object,a';
+    // Only the urls: inline script and handlers run as written, as theirs.
+    const FRAMED = 'iframe,frame,embed,object,a,area,form,button,input';
+    const URLS = [ 'src', 'data', 'href', 'xlink:href', 'action', 'formaction' ];
     const release = element => {
         const template = element.querySelector('template');
         if ( template === null ) { return; }
@@ -241,7 +243,7 @@ function consentRRPdPrivacy() {
         const scripts = Array.from(content.querySelectorAll('script'));
         for ( const script of scripts ) { script.remove(); }
         for ( const node of Array.from(content.querySelectorAll(FRAMED)) ) {
-            for ( const name of [ 'src', 'data', 'href' ] ) {
+            for ( const name of URLS ) {
                 if ( node.hasAttribute(name) &&
                     consentRRFreeable(node.getAttribute(name), node) === false )
                 {
@@ -277,10 +279,12 @@ function consentRRPdPrivacy() {
         }
         for ( const element of elements ) {
             if ( element.hasAttribute(DONE) ) { continue; }
-            element.setAttribute(DONE, '');
+            // Marked once its button or its content is in - each is put in
+            // last - so a box that threw is tried again on the next browse().
             try {
                 if ( granted(element) ) {
                     release(element);
+                    element.setAttribute(DONE, '');
                     continue;
                 }
                 const button = doc.createElement('button');
@@ -296,6 +300,7 @@ function consentRRPdPrivacy() {
                     release(element);
                 });
                 element.appendChild(button);
+                element.setAttribute(DONE, '');
             } catch(ex) {
             }
         }
