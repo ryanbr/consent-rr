@@ -83,6 +83,10 @@ applies - a page reading no would load every vendor it has - while
 in a page with a tenant's own configuration - marmiton.org's loader - and
 driven through their own refusal and acceptance. Three things came of it:
 
+- `getUserConsentStatusForAll()` (1.0.15), their older status call, answers
+  `{purposes: {enabled, disabled}, vendors: {enabled, disabled}}`, vendors
+  empty as in `getUserStatus()`. redaccionmedica.com's bundle reads it in the
+  `didomiOnReady` callbacks that set up its paywall, and each threw without it.
 - `getCurrentUserStatus()` is not `getUserStatus()` under another name. Theirs
   keys purposes and vendors by id - `{cookies: {id: "cookies", enabled: false}}`
   - beside `regulation: "gdpr"`. This returned the other shape, so a page
@@ -93,8 +97,12 @@ driven through their own refusal and acceptance. Three things came of it:
   `addVendorStatusListener` (-1, as theirs for a vendor it does not know),
   `setUser` and `clearUser` were missing here, so a page calling one threw;
   they now answer as theirs does. The undocumented rest is left out, and so
-  are the documented numeric-id lookups, `openCurrentUserStatusTransaction`,
-  `syncUser` and `getRemoteConsentsFromAPI`, which no page seen calls.
+  are the documented numeric-id lookups, `syncUser` and
+  `getRemoteConsentsFromAPI`, which no page seen calls.
+- `openCurrentUserStatusTransaction()` (1.0.15) hands back a transaction whose
+  enable and disable calls are taken and whose `commit()` answers `false`:
+  nothing changes, as with `setUserStatus`. redaccionmedica.com's Utiq
+  integration opens one where Utiq's answer and this one differ.
 - `configure()` and `notice.configure()` (1.0.9) take a config and do
   nothing: netzwelt.de, through contentpass, calls `configure()` from
   `didomiOnReady` to bring the notice back when contentpass fails, and the

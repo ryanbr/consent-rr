@@ -432,6 +432,24 @@ describe('didomi, their public surface', ( ) => {
         }
     });
 
+    it('answers getUserConsentStatusForAll in their older shape', ( ) => {
+        for ( const [ which, on ] of [ [ reject, false ], [ accept, true ] ] ) {
+            const status = boot(which).Didomi.getUserConsentStatusForAll();
+            assert.equal(status.purposes.enabled.includes('cookies'), on);
+            assert.equal(status.purposes.disabled.includes('cookies'), !on);
+            assert.deepEqual(plain(status.vendors), { enabled: [], disabled: [] });
+        }
+    });
+
+    it('takes a transaction and changes nothing with it', ( ) => {
+        const w = boot(reject);
+        const t = w.Didomi.openCurrentUserStatusTransaction();
+        t.enablePurpose('cookies');
+        t.enableVendor('c:utiq');
+        assert.equal(t.commit(), false);
+        assert.equal(w.Didomi.getUserConsentStatusForPurpose('cookies'), false);
+    });
+
     it('answers the rest of their documented API, rather than throwing', ( ) => {
         const D = boot(reject).Didomi;
         assert.equal(D.shouldUserStatusBeCollected(), false);

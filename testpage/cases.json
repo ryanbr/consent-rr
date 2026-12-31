@@ -179,6 +179,11 @@
       "url": "https://sdk.privacy-center.org/0123/loader.js"
     },
     {
+      "family": "didomi",
+      "rule": "||s1.redaccionmedica.com/eprivacy/*/loader.js$script,redirect=didomi-reject.js",
+      "url": "https://s1.redaccionmedica.com/eprivacy/0123/loader.js"
+    },
+    {
       "family": "fundingchoices",
       "rule": "||fundingchoicesmessages.google.com^$script,redirect=fundingchoices-reject.js",
       "url": "https://fundingchoicesmessages.google.com/i/pub-1234567890123456?ers=1"

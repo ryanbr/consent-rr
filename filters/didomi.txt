@@ -46,6 +46,23 @@
 ||sdk.privacy-center.org/sdk/*/modern/ui-web-*.js$script,redirect=noopjs
 
 ! -----------------------------------------------------------------------------
+! A tenant serving Didomi from its own host. redaccionmedica.com's bundle
+! injects their loader snippet with the base set to its asset host, and its
+! didomiConfig.sdkPath points the SDK there too:
+!
+!   s1.redaccionmedica.com/eprivacy/<tenant-uuid>/loader.js?target_type=notice
+!   s1.redaccionmedica.com/eprivacy/sdk/<hash>/modern/sdk.<hash>.js
+!
+! A contentpass cookie wall sits on top, so a refusal may leave their
+! subscription offer up. The swap there:
+!
+! ||s1.redaccionmedica.com/eprivacy/*/loader.js$script,redirect=didomi-accept.js:10,domain=redaccionmedica.com
+! -----------------------------------------------------------------------------
+||s1.redaccionmedica.com/eprivacy/*/loader.js$script,redirect=didomi-reject.js
+||s1.redaccionmedica.com/eprivacy/sdk/*/modern/sdk.*.js$script,redirect=noopjs
+||s1.redaccionmedica.com/eprivacy/sdk/*/modern/ui-web-*.js$script,redirect=noopjs
+
+! -----------------------------------------------------------------------------
 ! IAB TCF: WHEREVER NO OTHER CMP HAS IT UP.
 !
 ! A tenant with IAB vendors serves Didomi's snippet, which puts up the

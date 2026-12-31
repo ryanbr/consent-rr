@@ -532,6 +532,14 @@ function consentRRDidomi(mode, tcfLayer) {
 
     api.getUserStatus = userStatus;
     api.getCurrentUserStatus = currentStatus;
+    // Their older status call, which pages still make: redaccionmedica.com's
+    // bundle reads .purposes.enabled and .vendors.enabled from it in the
+    // didomiOnReady callbacks that set up its paywall, and without it each
+    // threw there.
+    api.getUserConsentStatusForAll = ( ) => ({
+        purposes: { enabled: enabledIds(), disabled: disabledIds() },
+        vendors: { enabled: [], disabled: [] },
+    });
     api.getUserConsentToken = ( ) => record;
     api.getUserConsentStatus = consented;
     api.getUserConsentStatusForPurpose = consented;
@@ -637,6 +645,21 @@ function consentRRDidomi(mode, tcfLayer) {
             return true;
         }
         return false;
+    };
+    // Their transaction, which a page opens to change single purposes and
+    // vendors and then commits: redaccionmedica.com's Utiq integration does,
+    // where Utiq's answer and this one differ. Nothing is changed - like a
+    // setUserDisagreeToAll under accept, each call is taken and commit()
+    // says no update was made.
+    api.openCurrentUserStatusTransaction = ( ) => {
+        const transaction = { commit: noopFalse };
+        for ( const name of [
+            'enablePurpose', 'enablePurposes', 'disablePurpose', 'disablePurposes',
+            'enableVendor', 'enableVendors', 'disableVendor', 'disableVendors',
+        ] ) {
+            transaction[name] = ( ) => transaction;
+        }
+        return transaction;
     };
     api.setUserAgreeToAll = ( ) => setAll(true);
     api.setUserDisagreeToAll = ( ) => setAll(false);
