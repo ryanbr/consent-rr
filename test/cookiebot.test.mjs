@@ -144,6 +144,20 @@ describe('cookiebot-reject', ( ) => {
         assert.equal(theirParse(kept).preferences, false);
     });
 
+    it('keeps a stamp only in their own form, so a ; cannot cut the record short', ( ) => {
+        const w = open({
+            before: win => {
+                win.document.cookie = 'CookieConsent={stamp:%27ab%3Bpath%3D/x%27' +
+                    '%2Cnecessary:true%2Cpreferences:false%2Cstatistics:false' +
+                    '%2Cmarketing:false%2Cmethod:%27explicit%27%2Cver:1' +
+                    '%2Cutc:1790663897796%2Cregion:%27gb%27}; path=/';
+            },
+        }).window;
+        assert.equal(theirParse(w).stamp, '0');
+        assert.equal(theirParse(w).region, 'gb');
+        assert.equal(w.Cookiebot.consentID, '0');
+    });
+
     it('names the region only where the site says which it is', ( ) => {
         assert.equal(cookies(open().window).get('CookieConsent').includes('region'), false);
         const known = open({
@@ -340,6 +354,15 @@ describe('cookiebot-reject', ( ) => {
     const inline = name =>
         '<script type="text/plain" data-cookieconsent="necessary">' +
         '(window.ran = window.ran || []).push("' + name + '")</' + 'script>';
+
+    it('leaves a script parked whose src is a data: url, and frees a web one', async ( ) => {
+        const w = await loading(external('web.js') +
+            '<script type="text/plain" data-cookieconsent="necessary"' +
+            ' src="data:text/javascript,window.pwned=1"></' + 'script>');
+        assert.deepEqual(Array.from(w.ran), [ 'web.js' ]);
+        assert.equal(w.pwned, undefined);
+        assert.equal(w.document.querySelectorAll('script[src^="data:"][type="text/plain"]').length, 1);
+    });
 
     it('runs freed tags one at a time, an external one loaded before the next', async ( ) => {
         const w = await loading(external('slow-lib.js', ' async') +

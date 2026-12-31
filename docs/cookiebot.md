@@ -27,9 +27,11 @@ CookieConsent={stamp:%270%27%2Cnecessary:true%2Cpreferences:false%2Cstatistics:f
 ```
 
 Run through their own parser that yields `declined`. A `stamp` already issued is
-kept; where there is none their placeholder `0` stands in, because the real one
-is a hash their server issues and nothing here can compute it. The region is
-named only where the site's tag says which it is.
+kept, in their own form only - a base64 hash or their `-1` - since it goes back
+into the cookie as written, and a `;` their unescape turned up would cut the
+record short (1.0.13); where there is none their placeholder `0` stands in,
+because the real one is a hash their server issues and nothing here can compute
+it. The region is named only where the site's tag says which it is.
 
 **The US Privacy API answers, as theirs does on every page** (since cookiebot
 1.0.3). Their `uc.js` installs `window.__uspapi`, the `__uspapiLocator`
@@ -140,6 +142,9 @@ whatever it asks for.
   refuses the inline script just freed. `e-klase.lv` and
   `domainssaubillig.de` put a nonce on their tag, the latter under exactly
   such a policy, though neither parks a tag for this to free. (Since 1.0.12.)
+  A parked script whose `src` is a `data:` or `javascript:` url stays parked,
+  through the same shared check the iframes and images are freed with
+  (1.0.13).
   The pass runs once, at `DOMContentLoaded`, so a tag parked after it stays
   parked until the page calls `Cookiebot.runScripts()`, which does free it.
   Theirs keeps watching, under `auto`, with the mutation observer and the

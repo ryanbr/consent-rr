@@ -19,9 +19,9 @@
     Home: https://github.com/ryanbr/consent-rr
 
     Stands in for Cookiebot's uc.js (read again at 2.153.0, December 2026),
-    which is the engine: it defines the API,
-    blocks the tags, writes the cookie and fires the events. cc.js beside it is
-    the dialog and the site's own configuration, and is never asked for here.
+    which is the engine: it defines the API, blocks the tags, writes the
+    cookie and fires the events. cc.js beside it is the dialog and the site's
+    own configuration, and is never asked for here.
 
     Read off uc.js rather than from documentation:
       window.CookieConsent    the object, and window.Cookiebot is the same one
@@ -143,8 +143,9 @@ function consentRRCookiebot(mode = 'reject') {
             // corner case: cointracking.info, iv.lt and fractal-design.com
             // all set it, which makes window.Cookiebot that script element
             // before anything here runs. internations.org spells it
-            // CookiebotScript, so the data-cbid fallback below carries it. Nothing is adopted from it - the globals
-            // below are assigned over whatever is there, as their own
+            // CookiebotScript, so the data-cbid fallback below carries it.
+            // Nothing is adopted from it - the globals below are assigned
+            // over whatever is there, as their own
             // window.Cookiebot = this does, and theirs tests
             // window.CookieConsent.nodeType for the same reason.
             const byId = doc.getElementById('Cookiebot');
@@ -263,10 +264,14 @@ function consentRRCookiebot(mode = 'reject') {
     }
     // Their own initial stamp. The real one is a hash their server issues, and
     // nothing here can compute it, so a stamp already stored is kept and their
-    // placeholder stands in otherwise.
+    // placeholder stands in otherwise. In their own form only - a base64
+    // hash, or their -1 - because it goes back into the cookie as written,
+    // and a semicolon their record's unescape turned up would cut it short.
     let stamp = '0';
     if ( previous !== null ) {
-        if ( typeof previous.stamp === 'string' && previous.stamp !== '' ) {
+        if ( typeof previous.stamp === 'string' &&
+            /^[A-Za-z0-9+/=_-]+$/.test(previous.stamp) )
+        {
             stamp = previous.stamp;
         }
     }
@@ -464,6 +469,14 @@ function consentRRCookiebot(mode = 'reject') {
         }
         for ( const node of parked ) {
             if ( mayRun(node) === false ) { continue; }
+            // A data: or javascript: src stays parked, through the shared
+            // check the src tags below are freed with: a blocker parks
+            // network tags, so neither is ever the real url of one.
+            if ( node.hasAttribute('src') &&
+                consentRRFreeable(node.getAttribute('src'), node) === false )
+            {
+                continue;
+            }
             queue.push(node);
         }
         drain();
