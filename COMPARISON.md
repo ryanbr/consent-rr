@@ -132,7 +132,7 @@ fixture: `onetrust-accept`, `onetrust-reject-unblock`, `inmobi-accept`, `sourcep
 | `cookiebot-reject-unblock` | 23.0 KB | `CookieConsent`, `Cookiebot`, `__uspapi`, `uetq`, `CB_OnTagsExecuted_Processed` |
 | `cookiebot-reject` | 23.0 KB | `CookieConsent`, `Cookiebot`, `__uspapi`, `uetq`, `CB_OnTagsExecuted_Processed` |
 | `securiti-reject` | 11.8 KB | `SecuritiDataLayer`, `SecuritiSDK`, `__ScrtSdkApiOps`, `initCmp`, `setConsentBannerParams`, `showConsentPreferencesPopup` +5 more |
-| `pdprivacy-reject` | 10.1 KB | `PD_PS`, `PD_PS_InitLayer` |
+| `pdprivacy-reject` | 10.3 KB | `PD_PS`, `PD_PS_InitLayer` |
 | `trustarc-reject` | 22.7 KB | `truste`, `PrivacyManagerAPI`, `__uspapi` |
 | `transcend-reject` | 15.5 KB | - |
 | `complianz-reject-unblock` | 40.4 KB | `cmplz_get_cookie`, `cmplz_set_cookie`, `cmplz_has_consent`, `cmplz_in_array`, `cmplz_get_banner_status`, `cmplz_set_banner_status` +13 more |
@@ -352,7 +352,7 @@ uBlock Origin does the blocking.
 [consent-rr] cookiebot-reject-unblock 1.0.13 necessary=true denied=preferences,statistics,marketing iab=off blocking=manual cookie=written
 [consent-rr] cookiebot-reject 1.0.13 necessary=true denied=preferences,statistics,marketing iab=off blocking=manual cookie=written
 [consent-rr] securiti-reject 1.0.4 consents=none tenant=read gcm=denied cookie=written
-[consent-rr] pdprivacy-reject 1.0.1 consent=refused wall=none config=read
+[consent-rr] pdprivacy-reject 1.0.2 consent=refused wall=none config=read
 [consent-rr] trustarc-reject 1.0.6 domain=mindbodyonline-business.com store=top id=new consent=required usp=1YYN blocker=none banner=none
 [consent-rr] transcend-reject 1.5.7 refused=Advertising,Analytics,Functional,SaleOfInfo via=setConsent
 [consent-rr] complianz-reject-unblock 1.3.8 categories=functional embeds=youtube cookies=4 services=2 revived=1 told=8 prefix=cmplz_ policy=kept consenttype=optin tcf=off

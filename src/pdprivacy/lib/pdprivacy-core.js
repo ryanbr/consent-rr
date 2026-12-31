@@ -254,6 +254,9 @@ function consentRRPdPrivacy() {
         element.appendChild(box);
     };
     const DONE = 'data-consent-rr';
+    const BUTTON_STYLE = 'display:block;margin:24px auto;padding:12px 20px;' +
+        'font:600 15px/1.2 sans-serif;color:#fff;background:#1d4f91;' +
+        'border:0;border-radius:6px;cursor:pointer';
     const browse = ( ) => {
         let elements = [];
         try {
@@ -272,6 +275,9 @@ function consentRRPdPrivacy() {
                 button.type = 'button';
                 button.className = 'ppg_consent_rr';
                 button.textContent = 'Externen Inhalt laden';
+                // Their page styles nothing it does not expect, and a bare
+                // button reads there as a line of text: so it carries its own.
+                button.setAttribute('style', BUTTON_STYLE);
                 button.addEventListener('click', ( ) => {
                     button.remove();
                     grant(element);

@@ -62,7 +62,7 @@ const tick = w => new Promise(resolve => { w.setTimeout(resolve, 20); });
 describe('pdprivacy-reject', ( ) => {
     it('is in the filter list and has a version', ( ) => {
         assert.match(filtersText, /redirect=pdprivacy-reject\.js/);
-        assert.equal(versions.pdprivacy, '1.0.1');
+        assert.equal(versions.pdprivacy, '1.0.2');
     });
 
     it('runs the parked callbacks with the workflow completed, refusing every vendor', async ( ) => {
@@ -180,6 +180,11 @@ describe('pdprivacy-reject', ( ) => {
         assert.equal(box(w).querySelector('.ppg_content_container'), null);
         assert.equal(box(w).querySelectorAll('button.ppg_consent_rr').length, 1);
         assert.equal(w.localStorage.getItem('pdPrivacyGuardData'), null);
+        // A styled block, so it reads as a button and not a line of text.
+        const style = box(w).querySelector('button.ppg_consent_rr').style;
+        assert.equal(style.display, 'block');
+        assert.notEqual(style.backgroundColor, '');
+        assert.equal(style.cursor, 'pointer');
     });
 
     it('frees the box on a click, its scripts made again, and keeps the choice', async ( ) => {

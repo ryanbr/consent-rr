@@ -62,7 +62,8 @@ glomex player in an article, the social and video boxes their ad code adds - is
 a `<div privacy-guard="true" privacy-guard-guard-id="<id>">` holding a
 `<template>`. Theirs draws a toggle there, and under a refusal a click still
 turns that one embed on. 1.0.0 drew nothing, so the embed never came; now each
-box gets an *Externen Inhalt laden* button, on the document's arrival and on
+box gets an *Externen Inhalt laden* button - styled inline since 1.0.2, because
+unstyled it read on their page as a line of text - on the document's arrival and on
 each `browse()`. A click frees it as theirs does - the content cloned into a
 `ppg_content_container`, each script made again so it runs, a script whose
 `src` is a `data:` or `javascript:` url left out - and keeps the choice in
