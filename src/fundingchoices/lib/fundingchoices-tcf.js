@@ -321,11 +321,7 @@ function consentRRFundingChoicesTcf(whenBody) {
                 // Redundant where the wait handed one in, and the whole wait
                 // where this lib is used without a core to hand one in.
                 if ( doc.body === null ) {
-                    // Only while the document is still arriving: one that has
-                    // finished without a body never grows one.
-                    if ( doc.readyState === 'loading' ) {
-                        w.setTimeout(addLocator, 5);
-                    }
+                    w.setTimeout(addLocator, 5);
                     return;
                 }
                 const frame = doc.createElement('iframe');

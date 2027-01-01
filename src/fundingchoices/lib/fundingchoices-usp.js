@@ -132,11 +132,7 @@ function consentRRFundingChoicesUsp(whenBody) {
             try {
                 if ( w.frames.__uspapiLocator !== undefined ) { return; }
                 if ( doc.body === null ) {
-                    // Only while the document is still arriving: one that has
-                    // finished without a body never grows one.
-                    if ( doc.readyState === 'loading' ) {
-                        w.setTimeout(addLocator, 5);
-                    }
+                    w.setTimeout(addLocator, 5);
                     return;
                 }
                 const frame = doc.createElement('iframe');
