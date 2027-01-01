@@ -168,3 +168,14 @@ vendor nothing it would act on. A `__tcfapi` that is not their stub belongs
 to another CMP and is left alone.
 No `addtl_consent` either way - theirs writes one only where Google's list is
 switched on, which is in the loader this replaces.
+
+**Known limits.**
+
+- `getUserStatus()`'s vendor lists are empty under accept, while
+  `getUserConsentStatusForVendor()` answers `true` for any vendor: the
+  tenant's vendor list was in the loader. A page asking vendor by vendor gets
+  the grant; a page looking a vendor up in those lists finds none.
+- As a scriptlet it runs, and says its line, in every frame it is injected
+  into - about 38 on a sudouest.fr article - with `token=refused` where a
+  frame cannot write the cookie. That is noise, not a fault; the TCF layer's
+  answer to a framed vendor is why it is not skipped in frames.
