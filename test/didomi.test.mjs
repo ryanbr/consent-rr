@@ -448,6 +448,29 @@ describe('didomi, their public surface', ( ) => {
         }
     });
 
+    // Atresmedia's check, as their bundle has it: every purpose, special
+    // feature and custom purpose their config requires must be enabled in
+    // getCurrentUserStatus(), or their wall's backdrop stays up.
+    it('gives a tenant purpose asked for by id under accept, as Atresmedia reads it', ( ) => {
+        const required = [
+            'cookies', 'select_basic_ads', 'geolocation_data',
+            'compartir-9cQLGLrC', 'usarfuent-NFVWb27r',
+        ];
+        for ( const [ which, expected ] of [ [ reject, false ], [ accept, true ] ] ) {
+            const w = boot(which);
+            const r = w.Didomi.getCurrentUserStatus().purposes;
+            const all = required.every(m => { const v = r[m]; return v != null && v.enabled; });
+            assert.equal(all, expected);
+            assert.equal(r['compartir-9cQLGLrC'] === undefined, which === reject);
+            assert.equal(Object.keys(r).includes('compartir-9cQLGLrC'), false);
+            assert.equal(JSON.stringify(r).includes('compartir'), false);
+            assert.equal(r.then, undefined);
+            assert.equal(typeof r.hasOwnProperty, 'function');
+            assert.equal(w.Didomi.getUserConsentStatusForPurpose('usarfuent-NFVWb27r'), expected);
+            assert.equal(w.Didomi.getUserLegitimateInterestStatusForPurpose('usarfuent-NFVWb27r'), expected);
+        }
+    });
+
     it('answers getUserConsentStatusForAll in their older shape', ( ) => {
         for ( const [ which, on ] of [ [ reject, false ], [ accept, true ] ] ) {
             const status = boot(which).Didomi.getUserConsentStatusForAll();

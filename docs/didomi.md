@@ -139,6 +139,20 @@ cannot name when the page does not declare them. sudouest.fr's consent-or-pay wa
 consent off that tree and takes a missing one as no, so it stayed up under
 accept until this. Refusal gives none, and the wall is their answer to it.
 
+For the same reason accept's `getCurrentUserStatus().purposes` answers any
+purpose asked for by id as enabled (since didomi 1.0.17), a tenant's own
+among them, while listing only the ones it knows. Atresmedia's sites -
+lasexta.com among them - fetch the purposes they require, two their own
+(`compartir-9cQLGLrC`, `usarfuent-NFVWb27r`), and read each off it; one
+missing left their wall's invisible `#didomi-backdrop` up and the page
+unscrollable under accept. Under reject the backdrop stays: it is their
+consent-or-pay wall, whose notice this does not draw.
+`getUserConsentStatusForPurpose()` and its legitimate-interest twin give a
+purpose of the tenant's own the same way. That `purposes` is a Proxy: `in`,
+`hasOwnProperty` and `Object.keys()` still see only the known ids, and it
+cannot be `structuredClone`d or posted to another frame as it is - no page
+seen does either; Atresmedia's posts only `consent_string`.
+
 **IAB TCF wherever no other CMP has it up.** A tenant with IAB vendors
 serves Didomi's snippet, which puts up the standard `__tcfapi` stub before
 their loader and queues every call into `__tcfapiBuffer`; with the loader

@@ -372,8 +372,10 @@ function consentRRDidomi(mode, tcfLayer) {
 
     /**************************************************************************/
 
+    // Under accept any purpose is given, a tenant's own among them, as in
+    // getCurrentUserStatus() below and as their accept-all does.
     const consented = id => {
-        if ( typeof id !== 'string' || id === '' ) { return accept; }
+        if ( accept || typeof id !== 'string' || id === '' ) { return accept; }
         return enabledIds().includes(id);
     };
 
@@ -419,12 +421,28 @@ function consentRRDidomi(mode, tcfLayer) {
         for ( const id of purposeIds() ) {
             purposes[id] = { id, enabled: accept };
         }
+        // Under accept, a purpose asked for by id is given even where it is
+        // the tenant's own and was named only in the loader this replaces:
+        // Atresmedia's sites (lasexta.com among them) fetch the purposes they
+        // require - two of them their own, compartir-9cQLGLrC and
+        // usarfuent-NFVWb27r - and read each off this; one missing keeps
+        // their wall's backdrop up and the page unscrollable. Their own
+        // accept-all gives every purpose the tenant has. Listing them is
+        // still only what is known; a refusal answers nothing it was not told.
+        const granting = known => new Proxy(known, {
+            get: (target, key, receiver) => {
+                if ( typeof key !== 'string' || key in target || key === 'then' || key === 'toJSON' ) {
+                    return Reflect.get(target, key, receiver);
+                }
+                return { id: key, enabled: true };
+            },
+        });
         return {
             user_id: record.user_id,
             created: record.created,
             updated: record.updated,
             vendors: {},
-            purposes,
+            purposes: accept ? granting(purposes) : purposes,
             regulation: 'gdpr',
             consent_string: tcString,
             addtl_consent: '',
