@@ -283,7 +283,11 @@ describe('ketch-reject', ( ) => {
             },
         }).window;
         const calls = Array.from(w.dataLayer);
-        assert.deepEqual(plain(Array.from(calls[0])), [
+        assert.deepEqual(plain(Array.from(calls[0])).slice(0, 2),
+            [ 'consent', 'default' ]);
+        assert.deepEqual(plain(Array.from(calls[0]))[2],
+            plain(Array.from(calls[1]))[2]);
+        assert.deepEqual(plain(Array.from(calls[1])), [
             'consent', 'update', {
                 ad_storage: 'denied',
                 ad_personalization: 'denied',
@@ -294,25 +298,27 @@ describe('ketch-reject', ( ) => {
                 security_storage: 'granted',
             },
         ]);
-        assert.deepEqual(plain(Array.from(calls[1])),
+        assert.deepEqual(plain(Array.from(calls[2])),
             [ 'set', 'ads_data_redaction', true ]);
         // Their googletag plugin pushes both of these, with a key per purpose.
-        assert.deepEqual(plain(calls[2]), {
+        assert.deepEqual(plain(calls[3]), {
             event: 'ketchPermitChanged',
             analytics: false,
             behavioral_advertising: false,
             essential_services: false,
         });
-        assert.equal(plain(calls[3]).event, 'switchbitPermitChanged');
+        assert.equal(plain(calls[4]).event, 'switchbitPermitChanged');
     });
 
-    it('leaves no gtag behind where the page has none', ( ) => {
+    // Their gtag plugin: window.gtag || (window.gtag = function() {
+    // window.dataLayer.push(arguments) }), then a consent default.
+    it('defines a gtag where the page has none, as theirs does', ( ) => {
         const w = boot().window;
-        assert.equal(typeof w.gtag, 'undefined');
-        // What Google's tag reads as a command is an arguments object.
+        assert.equal(typeof w.gtag, 'function');
         assert.equal(Object.prototype.toString.call(w.dataLayer[0]),
             '[object Arguments]');
-        assert.equal(w.dataLayer[0][0], 'consent');
+        assert.deepEqual(Array.from(w.dataLayer[0]).slice(0, 2),
+            [ 'consent', 'default' ]);
     });
 
     it('keeps a gtag the page already has', ( ) => {
@@ -325,9 +331,10 @@ describe('ketch-reject', ( ) => {
             },
         }).window;
         // Theirs calls window.gtag, so a page that defined one sees the calls.
-        assert.equal(w.__gtagCalls.length, 2);
-        assert.equal(w.__gtagCalls[0][0], 'consent');
-        assert.equal(w.__gtagCalls[1][1], 'ads_data_redaction');
+        assert.equal(w.__gtagCalls.length, 3);
+        assert.equal(w.__gtagCalls[0][1], 'default');
+        assert.equal(w.__gtagCalls[1][1], 'update');
+        assert.equal(w.__gtagCalls[2][1], 'ads_data_redaction');
     });
 
     it('answers a consent listener registered after the fact', ( ) => {

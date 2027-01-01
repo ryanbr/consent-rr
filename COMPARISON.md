@@ -178,8 +178,8 @@ fixture: `onetrust-accept`, `onetrust-reject-unblock`, `inmobi-accept`, `sourcep
 | `cookiescript-reject-unblock` | 38.9 KB | `__tcfapi`, `uetq`, `CookieScriptData`, `CookieScript` |
 | `appconsent-reject` | 18.2 KB | `__tcfapi`, `appconsent` |
 | `appconsent-accept` | 18.2 KB | `__tcfapi`, `appconsent` |
-| `ketch-reject` | 37.1 KB | - |
-| `ketch-reject-unblock` | 37.1 KB | - |
+| `ketch-reject` | 37.2 KB | - |
+| `ketch-reject-unblock` | 37.2 KB | - |
 | `chcookieconsent-reject-unblock` | 20.4 KB | `serializeForm` |
 | `termly-reject` | 20.4 KB | `TERMLY_RESOURCE_BLOCKER_LOADED`, `displayPreferenceModal`, `Termly`, `wp_consent_type` |
 | `pubtech-reject` | 19.1 KB | `__tcfapi`, `__pubtech_queue_on_consent__pre`, `__pubtech_queue_on_consent`, `__pub_tech_cmp_on_consent_queue__pre`, `__pub_tech_cmp_on_consent_queue`, `__pub_tech_cmp_consent_rr` |
@@ -260,8 +260,8 @@ fixture: `onetrust-accept`, `onetrust-reject-unblock`, `inmobi-accept`, `sourcep
 | `cookiescript-reject-unblock` | `CookieScriptConsent` | `CookieScriptConsentString` | update: granted security_storage | same | `__tcfapi` | no |
 | `appconsent-reject` | - | - | - | - | `__tcfapi` | no |
 | `appconsent-accept` | - | - | - | - | `__tcfapi` | no |
-| `ketch-reject` | `_ketch_consent_v1_` | - | update: granted security_storage | same | - | no |
-| `ketch-reject-unblock` | `_ketch_consent_v1_` | - | update: granted security_storage | same | - | no |
+| `ketch-reject` | `_ketch_consent_v1_` | - | default: granted security_storage | same | - | no |
+| `ketch-reject-unblock` | `_ketch_consent_v1_` | - | default: granted security_storage | same | - | no |
 | `chcookieconsent-reject-unblock` | `Cookie_Consent`, `Cookie_Consent_Key`, `Cookie_Category_analytics`, `Cookie_Category_tracking` | - | - | - | - | no |
 | `termly-reject` | - | `TERMLY_API_CACHE` | default: granted security_storage | same | - | no |
 | `pubtech-reject` | `pubtech-cmp-pcstring`, `euconsent-v2`, `ac_euconsent-v2` | `ac_euconsent-v2` | - | - | `__tcfapi` | no |
@@ -399,8 +399,8 @@ uBlock Origin does the blocking.
 [consent-rr] cookiescript-reject-unblock 1.1.16 action=reject categories=strict told=functionality,strict cookie=written freed=1 removed=0 gcm=denied/default uet=denied tcf=refused api=ready watch=watching reload=reloading
 [consent-rr] appconsent-reject 1.0.15 tcf=refused cmp=2/10/default cc=FR state=absent drained=0
 [consent-rr] appconsent-accept 1.0.15 tcf=granted cmp=2/10/default cc=FR state=absent drained=0
-[consent-rr] ketch-reject 1.4.10 purposes=2 denied record=revoked gcm=denied usprivacy=none tcf=waiting gpp=waiting queue=ready drained=0
-[consent-rr] ketch-reject-unblock 1.4.10 purposes=2 denied surface=untracked stored=denied record=revoked gcm=denied usprivacy=none tcf=waiting gpp=waiting queue=ready drained=0
+[consent-rr] ketch-reject 1.4.11 purposes=2 denied record=revoked gcm=denied usprivacy=none tcf=waiting gpp=waiting queue=ready drained=0
+[consent-rr] ketch-reject-unblock 1.4.11 purposes=2 denied surface=untracked stored=denied record=revoked gcm=denied usprivacy=none tcf=waiting gpp=waiting queue=ready drained=0
 [consent-rr] chcookieconsent-reject-unblock 1.2.3 cookie=Cookie_Consent written=4 blocked=0 refused=analytics,tracking allowed=none removed=1 told=1 banner=none parked=none posted=none logged=none
 [consent-rr] termly-reject 1.3.9 consented=essential denied=advertising,analytics,performance,social_networking,unclassified dns=true gcm=denied freed=1 api=ready tcf=off wp=waiting cache=written
 [consent-rr] pubtech-reject 1.0.10 pc=0-000 tcf=refused cc=AA/default ac=empty queues=drained gtm=sent

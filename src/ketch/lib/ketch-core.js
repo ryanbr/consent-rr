@@ -409,16 +409,18 @@ function consentRRKetch(unblockAll) {
         try {
             if ( Array.isArray(w.dataLayer) === false ) { w.dataLayer = []; }
             const layer = w.dataLayer;
-            // A page's own gtag is called; without one the commands go on
-            // the dataLayer as gtag would put them - an arguments object,
-            // which is what Google's tag reads as a command - and no global
-            // gtag is left behind, since pages take typeof gtag as the sign
-            // that Google's tag is there.
-            const gtag = typeof w.gtag === 'function'
-                ? w.gtag
-                : function() { layer.push(arguments); };
-            gtag('consent', 'update', GCM);
-            gtag('set', 'ads_data_redaction', true);
+            // As their gtag plugin does: a page's own gtag is kept, and where
+            // there is none one is defined - window.gtag pushing its arguments
+            // onto the dataLayer - which page code after theirs may call. The
+            // plugin then gives a consent default before any update.
+            if ( typeof w.gtag !== 'function' ) {
+                w.gtag = function() {
+                    layer.push(arguments);
+                };
+            }
+            w.gtag('consent', 'default', GCM);
+            w.gtag('consent', 'update', GCM);
+            w.gtag('set', 'ads_data_redaction', true);
             const permits = purposes();
             const ketchEvent = { event: 'ketchPermitChanged' };
             const switchbitEvent = { event: 'switchbitPermitChanged' };
