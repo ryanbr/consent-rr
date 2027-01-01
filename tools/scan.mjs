@@ -393,10 +393,14 @@ const FOLLOW_FOR = new Map([ [ 'trustcommander', 40 ] ]);
 // Only within the family's own vendor domains. Following every .js a CMP
 // mentions walks straight into googletagmanager, jsdelivr and the tenant's own
 // bundle, none of which is this CMP changing.
+// Not a .js that is only the start of a source map's name: termly's bundle
+// ends with a sourceMappingURL of resource-blocker/support/embed.min.js.map,
+// and the embed.min.js inside it, a file nobody serves, was read every run as
+// a 404.
 const assetsIn = (text, domains) => {
     const out = new Set();
     const pattern =
-        /(?:https?:)?\/\/[a-z0-9.-]+\/[a-zA-Z0-9._\/?=&%~+-]*?\.js\b/gi;
+        /(?:https?:)?\/\/[a-z0-9.-]+\/[a-zA-Z0-9._\/?=&%~+-]*?\.js\b(?!\.map)/gi;
     for ( const m of text.matchAll(pattern) ) {
         const href = m[0].startsWith('//') ? 'https:' + m[0] : m[0];
         let host = '';
@@ -528,6 +532,13 @@ const DECIDED = new Map([
 
 // An endpoint settled by url prefix, under its family; a * stands for one
 // path segment, for a tenant id in the middle of a path.
+// Vendor urls a tenant's page names that are not files, kept out of drift:
+// the tenant scan hands it every vendor url it sees, and these answer 404 to
+// a plain GET every run. Host and path, as drift keys them. Sourcepoint's is
+// the wrapper's api origin, set in the page's _sp_ config; DECIDED above says
+// why it is no finding.
+const NOT_FILES = new Set([ 'wrapper-api.sp-prod.net/tcfv2' ]);
+
 const decidedUrl = (family, u) => [ ...DECIDED.keys() ].some(key => {
     if ( key.startsWith(family + ' http') === false ) { return false; }
     const prefix = key.slice(family.length + 1);
@@ -554,8 +565,9 @@ const drift = async (vendorUrls, factsFor, snapshotPath) => {
     const add = (family, url, named) => {
         let parsed;
         try { parsed = new URL(named || url); } catch ( ex ) { return; }
-        if ( byFamily.has(family) === false ) { byFamily.set(family, new Map()); }
         const key = parsed.hostname + parsed.pathname;
+        if ( NOT_FILES.has(key) ) { return; }
+        if ( byFamily.has(family) === false ) { byFamily.set(family, new Map()); }
         if ( byFamily.get(family).has(key) === false ) {
             byFamily.get(family).set(key, url);
         }
