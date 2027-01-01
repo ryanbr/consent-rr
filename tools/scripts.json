@@ -81,6 +81,9 @@
     "https://cmp.osano.com/16A1AnRt2Fn8i1unj/f15ebf08-7008-40fe-9af3-db96dc3e8266/osano.js",
     "https://cmp.osano.com/aARj0P2QdP/205aa10f-2b0a-4ac5-b7b6-843fa98b93a9/osano.js"
   ],
+  "pdprivacy": [
+    "https://privacy-service.mgpd.de/live/PrivacyService_Loader.bundle.js"
+  ],
   "rcs": [
     "https://components2.corriereobjects.it/rcs_iabtfc2/v6/index.min.js",
     "https://components2.rcsobjects.it/rcs_iabtfc2/v6/index.min.js",
@@ -126,6 +129,9 @@
   ],
   "datadome": [
     "https://js.datadome.co/tags.js"
+  ],
+  "liveramp-launchpad": [
+    "https://launchpad.privacymanager.io/latest/launchpad.bundle.js"
   ],
   "perimeterx": [
     "https://ic.px-cloud.net/bd/auditor.js"
