@@ -170,8 +170,9 @@ jobs:
           if-no-files-found: ignore
 
       # How each CHANGED script moved: the last successful run's copies,
-      # diffed against this run's. The diffs go in an artifact and their
-      # openings in the summary; the scripts are the vendors' code and are
+      # diffed against this run's. The summary lists the quoted strings that
+      # came and went, those ours carries first and marked, then the opening
+      # of the diff; the whole diff goes in an artifact; the scripts are the vendors' code and are
       # never committed. Skipped when nothing CHANGED, and says so when no
       # earlier copy is left (artifacts expire after 90 days).
       - name: diff what changed
