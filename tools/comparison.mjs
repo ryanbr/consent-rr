@@ -308,6 +308,15 @@ const FIXTURES = [
             '</head><body><div id="pur_layer"></div><p>x</p></body></html>',
     },
     {
+        resource: 'lmdconsent-reject.js',
+        cmp: 'Le Monde group',
+        page: '<html lang="fr"><head>' +
+            '<script>var GDPR_CONFIG = {};</' + 'script>' +
+            '<script src="https://cmp.lemonde.fr/js/lemonde.min.js"></' + 'script>' +
+            '</head><body><p>x</p></body></html>',
+    },
+    { resource: 'lmdconsent-reject-unblock.js', cmp: 'Le Monde group', sameAs: 'lmdconsent-reject.js' },
+    {
         resource: 'uimconsent-reject.js',
         cmp: 'United Internet (web.de, gmx, mail.com)',
         page: '<html lang="de"><head></head><body><p>x</p></body></html>',

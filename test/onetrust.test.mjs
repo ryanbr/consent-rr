@@ -84,6 +84,8 @@ describe('resources file', ( ) => {
                 'iubenda-reject.js',
                 'ketch-reject-unblock.js',
                 'ketch-reject.js',
+                'lmdconsent-reject-unblock.js',
+                'lmdconsent-reject.js',
                 'onetrust-accept.js',
                 'onetrust-reject-unblock.js',
                 'onetrust-reject.js',

@@ -35,6 +35,8 @@ Control**, **Cookiebot**, **Securiti**, **Transcend**, **Usercentrics**,
 | `cookiebot-reject-unblock.js` | Cookiebot, for a site that withholds something until a category is on: the same stored cookie and denied consent mode, while the page reads `preferences`, `statistics` and `marketing` as on, so its own checks pass and parked tags go. |
 | `securiti-reject.js` | Securiti: a refusal recorded in their own `__privaci_cookie_consents`, with the API their loader parks answering instead of queueing for an SDK that never arrives. |
 | `uimconsent-reject.js` | United Internet's consent wall (web.de, gmx, mail.com), as a scriptlet: the inline redirect to their full-page consent page is not sent; as the redirect for their `permission-client.js` (united-internet-media.de), no consent layer, and the page stays in their own default with no consent. |
+| `lmdconsent-reject.js` | The Le Monde group's own CMP (lemonde.fr, telerama.fr, courrierinternational.com, lavie.fr, nouvelobs.com, huffingtonpost.fr): no banner and no wall, their `lmd_consent` record and `gdprConsentGiven` event saying all five of their purposes are refused, and `__tcfapi` answering their own deny-all string. |
+| `lmdconsent-reject-unblock.js` | The Le Monde group's CMP, for a page whose embeds a refusal leaves off: the same refusal of ads, analytics and personalization, with their `mediaPlatforms` and `social` purposes - the videos and social posts - on. |
 | `pdprivacy-reject.js` | PD Privacy Service (Mediengruppe Pressedruck's titles - augsburger-allgemeine.de, mainpost.de): no consent wall and no Usercentrics behind it, with the `PD_PS` API their pages call answering no for every vendor. |
 | `transcend-reject.js` | Transcend: no banner, and the refusal recorded through airgap's own API - which leaves airgap itself in place, blocking by that refusal. |
 | `trustarc-reject.js` | TrustArc (`consent.trustarc.com/notice?domain=<domain>`, the older `consent.truste.com/notice`, or CCM Pro's `/v2/notice/<cmId>`): stands in for the notice a site loads for its own domain. No banner, and their own refusal in their own cookies and localStorage, written where theirs writes them - `notice_preferences` and `notice_gdpr_prefs` at required only, their `cmapi_cookie_privacy` and tag manager blocklist, a `TAconsentID`. `truste.cma` / `PrivacyManagerAPI` answer as theirs does after it, by call and by postMessage, and their returning-visit events go to `document.body`. `__uspapi` answers opted out (`1YYN`), and a captcha their auto-blocker holds is let go. |
@@ -165,6 +167,8 @@ files, not described.
    https://raw.githubusercontent.com/ryanbr/consent-rr/v1.75.0/dist/cookieconsent-accept.js
    https://raw.githubusercontent.com/ryanbr/consent-rr/v1.75.0/dist/securiti-reject.js
    https://raw.githubusercontent.com/ryanbr/consent-rr/v1.75.0/dist/pdprivacy-reject.js
+   https://raw.githubusercontent.com/ryanbr/consent-rr/v1.75.0/dist/lmdconsent-reject.js
+   https://raw.githubusercontent.com/ryanbr/consent-rr/v1.75.0/dist/lmdconsent-reject-unblock.js
    https://raw.githubusercontent.com/ryanbr/consent-rr/v1.75.0/dist/uimconsent-reject.js
    https://raw.githubusercontent.com/ryanbr/consent-rr/v1.75.0/dist/transcend-reject.js
    https://raw.githubusercontent.com/ryanbr/consent-rr/v1.75.0/dist/usercentrics-reject.js
@@ -245,6 +249,7 @@ files, not described.
    [`filters/cookiebot.txt`](filters/cookiebot.txt) and
    [`filters/securiti.txt`](filters/securiti.txt) and
    [`filters/pdprivacy.txt`](filters/pdprivacy.txt) and
+   [`filters/lmdconsent.txt`](filters/lmdconsent.txt) and
    [`filters/uimconsent.txt`](filters/uimconsent.txt) and
    [`filters/transcend.txt`](filters/transcend.txt) and
    [`filters/usercentrics.txt`](filters/usercentrics.txt) and
@@ -397,6 +402,7 @@ deliberately leaves out, and the filters for it - one page each:
 | Cookiebot | [docs/cookiebot.md](docs/cookiebot.md) |
 | Securiti | [docs/securiti.md](docs/securiti.md) |
 | PD Privacy Service | [docs/pdprivacy.md](docs/pdprivacy.md) |
+| Le Monde group | [docs/lmdconsent.md](docs/lmdconsent.md) |
 | United Internet (web.de, gmx, mail.com) | [docs/uimconsent.md](docs/uimconsent.md) |
 | Transcend | [docs/transcend.md](docs/transcend.md) |
 | TrustArc | [docs/trustarc.md](docs/trustarc.md) |

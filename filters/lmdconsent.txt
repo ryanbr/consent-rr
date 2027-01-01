@@ -1,0 +1,39 @@
+! Title: consent-rr - Le Monde group CMP
+! Description: Replaces the Le Monde group's own CMP with a stub that reports a
+!              refusal, instead of showing their banner or their wall.
+! Expires: 7 days
+! Homepage: https://github.com/ryanbr/consent-rr
+!
+! These filters do nothing on their own: the resources they name have to be
+! installed through uBlock Origin's userResourcesLocation setting first. See the
+! README.
+
+! -----------------------------------------------------------------------------
+! The Le Monde group's own CMP, built per title and served off each title's own
+! cmp. host. Replaced, the page reads a refusal of all five of their purposes -
+! their record written, their gdprConsentGiven event sent, __tcfapi refusing -
+! and nothing is posted to their consent api. Blocked instead, a page waiting on
+! that record or event to decide its embeds waits for good. See
+! docs/lmdconsent.md. lemonde.fr serves lemonde-en.min.js to a visitor it reads
+! as English, so its rule takes both.
+||cmp.lemonde.fr/js/lemonde*.min.js$script,redirect=lmdconsent-reject.js
+||cmp.telerama.fr/js/telerama.min.js$script,redirect=lmdconsent-reject.js
+||cmp.courrierinternational.com/js/courrier.min.js$script,redirect=lmdconsent-reject.js
+||cmp.lavie.fr/js/mp.min.js$script,redirect=lmdconsent-reject.js
+||cmp.nouvelobs.com/js/nouvelobs.min.js$script,redirect=lmdconsent-reject.js
+||cmp.huffingtonpost.fr/js/huffpost.min.js$script,redirect=lmdconsent-reject.js
+!
+! Their embeds - YouTube, Dailymotion and Spotify under mediaPlatforms, X,
+! Instagram and Facebook under social - stay off under a refusal, as theirs
+! leaves them. For a site where those are wanted, lmdconsent-reject-unblock.js
+! turns those two purposes on and keeps ads, analytics and personalization off,
+! with a higher priority so it wins over the rule above:
+!
+! ||cmp.lemonde.fr/js/lemonde*.min.js$script,redirect=lmdconsent-reject-unblock.js:10
+!
+! On Chromium a $redirect= to a user resource fails (ERR_UNSAFE_REDIRECT), so
+! there it runs as a scriptlet, which waits for the GDPR_CONFIG each page sets
+! above the tag, with the CMP's own script blocked:
+!
+! lemonde.fr,telerama.fr,courrierinternational.com,lavie.fr,nouvelobs.com,huffingtonpost.fr##+js(lmdconsent-reject)
+! ||cmp.lemonde.fr/js/lemonde*.min.js$script

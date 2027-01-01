@@ -213,6 +213,14 @@
     "https://southpark.cc.com/",
     "https://www.accuweather.com/"
   ],
+  "lmdconsent": [
+    "https://www.courrierinternational.com/",
+    "https://www.huffingtonpost.fr/",
+    "https://www.lavie.fr/",
+    "https://www.lemonde.fr/",
+    "https://www.nouvelobs.com/",
+    "https://www.telerama.fr/"
+  ],
   "onetrust": [
     "https://all.accor.com/",
     "https://asana.com/",

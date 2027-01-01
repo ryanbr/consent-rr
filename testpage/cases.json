@@ -300,6 +300,36 @@
       "url": "https://privacy-service.mgpd.de/live/PrivacyService_Loader.bundle.js"
     },
     {
+      "family": "lmdconsent",
+      "rule": "||cmp.lemonde.fr/js/lemonde*.min.js$script,redirect=lmdconsent-reject.js",
+      "url": "https://cmp.lemonde.fr/js/lemonde.min.js"
+    },
+    {
+      "family": "lmdconsent",
+      "rule": "||cmp.telerama.fr/js/telerama.min.js$script,redirect=lmdconsent-reject.js",
+      "url": "https://cmp.telerama.fr/js/telerama.min.js"
+    },
+    {
+      "family": "lmdconsent",
+      "rule": "||cmp.courrierinternational.com/js/courrier.min.js$script,redirect=lmdconsent-reject.js",
+      "url": "https://cmp.courrierinternational.com/js/courrier.min.js"
+    },
+    {
+      "family": "lmdconsent",
+      "rule": "||cmp.lavie.fr/js/mp.min.js$script,redirect=lmdconsent-reject.js",
+      "url": "https://cmp.lavie.fr/js/mp.min.js"
+    },
+    {
+      "family": "lmdconsent",
+      "rule": "||cmp.nouvelobs.com/js/nouvelobs.min.js$script,redirect=lmdconsent-reject.js",
+      "url": "https://cmp.nouvelobs.com/js/nouvelobs.min.js"
+    },
+    {
+      "family": "lmdconsent",
+      "rule": "||cmp.huffingtonpost.fr/js/huffpost.min.js$script,redirect=lmdconsent-reject.js",
+      "url": "https://cmp.huffingtonpost.fr/js/huffpost.min.js"
+    },
+    {
       "family": "uimconsent",
       "rule": "||dl.united-internet-media.de/permission/*/ppp/js/permission-client.js$script,redirect=uimconsent-reject.js",
       "url": "https://dl.united-internet-media.de/permission/live/v1/ppp/js/permission-client.js"

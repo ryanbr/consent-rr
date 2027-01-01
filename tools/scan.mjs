@@ -143,8 +143,12 @@ const NOT_COMMANDS = new Set([
 // domain handled on its own further down. united-internet-media.de is the
 // vendor's own, but also a site of theirs that uimconsent is used on: reduced,
 // every link on its own pages read as a CMP url, so its dl. host is kept.
+// The Le Monde group's CMP is the same shape six times over, each title's own
+// cmp. host, so those keep theirs too.
 const SHARED_REGISTRABLE = new Set([ 'google.com', 'ampproject.org',
-    'united-internet-media.de' ]);
+    'united-internet-media.de', 'lemonde.fr', 'telerama.fr',
+    'courrierinternational.com', 'lavie.fr', 'nouvelobs.com',
+    'huffingtonpost.fr' ]);
 
 // The CMP's own domains, taken off the || rules: the last two labels, so a
 // rule on consent.truste.com claims truste.com and a url on any host under it
@@ -476,6 +480,11 @@ const DECIDED = new Map([
         'and the rest, all of which this answers - not a file of the CMP' ],
     [ 'sourcepoint https://wrapper-api.sp-prod.net/tcfv2', 'the wrapper\'s own ' +
         'api; the wrapper is what the redirect replaces, so nothing calls it' ],
+    ...[ 'huffingtonpost.fr', 'lavie.fr', 'lemonde.fr', 'telerama.fr' ].map(host => [
+        'lmdconsent https://cmp.' + host + '/js/tcfv2-stub.min.js',
+        'the standard IAB stub, queueing __tcfapi calls until their CMP ' +
+            'loads; this stands in for the CMP and answers what it queued',
+    ]),
     [ 'transcend https://transcend-cdn.com/cm/*/airgap.js', 'airgap.js, their engine: ' +
         'this stands in for ui.js and records the refusal through airgap\'s ' +
         'own api, leaving the engine to enforce it - docs/transcend.md' ],
