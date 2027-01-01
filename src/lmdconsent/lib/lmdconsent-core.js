@@ -126,7 +126,8 @@ function consentRRLmdConsentRun(w, unblock) {
         listenerId: id,
         isServiceSpecific: true,
         useNonStandardTexts: false,
-        publisherCC: 'FR',
+        // As their string encodes it.
+        publisherCC: 'AA',
         purposeOneTreatment: false,
         purpose: { consents: {}, legitimateInterests: {} },
         vendor: { consents: {}, legitimateInterests: {} },

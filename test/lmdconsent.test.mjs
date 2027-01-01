@@ -74,7 +74,7 @@ describe('lmdconsent', ( ) => {
             'lavie.fr/js/mp', 'nouvelobs.com/js/nouvelobs', 'huffingtonpost.fr/js/huffpost' ] ) {
             assert.ok(filtersText.includes('||cmp.' + host + '.min.js$script,redirect=lmdconsent-reject.js\n'), host);
         }
-        assert.equal(versions.lmdconsent, '1.0.0');
+        assert.equal(versions.lmdconsent, '1.0.1');
     });
 
     it('writes a refusal the page reads off the cookie, on their event', async ( ) => {
@@ -136,6 +136,7 @@ describe('lmdconsent', ( ) => {
         assert.equal(data.tcString, 'CPZe57IPZe57IFzABCFRBdCgAAAAAAAAAAAAAAAAAAAA');
         assert.deepEqual({ ...data.purpose.consents }, {});
         assert.equal(data.gdprApplies, true);
+        assert.equal(data.publisherCC, 'AA');
     });
 
     it('takes __tcfapi back from a stub set up below it, with what it queued', async ( ) => {

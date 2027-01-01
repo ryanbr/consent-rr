@@ -37,3 +37,8 @@
 !
 ! lemonde.fr,telerama.fr,courrierinternational.com,lavie.fr,nouvelobs.com,huffingtonpost.fr##+js(lmdconsent-reject)
 ! ||cmp.lemonde.fr/js/lemonde*.min.js$script
+! ||cmp.telerama.fr/js/telerama.min.js$script
+! ||cmp.courrierinternational.com/js/courrier.min.js$script
+! ||cmp.lavie.fr/js/mp.min.js$script
+! ||cmp.nouvelobs.com/js/nouvelobs.min.js$script
+! ||cmp.huffingtonpost.fr/js/huffpost.min.js$script
