@@ -37,7 +37,7 @@
     this answers, and both keys are rewritten with the refusal.
 
       cmpId 340, cmpVersion 1   their SDK's own new CmpApi(340, 1, true)
-      vendor list 190           and policy version 5, from the list their
+      vendor list 191           and policy version 5, from the list their
                                 SDK fetches, global.ketchcdn.com/gvl/eu/
                                 vendor-list.json
       publisher country AA      "not stated"; theirs is in the config this
