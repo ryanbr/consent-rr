@@ -74,7 +74,7 @@ describe('lmdconsent', ( ) => {
             'lavie.fr/js/mp', 'nouvelobs.com/js/nouvelobs', 'huffingtonpost.fr/js/huffpost' ] ) {
             assert.ok(filtersText.includes('||cmp.' + host + '.min.js$script,redirect=lmdconsent-reject.js\n'), host);
         }
-        assert.equal(versions.lmdconsent, '1.0.1');
+        assert.equal(versions.lmdconsent, '1.0.2');
     });
 
     it('writes a refusal the page reads off the cookie, on their event', async ( ) => {
@@ -145,6 +145,46 @@ describe('lmdconsent', ( ) => {
         let answered = null;
         w.__tcfapi('ping', 2, data => { answered = data.cmpId; });
         assert.equal(answered, 371);
+    });
+
+    // Tags as the titles park them, below the tag in the body.
+    const PARKED =
+        '<script type="text/plain" data-gdpr-purposes="essential" data-gdpr-src="https://example.org/essential.js"></' + 'script>' +
+        '<script type="text/plain" data-gdpr-purposes="ads" data-gdpr-src="https://example.org/ads.js"' +
+        ' data-gdpr-no-consent-src="https://example.org/no-consent.js"></' + 'script>' +
+        '<script type="text/plain" data-gdpr-purposes="mediaPlatforms" data-gdpr-src="https://example.org/video.js"></' + 'script>' +
+        '<script type="text/plain" data-gdpr-purposes="social" data-gdpr-inline>window.SOCIAL = 1;</' + 'script>' +
+        '<script type="text/plain" data-gdpr-purposes="social" data-gdpr-src="https://www.googletagmanager.com/gtag/js?id=G-1"></' + 'script>' +
+        script('window.SEEN_SRC = []; document.addEventListener("gdprConsentGiven", () => {' +
+            ' SEEN_SRC = [ ...document.querySelectorAll("script[src]") ].map(n => n.getAttribute("src")); });');
+    const srcs = w => [ ...w.document.querySelectorAll('script[src]') ].map(n => n.getAttribute('src'));
+
+    it('frees what theirs frees for a refusal: essential, and the no-consent stand-ins', async ( ) => {
+        const { w } = await open('lmdconsent-reject.js', { body: PARKED });
+        assert.deepEqual(srcs(w), [ 'https://example.org/essential.js', 'https://example.org/no-consent.js' ]);
+        assert.equal(w.document.querySelector('[data-gdpr-purposes="essential"]').type, 'text/javascript');
+        assert.equal(w.SOCIAL, undefined);
+        assert.deepEqual([ ...w.SEEN_SRC ], srcs(w));
+    });
+
+    it('frees the embeds under reject-unblock, runs their inline, and not gtag', async ( ) => {
+        const { w } = await open('lmdconsent-reject-unblock.js', { body: PARKED });
+        assert.deepEqual(srcs(w), [ 'https://example.org/essential.js', 'https://example.org/no-consent.js',
+            'https://example.org/video.js' ]);
+        assert.equal(w.SOCIAL, 1);
+        assert.ok(w.document.querySelector('[data-gdpr-src*="googletagmanager"]'));
+    });
+
+    it('frees a parked script and nothing else carrying the marker', async ( ) => {
+        const { w } = await open('lmdconsent-reject.js', {
+            body: '<img data-gdpr-purposes="essential" data-gdpr-src="https://tracker.example/p.gif">',
+        });
+        assert.equal(w.document.querySelector('img').hasAttribute('src'), false);
+    });
+
+    it('answers setOptoutAnalytics with a promise', async ( ) => {
+        const { w } = await open('lmdconsent-reject.js');
+        assert.equal(typeof w.gdpr.setOptoutAnalytics(true).then, 'function');
     });
 
     it('keeps its api off an element named gdpr, and honours a cookie prefix', async ( ) => {

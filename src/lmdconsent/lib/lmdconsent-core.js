@@ -58,6 +58,7 @@
 */
 
 // @include ../../shared/lib/present.js
+// @include ../../shared/lib/scheme.js
 
 function consentRRLmdConsent(unblock) {
     const w = window;
@@ -187,7 +188,6 @@ function consentRRLmdConsentRun(w, unblock) {
     };
     takeTcf();
 
-    const noopfn = function() {};
     let config = {};
     try {
         if ( w.GDPR_CONFIG && typeof w.GDPR_CONFIG === 'object' ) { config = w.GDPR_CONFIG; }
@@ -199,7 +199,9 @@ function consentRRLmdConsentRun(w, unblock) {
         hasConsent: function() { return true; },
         getPurposes: purposes,
         getOptoutAnalytics: function() { return false; },
-        setOptoutAnalytics: noopfn,
+        // A promise, as theirs: nouvelobs.com's opt-out checkbox chains .then
+        // on it to enable itself again.
+        setOptoutAnalytics: function() { return Promise.resolve(); },
         // Theirs posts to their api; nothing is sent, and the callback is
         // answered as theirs answers it once the post is back.
         saveConsent: function(expression, callback) {
@@ -213,8 +215,67 @@ function consentRRLmdConsentRun(w, unblock) {
         consentRR: { mode: unblock ? 'reject-unblock' : 'reject', version: VERSION },
     };
 
+    // Their loadContent, run as theirs runs it for a returning visitor, once
+    // the document has arrived and before the event: the tags a page parked
+    // with data-gdpr-purposes="<purpose>", for each purpose and their
+    // always-on essential. A purpose given frees data-gdpr-src and runs
+    // data-gdpr-inline; a purpose refused frees data-gdpr-no-consent-src, the
+    // page's stand-in for a refusal. Their blocklist of Google Analytics and
+    // gtag stays, for every title rather than huffingtonpost.fr's alone.
+    //
+    // Scripts only, and no url that runs as code: theirs sets a src on any
+    // element carrying the marker, but every tag the six titles park is a
+    // <script> - 24 of 24 on their homepages - and a sanitiser that keeps
+    // data-* lets a visitor's post carry the marker on an <img> or an
+    // <iframe>. consentRRFreeable is the rule every family here frees by.
+    const BARRED = /googletagmanager\.com\/gtag\/js|google-analytics\.com\/analytics\.js/;
+    const free = (node, attr) => {
+        const url = node.getAttribute(attr);
+        if ( BARRED.test(url) || consentRRFreeable(url, node) === false ) { return; }
+        node.setAttribute('type', 'text/javascript');
+        node.setAttribute('src', url);
+        node.removeAttribute(attr);
+    };
+    const rerun = node => {
+        if ( node.tagName === 'SCRIPT' ) {
+            const copy = doc.createElement('script');
+            copy.text = node.innerHTML;
+            for ( const attr of Array.from(node.attributes) ) {
+                copy.setAttribute(attr.name, attr.value);
+            }
+            node.parentNode.replaceChild(copy, node);
+            return;
+        }
+        for ( const child of Array.from(node.children) ) { rerun(child); }
+    };
+    const loadContent = ( ) => {
+        const given = purposes();
+        given.essential = true;
+        for ( const key of Object.keys(given) ) {
+            const on = given[key] === true;
+            for ( const node of doc.querySelectorAll('script[data-gdpr-purposes="' + key + '"]') ) {
+                try {
+                    if ( on && node.hasAttribute('data-gdpr-src') ) { free(node, 'data-gdpr-src'); }
+                    if ( on === false && node.hasAttribute('data-gdpr-no-consent-src') ) {
+                        free(node, 'data-gdpr-no-consent-src');
+                    }
+                    if ( on && node.hasAttribute('data-gdpr-inline') && BARRED.test(node.innerHTML) === false ) {
+                        node.removeAttribute('data-gdpr-inline');
+                        node.setAttribute('type', 'application/javascript');
+                        rerun(node);
+                    }
+                } catch(ex) {
+                }
+            }
+        }
+    };
+
     const announce = ( ) => {
         takeTcf();
+        try {
+            loadContent();
+        } catch(ex) {
+        }
         try {
             w.gdprConsentGiven = true;
             const given = purposes();

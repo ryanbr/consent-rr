@@ -133,8 +133,8 @@ fixture: `onetrust-accept`, `onetrust-reject-unblock`, `inmobi-accept`, `sourcep
 | `cookiebot-reject` | 23.0 KB | `CookieConsent`, `Cookiebot`, `__uspapi`, `uetq`, `CB_OnTagsExecuted_Processed` |
 | `securiti-reject` | 11.8 KB | `SecuritiDataLayer`, `SecuritiSDK`, `__ScrtSdkApiOps`, `initCmp`, `setConsentBannerParams`, `showConsentPreferencesPopup` +5 more |
 | `pdprivacy-reject` | 10.9 KB | `PD_PS`, `PD_PS_InitLayer` |
-| `lmdconsent-reject` | 8.2 KB | `GDPR_CONFIG` |
-| `lmdconsent-reject-unblock` | 8.2 KB | `GDPR_CONFIG` |
+| `lmdconsent-reject` | 10.9 KB | `GDPR_CONFIG` |
+| `lmdconsent-reject-unblock` | 10.9 KB | `GDPR_CONFIG` |
 | `uimconsent-reject` | 3.1 KB | - |
 | `trustarc-reject` | 22.7 KB | `truste`, `PrivacyManagerAPI`, `__uspapi` |
 | `transcend-reject` | 15.5 KB | - |

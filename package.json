@@ -42,7 +42,7 @@
     "trustcommander": "1.0.3",
     "pdprivacy": "1.0.5",
     "uimconsent": "1.0.1",
-    "lmdconsent": "1.0.1"
+    "lmdconsent": "1.0.2"
   },
   "description": "Cookie-consent resource replacements for uBlock Origin and Brave",
   "files": [

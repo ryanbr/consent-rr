@@ -119,7 +119,17 @@ const BAD = /^(?:javascript|vbscript|data):/i;
 // the heap ceiling. consentmanager's data-cmp-href goes back onto a <link>.
 const TARGETED = {
     'data-cmp-href': '<link rel="stylesheet" class="cmplazyload" data-cmp-href="$">',
+    // lmdconsent frees these onto a parked <script>, under the purpose its
+    // refusal still gives or the one it refuses.
+    'data-gdpr-src': '<script type="text/plain" data-gdpr-purposes="essential" data-gdpr-src="$"></' + 'script>',
+    'data-gdpr-no-consent-src': '<script type="text/plain" data-gdpr-purposes="ads"' +
+        ' data-gdpr-no-consent-src="$"></' + 'script>',
 };
+// Fed one spelling, the tab inside the scheme, rather than all five: the
+// matrix had 369 bytes left under its ceiling and these two took 1073 with
+// every spelling. The spellings are one shared check, consentRRFreeable,
+// which the other targets here still meet in each.
+const ONE_SPELLING = new Set([ 'data-gdpr-src', 'data-gdpr-no-consent-src' ]);
 
 let resources;
 let page;
@@ -211,7 +221,8 @@ before(async ( ) => {
 
     for ( const value of values ) {
         if ( /^https?:/i.test(value) ) { continue; }
-        for ( const tag of Object.values(TARGETED) ) {
+        for ( const [ name, tag ] of Object.entries(TARGETED) ) {
+            if ( ONE_SPELLING.has(name) && value !== 'java&#9;script:alert(1)' ) { continue; }
             tags.push(tag.replace('$', value));
         }
     }

@@ -39,6 +39,17 @@ Read off `cmp.lemonde.fr/js/lemonde.min.js` and the titles' homepages.
 - **The API** is `window.gdpr`: `hasConsent`, `getPurposes`, `saveConsent`,
   `getOptoutAnalytics`, `setOptoutAnalytics`, `configuration`. `__tcfapi` is
   theirs too, CMP id 371.
+- **Parked tags.** The pages park scripts as
+  `<script type="text/plain" data-gdpr-purposes="<purpose>" ...>`, and the
+  CMP's own `loadContent` frees them for a returning visitor once the
+  document has arrived, before `gdprConsentGiven`: for a purpose given,
+  `data-gdpr-src` becomes the `src` and `data-gdpr-inline` is run again; for a
+  purpose refused, `data-gdpr-no-consent-src` becomes the `src`. `essential`
+  is always given. On huffingtonpost.fr it refuses Google Analytics and gtag
+  whatever the purpose.
+- **The pages read the record themselves too.** Le Monde's bundles match
+  `lmd_consent` out of `document.cookie`, for podcasts, ads, analytics and
+  Forecast, and read `optoutAnalytics` from it.
 - **Display modes** include `cookiewall`, their accept-or-subscribe wall.
 
 ## Why blocking it breaks embeds
@@ -61,6 +72,15 @@ embeds never switches them, so the placeholders stay.
 - puts a fresh `window.gdpr` in place (not whatever an element `id="gdpr"`
   made of that name) that reports the refusal, and whose `saveConsent` sends
   nothing;
+- runs their `loadContent` before the event: the `essential` tags freed -
+  telerama.fr's subscription script and capping, Outbrain - and each refused
+  purpose's `data-gdpr-no-consent-src` stand-in; Google Analytics and gtag
+  are refused on every title, not huffingtonpost.fr's alone. Only a
+  `<script>` is freed - every tag the six homepages park is one, 24 of 24 -
+  and never to a `javascript:` or `data:` url, so the marker in a visitor's
+  post on an `<img>` or an `<iframe>` frees nothing;
+- answers `setOptoutAnalytics` with a promise, as theirs does: nouvelobs.com's
+  opt-out checkbox chains on it;
 - answers `__tcfapi`, including what their stub queued, with their own
   deny-all string from the same bundle: CMP id 371, nothing consented, no
   legitimate interest.
@@ -105,10 +125,14 @@ nothing injected, too.
 - **Their footer link opens nothing.** "Gestion des cookies" is a link their
   script binds a click handler to (`.gdpr-cs-parameters-link`); with the
   script replaced there is no handler and no settings panel.
-- **A per-embed "allow" is not honoured.** `gdpr.saveConsent` runs its
-  callback and saves nothing, so a placeholder button that calls it to turn
-  one purpose on does nothing under `-reject`. Whether the titles' embed
-  placeholders have such a button was not read.
-- **Embed code was read on nouvelobs.com and telerama.fr only.** lemonde.fr's
-  article pages answered 402 to the scan's fetch, so how Le Monde's own embeds
-  switch was not read.
+- **`saveConsent` saves nothing.** That is on purpose: a Le Monde bundle
+  turns `analytics` on and calls `saveConsent` itself, not from a visitor's
+  click, and saving it would grant that.
+- **A per-embed "allow" lasts one page.** nouvelobs.com's
+  `[data-gdpr-accept="mediaPlatforms"]` button does not go through the CMP:
+  its bundle writes `lmd_consent` with `mediaPlatforms` on and frees the
+  embeds itself, so it works with the resource in place. The next page
+  writes the refusal again. `-reject-unblock` keeps the embeds on.
+- **Read on the homepages and their bundles only.** lemonde.fr's article
+  pages answered 402, so an article's own embed markup was not read; its
+  bundles' podcast and video code reads `mediaPlatforms` out of the cookie.
