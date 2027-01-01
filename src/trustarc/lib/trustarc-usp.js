@@ -92,7 +92,11 @@ function consentRRTrustArcUsp(w) {
         try {
             if ( w.frames.__uspapiLocator ) { return; }
             if ( doc.body === null ) {
-                w.setTimeout(addLocatorFrame, 5);
+                // Only while the document is still arriving: one that has
+                // finished without a body never grows one.
+                if ( doc.readyState === 'loading' ) {
+                    w.setTimeout(addLocatorFrame, 5);
+                }
                 return;
             }
             const frame = doc.createElement('iframe');

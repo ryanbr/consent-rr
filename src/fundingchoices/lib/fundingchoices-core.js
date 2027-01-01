@@ -337,7 +337,11 @@ function consentRRFundingChoices(installTcf, installUsp, installPage) {
         const pending = [];
         const again = ( ) => {
             if ( which.body === null ) {
-                w.setTimeout(again, 5);
+                // Only while the document is still arriving: one that has
+                // finished without a body never grows one.
+                if ( which.readyState === 'loading' ) {
+                    w.setTimeout(again, 5);
+                }
                 return;
             }
             for ( const fn of pending.splice(0) ) {
