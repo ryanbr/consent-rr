@@ -561,9 +561,22 @@ function consentRRDidomi(mode, tcfLayer) {
     api.getRequiredPurposeIds = purposeIds;
     api.getRequiredVendors = noopList;
     api.getRequiredVendorIds = noopList;
+    // Theirs answers the tenant's whole configuration, preferences.categories
+    // among it - the purpose tree their panel draws - and that tree was in
+    // the loader this replaces. sudouest.fr's consent-or-pay wall reads
+    // advertising consent off it and counts a missing tree as no consent, so
+    // the wall stayed up under an accept. An empty tree is what their SDK's
+    // own accept-all amounts to, every purpose in it on - including a
+    // tenant's own, which this cannot name when the page does not declare
+    // them; under a refusal it would say yes, so there none is given.
+    // A copy, so the page's own didomiConfig is not changed.
     api.getConfig = ( ) => {
         try {
-            return w.didomiConfig || {};
+            const config = w.didomiConfig || {};
+            if ( accept === false ) { return config; }
+            const preferences = Object.assign({}, config.preferences);
+            if ( Array.isArray(preferences.categories) === false ) { preferences.categories = []; }
+            return Object.assign({}, config, { preferences });
         } catch(ex) {
         }
         return {};

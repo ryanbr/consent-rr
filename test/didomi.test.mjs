@@ -330,6 +330,22 @@ describe('didomi-reject', ( ) => {
 /******************************************************************************/
 
 describe('didomi-accept', ( ) => {
+    it('answers an empty purpose tree where the tenant gave none, and leaves theirs alone', ( ) => {
+        // sudouest.fr's consent-or-pay wall counts a missing
+        // preferences.categories as no advertising consent.
+        const w = boot(accept, { before: w_ => { w_.didomiConfig = { notice: { enable: false } }; } });
+        const config = w.Didomi.getConfig();
+        assert.equal(Array.isArray(config.preferences.categories), true);
+        assert.equal(config.preferences.categories.length, 0);
+        assert.equal(config.notice.enable, false);
+        assert.equal(w.didomiConfig.preferences, undefined);
+        const tree = [ { id: 'UHh2tF', children: [ { purposeId: 'advertising' } ] } ];
+        const w2 = boot(accept, { before: w_ => { w_.didomiConfig = { preferences: { categories: tree } }; } });
+        assert.equal(w2.Didomi.getConfig().preferences.categories[0].id, 'UHh2tF');
+        const w3 = boot(reject, { before: w_ => { w_.didomiConfig = { notice: { enable: false } }; } });
+        assert.equal(w3.Didomi.getConfig().preferences, undefined);
+    });
+
     it('consents to every purpose they define', ( ) => {
         const w = boot(accept);
         const record = token(w);

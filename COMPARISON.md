@@ -172,8 +172,8 @@ fixture: `onetrust-accept`, `onetrust-reject-unblock`, `inmobi-accept`, `sourcep
 | `tarteaucitron-reject` | 28.8 KB | `pdl`, `uetq` |
 | `tarteaucitron-reject-unblock` | 28.8 KB | `pdl`, `uetq` |
 | `fundingchoices-reject` | 28.7 KB | `googlefc`, `__fcInternalApiManager`, `__fcInternalApiPostMessageReady`, `__tcfapi`, `__uspapi`, `__uspapiPostMessageReady` |
-| `didomi-reject` | 31.6 KB | `Didomi`, `didomiState`, `didomiEventListeners`, `didomiOnReady` |
-| `didomi-accept` | 31.6 KB | `Didomi`, `didomiState`, `didomiEventListeners`, `didomiOnReady` |
+| `didomi-reject` | 31.9 KB | `Didomi`, `didomiState`, `didomiEventListeners`, `didomiOnReady` |
+| `didomi-accept` | 31.9 KB | `Didomi`, `didomiState`, `didomiEventListeners`, `didomiOnReady` |
 | `cookiescript-reject` | 38.8 KB | `__tcfapi`, `uetq`, `CookieScriptData`, `CookieScript` |
 | `cookiescript-reject-unblock` | 38.9 KB | `__tcfapi`, `uetq`, `CookieScriptData`, `CookieScript` |
 | `appconsent-reject` | 18.2 KB | `__tcfapi`, `appconsent` |
@@ -393,8 +393,8 @@ uBlock Origin does the blocking.
 [consent-rr] tarteaucitron-reject 1.2.9 refused=2 allowed=0 launched=0 cookie=tarteaucitron entries=2 events=2 banner=none reload=no beacon=none
 [consent-rr] tarteaucitron-reject-unblock 1.2.9 refused=1 allowed=1 launched=0 types=video+social cookie=tarteaucitron entries=2 events=2 banner=none reload=no beacon=none
 [consent-rr] fundingchoices-reject 1.1.20 frames=2 answered=0 replied=0 cleared=0 tcf=refused usp=1--- queued=0
-[consent-rr] didomi-reject 1.0.15 purposes=none token=written ready=0 listeners=0 decision=new tcf=on
-[consent-rr] didomi-accept 1.0.15 purposes=all token=written ready=0 listeners=0 decision=new tcf=on
+[consent-rr] didomi-reject 1.0.16 purposes=none token=written ready=0 listeners=0 decision=new tcf=on
+[consent-rr] didomi-accept 1.0.16 purposes=all token=written ready=0 listeners=0 decision=new tcf=on
 [consent-rr] cookiescript-reject 1.1.16 action=reject categories=strict cookie=written freed=1 removed=0 gcm=denied/default uet=denied tcf=refused api=ready watch=watching reload=reloading
 [consent-rr] cookiescript-reject-unblock 1.1.16 action=reject categories=strict told=functionality,strict cookie=written freed=1 removed=0 gcm=denied/default uet=denied tcf=refused api=ready watch=watching reload=reloading
 [consent-rr] appconsent-reject 1.0.15 tcf=refused cmp=2/10/default cc=FR state=absent drained=0

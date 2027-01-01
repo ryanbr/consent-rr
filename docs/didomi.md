@@ -131,6 +131,14 @@ of the tenant. OneTrust's category ids have to be harvested from the page's
 own parked nodes; these do not. A tenant's own additions are read from
 `didomiConfig.app.customPurposes`, the only place they can be known from.
 
+The tenant's purpose tree - `getConfig().preferences.categories`, what their
+panel draws - is in the loader too, so accept answers an empty one where the
+page's `didomiConfig` has none: that is what their own accept-all amounts
+to, every purpose in the tree on - a tenant's own among them, which this
+cannot name when the page does not declare them. sudouest.fr's consent-or-pay wall reads advertising
+consent off that tree and takes a missing one as no, so it stayed up under
+accept until this. Refusal gives none, and the wall is their answer to it.
+
 **IAB TCF wherever no other CMP has it up.** A tenant with IAB vendors
 serves Didomi's snippet, which puts up the standard `__tcfapi` stub before
 their loader and queues every call into `__tcfapiBuffer`; with the loader
