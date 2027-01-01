@@ -140,8 +140,11 @@ const NOT_COMMANDS = new Set([
 // Nothing else in filters/ reduces to a domain the vendor does not own:
 // truste.com, sp-prod.net, privacy-mgmt.com, privacy-center.org and
 // ziffstatic.com are all theirs, and corriereobjects.it is a shared asset
-// domain handled on its own further down.
-const SHARED_REGISTRABLE = new Set([ 'google.com', 'ampproject.org' ]);
+// domain handled on its own further down. united-internet-media.de is the
+// vendor's own, but also a site of theirs that uimconsent is used on: reduced,
+// every link on its own pages read as a CMP url, so its dl. host is kept.
+const SHARED_REGISTRABLE = new Set([ 'google.com', 'ampproject.org',
+    'united-internet-media.de' ]);
 
 // The CMP's own domains, taken off the || rules: the last two labels, so a
 // rule on consent.truste.com claims truste.com and a url on any host under it
@@ -1044,6 +1047,52 @@ const movedTo = (from, to) => {
     return bare(from) !== bare(to);
 };
 
+// THE WALL A SCRIPTLET REFUSES. uimconsent keeps a page off a consent page its
+// own inline script sends it to - a POST form built in the head and
+// submit()ted - so there is no vendor url to watch, and the checks above,
+// which are all about one, read those portals as a CMP that has gone. What is
+// watched instead is the redirect: still in the html, and still aimed at a
+// path the resource refuses. The pattern is the resource's own WALL, read out
+// of its src/, so the two cannot drift. Tenants are under _walls in
+// sites.json, apart from the families.
+const wallOf = async family => {
+    let text = '';
+    try {
+        text = await fs.readFile(path.join(root, 'src', family, 'lib',
+            family + '-core.js'), 'utf8');
+    } catch ( ex ) {
+        return null;
+    }
+    const m = text.match(/const WALL = \/(.+)\/([a-z]*);/);
+    return m === null ? null : new RegExp(m[1], m[2]);
+};
+
+const scanWall = async (family, url, wall) => {
+    const page = await fetchPage(url);
+    if ( page.unreachable !== undefined ) {
+        return [ { kind: 'unreachable', family, url, detail: page.unreachable } ];
+    }
+    const html = page.html;
+    const redirect = /\.submit\(\)/.test(html) &&
+        /document\.body\s*=\s*document\.createElement/.test(html);
+    if ( redirect === false ) {
+        return [ { kind: 'no wall seen', family, url,
+            detail: 'no inline redirect to a consent page in the html' } ];
+    }
+    const aimed = [ ...html.matchAll(/["']((?:https?:)?\/\/[^"'\s]+|\/[^"'\s]*)["']/g) ]
+        .some(m => {
+            try {
+                return wall.test(new URL(m[1], url).pathname);
+            } catch ( ex ) {
+            }
+            return false;
+        });
+    if ( aimed ) { return []; }
+    return [ { kind: 'wall moved', family, url,
+        detail: 'an inline redirect, aimed at no path ' + family +
+            '\'s WALL refuses' } ];
+};
+
 const scanSite = async (family, url, facts) => {
     const page = await fetchPage(url);
     if ( page.unreachable !== undefined ) {
@@ -1557,6 +1606,15 @@ const kindNote = kind => {
             'what the vendor\'s own script answers before adding it: matching\n' +
             'their refusal is right where they refuse it too.';
     }
+    if ( kind === 'wall moved' ) {
+        return 'The page still sends a visitor to a consent page from an\n' +
+            'inline script, but at a path the resource\'s WALL pattern does\n' +
+            'not match, so the scriptlet lets it through.';
+    }
+    if ( kind === 'no wall seen' ) {
+        return 'No inline redirect to a consent page in the html. The portal\n' +
+            'may have dropped it, or served this fetch without it.';
+    }
     return 'See the scan output.';
 };
 
@@ -1651,6 +1709,28 @@ const main = async ( ) => {
         }
     }
 
+    const walls = sites._walls || {};
+    for ( const family of Object.keys(walls) ) {
+        if ( family.startsWith('_') ) { continue; }
+        if ( wanted.length !== 0 && wanted.includes(family) === false ) { continue; }
+        const wall = await wallOf(family);
+        if ( wall === null ) {
+            blind.push(family + ': no WALL pattern in its src/, wall check skipped');
+            continue;
+        }
+        const urls = walls[family];
+        console.log('# ' + family + ' walls - ' + urls.length + ' tenants');
+        for ( let i = 0; i < urls.length; i += PARALLEL ) {
+            const batch = urls.slice(i, i + PARALLEL);
+            for ( const found of await Promise.all(batch.map(url =>
+                scanWall(family, url, wall)))
+            ) {
+                findings.push(...found);
+            }
+            scanned += batch.length;
+        }
+    }
+
     // Group identical findings across tenants: one line, the sites listed.
     const grouped = new Map();
     for ( const row of findings ) {
@@ -1663,7 +1743,7 @@ const main = async ( ) => {
 
     const order = [ 'unknown marker', 'unanswered command',
         'uncovered endpoint', 'no longer loads it', 'not checkable here',
-        'unreachable' ];
+        'wall moved', 'no wall seen', 'unreachable' ];
     const rows = [ ...grouped.values() ].sort((a, b) =>
         order.indexOf(a.kind) - order.indexOf(b.kind) ||
         a.family.localeCompare(b.family));
