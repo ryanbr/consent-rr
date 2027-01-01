@@ -253,6 +253,14 @@ describe('osano-reject', ( ) => {
         assert.equal(found[0].maxAge, 31536000);
     });
 
+    it('scopes the cookie to a registered domain that starts with a digit', ( ) => {
+        const url = 'https://9example.com/pricing';
+        const found = cookiesInJar(boot({ url }), url, KEY);
+        assert.equal(found.length, 1);
+        assert.equal(found[0].domain, '9example.com');
+        assert.equal(Boolean(found[0].hostOnly), false);
+    });
+
     it('keeps the decision a previous load stored', ( ) => {
         const w = boot({
             before: w_ => {

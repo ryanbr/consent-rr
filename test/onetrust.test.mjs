@@ -202,6 +202,8 @@ describe('reject', ( ) => {
             [ 'https://www.rugby365.com/', 'rugby365.com' ],
             // Not co.uk: a cookie on a public suffix is refused.
             [ 'https://shop.example.co.uk/', 'example.co.uk' ],
+            // A name that starts with a digit is not an address.
+            [ 'https://9example.com/', '9example.com' ],
         ] ) {
             const dom = runDom(reject, url, fixture, w => {
                 w.document.cookie = 'OptanonConsent=stale; path=/';

@@ -149,6 +149,14 @@ describe('securiti-reject', ( ) => {
         assert.equal(cookiesInJar(dom, URL, '__privaci_cookie_no_action').length, 0);
     });
 
+    it('scopes the record to a registered domain that starts with a digit', ( ) => {
+        const url = 'https://9example.com/shop';
+        const found = cookiesInJar(open({ url }), url, '__privaci_cookie_consents');
+        assert.equal(found.length, 1);
+        assert.equal(found[0].domain, '9example.com');
+        assert.equal(Boolean(found[0].hostOnly), false);
+    });
+
     it('scopes the record to the registered domain', ( ) => {
         const dom = open();
         const found = cookiesInJar(dom, URL, '__privaci_cookie_consents');
