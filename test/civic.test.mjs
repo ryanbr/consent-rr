@@ -256,6 +256,15 @@ describe('civic-reject', ( ) => {
         assert.equal(found[0].sameSite, 'lax');
     });
 
+    it('scopes the cookie to a registered domain that starts with a digit', ( ) => {
+        const url = 'https://9example.com/about';
+        const dom = open({ url });
+        const found = cookiesInJar(dom, url, 'CookieControl');
+        assert.equal(found.length, 1);
+        assert.equal(found[0].domain, '9example.com');
+        assert.equal(Boolean(found[0].hostOnly), false);
+    });
+
     it('takes the cookie life the site configured', ( ) => {
         const dom = open({
             config: '{ consentCookieExpiry: 30, optionalCookies: [] }',

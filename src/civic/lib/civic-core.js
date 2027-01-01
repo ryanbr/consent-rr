@@ -144,7 +144,10 @@ function consentRRCivic(installTcf, unblockAll) {
 
     const findCookieDomain = ( ) => {
         const host = String(w.location.hostname);
-        if ( host === '' || /^[[\d.]/.test(host) ) { return ''; }
+        // An address has no parent domain to try; a name that merely starts
+        // with a digit, 9gag.com, does - and theirs tries it.
+        if ( host === '' || host.charAt(0) === '[' ||
+             /^[\d.]+$/.test(host) ) { return ''; }
         const labels = host.split('.');
         const probe = 'consentRRProbe';
         for ( let i = labels.length - 2; i >= 0; i-- ) {
