@@ -74,7 +74,7 @@ describe('lmdconsent', ( ) => {
             'lavie.fr/js/mp', 'nouvelobs.com/js/nouvelobs', 'huffingtonpost.fr/js/huffpost' ] ) {
             assert.ok(filtersText.includes('||cmp.' + host + '.min.js$script,redirect=lmdconsent-reject.js\n'), host);
         }
-        assert.equal(versions.lmdconsent, '1.0.2');
+        assert.equal(versions.lmdconsent, '1.0.3');
     });
 
     it('writes a refusal the page reads off the cookie, on their event', async ( ) => {
@@ -85,7 +85,7 @@ describe('lmdconsent', ( ) => {
         const record = JSON.parse(decodeURIComponent(/lmd_consent=([^;]+)/.exec(w.document.cookie)[1]));
         assert.deepEqual(record.purposes, { ads: false, analytics: false, personalization: false,
             mediaPlatforms: false, social: false });
-        assert.match(logs.join('\n'), /lmdconsent-reject .* mediaPlatforms=false social=false cookie=written/);
+        assert.match(logs.join('\n'), /lmdconsent-reject .* mediaPlatforms=false social=false optoutAnalytics=true cookie=written/);
     });
 
     it('clears an earlier consent kept on the host alone', async ( ) => {
@@ -180,6 +180,26 @@ describe('lmdconsent', ( ) => {
             body: '<img data-gdpr-purposes="essential" data-gdpr-src="https://tracker.example/p.gif">',
         });
         assert.equal(w.document.querySelector('img').hasAttribute('src'), false);
+    });
+
+    // Their own reading of it, as Le Monde's bundle and their CMP both have
+    // it: optout when opted out, else optin on analytics, else exempt.
+    const MEASURE =
+        'window.MEASURE = function() {' +
+        '  const m = document.cookie.match(/(^|;)\\s*lmd_consent=([^;]+)/);' +
+        '  const fromCookie = m ? JSON.parse(decodeURIComponent(m[2])).optoutAnalytics : false;' +
+        '  const api = gdpr.getOptoutAnalytics();' +
+        '  return [ fromCookie, api ].map(o => o === true ? "optout" : "exempt");' +
+        '};' +
+        'window.DETAIL = null; document.addEventListener("gdprConsentGiven", e => { DETAIL = e.detail.optoutAnalytics; });';
+
+    it('opts out of their consent-exempt measurement, everywhere it is read', async ( ) => {
+        for ( const name of [ 'lmdconsent-reject.js', 'lmdconsent-reject-unblock.js' ] ) {
+            const { w, logs } = await open(name, { body: script(MEASURE) });
+            assert.deepEqual([ ...w.MEASURE() ], [ 'optout', 'optout' ], name);
+            assert.equal(w.DETAIL, true, name);
+            assert.match(logs.join('\n'), / optoutAnalytics=true /, name);
+        }
     });
 
     it('answers setOptoutAnalytics with a promise', async ( ) => {

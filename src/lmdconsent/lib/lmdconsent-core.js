@@ -96,7 +96,11 @@ function consentRRLmdConsentRun(w, unblock) {
     const domain = String(w.location.hostname).split('.').slice(-2).join('.');
     let written = false;
     try {
-        const record = { purposes: purposes(), timestamp: Math.floor(Date.now() / 1000) };
+        // optoutAnalytics as their panel's toggle records it: their CMP, Le
+        // Monde's bundles and lavie.fr then put Piano in optout rather than
+        // the consent-exempt measurement a refusal leaves on.
+        const record = { purposes: purposes(), optoutAnalytics: true,
+            timestamp: Math.floor(Date.now() / 1000) };
         const value = encodeURIComponent(JSON.stringify(record));
         const secure = w.location.protocol === 'https:' ? '; Secure' : '';
         // A copy on the host alone - an earlier consent written without a
@@ -198,7 +202,7 @@ function consentRRLmdConsentRun(w, unblock) {
         configuration: config,
         hasConsent: function() { return true; },
         getPurposes: purposes,
-        getOptoutAnalytics: function() { return false; },
+        getOptoutAnalytics: function() { return true; },
         // A promise, as theirs: nouvelobs.com's opt-out checkbox chains .then
         // on it to enable itself again.
         setOptoutAnalytics: function() { return Promise.resolve(); },
@@ -280,7 +284,7 @@ function consentRRLmdConsentRun(w, unblock) {
             w.gdprConsentGiven = true;
             const given = purposes();
             const event = new w.CustomEvent('gdprConsentGiven', {
-                detail: { purposes: given, optoutAnalytics: false },
+                detail: { purposes: given, optoutAnalytics: true },
             });
             event.purposes = given;
             doc.dispatchEvent(event);
@@ -300,6 +304,6 @@ function consentRRLmdConsentRun(w, unblock) {
         console.info('[consent-rr] ' + NAME + ' ' + VERSION +
             ' ads=false analytics=false personalization=false' +
             ' mediaPlatforms=' + (unblock === true) + ' social=' + (unblock === true) +
-            ' cookie=' + (written ? 'written' : 'failed'));
+            ' optoutAnalytics=true cookie=' + (written ? 'written' : 'failed'));
     }
 }

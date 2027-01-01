@@ -79,6 +79,11 @@ embeds never switches them, so the placeholders stay.
   `<script>` is freed - every tag the six homepages park is one, 24 of 24 -
   and never to a `javascript:` or `data:` url, so the marker in a visitor's
   post on an `<img>` or an `<iframe>` frees nothing;
+- records `optoutAnalytics` - in the cookie, in `getOptoutAnalytics()` and in
+  the event's detail - so their CMP, Le Monde's bundles and lavie.fr put
+  Piano in `optout` rather than the consent-exempt measurement their own
+  deny-all leaves on. It is their panel's own toggle, and every reader seen
+  returns early on it; nothing shows the visitor anything;
 - answers `setOptoutAnalytics` with a promise, as theirs does: nouvelobs.com's
   opt-out checkbox chains on it;
 - answers `__tcfapi`, including what their stub queued, with their own
