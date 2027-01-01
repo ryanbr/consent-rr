@@ -306,6 +306,15 @@ describe('ketch-reject', ( ) => {
         assert.equal(plain(calls[3]).event, 'switchbitPermitChanged');
     });
 
+    it('leaves no gtag behind where the page has none', ( ) => {
+        const w = boot().window;
+        assert.equal(typeof w.gtag, 'undefined');
+        // What Google's tag reads as a command is an arguments object.
+        assert.equal(Object.prototype.toString.call(w.dataLayer[0]),
+            '[object Arguments]');
+        assert.equal(w.dataLayer[0][0], 'consent');
+    });
+
     it('keeps a gtag the page already has', ( ) => {
         const w = boot({
             before: w_ => {
