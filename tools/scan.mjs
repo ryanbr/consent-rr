@@ -632,7 +632,13 @@ const drift = async (vendorUrls, factsFor, snapshotPath) => {
     let readCount = 0;
     const changes = [];
 
-    for ( const [ family, urls ] of [ ...byFamily ].sort() ) {
+    // Each family's worklist is read in order, because a loader's assets are
+    // appended as they are found; families are read PARALLEL at a time, as
+    // the tenant scan is. Each one's lines, snapshot entry and changes are
+    // kept and applied in sorted order afterwards, so the report reads and
+    // the snapshot's key order comes out as they did when this was serial.
+    const readFamily = async (family, urls, result) => {
+        const log = line => { result.lines.push(line); };
         const facts = factsFor.get(family);
         const was = (before[family] || {});
         const wasScripts = was.scripts || {};
@@ -672,7 +678,7 @@ const drift = async (vendorUrls, factsFor, snapshotPath) => {
                 // a first reading is a fetch that failed, not a missing file.
                 const never = wasScripts[key] === undefined &&
                     /^HTTP 4(04|10)$/.test(page.unreachable);
-                console.log('  ' + family + ' ' + key + (never
+                log('  ' + family + ' ' + key + (never
                     ? ': never served (' + page.unreachable + '), nothing to watch'
                     : ': unreachable (' + page.unreachable + '), keeping what was recorded'));
                 if ( wasScripts[key] !== undefined ) {
@@ -766,10 +772,10 @@ const drift = async (vendorUrls, factsFor, snapshotPath) => {
                 facts.markers.size !== 0 || facts.prefixes.size !== 0;
             const old = wasScripts[key];
             if ( old === undefined ) {
-                console.log('  ' + family + ' ' + key + ': first reading, ' +
+                log('  ' + family + ' ' + key + ': first reading, ' +
                     scripts[key].bytes + ' bytes');
             } else if ( old.sha256 === scripts[key].sha256 ) {
-                console.log('  ' + family + ' ' + key + ': unchanged');
+                log('  ' + family + ' ' + key + ': unchanged');
             } else if ( (old.history || []).some(
                 seen => seen.sha256 === scripts[key].sha256) )
             {
@@ -786,7 +792,7 @@ const drift = async (vendorUrls, factsFor, snapshotPath) => {
                     .filter(seen => seen.sha256 === scripts[key].sha256)
                     .map(seen => seen.seen).join(', ');
                 rebuiltCount += 1;
-                console.log('  ' + family + ' ' + key + ': a build this file ' +
+                log('  ' + family + ' ' + key + ': a build this file ' +
                     'already served (' + ago + '), not a release');
             } else if ( old.url !== scripts[key].url && key.includes('*') === false ) {
                 // A versioned file's key holds a * and its url the version,
@@ -797,7 +803,7 @@ const drift = async (vendorUrls, factsFor, snapshotPath) => {
                 // representative from extremereach.com to bolero.be and the
                 // sha with it.
                 rebuiltCount += 1;
-                console.log('  ' + family + ' ' + key + ': a different tenant ' +
+                log('  ' + family + ' ' + key + ': a different tenant ' +
                     'answered, not compared');
             } else if ( reads === false ) {
                 // "NOTHING THIS READS MOVED" ONLY MEANS SOMETHING IF SOMETHING
@@ -812,7 +818,7 @@ const drift = async (vendorUrls, factsFor, snapshotPath) => {
                 // facts to speak, the sha is the alert.
                 changedCount += 1;
                 changedKeys.add(key);
-                console.log('  ' + family + ' ' + key + ': CHANGED, ' +
+                log('  ' + family + ' ' + key + ': CHANGED, ' +
                     old.bytes + ' -> ' + scripts[key].bytes + ' bytes' +
                     ' (nothing derivable here, so the sha is the alert)');
             } else if (
@@ -828,13 +834,13 @@ const drift = async (vendorUrls, factsFor, snapshotPath) => {
                 // being read. The sha is still recorded, so the history is
                 // there to look at; it is the headline it no longer reaches.
                 rebuiltCount += 1;
-                console.log('  ' + family + ' ' + key + ': rebuilt, nothing ' +
+                log('  ' + family + ' ' + key + ': rebuilt, nothing ' +
                     'this reads moved (' + old.bytes + ' -> ' +
                     scripts[key].bytes + ' bytes)');
             } else {
                 changedCount += 1;
                 changedKeys.add(key);
-                console.log('  ' + family + ' ' + key + ': CHANGED, ' +
+                log('  ' + family + ' ' + key + ': CHANGED, ' +
                     old.bytes + ' -> ' + scripts[key].bytes + ' bytes');
             }
         }
@@ -845,7 +851,7 @@ const drift = async (vendorUrls, factsFor, snapshotPath) => {
             if ( seenOn.family !== family ) { continue; }
             if ( seenOn.keys.every(k => readOk.has(k)) === false ) { continue; }
             if ( seenOn.keys.some(k => naming.has(k)) ) { continue; }
-            console.log('  ' + family + ' ' + site + ': its containers name ' +
+            log('  ' + family + ' ' + site + ': its containers name ' +
                 'nothing under ' + [ ...facts.domains ].join(', ') +
                 ' - it may have dropped the CMP and kept the tag manager');
         }
@@ -867,7 +873,7 @@ const drift = async (vendorUrls, factsFor, snapshotPath) => {
                 .filter(c => quoted(whole, c) === false)
                 .filter(c => DECIDED.has(family + ' ' + c) === false),
         };
-        after[family] = { scripts, stale };
+        result.after = { scripts, stale };
 
         // The report: only what bears on this repo.
         const lines = [];
@@ -915,15 +921,35 @@ const drift = async (vendorUrls, factsFor, snapshotPath) => {
             staleDelta('cookies', 'cookie');
         }
         if ( lines.length !== 0 ) {
-            console.log('  what of it is ours:');
-            for ( const line of lines ) { console.log(line); }
+            log('  what of it is ours:');
+            for ( const line of lines ) { log(line); }
         }
         if ( moved.length !== 0 ) {
-            changes.push({ family, moved,
+            result.changes.push({ family, moved,
                 scripts: [ ...changedKeys ].map(key => ({ key,
                     from: scripts[key].followedFrom || '',
                     was: wasScripts[key], now: scripts[key] })) });
         }
+    };
+    const families = [ ...byFamily ].sort();
+    const results = [];
+    let nextFamily = 0;
+    const worker = async ( ) => {
+        while ( nextFamily < families.length ) {
+            const at = nextFamily;
+            nextFamily += 1;
+            const [ family, urls ] = families[at];
+            const result = { lines: [], after: undefined, changes: [] };
+            results[at] = result;
+            await readFamily(family, urls, result);
+        }
+    };
+    await Promise.all(Array.from({ length: PARALLEL }, worker));
+    for ( const [ at, [ family ] ] of families.entries() ) {
+        const result = results[at];
+        for ( const line of result.lines ) { console.log(line); }
+        if ( result.after !== undefined ) { after[family] = result.after; }
+        changes.push(...result.changes);
     }
 
     // A FILTERED RUN MUST NOT TAKE THE OTHER FAMILIES WITH IT. `after` is built
