@@ -1878,6 +1878,11 @@ const main = async ( ) => {
         }
         console.log('');
         console.log('# their own scripts, against tools/snapshot.json');
+        // Asked before drift writes the snapshot: that write is what makes a
+        // change seen, so a listing that fails after it loses the change for
+        // good. Failing first writes nothing, and next week asks again.
+        const existing = post && preview === false ? openIssues() : [];
+        if ( existing === null ) { return 1; }
         const changes = await drift(vendorUrls, factsFor,
             path.join(root, 'tools', 'snapshot.json'));
         if ( changes.length === 0 ) { return 0; }
@@ -1899,8 +1904,6 @@ const main = async ( ) => {
         if ( post === false ) { return 0; }
         // The snapshot is already written, so this is the only time these
         // are seen: a refusal is logged, and the rest still go.
-        const existing = openIssues();
-        if ( existing === null ) { return 1; }
         const DRIFT_CEILING = 5;
         for ( const change of changes.slice(0, DRIFT_CEILING) ) {
             const { title, body, id } = driftIssueText(change);
@@ -1956,6 +1959,10 @@ const main = async ( ) => {
         }
         return 0;
     }
+    // Asked before the baseline is written, for the same reason as drift's:
+    // written first, a failed listing absorbs every new finding unfiled.
+    const existing = post && fresh.length !== 0 ? openIssues() : [];
+    if ( existing === null ) { return 1; }
     const kept = Object.fromEntries(Object.entries(baseline)
         .filter(([ , was ]) => looked.has(was.family) === false));
     for ( const [ id, row ] of current ) {
@@ -1989,8 +1996,6 @@ const main = async ( ) => {
             'tools/snapshot.json, so the CMPs have not changed since it');
         return 0;
     }
-    const existing = openIssues();
-    if ( existing === null ) { return 1; }
     const toFile = forFiling(fresh);
     console.log('');
     // A CEILING, because this runs unattended on a schedule. A vendor shipping
