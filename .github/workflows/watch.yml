@@ -61,6 +61,7 @@ on:
 # new again next week; and the fingerprint in each issue body, which is checked
 # against the open issues so a reopened question is not asked twice.
 permissions:
+  actions: read
   contents: write
   issues: write
 
@@ -165,6 +166,49 @@ jobs:
         with:
           name: vendor-scripts
           path: vendor-scripts
+          retention-days: 90
+          if-no-files-found: ignore
+
+      # How each CHANGED script moved: the last successful run's copies,
+      # diffed against this run's. The diffs go in an artifact and their
+      # openings in the summary; the scripts are the vendors' code and are
+      # never committed. Skipped when nothing CHANGED, and says so when no
+      # earlier copy is left (artifacts expire after 90 days).
+      - name: diff what changed
+        continue-on-error: true
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          if ! grep -q ': CHANGED,' drift.txt; then
+            echo "nothing CHANGED"
+            exit 0
+          fi
+          got=''
+          for id in $(gh run list --workflow watch.yml --branch main --status success --limit 6 --json databaseId -q '.[].databaseId'); do
+            [ "$id" = "$GITHUB_RUN_ID" ] && continue
+            if gh run download "$id" -n vendor-scripts -D earlier-scripts 2>/dev/null; then
+              got="$id"
+              break
+            fi
+            rm -rf earlier-scripts
+          done
+          {
+            echo '## how it changed'
+            if [ -z "$got" ]; then
+              echo 'no earlier vendor-scripts artifact to diff against'
+            else
+              echo "against run $got"
+              echo '```'
+              node tools/vendor-diff.mjs earlier-scripts vendor-scripts drift.txt vendor-diffs
+              echo '```'
+            fi
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      - name: keep the diffs
+        uses: actions/upload-artifact@v7
+        with:
+          name: vendor-diffs
+          path: vendor-diffs
           retention-days: 90
           if-no-files-found: ignore
 
