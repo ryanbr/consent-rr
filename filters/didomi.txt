@@ -30,6 +30,20 @@
 ! Per site, and never globally:
 !
 ! ||sdk.privacy-center.org/*/loader.js$script,redirect=didomi-accept.js:10,domain=9gag.com|sudouest.fr
+!
+! sudouest.fr under didomi-reject: its "Vous avez choisi de refuser les
+! cookies" wall stays, and its "Accepter les cookies" button reloads the page
+! into the same wall - it calls setUserAgreeToAll(), which a refusal does not
+! take. A button that only reloads is the sign to use the accept line above.
+!
+! On Chromium a $redirect= to a user resource fails (ERR_UNSAFE_REDIRECT):
+! there it runs as a scriptlet, which defines window.Didomi before the page's
+! own code, so a page that checks for it - sudouest.fr does - never asks for
+! the loader; checked there, not on 9gag. Per site only, never global: it
+! puts window.Didomi on any page it is injected into. One per site, the
+! reject or the accept - the first to run is the one kept:
+!
+! sudouest.fr##+js(didomi-accept)
 ! -----------------------------------------------------------------------------
 ||sdk.privacy-center.org/*/loader.js$script,redirect=didomi-reject.js
 
