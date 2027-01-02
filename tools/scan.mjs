@@ -539,6 +539,73 @@ const DECIDED = new Map([
 // why it is no finding.
 const NOT_FILES = new Set([ 'wrapper-api.sp-prod.net/tcfv2' ]);
 
+// A RESOURCE OF OURS THAT NO WATCHED FILE STANDS BEHIND. Each redirect=
+// resource stands in for a vendor file; if none of the rules naming it
+// matches a url this watches or pins, that file can change and nothing here
+// would say - pdprivacy went unread that way. Per resource and not per rule:
+// most rules are another build of a file that is watched (amp's .mjs, a
+// cookiebot.eu mirror, inmobi's polyfilled copy), and forty such lines a week
+// would be read by nobody. Said, not filed: most need a path found first.
+// Rules to noop* are left out - an empty stand-in has nothing to keep in
+// step. jsDelivr's wp/plugins mirror carries a trunk/ or tags/<v>/ step the
+// plugin's own path has not, and a versioned pin's from page is read too.
+const unwatched = async factsFor => {
+    const urls = [];
+    try {
+        const snap = JSON.parse(await fs.readFile(
+            path.join(root, 'tools', 'snapshot.json'), 'utf8'));
+        for ( const [ family, entry ] of Object.entries(snap) ) {
+            if ( family.startsWith('_') ) { continue; }
+            for ( const script of Object.values(entry.scripts || {}) ) { urls.push(script.url); }
+        }
+        const pins = JSON.parse(await fs.readFile(
+            path.join(root, 'tools', 'scripts.json'), 'utf8'));
+        for ( const list of Object.values(pins) ) {
+            if ( Array.isArray(list) === false ) { continue; }
+            for ( const pin of list ) {
+                if ( typeof pin === 'string' ) { urls.push(pin); } else { urls.push(pin.from); }
+            }
+        }
+    } catch ( ex ) {
+        return;
+    }
+    const seen = urls.map(u => u.replace(
+        /^(https:\/\/cdn\.jsdelivr\.net\/wp\/plugins\/[^/]+)\/(?:trunk|tags\/[^/]+)\//, '$1/'));
+    const resources = new Map();
+    for ( const family of [ ...factsFor.keys() ].sort() ) {
+        let text = '';
+        try {
+            text = await fs.readFile(path.join(root, 'filters', family + '.txt'), 'utf8');
+        } catch ( ex ) {
+            continue;
+        }
+        for ( const line of text.split('\n') ) {
+            const rule = line.trim();
+            if ( rule === '' || rule.startsWith('!') || rule.startsWith('@@') ) { continue; }
+            const redirect = /[$,]redirect(?:-rule)?=([\w.-]+)/.exec(rule);
+            if ( redirect === null || redirect[1].startsWith('noop') ) { continue; }
+            const pattern = rule.slice(0, rule.indexOf('$'));
+            let re;
+            try { re = toRegExp(pattern); } catch ( ex ) { continue; }
+            const name = redirect[1];
+            if ( resources.has(name) === false ) { resources.set(name, { family, read: false, rules: [] }); }
+            const entry = resources.get(name);
+            entry.rules.push(pattern);
+            if ( seen.some(u => re.test(u)) ) { entry.read = true; }
+        }
+    }
+    const out = [ ...resources ].filter(([ , entry ]) => entry.read === false);
+    if ( out.length === 0 ) { return; }
+    console.log('');
+    console.log('resources no watched file stands behind - pin one in ' +
+        'tools/scripts.json, or name a tenant that loads it:');
+    for ( const [ name, entry ] of out ) {
+        console.log('  ' + entry.family + ' ' + name + ': ' + entry.rules.length +
+            ' rule' + (entry.rules.length === 1 ? '' : 's') + ', none read - ' +
+            entry.rules.slice(0, 2).join(', ') + (entry.rules.length > 2 ? ', ...' : ''));
+    }
+};
+
 const decidedUrl = (family, u) => [ ...DECIDED.keys() ].some(key => {
     if ( key.startsWith(family + ' http') === false ) { return false; }
     const prefix = key.slice(family.length + 1);
@@ -1486,7 +1553,8 @@ const runLink = () => process.env.GITHUB_RUN_ID === undefined ? [] : [
     'Filed by [this run](' + process.env.GITHUB_SERVER_URL + '/' +
         process.env.GITHUB_REPOSITORY + '/actions/runs/' +
         process.env.GITHUB_RUN_ID + '), whose summary has the whole ' +
-        'report and whose artifact has the vendor scripts it read.',
+        'report and whose artifacts have the vendor scripts it read and, ' +
+        'for a script that changed, the diff against the last run\'s copy.',
 ];
 const fence = text => [ '```js', text.replace(/```/g, '` ` `'), '```' ];
 
@@ -1897,6 +1965,7 @@ const main = async ( ) => {
         if ( existing === null ) { return 1; }
         const changes = await drift(vendorUrls, factsFor,
             path.join(root, 'tools', 'snapshot.json'));
+        await unwatched(factsFor);
         if ( changes.length === 0 ) { return 0; }
         for ( const change of changes ) {
             change.tenants = Array.isArray(sites[change.family])

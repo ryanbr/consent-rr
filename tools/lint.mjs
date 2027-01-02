@@ -275,6 +275,20 @@ if ( lastTag === '' ) {
     versionNote = ', versions checked against ' + lastTag;
 }
 
+// Every family in src/ has tenants in tools/sites.json. The watch scans only
+// the families named there, so one that is not is never read at all - its
+// sites, its vendor file and what they change - and nothing says so:
+// pdprivacy went unwatched from the day it was added until it was noticed by
+// hand.
+const sitesFile = path.join(root, 'tools', 'sites.json');
+const sites = JSON.parse(await fs.readFile(sitesFile, 'utf8'));
+for ( const dirent of await fs.readdir(srcDir, { withFileTypes: true }) ) {
+    if ( dirent.isDirectory() === false || dirent.name === 'shared' ) { continue; }
+    if ( Array.isArray(sites[dirent.name]) && sites[dirent.name].length !== 0 ) { continue; }
+    complain(sitesFile, 0, dirent.name + ' has no tenants here, so the ' +
+        'watch never scans it - add the sites its docs were written from');
+}
+
 /******************************************************************************/
 
 if ( problems.length !== 0 ) {
