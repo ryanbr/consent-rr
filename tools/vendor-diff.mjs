@@ -52,6 +52,11 @@ const fileOf = key => key.replace(/[^a-z0-9._-]+/gi, '_').slice(0, 180);
 
 const split = text => text.replace(/([;,{}])/g, '$1\n');
 
+// A line of theirs printed into the summary's ``` block: one holding ``` of
+// its own would close the block, and what follows would render as markdown.
+// Broken up as scan.mjs's fence() does.
+const inFence = line => line.slice(0, 200).replace(/```/g, '` ` `');
+
 // The string literals of a script, their text between the quotes. Read off
 // espree's tokens, eslint's own parser: a pattern cannot tell a regex
 // literal from a division, and one regex holding a quote - /[!"#$%&']/ is
@@ -165,11 +170,11 @@ const main = async ( ) => {
                 (flagged !== 0 ? ', ' + flagged + ' of them ours' : ''));
             const shown = Math.max(LISTED, flagged);
             for ( const l of listed.slice(0, shown) ) {
-                console.log('  ' + l.slice(0, 200));
+                console.log('  ' + inFence(l));
             }
             if ( listed.length > shown ) { console.log('  ... ' + (listed.length - shown) + ' more strings in the artifact'); }
             for ( const l of lines.slice(2, 2 + EXCERPT) ) {
-                console.log('    ' + l.slice(0, 200));
+                console.log('    ' + inFence(l));
             }
             if ( lines.length > 2 + EXCERPT ) { console.log('    ...'); }
         }
