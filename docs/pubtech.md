@@ -69,6 +69,12 @@ after it in the page's callback ran.
   command in any build read - accounts 8, 272, 310, 312, 366, 444 and 452 -
   so on their own page the call goes unanswered too. It is the page's code,
   not a gap here.
+- **No `getInAppTCData`, `getVendorList` or `setGdprApplies`.** Their
+  bundle's IAB library answers the first two, but its only caller of either is
+  their WebView connector, for a CMP inside a mobile app; their dev tools and
+  consent-mode debugger ask only `getTCData` and the listener calls, and no
+  page of the eleven tenants calls either. `setGdprApplies` is their stub's,
+  and once their core loads it calls back `(null, false)` for it, as this does.
 - **No publisher restrictions.** Their own string carries more here on a
   tenant with legitimate interest switched off, which is four of the five
   sampled: they unset the legitimate-interest vectors and then restrict

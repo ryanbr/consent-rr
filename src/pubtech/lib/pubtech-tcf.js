@@ -263,8 +263,10 @@ function consentRRPubTechTcf(language, previousString) {
                 return;
             }
             if ( command === 'removeEventListener' ) {
-                const existed = listeners.delete(parameter);
-                callback(existed, existed);
+                // The call succeeds whether or not there was such a listener,
+                // as the IAB library in their bundle has it: it calls back
+                // the removal and success as response !== null.
+                callback(listeners.delete(parameter), true);
                 return;
             }
             callback(null, false);

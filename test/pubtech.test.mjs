@@ -126,6 +126,18 @@ describe('pubtech-reject', ( ) => {
         assert.equal(await freesListener(cb => w.__tcfapi('addEventListener', 2, cb)), true);
     });
 
+    // Their IAB library calls back (removed, true): a listener id it never
+    // gave out is a false removal, not a failed call.
+    it('removes a listener as theirs does, and succeeds on one it never gave out', ( ) => {
+        const w = (boot()).window;
+        let id;
+        w.__tcfapi('addEventListener', 2, d => { id = d.listenerId; });
+        const answers = [];
+        w.__tcfapi('removeEventListener', 2, (removed, ok) => { answers.push([ removed, ok ]); }, id);
+        w.__tcfapi('removeEventListener', 2, (removed, ok) => { answers.push([ removed, ok ]); }, 9999);
+        assert.deepEqual(answers, [ [ true, true ], [ false, true ] ]);
+    });
+
     it('installs anyway over a cookie that will not decode', ( ) => {
         // Anything on the domain can write this cookie, and a lone %E0 makes
         // decodeURIComponent throw. That used to take the resource down

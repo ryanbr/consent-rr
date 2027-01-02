@@ -403,7 +403,7 @@ uBlock Origin does the blocking.
 [consent-rr] ketch-reject-unblock 1.4.11 purposes=2 denied surface=untracked stored=denied record=revoked gcm=denied usprivacy=none tcf=waiting gpp=waiting queue=ready drained=0
 [consent-rr] chcookieconsent-reject-unblock 1.2.3 cookie=Cookie_Consent written=4 blocked=0 refused=analytics,tracking allowed=none removed=1 told=1 banner=none parked=none posted=none logged=none
 [consent-rr] termly-reject 1.3.9 consented=essential denied=advertising,analytics,performance,social_networking,unclassified dns=true gcm=denied freed=1 api=ready tcf=off wp=waiting cache=written
-[consent-rr] pubtech-reject 1.0.10 pc=0-000 tcf=refused cc=AA/default ac=empty queues=drained gtm=sent
+[consent-rr] pubtech-reject 1.0.11 pc=0-000 tcf=refused cc=AA/default ac=empty queues=drained gtm=sent
 [consent-rr] opencmp-reject 1.0.5 tcf=refused cookie=written gcm=later
 [consent-rr] clickio-reject 1.0.1 sid=201911 tcf=refused event=waiting queue=0 tags=1/2 gcm=later
 [consent-rr] clickio-accept 1.0.1 sid=201911 tcf=granted event=waiting queue=0 tags=2/2 gcm=later

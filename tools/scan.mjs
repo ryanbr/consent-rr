@@ -473,6 +473,16 @@ const IAB_COMMANDS = [
 // reason is the point: without it this is a list of things someone once
 // decided to ignore, which is worse than no list at all.
 const DECIDED = new Map([
+    // Their bundle's IAB library answers these two, and its only caller of
+    // either is their WebView connector, for a CMP inside a mobile app, which
+    // this replaces; their dev tools and gcm debugger ask only getTCData and
+    // the listener calls, and no page of the eleven tenants calls either.
+    [ 'pubtech getInAppTCData', 'answered by their library, called only by ' +
+        'their own in-app connector; no page calls it' ],
+    [ 'pubtech getVendorList', 'answered by their library, called by nothing ' +
+        'on a page; answering means the whole vendor list' ],
+    [ 'pubtech setGdprApplies', 'their stub answers it and their loaded core ' +
+        'calls back (null, false) for it, as this does' ],
     [ 'opencmp setGdprApplies', 'their stub answers it and their core has no ' +
         'reference to it at all; this stands in for the loaded core, so ' +
         'refusing it matches the page\'s end state' ],
