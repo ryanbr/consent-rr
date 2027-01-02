@@ -138,6 +138,17 @@ describe('pubtech-reject', ( ) => {
         assert.deepEqual(answers, [ [ true, true ], [ false, true ] ]);
     });
 
+    // Their IAB library answers each vendor id it is asked about.
+    it('answers getTCData id by id when asked about vendors, as theirs', ( ) => {
+        const w = (boot()).window;
+        let asked, plainData;
+        w.__tcfapi('getTCData', 2, d => { asked = plain(d); }, [ 755, '10' ]);
+        w.__tcfapi('getTCData', 2, d => { plainData = plain(d); });
+        const each = { 755: false, 10: false };
+        assert.deepEqual(asked.vendor, { consents: each, legitimateInterests: each, disclosedVendors: each });
+        assert.deepEqual(plainData.vendor, { consents: {}, legitimateInterests: {}, disclosedVendors: {} });
+    });
+
     it('installs anyway over a cookie that will not decode', ( ) => {
         // Anything on the domain can write this cookie, and a lone %E0 makes
         // decodeURIComponent throw. That used to take the resource down

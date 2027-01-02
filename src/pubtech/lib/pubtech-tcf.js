@@ -251,7 +251,19 @@ function consentRRPubTechTcf(language, previousString) {
                 return;
             }
             if ( command === 'getTCData' ) {
-                callback(tcData(), true);
+                // A list of vendor ids is answered id by id, as the IAB
+                // library in their bundle does - createVectorField gives
+                // each one asked about, false here, where without a list
+                // the maps are empty.
+                const data = tcData();
+                if ( Array.isArray(parameter) ) {
+                    for ( const id of parameter ) {
+                        data.vendor.consents[String(id)] = false;
+                        data.vendor.legitimateInterests[String(id)] = false;
+                        data.vendor.disclosedVendors[String(id)] = false;
+                    }
+                }
+                callback(data, true);
                 return;
             }
             if ( command === 'addEventListener' ) {
