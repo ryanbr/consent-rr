@@ -591,6 +591,11 @@ const NOT_FILES = new Set([ 'wrapper-api.sp-prod.net/tcfv2' ]);
 // Rules to noop* are left out - an empty stand-in has nothing to keep in
 // step. jsDelivr's wp/plugins mirror carries a trunk/ or tags/<v>/ step the
 // plugin's own path has not, and a versioned pin's from page is read too.
+// A versioned pin names its version through one source, from and pick, or
+// through sources, tried in order.
+const sourcesOf = entry => Array.isArray(entry.sources) ? entry.sources
+    : [ { from: entry.from, pick: entry.pick } ];
+
 const unwatched = async factsFor => {
     const urls = [];
     try {
@@ -605,7 +610,8 @@ const unwatched = async factsFor => {
         for ( const list of Object.values(pins) ) {
             if ( Array.isArray(list) === false ) { continue; }
             for ( const pin of list ) {
-                if ( typeof pin === 'string' ) { urls.push(pin); } else { urls.push(pin.from); }
+                if ( typeof pin === 'string' ) { urls.push(pin); continue; }
+                for ( const source of sourcesOf(pin) ) { urls.push(source.from); }
             }
         }
     } catch ( ex ) {
@@ -694,16 +700,31 @@ const drift = async (vendorUrls, factsFor, snapshotPath) => {
             // whole, which is why the asset follow below cannot find them.
             // Said when the pick stops matching, or the watch would end
             // without a word.
-            const page = await fetchPage(entry.from);
+            // Sources in order, the first that names a version wins: a
+            // second one keeps a release followed while the first is broken
+            // - onetrust's changelog, then one customer's config. Falling
+            // back is said, not filed; all failing is as one failing was.
             let m = null;
-            let why = page.unreachable;
-            if ( page.html !== undefined ) {
-                // A bad pattern is this entry's problem, not every family's.
-                try { m = new RegExp(entry.pick).exec(page.html); }
-                catch ( ex ) { why = 'bad pick: ' + ex.message; }
-                // No group, no version: the url would carry "undefined".
-                if ( m !== null && m[1] === undefined ) { m = null; why = 'bad pick: no group'; }
-                if ( m === null && why === undefined ) { why = 'no match for ' + entry.pick; }
+            const failed = [];
+            for ( const source of sourcesOf(entry) ) {
+                const page = await fetchPage(source.from);
+                let why = page.unreachable;
+                if ( page.html !== undefined ) {
+                    // A bad pattern is this entry's problem, not every family's.
+                    try { m = new RegExp(source.pick).exec(page.html); }
+                    catch ( ex ) { why = 'bad pick: ' + ex.message; }
+                    // No group, no version: the url would carry "undefined".
+                    if ( m !== null && m[1] === undefined ) { m = null; why = 'bad pick: no group'; }
+                    if ( m === null && why === undefined ) { why = 'no match for ' + source.pick; }
+                }
+                if ( m !== null ) { break; }
+                failed.push({ source, why });
+            }
+            if ( m !== null && failed.length !== 0 ) {
+                for ( const { source, why } of failed ) {
+                    console.log('  ' + family + ' ' + source.from + ': ' + why +
+                        ' - the version came from the next source instead');
+                }
             }
             if ( m === null ) {
                 // Read last week's version instead: old releases stay served,
@@ -716,16 +737,20 @@ const drift = async (vendorUrls, factsFor, snapshotPath) => {
                     const key = named.replace(/^https?:\/\//, '').split(/[?#]/)[0];
                     if ( was[key] !== undefined ) { add(family, was[key].url, named); kept += 1; }
                 }
-                console.log('  ' + family + ' ' + entry.from + ': ' + why +
-                    ' - ' + (kept !== 0 ? 'reading the last version found instead'
-                        : 'the versioned files it names are not read this run'));
-                // Filed only when the source answered and no longer says, or
+                for ( const { source, why } of failed ) {
+                    console.log('  ' + family + ' ' + source.from + ': ' + why +
+                        ' - ' + (kept !== 0 ? 'reading the last version found instead'
+                            : 'the versioned files it names are not read this run'));
+                }
+                // Filed only when a source answered and no longer says, or
                 // is gone: a timeout or a 403 is a bad week, not a lost watch.
-                if ( /^(HTTP 4(04|10)$|no match|bad pick)/.test(why) ) {
+                const lost = failed.find(({ why }) =>
+                    /^(HTTP 4(04|10)$|no match|bad pick)/.test(why));
+                if ( lost !== undefined ) {
                     lostVersions.push({ family, what: 'version no longer found',
-                        name: entry.pick,
-                        key: entry.from.replace(/^https?:\/\//, '').split('?')[0],
-                        context: why });
+                        name: lost.source.pick,
+                        key: lost.source.from.replace(/^https?:\/\//, '').split('?')[0],
+                        context: lost.why });
                 }
                 continue;
             }

@@ -66,8 +66,16 @@
   ],
   "onetrust": [
     {
-      "from": "https://developer.onetrust.com/onetrust/changelog/llms.txt",
-      "pick": "- \\[[A-Za-z]+ [0-9]+, [0-9]{4} - ([0-9]{6}\\.[0-9]+\\.0)\\b",
+      "sources": [
+        {
+          "from": "https://developer.onetrust.com/onetrust/changelog/llms.txt",
+          "pick": "- \\[[A-Za-z]+ [0-9]+, [0-9]{4} - ([0-9]{6}\\.[0-9]+\\.0)\\b"
+        },
+        {
+          "from": "https://cdn.cookielaw.org/consent/87c4fef0-8732-44e4-bee3-f4faa4ce5a9d/87c4fef0-8732-44e4-bee3-f4faa4ce5a9d.json",
+          "pick": "\"Version\"\\s*:\\s*\"([0-9.]+)\""
+        }
+      ],
       "to": [
         "https://cdn.cookielaw.org/scripttemplates/$1/otBannerSdk.js",
         "https://cdn.cookielaw.org/scripttemplates/$1/otTCF.js",
