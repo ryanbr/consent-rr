@@ -309,6 +309,6 @@ jobs:
                 && jq -e '[.assignees[]?.login] | any(test("copilot"; "i"))' answer.json > /dev/null; then
               echo "#$n assigned to Copilot"
             else
-              echo "::warning::#$n was not assigned to Copilot - is its agent enabled here, and does the token's owner have Copilot?"
+              echo "::warning::#$n was not assigned to Copilot - has COPILOT_ASSIGN_TOKEN expired, is the agent still enabled here, and does the token's owner still have Copilot? gh's own error is just above"
             fi
           done < picked.txt
