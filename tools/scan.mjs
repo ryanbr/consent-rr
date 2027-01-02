@@ -596,6 +596,18 @@ const NOT_FILES = new Set([ 'wrapper-api.sp-prod.net/tcfv2' ]);
 const sourcesOf = entry => Array.isArray(entry.sources) ? entry.sources
     : [ { from: entry.from, pick: entry.pick } ];
 
+// Dotted numbers, highest first: 202701.1.0 before 202612.1.1. Only for a
+// pin that asks for newest, whose sources number their versions alike.
+const newerFirst = (a, b) => {
+    const x = a.split('.').map(Number);
+    const y = b.split('.').map(Number);
+    for ( let i = 0; i < Math.max(x.length, y.length); i++ ) {
+        const d = (y[i] || 0) - (x[i] || 0);
+        if ( d !== 0 ) { return d; }
+    }
+    return 0;
+};
+
 const unwatched = async factsFor => {
     const urls = [];
     try {
@@ -701,12 +713,18 @@ const drift = async (vendorUrls, factsFor, snapshotPath) => {
             // Said when the pick stops matching, or the watch would end
             // without a word.
             // Sources in order, the first that names a version wins: a
-            // second one keeps a release followed while the first is broken
-            // - onetrust's changelog, then one customer's config. Falling
-            // back is said, not filed; all failing is as one failing was.
-            let m = null;
+            // second one keeps a release followed while the first is broken.
+            // With newest, every source is read and the highest version
+            // taken - onetrust's changelog can trail the config of a
+            // customer already on a release - and a version is taken only
+            // once its first file is served, newest first, since a version
+            // can be named before its files exist. Falling back is said, not
+            // filed; all failing is as one failing was.
+            let version = null;
             const failed = [];
+            const found = [];
             for ( const source of sourcesOf(entry) ) {
+                let m = null;
                 const page = await fetchPage(source.from);
                 let why = page.unreachable;
                 if ( page.html !== undefined ) {
@@ -717,16 +735,30 @@ const drift = async (vendorUrls, factsFor, snapshotPath) => {
                     if ( m !== null && m[1] === undefined ) { m = null; why = 'bad pick: no group'; }
                     if ( m === null && why === undefined ) { why = 'no match for ' + source.pick; }
                 }
-                if ( m !== null ) { break; }
+                if ( m !== null ) {
+                    found.push(m[1]);
+                    if ( entry.newest !== true ) { break; }
+                    continue;
+                }
                 failed.push({ source, why });
             }
-            if ( m !== null && failed.length !== 0 ) {
-                for ( const { source, why } of failed ) {
-                    console.log('  ' + family + ' ' + source.from + ': ' + why +
-                        ' - the version came from the next source instead');
+            if ( entry.newest !== true ) {
+                version = found.length !== 0 ? found[0] : null;
+            } else {
+                for ( const candidate of [ ...new Set(found) ].sort(newerFirst) ) {
+                    const probe = entry.to[0].replaceAll('$1', candidate);
+                    const page = await fetchPage(probe);
+                    if ( page.unreachable === undefined ) { version = candidate; break; }
+                    failed.push({ source: { from: probe, pick: entry.to[0] }, why: page.unreachable });
                 }
             }
-            if ( m === null ) {
+            if ( version !== null && failed.length !== 0 ) {
+                for ( const { source, why } of failed ) {
+                    console.log('  ' + family + ' ' + source.from + ': ' + why +
+                        ' - reading ' + version + ' instead');
+                }
+            }
+            if ( version === null ) {
                 // Read last week's version instead: old releases stay served,
                 // so the record carries on unchanged. Dropped, the files would
                 // come back as a first reading and the release between missed.
@@ -758,7 +790,7 @@ const drift = async (vendorUrls, factsFor, snapshotPath) => {
             // this file changing - under its own path it would be a first
             // reading, which is never filed.
             for ( const to of entry.to ) {
-                add(family, to.replaceAll('$1', m[1]), to.replaceAll('$1', '*'));
+                add(family, to.replaceAll('$1', version), to.replaceAll('$1', '*'));
             }
         }
     }

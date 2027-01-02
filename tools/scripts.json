@@ -66,6 +66,7 @@
   ],
   "onetrust": [
     {
+      "newest": true,
       "sources": [
         {
           "from": "https://developer.onetrust.com/onetrust/changelog/llms.txt",
