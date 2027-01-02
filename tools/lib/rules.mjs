@@ -26,6 +26,12 @@ const root = path.join(path.dirname(fileURLToPath(import.meta.url)), '..', '..')
 export const SEPARATOR = '(?:[/?&=:;]|$)';
 
 export const toRegExp = pattern => {
+    // A pattern between slashes is a regex to uBO, and was escaped here as
+    // text - tarteaucitron's hashed-build rule could match nothing, so a
+    // tenant loading one would read as an uncovered endpoint. Its options
+    // start after the closing slash: a $ inside the regex is the regex's.
+    const regex = /^\/(.+)\/(?:\$.*)?$/.exec(pattern);
+    if ( regex !== null ) { return new RegExp(regex[1], 'i'); }
     const dollar = pattern.indexOf('$');
     let body = dollar === -1 ? pattern : pattern.slice(0, dollar);
     let anchored = false;
