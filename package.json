@@ -63,7 +63,7 @@
     "prepublishOnly": "npm run build && npm test",
     "ubo-war": "node tools/ubo-war.mjs",
     "live": "node tools/live.mjs",
-    "lint:js": "eslint dist tools test"
+    "lint:js": "eslint --max-warnings 0 dist tools test"
   },
   "keywords": [
     "ublock-origin",

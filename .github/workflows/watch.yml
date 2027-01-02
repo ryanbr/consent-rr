@@ -101,6 +101,7 @@ jobs:
           if [ "$status" = 1 ] && { [ "${{ github.event_name }}" = "schedule" ] || [ "${{ inputs.file_issues }}" = "true" ]; }; then
             title='vendor list behind'
             run="$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID"
+            # shellcheck disable=SC2016 # the backticks are markdown, not expansions
             body=$(printf 'tools/gvl-check.mjs, %s:\n\n```\n%s\n```\n\nBring the families named to the published list - 4a743a8 is a bump.\n' "$run" "$(cat gvl.txt)")
             open=$(gh issue list --state open --search "\"$title\" in:title" --json number,title -q ".[] | select(.title == \"$title\") | .number" | head -1)
             if [ -n "$open" ]; then
@@ -127,6 +128,7 @@ jobs:
           {
             echo '## tenants'
             echo '```'
+            # shellcheck disable=SC2016 # the backticks are markdown, not expansions
             sed 's/```/` ` `/g' scan.txt
             echo '```'
           } >> "$GITHUB_STEP_SUMMARY"
@@ -162,6 +164,7 @@ jobs:
           {
             echo '## their own scripts'
             echo '```'
+            # shellcheck disable=SC2016 # the backticks are markdown, not expansions
             sed 's/```/` ` `/g' drift.txt
             echo '```'
           } >> "$GITHUB_STEP_SUMMARY"

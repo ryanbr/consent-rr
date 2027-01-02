@@ -50,6 +50,19 @@ jobs:
       # lib whole and an unused helper in one resource is expected. It reads the
       # committed dist/, which the step below proves is the built one.
       - run: npm run lint:js
+      # The workflows, and the shell in their steps through shellcheck, which
+      # the runner image carries: the watch's escaping is shell, and a mistake
+      # in it shows on a Monday rather than here. Pinned by version and hash.
+      - name: actionlint
+        run: |
+          v=1.7.12
+          curl -sSfL -o al.tgz "https://github.com/rhysd/actionlint/releases/download/v$v/actionlint_${v}_linux_amd64.tar.gz"
+          echo "8aca8db96f1b94770f1b0d72b6dddcb1ebb8123cb3712530b08cc387b349a3d8  al.tgz" | sha256sum -c -
+          tar xzf al.tgz actionlint
+          # Without shellcheck actionlint skips the shell and says nothing.
+          command -v shellcheck
+          ./actionlint -color
+          rm -f al.tgz actionlint
       # Builds, then runs the suite against the built files.
       - run: npm test
       - name: dist and COMPARISON.md match src
