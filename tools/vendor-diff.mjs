@@ -62,15 +62,17 @@ const inFence = line => line.slice(0, 200).replace(/```/g, '` ` `');
 // literal from a division, and one regex holding a quote - /[!"#$%&']/ is
 // in Usercentrics' bundle - pairs every quote after it wrongly, so half the
 // list was code. A file that does not tokenize, a page and not a script,
-// falls back to the pattern. Templates are left out: their text is split
-// around ${}. Three characters at least, so the minifier's one- and
+// falls back to the pattern. A template with no ${} in it is a string, and
+// a newer minifier writes every string that way - pubtech's builds do; one
+// with ${} is left out, its text split around the gaps. Three characters at least, so the minifier's one- and
 // two-letter strings do not crowd the list, and at most 300, past which a
 // string is markup or CSS and not a name.
 const STRING = /"((?:[^"\\\n]|\\.)*)"|'((?:[^'\\\n]|\\.)*)'/g;
 const literals = text => {
     try {
         return espree.tokenize(text, { ecmaVersion: 'latest' })
-            .filter(token => token.type === 'String')
+            .filter(token => token.type === 'String' || (token.type === 'Template' &&
+                token.value.length > 1 && token.value.startsWith('`') && token.value.endsWith('`')))
             .map(token => token.value.slice(1, -1));
     } catch ( ex ) {
     }

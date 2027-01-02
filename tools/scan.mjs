@@ -1496,7 +1496,8 @@ const scanSite = async (family, url, facts) => {
     //    family dispatches by method rather than by command, so that there is
     //    nothing to compare against and no false clean either.
     if ( facts.commands.size !== 0 ) {
-        const calls = /(?:__tcfapi|__gpp|__uspapi|callApi)\s*\(\s*["']([a-zA-Z._]+)["']/g;
+        // Backticks too, as a newer minifier writes a plain string.
+        const calls = /(?:__tcfapi|__gpp|__uspapi|callApi)\s*\(\s*["'`]([a-zA-Z._]+)["'`]/g;
         for ( const m of html.matchAll(calls) ) {
             if ( facts.commands.has(m[1]) ) { continue; }
             if ( facts.documented.has(m[1]) ) { continue; }
