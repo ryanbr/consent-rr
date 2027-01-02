@@ -251,8 +251,11 @@ jobs:
   # its own so that it holds no contents: write - the issue text is partly the
   # vendors' pages and scripts, so the model reads untrusted input, and the most
   # a hostile string can get out of it here is a bad comment. It reads the
-  # issue and the family's docs only; an @ in its answer is broken up so it
-  # mentions nobody. A refusal (a rate limit) ends it for the run.
+  # issue and the family's docs only. An @, a # and github.com in its answer
+  # are broken up, so it mentions nobody and puts no cross-reference on
+  # anyone's issue. A 429 ends it for the run; any other refusal skips that
+  # issue. The requests are spaced out, since the free tier allows about ten a
+  # minute and a filing run can open sixteen issues.
   suggest:
     needs: watch
     if: ${{ !cancelled() && needs.watch.outputs.start != '' && (github.event_name == 'schedule' || inputs.file_issues) }}
@@ -284,11 +287,14 @@ jobs:
             in src/<family>/. Never suggest making a resource do less without
             field evidence. Say when you are unsure.
         run: |
-          issues=$(gh api "repos/$GITHUB_REPOSITORY/issues?creator=github-actions%5Bbot%5D&state=open&since=$START&per_page=50" \
-            -q ".[] | select(.pull_request == null and .created_at >= \"$START\") | .number")
-          for n in $issues; do
-            title=$(gh issue view "$n" --repo "$GITHUB_REPOSITORY" --json title -q .title)
-            body=$(gh issue view "$n" --repo "$GITHUB_REPOSITORY" --json body -q .body | head -c 6000)
+          gh api "repos/$GITHUB_REPOSITORY/issues?creator=github-actions%5Bbot%5D&state=open&since=$START&per_page=50" \
+            -q "[.[] | select(.pull_request == null and .created_at >= \"$START\")]" > issues.json
+          count=$(jq length issues.json)
+          for i in $(seq 0 $((count - 1))); do
+            n=$(jq -r ".[$i].number" issues.json)
+            title=$(jq -r ".[$i].title" issues.json)
+            body=$(jq -r ".[$i].body // \"\" | .[0:6000]" issues.json)
+            [ "$i" -gt 0 ] && sleep 7
             family=$(printf '%s' "$title" | sed -n 's/^\[\([a-z0-9-]*\)\].*/\1/p')
             doc=''
             seen=''
@@ -315,12 +321,14 @@ jobs:
               echo "::warning::no suggestion for #$n: GitHub Models answered $code"
               continue
             fi
-            # A zero-width space after each @, so the answer mentions nobody.
+            # A zero-width space after each @ and # and inside github.com, so
+            # the answer mentions nobody and references no issue.
             jq -r --arg model "$MODEL" --arg seen "$seen" '
               (.choices[0].message.content // "") as $text
               | if $text == "" then empty else
                   "**Suggestion from GitHub Models (" + $model + ")**, not checked: it read this issue" + $seen + ", not the code or the vendor script.\n\n"
-                  + ($text | gsub("@"; "@" + ([8203] | implode))) end' response.json > comment.md || : > comment.md
+                  + (([8203] | implode) as $zw | $text | gsub("@"; "@" + $zw) | gsub("#"; "#" + $zw)
+                      | gsub("github\\.com"; "github" + $zw + ".com"; "i")) end' response.json > comment.md || : > comment.md
             if [ -s comment.md ]; then
               gh issue comment "$n" --repo "$GITHUB_REPOSITORY" --body-file comment.md
             else
