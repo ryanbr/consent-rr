@@ -1667,8 +1667,14 @@ const driftIssueText = change => {
 // backtick into one: that ends the code span it sits in, and an @name after
 // it notifies whoever it names, from this repo. A | ends the table cell.
 // Percent-encoded, which leaves a url a url; the title is kept as found, and
-// the fingerprint is taken before this.
-const inCode = text => '`' + String(text).replace(/`/g, '%60').replace(/\|/g, '%7C') + '`';
+// the fingerprint is taken before this. Cut at 500: the url pattern runs to
+// the first space or quote, and a body over GitHub's 65536 is refused - now
+// every week, since a refused finding is filed again.
+const inCode = text => {
+    const full = String(text);
+    const cut = full.length > 500 ? full.slice(0, 500) + '...' : full;
+    return '`' + cut.replace(/`/g, '%60').replace(/\|/g, '%7C') + '`';
+};
 
 const issueText = (row, sites) => {
     const id = issueId(row);
