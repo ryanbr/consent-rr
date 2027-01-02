@@ -2134,6 +2134,7 @@ const main = async ( ) => {
         }
         console.log('');
     }
+    const unfiled = [];
     for ( const row of toFile.slice(0, CEILING) ) {
         const id = issueId(row);
         const already = existing.find(issue =>
@@ -2150,8 +2151,21 @@ const main = async ( ) => {
         } catch ( ex ) {
             console.log('could not file: ' + row.family + ' ' + row.kind +
                 ': ' + row.detail + ' - ' + String(ex && ex.message || ex)
-                .split('\n')[0]);
+                .split('\n')[0] + ' - left out of the baseline, so the next ' +
+                'run files it');
+            // Each finding under it, as the baseline keys them one by one.
+            for ( const detail of [ row.detail, ...(row.also || []) ] ) {
+                unfiled.push(fingerprint({ ...row, detail }));
+            }
         }
+    }
+    // The baseline was written before filing, and a finding in it is known
+    // for ever after: one GitHub refused - a rate limit, an outage - would
+    // never be filed. Taken back out, it is new again next run.
+    if ( unfiled.length !== 0 ) {
+        for ( const key of unfiled ) { delete snapshot._findings[key]; }
+        await fs.writeFile(snapshotPath,
+            JSON.stringify(snapshot, null, 2) + '\n', 'utf8');
     }
     return 0;
 };
