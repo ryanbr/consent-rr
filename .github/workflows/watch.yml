@@ -247,9 +247,11 @@ jobs:
           git push
 
   # Copilot's coding agent on the findings worth a code change. Each issue
-  # this run opened for an unanswered command, an unknown marker or a vendor
-  # script that changed what is ours is assigned to Copilot, which opens a pull
-  # request with its suggestion; at most three a run, each a Copilot session.
+  # this run opened for an unanswered command, an unknown marker, a vendor
+  # script that changed what is ours or an uncovered endpoint is assigned to
+  # Copilot, which opens a pull request with its suggestion; at most three a
+  # run, each a Copilot session. Endpoints are picked last: one run opened
+  # eight for RCS's image URLs alone, which would otherwise take every slot.
   # Assigning Copilot takes a user's token - the workflow's own cannot - so
   # this runs only with the COPILOT_ASSIGN_TOKEN secret set, a fine-grained
   # token for this repository alone, and this job reads nothing of an issue
@@ -287,7 +289,10 @@ jobs:
             change anything under .github/. A change
             that makes a resource do less is a behaviour change that needs
             field evidence: do not make it, describe it in the pull request
-            instead. Change src/, rebuild dist/ with npm run build, bump the
+            instead. For an uncovered endpoint the fix, if any, is a rule in
+            filters/<family>.txt written like the family's others, with no
+            version bump; a URL that is the site's own content, such as an
+            image, needs none. Otherwise change src/, rebuild dist/ with npm run build, bump the
             family in resourceVersions as AGENTS.md says, add a test that fails
             without the change, and run npm test. If the finding needs no code
             change (a region, a single tenant, noise), say so in the pull
@@ -299,8 +304,8 @@ jobs:
           fi
           gh api "repos/$GITHUB_REPOSITORY/issues?creator=github-actions%5Bbot%5D&state=open&since=$START&per_page=50" > issues.json
           jq -r --arg start "$START" '[.[] | select(.pull_request == null and .created_at >= $start)
-              | select(.title | test("^\\[[a-z0-9-]+\\] (unanswered command|unknown marker|their script changed what is ours):"))
-              | .number]' issues.json > eligible.json
+              | select(.title | test("^\\[[a-z0-9-]+\\] (unanswered command|unknown marker|their script changed what is ours|uncovered endpoint):"))]
+              | sort_by(.title | test("^\\[[a-z0-9-]+\\] uncovered endpoint:")) | map(.number)' issues.json > eligible.json
           jq -r '.[0:3] | .[]' eligible.json > picked.txt
           more=$(jq 'length - 3' eligible.json)
           if [ "$more" -gt 0 ]; then
