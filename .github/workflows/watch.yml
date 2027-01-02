@@ -262,8 +262,12 @@ jobs:
     if: ${{ !cancelled() && needs.watch.outputs.start != '' && (github.event_name == 'schedule' || inputs.file_issues) }}
     runs-on: ubuntu-latest
     # COPILOT_ASSIGN_TOKEN lives in this environment, limited to main, so that
-    # a workflow run from one of Copilot's own branches cannot read it.
-    environment: copilot
+    # a workflow run from one of Copilot's own branches cannot read it. Not
+    # named copilot: that is GitHub's own, the one Copilot's agent sessions
+    # deploy to from their copilot/ branches and take their secrets from, so
+    # the token there would be handed to the agent, and a main-only rule there
+    # refuses every session before it starts.
+    environment: copilot-assign
     permissions:
       issues: read
     steps:
