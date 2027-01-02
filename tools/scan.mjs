@@ -214,7 +214,11 @@ const familyFacts = async family => {
             for ( const m of text.matchAll(/'([a-z0-9]+(?:-[a-z0-9]+)+)'/g) ) {
                 quoted.add(m[1]);
             }
-            for ( const m of text.matchAll(/data-[a-z0-9-]*/g) ) {
+            // Lowercased: an attribute name is case-blind in HTML, and
+            // onetrust's data-dLayer-name read as a bare data-d, a prefix
+            // that made every data-d* of theirs (data-dnt, ...) a marker
+            // this did not know. Theirs are lowercased the same way.
+            for ( const m of text.toLowerCase().matchAll(/data-[a-z0-9-]*/g) ) {
                 // A bare "data-" is prose - docs say "its data- attributes" -
                 // and a name ending in a hyphen is a stem, like trustarc's
                 // data-ta-. Neither is an attribute, and taking them for one
@@ -280,13 +284,37 @@ const familyFacts = async family => {
     await read(path.join(root, 'src', family));
     await read(path.join(root, 'src', family, 'lib'));
     await read(path.join(root, 'extra'), family + '.js');
+    // And what it is built from in another family's lib/: zdconsent carries
+    // onetrust's core, gpp and tcf, and read without them it answered three
+    // commands, so the drift listed ping, hasSection, getField and the rest
+    // as theirs alone - standing on the list, a real change to any of them
+    // could not show. shared/ is left out: it answers no command.
+    const own = path.join(root, 'src', family);
+    const borrowed = new Set();
+    for ( const dir of [ own, path.join(own, 'lib') ] ) {
+        let files = [];
+        try { files = await fs.readdir(dir); } catch ( ex ) { continue; }
+        for ( const file of files.filter(name => name.endsWith('.js')) ) {
+            const text = await fs.readFile(path.join(dir, file), 'utf8');
+            for ( const m of text.matchAll(/@include\s+(\S+)/g) ) {
+                const target = path.resolve(dir, m[1]);
+                const other = path.relative(path.join(root, 'src'), target).split(path.sep);
+                if ( other.length !== 3 || other[1] !== 'lib' ) { continue; }
+                if ( other[0] === family || other[0] === 'shared' ) { continue; }
+                borrowed.add(target);
+            }
+        }
+    }
+    for ( const target of borrowed ) {
+        await read(path.dirname(target), path.basename(target));
+    }
     // The docs count as naming a marker too: a family that deliberately
     // ignores one records it there rather than in code, and adding the line
     // is what retires the finding.
     try {
         const text = await fs.readFile(
             path.join(root, 'docs', family + '.md'), 'utf8');
-        for ( const m of text.matchAll(/data-[a-z0-9-]*/g) ) {
+        for ( const m of text.toLowerCase().matchAll(/data-[a-z0-9-]*/g) ) {
             if ( m[0] === 'data-' ) { continue; }
             if ( m[0].endsWith('-') ) { stems.add(m[0]); continue; }
             markers.add(m[0]);
@@ -786,7 +814,7 @@ const drift = async (vendorUrls, factsFor, snapshotPath) => {
                 }
             }
             const markers = new Set();
-            for ( const m of page.html.matchAll(/data-[a-z0-9-]*/g) ) {
+            for ( const m of page.html.toLowerCase().matchAll(/data-[a-z0-9-]*/g) ) {
                 // Same as for ours: a stem is not an attribute. Their bundle
                 // builds names from one, so consentmanager's script yielded
                 // a bare data-cmp- as a finding.
@@ -1133,7 +1161,8 @@ const parkedTags = (html, markers) => {
         const type = tag.match(/\btype\s*=\s*["']([^"']+)["']/i);
         const inert = type !== null &&
             /^(text\/plain|javascript\/blocked|text\/x-)/i.test(type[1]);
-        const marked = [ ...markers ].some(name => tag.includes(name));
+        const lower = tag.toLowerCase();
+        const marked = [ ...markers ].some(name => lower.includes(name));
         if ( inert || marked ) { out.push(tag); }
     }
     return out;
@@ -1436,7 +1465,7 @@ const scanSite = async (family, url, facts) => {
 
     // 2. data- attributes on parked tags that src/ never mentions.
     for ( const tag of parkedTags(html, facts.markers) ) {
-        for ( const m of tag.matchAll(/\b(data-[a-z0-9-]+)/g) ) {
+        for ( const m of tag.toLowerCase().matchAll(/\b(data-[a-z0-9-]+)/g) ) {
             if ( facts.markers.has(m[1]) ) { continue; }
             const built = [ ...facts.stems ].some(p => m[1].startsWith(p) &&
                 facts.quoted.has(m[1].slice(p.length)));
