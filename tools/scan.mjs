@@ -396,8 +396,12 @@ const familyFacts = async family => {
 // are a DOM method and an English word: every bundle contains both, so the
 // check fired on cookiebot, cookietractor and trustarc alike and said
 // nothing.
+// Backticks too: a newer minifier writes plain strings as template literals,
+// and pubtech's builds went over to `getTCData` - read as a command theirs no
+// longer named, which a filing run would have put in an issue.
 const quoted = (text, token) =>
-    text.includes("'" + token + "'") || text.includes('"' + token + '"');
+    text.includes("'" + token + "'") || text.includes('"' + token + '"') ||
+    text.includes('`' + token + '`');
 
 // Builds kept per script. Twelve is a quarter of weekly runs, long enough for
 // a set of edges to show itself as a set and short enough that the snapshot
