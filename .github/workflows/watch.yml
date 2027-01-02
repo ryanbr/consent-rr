@@ -127,10 +127,18 @@ jobs:
           {
             echo '## tenants'
             echo '```'
-            cat scan.txt
+            sed 's/```/` ` `/g' scan.txt
             echo '```'
           } >> "$GITHUB_STEP_SUMMARY"
+          # The scan prints the text around what it found, and that text is
+          # the page's: a line reading ::error:: or ::add-mask:: would be a
+          # command to the runner. Stopped under a token no page can know;
+          # the summary's copy breaks up a ``` of theirs, which would close
+          # the block.
+          token=$(openssl rand -hex 16)
+          echo "::stop-commands::$token"
           cat scan.txt
+          echo "::$token::"
           # Loud, because a run that could not read the pages proved nothing.
           unreachable=$(sed -n 's/.*, \([0-9]*\) unreachable.*/\1/p' scan.txt | tail -1)
           scanned=$(sed -n 's/^\([0-9]*\) tenants scanned.*/\1/p' scan.txt | tail -1)
@@ -154,10 +162,13 @@ jobs:
           {
             echo '## their own scripts'
             echo '```'
-            cat drift.txt
+            sed 's/```/` ` `/g' drift.txt
             echo '```'
           } >> "$GITHUB_STEP_SUMMARY"
+          token=$(openssl rand -hex 16)
+          echo "::stop-commands::$token"
           cat drift.txt
+          echo "::$token::"
 
       # The scripts that drift read, so a CHANGED can be diffed against the
       # copy from an earlier run; the snapshot keeps only their sha.

@@ -1663,6 +1663,13 @@ const driftIssueText = change => {
     return { title, body, id };
 };
 
+// A detail is often a url as the page wrote it, and a page can write a
+// backtick into one: that ends the code span it sits in, and an @name after
+// it notifies whoever it names, from this repo. A | ends the table cell.
+// Percent-encoded, which leaves a url a url; the title is kept as found, and
+// the fingerprint is taken before this.
+const inCode = text => '`' + String(text).replace(/`/g, '%60').replace(/\|/g, '%7C') + '`';
+
 const issueText = (row, sites) => {
     const id = issueId(row);
     const more = row.also === undefined || row.also.length === 0 ? '' :
@@ -1686,7 +1693,7 @@ const issueText = (row, sites) => {
         '| --- | --- |',
         '| family | `' + row.family + '` |',
         '| finding | ' + row.kind + ' |',
-        '| detail | `' + row.detail + '` |',
+        '| detail | ' + inCode(row.detail) + ' |',
         '| seen on | ' + sites.map(s => '`' + s + '`').join(', ') + ' |',
         ...(row.where === undefined ? [] : [ '| found in | ' + row.where + ' |' ]),
         ...(row.page === undefined ? [] : [ '| page | ' + row.page + ' |' ]),
@@ -1704,7 +1711,7 @@ const issueText = (row, sites) => {
             '',
             'The other urls under `' + row.group + '`:',
             '',
-            ...listed.map(detail => '- `' + detail + '`'),
+            ...listed.map(detail => '- ' + inCode(detail)),
             ...(row.also.length > LISTED
                 ? [ '- and ' + (row.also.length - LISTED) + ' more' ] : []),
         ]),
