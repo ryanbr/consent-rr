@@ -21,6 +21,13 @@ permissions:
 jobs:
   publish:
     runs-on: ubuntu-latest
+    # NPM_TOKEN belongs in this environment, limited to the v* tags, and not
+    # in the repository's secrets: a pull request from a branch here - Copilot
+    # opens its own so - runs build.yml and mutate.yml as that branch has
+    # them once its runs are approved, and would be handed any repository
+    # secret. A job naming an environment still sees repository secrets, so
+    # this publishes as before until the token is moved.
+    environment: npm
     steps:
       # The tag the release names, not whatever main happens to be at.
       - uses: actions/checkout@v7
